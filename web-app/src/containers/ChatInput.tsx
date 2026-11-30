@@ -8,15 +8,7 @@ import {
   isLlamacppProvider,
   getModelDisplayName,
 } from '@/lib/utils'
-import { useMessageExecutionRoute } from '@/hooks/useMessageExecutionRoute'
-import { useAgentProvider } from '@/hooks/useAgentProvider'
-import { agentProviderBlockReason } from '@/lib/agent-provider'
-import {
-  agentModelBlockReason,
-  imageAttachmentsAllowed,
-} from '@/lib/managed-engine/chat'
-import AgentApprovalInline from '@/containers/AgentApprovalInline'
-import { addExternalAgentFolder } from '@/lib/agent-workspace-actions'
+import { imageAttachmentsAllowed } from '@/lib/managed-engine/chat'
 import { selectDraft, usePrompt } from '@/hooks/usePrompt'
 import { useThreads } from '@/hooks/useThreads'
 import {
@@ -39,12 +31,11 @@ import {
   IconCodeCircle2,
   IconPlayerStopFilled,
   IconX,
-  IconFolderPlus,
   IconPaperclip,
   IconLoader2,
 } from '@tabler/icons-react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { isAgentModeOn, useGeneralSetting } from '@/hooks/useGeneralSetting'
+import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { captureChatSendBlocked } from '@/lib/chat-telemetry'
 import { describeProviderState } from '@/lib/onboarding'
@@ -82,7 +73,6 @@ import { useAssistant } from '@/hooks/useAssistant'
 import DropdownPlugins from '@/containers/DropdownPlugins'
 import ToolCostHint from '@/containers/ToolCostHint'
 import { PuzzleIcon } from '@/components/animated-icon/puzzle'
-import { RobotHeadIcon } from '@/components/icons/robot-head'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useTools } from '@/hooks/useTools'
 import { TokenCounter } from '@/components/TokenCounter'
@@ -104,8 +94,6 @@ import { useAttachments } from '@/hooks/useAttachments'
 import { toast } from 'sonner'
 import { isAppShuttingDown, watchAppShutdown } from '@/lib/app-shutdown'
 import { isPlatformTauri } from '@/lib/platform/utils'
-import { PlatformFeatures } from '@/lib/platform/const'
-import { PlatformFeature } from '@/lib/platform/types'
 import { processAttachmentsForSend } from '@/lib/attachmentProcessing'
 import { useAttachmentIngestionPrompt } from '@/hooks/useAttachmentIngestionPrompt'
 import {
@@ -160,10 +148,7 @@ import {
 import { VOICE_ACTIVE_PHASES } from '@/constants/voice'
 import { ttftPreBegin } from '@/lib/ttft-timing'
 import { ModelFactory } from '@/lib/model-factory'
-import {
-  AgentApprovalModeSelect,
-  type ApprovalMenuToggle,
-} from '@/containers/AgentApprovalModeSelect'
+import { AgentApprovalModeSelect } from '@/containers/AgentApprovalModeSelect'
 import { AgentSkillSlashMenu } from '@/containers/AgentSkillSlashMenu'
 import {
   filterAgentSkills,
@@ -213,6 +198,7 @@ type AttachRouteOptions = {
 type ChatInputProps = {
   mode?: 'agent' | 'chat'
   composerKey?: string
+  approvalSlot?: React.ReactNode
   className?: string
   containerClassName?: string
   minRows?: number
@@ -237,7 +223,7 @@ type ChatInputProps = {
 }
 
 const ChatInput = memo(function ChatInput({
-  mode = 'chat', composerKey,
+  mode = 'chat', composerKey, approvalSlot,
   className,
   containerClassName,
   minRows = 2,
@@ -331,35 +317,6 @@ const ChatInput = memo(function ChatInput({
   useLayoutEffect(() => {
     bindDraft(composerThreadKey)
   }, [bindDraft, composerThreadKey])
-  // Which engine would serve a send right now. Gates agent-only affordances;
-  // per-turn factors (audio) are re-resolved at send time.
-  //
-  // While the user has Agent mode on, a provider that has not resolved yet
-  // still counts as agent mode: routing reports `chat-transport` there only
-  // because there is nothing to judge (the list loads asynchronously at boot,
-  // and no model is picked on a fresh launch), and a composer that drops its
-  // approval mode, skills and placeholder until a model is chosen reads as a
-  // broken input rather than a deliberate one. With the toggle off, chat is
-  // simply the default — no guard needed.
-  const agentProvider = useAgentProvider()
-  const agentProviderResolved = Boolean(agentProvider)
-  const agentModeEnabled = useGeneralSetting(isAgentModeOn)
-  const setAgentModeEnabled = useGeneralSetting(
-    (state) => state.setAgentModeEnabled
-  )
-  const agentRouteActive =
-    useMessageExecutionRoute().route === 'agent-ipc' ||
-    (agentModeEnabled && !agentProviderResolved)
-  // Why the current provider can't serve the agent loop (null = it can).
-  // Only used for hints — the toggle stays usable and routing falls back to
-  // chat safely at send time.
-  const agentBlockReason = agentProviderBlockReason(agentProvider)
-  // A model that cannot call tools (TensorRT-LLM without a tool parser): the turn goes to chat,
-  // and the chip says why.
-  const agentModelBlock = agentModelBlockReason(
-    agentProvider?.provider,
-    selectedModel ?? undefined
-  )
   // This composer owns the microphone only if it started the session —
   // home and an open thread can both be mounted at once.
   const isVoiceActive =
@@ -1091,7 +1048,7 @@ const ChatInput = memo(function ChatInput({
       )
       captureChatSendBlocked({
         reason: 'no_model',
-        is_agent_mode: agentRouteActive,
+        is_agent_mode: mode === 'agent',
         had_local_model_on_disk: providerState.hadLocalModelOnDisk,
         had_cloud_key: providerState.hadCloudKey,
       })
@@ -1122,16 +1079,6 @@ const ChatInput = memo(function ChatInput({
       toast.info('Please wait for attachments to finish processing')
       return
     }
-    if (
-      agentRouteActive &&
-      !hasMmproj &&
-      attachments.some((attachment) => attachment.type === 'image')
-    ) {
-      toast.error(t('chat:agentErrors.visionModelRequired'))
-      setShowVisionModelPrompt(true)
-      return
-    }
-
     setMessage('')
 
     // A backend mismatch found by the last load is not raised here: its Fix
@@ -2999,20 +2946,6 @@ const ChatInput = memo(function ChatInput({
   const canSteer = mode === 'agent' && chatStatus === 'streaming'
   const showSendControl = Boolean(prompt.trim()) || isStreaming
 
-  // What the model may do at all rides the access menu, beside how its calls
-  // are approved: Agent mode while it is shown. Commands and scripts have no
-  // switch; they are always offered and each run follows the approval mode.
-  const accessToggles: ApprovalMenuToggle[] = []
-  if (PlatformFeatures[PlatformFeature.AGENT_MODE]) {
-    accessToggles.push({
-      id: 'agent-mode',
-      label: t('chat:agentMode.menuItem'),
-      icon: <RobotHeadIcon size={16} className="text-muted-foreground" />,
-      checked: agentModeEnabled,
-      onCheckedChange: setAgentModeEnabled,
-    })
-  }
-
   return (
     // ATO-462: the download panel docks above this element when the composer is
     // sitting at the bottom of the screen, so a running download never covers
@@ -3035,7 +2968,7 @@ const ChatInput = memo(function ChatInput({
           <div className="group/approval relative z-20">
             {/* Share the input's inset width, outside its streaming opacity
                 and disabled toolbar. Absolute docking preserves scroll position. */}
-            {mode !== 'agent' && !initialMessage && <AgentApprovalInline threadId={composerThreadKey} />}
+            {approvalSlot}
             <div
               className={cn(
                 'relative z-20 px-0 pb-10 border rounded-3xl border-input bg-white dark:bg-input/30 group-has-[[data-slot=composer-approval]]/approval:rounded-t-none',
@@ -3430,41 +3363,6 @@ const ChatInput = memo(function ChatInput({
                     aria-hidden
                     onChange={handleBrowserFilePick}
                   />
-                  {/* Workspace folders are agent context, so they sit beside
-                      the paperclip while the agent serves this chat. The
-                      project composer hides it — that page has no files panel
-                      to surface the folder in. */}
-                  {agentRouteActive && !projectId && (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className={COMPOSER_ICON_ACTION}
-                          aria-label={t('chat:agentWorkspace.addFolder')}
-                          onClick={() =>
-                            void addExternalAgentFolder(
-                              serviceHub,
-                              composerThreadKey
-                            )
-                          }
-                        >
-                          <IconFolderPlus
-                            size={18}
-                            className="text-muted-foreground"
-                          />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        {t('chat:agentWorkspace.addFolder')}
-                      </TooltipContent>
-                    </Tooltip>
-                  )}
-
-                  {/* Approval mode rides the toolbar in both engines: it
-                      gates the agent's dangerous tools AND the MCP/RAG calls
-                      of the chat pipeline (see lib/mcp-approval.ts). Its menu
-                      also holds Agent mode while that feature is shown. */}
                   <AgentApprovalModeSelect
                     compact={compactComposer}
                     mode={approvalMode}
@@ -3488,10 +3386,9 @@ const ChatInput = memo(function ChatInput({
                     skipConfirmAccept={t(
                       'chat:agentApprovals.skipConfirmAccept'
                     )}
-                    toggles={mode === 'agent' ? [] : accessToggles}
                   />
                   {/* //! Browse (Chrome) button — temporarily hidden
-                {!agentRouteActive && hasJanBrowserMCPConfig && modelSupportsBrowser && (
+                {mode !== 'agent' && hasJanBrowserMCPConfig && modelSupportsBrowser && (
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button
@@ -3562,7 +3459,7 @@ const ChatInput = memo(function ChatInput({
                       with every MCP server switched off — the dropdown says
                       so itself, and an icon that vanishes when web search
                       goes off reads as a bug. */}
-                  {(mode === 'agent' || supportsTools || agentRouteActive) &&
+                  {(mode === 'agent' || supportsTools) &&
                     (mode !== 'agent' && MCPToolComponent && hasActiveMCPServers ? (
                       // Use custom MCP component
                       <McpExtensionToolLoader
@@ -3642,75 +3539,12 @@ const ChatInput = memo(function ChatInput({
                   {/* Web search lives on the globe. On the chat transport it
                       switches the Exa (or equivalent) MCP server; agent turns
                       read the same state as their per-turn web_search flag. */}
-                  {(mode === 'agent' || supportsTools || agentRouteActive) && (
+                  {(mode === 'agent' || supportsTools) && (
                     <WebSearchToggle
                       initialMessage={initialMessage || (mode === 'agent' && !threadId)}
                       projectId={projectId}
                       className={COMPOSER_ICON_ACTION}
                     />
-                  )}
-                  {/* Agent mode chip — the toolbar face of the global toggle,
-                      beside the connectors button. Last in the cluster on
-                      purpose: turning the mode on then appends the chip instead
-                      of shifting every control the user was aiming at. The X
-                      (or its switch in the access menu) turns it off
-                      everywhere.
-                      Muted with a tooltip while the provider can't serve the
-                      agent loop. */}
-                  {agentModeEnabled && (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        {compactComposer ? (
-                          <Button
-                            variant="secondary"
-                            size="icon-sm"
-                            className={cn(COMPOSER_ICON_ACTION, 'rounded-full')}
-                            aria-label={t('chat:agentMode.turnOff')}
-                            onClick={() => setAgentModeEnabled(false)}
-                            data-testid="agent-mode-chip"
-                          >
-                            <RobotHeadIcon size={16} />
-                          </Button>
-                        ) : (
-                          <div
-                            className={cn(
-                              'flex items-center gap-1 rounded-full bg-secondary pl-2 pr-1 py-0.5 shrink-0',
-                              (agentBlockReason || agentModelBlock) &&
-                                'opacity-60'
-                            )}
-                            data-testid="agent-mode-chip"
-                          >
-                            <RobotHeadIcon
-                              size={16}
-                              className="text-secondary-foreground"
-                            />
-                            <span className="text-xs text-secondary-foreground">
-                              {t('chat:agentMode.agent')}
-                            </span>
-                            <Button
-                              variant="ghost"
-                              size="icon-xs"
-                              className="rounded-full size-5"
-                              aria-label={t('chat:agentMode.turnOff')}
-                              onClick={() => setAgentModeEnabled(false)}
-                            >
-                              <IconX size={12} />
-                            </Button>
-                          </div>
-                        )}
-                      </TooltipTrigger>
-                      {(agentBlockReason || agentModelBlock) && (
-                        <TooltipContent>
-                          {t(
-                            agentBlockReason === 'missing-api-key'
-                              ? 'chat:agentMode.providerKeyMissing'
-                              : agentBlockReason
-                                ? 'chat:agentMode.providerUnavailable'
-                                : 'chat:agentMode.modelWithoutTools'
-                          )}
-                        </TooltipContent>
-                      )}
-                    </Tooltip>
                   )}
                 </div>
               </div>

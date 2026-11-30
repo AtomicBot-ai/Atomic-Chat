@@ -11,7 +11,7 @@ Atomic Chat needs an Agent mode that follows the model served by the app. The pr
 
 Ship the official standalone pi with desktop installers. Start one RPC child on demand per Agent thread in its selected workspace. Store app-managed profiles and sessions under the configured data folder in `pi-agent/`. Pass the loopback server credential in the child environment. Production profiles reference that variable by name. Keep the Launch configuration independent.
 
-Before a model can run tools, the host must verify that its bundled approval extension loaded. The extension asks for shell commands, writes, edits and reads outside the workspace. Denials, cancellations and loss of the UI block the operation. Full access requires an explicit choice. Keep discovery of workspace extensions and skills disabled. Preserve previously stored chat transcripts and their tool renderers when retiring the Rust engine.
+Before a model can run tools, the host must verify that its bundled approval extension loaded. The extension asks for shell commands, writes, edits and reads outside the workspace. Denials, cancellations and loss of the UI block the operation. Full access requires an explicit choice. Keep discovery of workspace extensions and skills disabled. Ordinary chats, including conversations saved by the previous Rust engine, use the chat transport. Their saved tool calls, file links and errors still render from message metadata. Only desktop tasks start pi.
 
 Give pi the enabled skills from Atomic Chat and the tool schemas from the MCP connections available to this thread. The host dispatches each approved call to the named server through its existing authenticated client. Thread-level tool switches and project permissions apply. Refresh the catalog on the next turn and resume the saved session after configuration changes.
 
@@ -31,4 +31,4 @@ The two macOS release archives total 98.8 MB. Each Windows or Linux archive is a
 
 **Owner** — Atomic Chat team.
 
-This decision supersedes the engine choice in [Unify chat and agent on the agent engine](2026-08-27-unify-chat-and-agent-on-the-agent-engine.md) and the desktop release policy in [Hide agent mode](2026-10-15-hide-agent-mode.md) when the replacement ships. [Upstream release](https://github.com/earendil-works/pi/releases/tag/v1.6.0)
+This decision supersedes the engine choice in [Unify chat and agent on the agent engine](2026-08-27-unify-chat-and-agent-on-the-agent-engine.md) and the desktop release policy in [Hide agent mode](2026-10-15-hide-agent-mode.md). [Upstream release](https://github.com/earendil-works/pi/releases/tag/v1.6.0)

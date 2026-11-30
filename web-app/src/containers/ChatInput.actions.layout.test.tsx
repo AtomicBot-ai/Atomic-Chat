@@ -533,6 +533,7 @@ describe('Composer actions (Chromium)', () => {
     expect(tools).toHaveTextContent(/^$/)
     const buttonBox = tools.getBoundingClientRect()
     expect(buttonBox.width).toBeCloseTo(buttonBox.height, 0)
+    expect(screen.queryByRole('button', { name: /choose workspace/i })).toBeNull()
     expect(input.getBoundingClientRect().width).toBeGreaterThan(150)
     await userEvent.click(tools)
     expect(await screen.findByRole('menu')).toBeVisible()

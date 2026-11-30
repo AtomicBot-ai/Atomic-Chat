@@ -48,12 +48,7 @@ export type ChatTurnSource =
    */
   | 'auto_retry'
 
-/**
- * Which pipeline actually served the turn. After the chat/agent merge the
- * engine is a routing outcome, not a user choice — `route_reason` records why
- * (see `RouteReason` in `lib/agent-route.ts`), so fallback traffic stays
- * observable while the legacy pipeline is retired.
- */
+/** Engine identifiers retained in the telemetry schema. */
 export type ChatEngine = 'agent-ipc' | 'chat-transport'
 
 export type ChatOutcome =
@@ -453,66 +448,6 @@ export function responseShapeFromMessage(
 
 /* ------------------------------------------------------------------ */
 /* agent run → properties                                              */
-/* ------------------------------------------------------------------ */
-
-/** Structural shape of `AgentRunState`, narrowed to what telemetry reads. */
-export type TelemetryAgentRunLike = {
-  startedAtMs?: number
-  finishedAtMs?: number
-  trace?: {
-    assistantText?: string
-    reasoning?: Record<number, string>
-    tools?: readonly { call?: { tool?: string } }[]
-    error?: unknown
-    finishReason?: string
-    stepCount?: number
-  }
-}
-
-/**
- * Agent turns run over IPC rather than the chat transport, so none of the
- * stream metadata exists for them. Map what the run trace does record onto the
- * same event shape, so agent and chat turns are comparable in one funnel.
- */
-export function agentOutcome(finishReason?: string | null): ChatOutcome {
-  if (finishReason === 'cancelled') return 'aborted'
-  if (finishReason === 'failed') return 'error'
-  return 'success'
-}
-
-export function agentResponseShape(
-  run: TelemetryAgentRunLike | null | undefined,
-  ragToolNames?: ReadonlySet<string> | null,
-  mcpToolNames?: ReadonlySet<string> | null
-): Record<string, unknown> {
-  const trace = run?.trace ?? {}
-  const text = trace.assistantText ?? ''
-  const reasoning = Object.values(trace.reasoning ?? {}).join('')
-  const duration =
-    run?.startedAtMs != null && run?.finishedAtMs != null
-      ? Math.max(0, run.finishedAtMs - run.startedAtMs)
-      : null
-
-  return {
-    response_len_bucket: lengthBucket(text.length),
-    has_reasoning: reasoning.length > 0,
-    reasoning_len_bucket: lengthBucket(reasoning.length),
-    code_block_count: codeBlockCount(text),
-    ...toolTelemetry(
-      (trace.tools ?? [])
-        .map((t) => t.call?.tool)
-        .filter((name): name is string => !!name),
-      ragToolNames,
-      mcpToolNames
-    ),
-    finish_reason: trace.finishReason ?? null,
-    total_duration_ms: duration,
-    agent_step_count: trace.stepCount ?? null,
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* emission                                                            */
 /* ------------------------------------------------------------------ */
 
 /** Drop undefined so PostHog property schemas stay clean. */

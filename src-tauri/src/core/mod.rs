@@ -1,5 +1,4 @@
 pub mod account;
-pub mod agent;
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
 pub mod pi_agent;
 pub mod app;

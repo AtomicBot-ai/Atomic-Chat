@@ -1,7 +1,6 @@
 use std::{collections::HashMap, sync::Arc};
 
 use crate::core::{
-    agent::approval_allowlist::ApprovalAllowlist, agent::pty::PtyRegistry,
     downloads::models::DownloadManagerState, mcp::models::McpSettings,
 };
 use rmcp::{
@@ -65,20 +64,6 @@ pub struct AutoIncreaseState {
     /// model_id → last outcome, valid until a new reload begins.
     pub last_outcome: Arc<Mutex<HashMap<String, AutoIncreaseOutcome>>>,
 }
-
-pub struct PendingAgentApproval {
-    pub run_id: String,
-    pub fingerprint: String,
-    pub can_remember: bool,
-    pub sender: oneshot::Sender<crate::core::agent::types::ApprovalDecision>,
-}
-
-pub struct PendingAgentFolderAccess {
-    pub run_id: String,
-    pub sender: oneshot::Sender<bool>,
-}
-
-pub type AgentSessionLocks = Arc<Mutex<HashMap<String, Arc<Mutex<()>>>>>;
 
 /// Where the running Local API Server can be reached from inside this process.
 ///
@@ -149,16 +134,6 @@ pub struct AppState {
     /// on cloud providers read this to reach the proxy.
     pub local_server_endpoint: Arc<Mutex<Option<LocalServerEndpoint>>>,
     pub tool_call_cancellations: Arc<Mutex<HashMap<String, oneshot::Sender<()>>>>,
-    pub agent_pending_approvals: Arc<Mutex<HashMap<String, PendingAgentApproval>>>,
-    pub agent_pending_folder_access: Arc<Mutex<HashMap<String, PendingAgentFolderAccess>>>,
-    pub agent_approval_allowlist: Arc<Mutex<ApprovalAllowlist>>,
-    pub agent_session_locks: AgentSessionLocks,
-    /// Processes started by `os.proc.spawn`, keyed by agent session.
-    ///
-    /// Lives here rather than in `AgentSessionState` because that one is
-    /// serialised to `agent-session.json` and cannot hold OS handles, and
-    /// because these processes deliberately outlive a single turn.
-    pub agent_pty_sessions: PtyRegistry,
     pub mcp_settings: Arc<Mutex<McpSettings>>,
     pub mcp_shutdown_in_progress: Arc<Mutex<bool>>,
     pub background_cleanup_handle: Arc<Mutex<Option<tokio::task::JoinHandle<()>>>>,

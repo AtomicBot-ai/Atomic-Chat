@@ -359,7 +359,6 @@ jobs:
             core::workspace_files:: \
             core::mcp::keyless_web:: \
             core::skills:: \
-            core::agent:: \
             core::atomic_core::host_step \
             core::filesystem::model_roots \
             core::downloads::disk
@@ -421,9 +420,6 @@ jobs:
           mkdir -p web-app/dist
           [ -e web-app/dist/index.html ] || printf '<!doctype html>\n' > web-app/dist/index.html
 
-      # The agent's pty/process contract is Unix-only (see contract_tests.rs):
-      # ConPTY never EOFs the output pipe on child exit, so those cases cannot
-      # run in the Windows gate. This is where they actually execute.
       - name: Gate Agent checks (Linux)
         timeout-minutes: 30
         run: |
@@ -432,8 +428,7 @@ jobs:
             core::pi_agent:: \
             core::workspace_files:: \
             core::mcp::keyless_web:: \
-            core::skills:: \
-            core::agent::
+            core::skills::
 
       - name: Build summary
         if: always()

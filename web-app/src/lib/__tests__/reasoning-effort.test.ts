@@ -4,7 +4,6 @@ import type { ReasoningControls } from '@janhq/core'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import {
   availableReasoningLevels,
-  buildAgentReasoningRequest,
   buildCloudReasoningRequestFields,
   buildReasoningRequestFields,
   buildRemoteReasoningRequestFields,
@@ -199,92 +198,6 @@ describe('buildReasoningRequestFields', () => {
   })
 })
 
-describe('buildAgentReasoningRequest', () => {
-  it('maps a level onto a thinking-token budget for a budget-only model', () => {
-    expect(buildAgentReasoningRequest('medium', false, BUDGET_ONLY)).toEqual({
-      enabled: true,
-      effort: 'medium',
-      budget_tokens: 1024,
-      supports_thinking: true,
-    })
-  })
-
-  it('caps Agent Max at the top finite tier so tools retain output room', () => {
-    expect(buildAgentReasoningRequest('max', false, BUDGET_ONLY)).toEqual({
-      enabled: true,
-      effort: 'max',
-      budget_tokens: 8192,
-      supports_thinking: true,
-    })
-  })
-
-  it('sends a declared effort value instead of a budget', () => {
-    expect(buildAgentReasoningRequest('high', false, GPT_OSS)).toEqual({
-      enabled: true,
-      effort: 'high',
-      effort_value: 'high',
-      supports_thinking: true,
-    })
-  })
-
-  it('clamps a level the model does not declare', () => {
-    // Hunyuan 3 has no `medium`; ties go to the weaker declared level.
-    expect(buildAgentReasoningRequest('medium', false, HY3)).toMatchObject({
-      enabled: true,
-      effort: 'low',
-      effort_value: 'low',
-    })
-  })
-
-  it('reports a model with no thinking phase as unknown rather than off', () => {
-    // `supports_thinking: false` is what tells the backend to leave the
-    // transport's own default alone — every cloud model lands here.
-    expect(buildAgentReasoningRequest('high', false, NON_THINKING)).toEqual({
-      enabled: false,
-      supports_thinking: false,
-    })
-    expect(buildAgentReasoningRequest('high', false, undefined)).toEqual({
-      enabled: false,
-      supports_thinking: false,
-    })
-  })
-
-  it('suppresses thinking when the bulb is off or the level is off', () => {
-    const suppressed = { enabled: false, supports_thinking: true }
-    expect(buildAgentReasoningRequest('high', true, BUDGET_ONLY)).toEqual(
-      suppressed
-    )
-    expect(buildAgentReasoningRequest('off', false, BUDGET_ONLY)).toEqual(
-      suppressed
-    )
-    // The bulb wins over any stored level.
-    expect(buildAgentReasoningRequest('max', true, INKLING)).toEqual(suppressed)
-  })
-
-  it('keeps a native API at a declared effort when it has no off value', () => {
-    expect(buildAgentReasoningRequest('medium', true, GPT_OSS, false)).toEqual({
-      enabled: true,
-      effort: 'low',
-      effort_value: 'low',
-      supports_thinking: true,
-    })
-    expect(buildAgentReasoningRequest('off', false, GPT_OSS, false)).toEqual({
-      enabled: true,
-      effort: 'low',
-      effort_value: 'low',
-      supports_thinking: true,
-    })
-  })
-
-  it('treats a template-rendered budget model as a budget model', () => {
-    expect(buildAgentReasoningRequest('low', false, SEED_OSS)).toEqual({
-      enabled: true,
-      effort: 'low',
-      budget_tokens: 256,
-      supports_thinking: true,
-    })
-  })
-})
 
 /**
  * ATO-527: a provider we cannot inspect. There is no chat template to read
@@ -360,29 +273,6 @@ describe('remote reasoning', () => {
     })
     expect(buildCloudReasoningRequestFields('low', 'nvidia')).toEqual({
       reasoning_effort: 'low',
-    })
-  })
-
-  it('gives cloud Agent turns an effort even without model metadata', () => {
-    expect(
-      buildAgentReasoningRequest('high', false, undefined, false, 'openai')
-    ).toEqual({
-      enabled: true,
-      effort: 'high',
-      effort_value: 'high',
-      supports_thinking: true,
-    })
-  })
-
-  it('starts a cloud Agent turn at the weakest level while the preference is off, as chat does', () => {
-    // Defaults are `disableReasoning: true` with a stored `medium` (#366).
-    expect(
-      buildAgentReasoningRequest('medium', true, undefined, false, 'openai')
-    ).toEqual({
-      enabled: true,
-      effort: 'low',
-      effort_value: 'low',
-      supports_thinking: true,
     })
   })
 
@@ -469,9 +359,6 @@ describe('per-model cloud reasoning', () => {
     select('mistral', 'mistral-small-2506')
     expect(reasoningLevelsForModel('mistral', undefined)).toEqual([])
     expect(canDisableReasoning('mistral', undefined)).toBe(false)
-    expect(
-      buildAgentReasoningRequest('low', false, undefined, false, 'mistral')
-    ).toEqual({ enabled: false, supports_thinking: false })
   })
 
   it('offers a Mistral reasoning model the levels it declares', () => {
@@ -481,14 +368,6 @@ describe('per-model cloud reasoning', () => {
       'high',
       'max',
     ])
-    expect(
-      buildAgentReasoningRequest('max', false, undefined, false, 'mistral')
-    ).toEqual({
-      enabled: true,
-      effort: 'max',
-      effort_value: 'max',
-      supports_thinking: true,
-    })
 
     select('mistral', 'mistral-small-2603')
     expect(reasoningLevelsForModel('mistral', undefined)).toEqual(['high'])
@@ -505,9 +384,6 @@ describe('per-model cloud reasoning', () => {
       'max',
     ])
     expect(canDisableReasoning('minimax', undefined)).toBe(false)
-    expect(
-      buildAgentReasoningRequest('max', false, undefined, false, 'minimax')
-    ).toMatchObject({ effort_value: 'max' })
 
     select('minimax', 'MiniMax-M2.7')
     expect(reasoningLevelsForModel('minimax', undefined)).toEqual([
@@ -516,9 +392,6 @@ describe('per-model cloud reasoning', () => {
       'high',
       'xhigh',
     ])
-    expect(
-      buildAgentReasoningRequest('max', false, undefined, false, 'minimax')
-    ).toMatchObject({ effort_value: 'xhigh' })
   })
 
   it('ignores a selection on another provider', () => {

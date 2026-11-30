@@ -10,15 +10,6 @@ const toast = vi.hoisted(() => ({
 }))
 vi.mock('sonner', () => ({ toast }))
 
-// Agent mode is hidden in the product (PlatformFeature.AGENT_MODE is off);
-// these tests exercise it, so the feature is on here and individual tests
-// flip it back off. Mutable on purpose: PlatformFeatures is read at render.
-const platformFeatures = vi.hoisted(() => ({}) as Record<string, boolean>)
-vi.mock('@/lib/platform/const', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/platform/const')>()
-  Object.assign(platformFeatures, actual.PlatformFeatures, { agentMode: true })
-  return { ...actual, PlatformFeatures: platformFeatures }
-})
 
 // `mcp-connectors:` keys resolve to the English strings so a row's tagline is
 // asserted as the words the user reads; every other key stays a key.
@@ -113,7 +104,6 @@ vi.mock('@/components/ui/dropdrawer', () => {
 
 import DropdownPlugins from '../DropdownPlugins'
 import { useAppState } from '@/hooks/useAppState'
-import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useSecureEnvironments } from '@/hooks/useSecureEnvironments'
 import { useMCPServers } from '@/hooks/useMCPServers'
 import { useToolAvailable } from '@/hooks/useToolAvailable'
@@ -170,9 +160,7 @@ describe('DropdownPlugins', () => {
     vi.clearAllMocks()
     useAppState.setState({ tools: [] })
     useMCPServers.setState({ mcpServers: {} })
-    useGeneralSetting.setState({ agentModeEnabled: false })
     useToolAvailable.setState({ disabledTools: {}, defaultDisabledTools: [] })
-    platformFeatures.agentMode = true
   })
 
   it('gives every configured server one switch, connected or not', () => {
@@ -329,61 +317,6 @@ describe('DropdownPlugins', () => {
       ).toBeInTheDocument()
     }
   )
-
-  it('explains that an active system server is agent-mode only', () => {
-    useGeneralSetting.setState({ agentModeEnabled: false })
-    useMCPServers.setState({
-      mcpServers: {
-        fetch: { command: 'npx', args: [], env: {}, active: true },
-      },
-    })
-
-    renderDropdown()
-
-    expect(
-      screen.getByText('common:connectorsMenu.systemServersAgentOnly')
-    ).toBeInTheDocument()
-  })
-
-  it('says nothing about Agent mode while the mode is hidden', () => {
-    platformFeatures.agentMode = false
-    useMCPServers.setState({
-      mcpServers: {
-        fetch: { command: 'npx', args: [], env: {}, active: true },
-      },
-    })
-
-    renderDropdown()
-
-    expect(
-      screen.queryByText('common:connectorsMenu.systemServersAgentOnly')
-    ).toBeNull()
-  })
-
-  it('drops the note once Agent mode is on, or when no system server is', () => {
-    useGeneralSetting.setState({ agentModeEnabled: true })
-    useMCPServers.setState({
-      mcpServers: {
-        fetch: { command: 'npx', args: [], env: {}, active: true },
-      },
-    })
-    const { unmount } = renderDropdown()
-    expect(
-      screen.queryByText('common:connectorsMenu.systemServersAgentOnly')
-    ).toBeNull()
-    unmount()
-
-    useGeneralSetting.setState({ agentModeEnabled: false })
-    useMCPServers.setState({
-      mcpServers: {
-        fetch: { command: 'npx', args: [], env: {}, active: false },
-      },
-    })
-    renderDropdown()
-    expect(
-      screen.queryByText('common:connectorsMenu.systemServersAgentOnly')
-    ).toBeNull()
-  })
 
   it('omits the bundled filesystem server from the agent menu even when enabled', () => {
     useMCPServers.setState({
@@ -780,7 +713,6 @@ describe('DropdownPlugins connector row anatomy', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     useAppState.setState({ tools: [], toolCostReports: {} })
-    useGeneralSetting.setState({ agentModeEnabled: false })
     useToolAvailable.setState({
       disabledTools: {},
       defaultDisabledTools: [],

@@ -20,14 +20,7 @@ export type AgentThreadState = {
   workspace?: AgentWorkspace
 }
 
-/**
- * Per-thread agent state: approval mode and workspace roots.
- *
- * Historically this store also carried the chat/agent split
- * (`agentThreads`, `sidebarMode`). Since the merge every thread runs on the
- * agent engine, so v3 dropped both — routing now lives in
- * `lib/agent-route.ts` and is provider-based, not mode-based.
- */
+/** Approval preferences and workspace roots shared by the composers. */
 type AgentModeState = {
   approvalModes: Record<string, AgentApprovalMode>
   workspaces: Record<string, AgentWorkspace>

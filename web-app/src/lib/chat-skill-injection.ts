@@ -1,13 +1,7 @@
 import { readAgentSkillName } from '@/lib/agent-skill-selection'
 import type { AgentSkillDetail } from '@/services/agent/skills'
 
-/**
- * Skills on the chat pipeline: the agent engine loads SKILL.md bodies through
- * its `skill.view` tool; the chat transport instead appends the invoked
- * skills' bodies to the system prompt. Caps mirror the agent side
- * (`src-tauri/src/core/agent/skills/loaded.rs`): per-skill body 16k chars,
- * whole block 32k, at most 6 skills.
- */
+/** Bounds for selected skill bodies appended to the chat system prompt. */
 export const CHAT_SKILLS_CAP = 6
 export const CHAT_SKILL_BODY_MAX_CHARS = 16_000
 export const CHAT_SKILLS_BLOCK_MAX_CHARS = 32_000

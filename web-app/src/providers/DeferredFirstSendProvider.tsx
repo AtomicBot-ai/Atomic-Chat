@@ -50,8 +50,6 @@ import {
   responseShapeFromMessage,
   type ChatOutcome,
 } from '@/lib/chat-telemetry'
-import { type RouteReason } from '@/lib/agent-route'
-import { resolveThreadExecutionRoute } from '@/lib/thread-execution-route'
 import { classifyChatFailure, lengthBucket } from '@/lib/telemetry'
 import { ttftBegin, ttftSnapshot } from '@/lib/ttft-timing'
 import { DEFAULT_CTX_LEN } from '@/lib/context-size'
@@ -71,7 +69,6 @@ type Worker = {
 type SentTurn = {
   threadId: string
   turnId: string
-  routeReason?: RouteReason
 }
 
 const selectedCtxLen = (): number | null =>
@@ -169,7 +166,7 @@ export function DeferredFirstSendProvider() {
       thread_id: turn.threadId,
       source: 'chat',
       engine: 'chat-transport',
-      route_reason: turn.routeReason,
+      route_reason: 'default-chat',
       outcome,
       error,
       model_id: (meta.modelId as string | undefined) ?? model?.id ?? null,
@@ -420,14 +417,8 @@ export function DeferredFirstSendProvider() {
       metadata: userMessage.metadata,
     })
 
-    // The same `chat_request_sent` the thread page sends for a chat turn. This
-    // send is always the chat transport, whatever Agent mode says; the route's
-    // reason is reported only when the router would have picked it too.
-    const routed = resolveThreadExecutionRoute(worker.threadId)
-    const routeReason =
-      routed.route === 'chat-transport' ? routed.reason : undefined
     const turnId = beginChatTurn(worker.threadId)
-    sentTurnRef.current = { threadId: worker.threadId, turnId, routeReason }
+    sentTurnRef.current = { threadId: worker.threadId, turnId }
     const { selectedModel: model, selectedProvider: provider } =
       useModelProvider.getState()
     const { ragToolNames, mcpToolNames, toolCostReports } =
@@ -436,7 +427,7 @@ export function DeferredFirstSendProvider() {
     captureChatRequest({
       ...attachmentTelemetry([]),
       engine: 'chat-transport',
-      route_reason: routeReason,
+      route_reason: 'default-chat',
       ...contextTelemetry(null, selectedCtxLen()),
       turn_id: turnId,
       thread_id: worker.threadId,

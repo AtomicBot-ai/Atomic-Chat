@@ -18,7 +18,6 @@ import { AgentWorkspaceFiles } from './AgentWorkspaceFiles'
 import { AgentWorkspacePreview } from './AgentWorkspacePreview'
 import { ArtifactPanel } from './ArtifactPanel'
 import { RunSettingsPanel } from './RunSettingsPanel'
-import { isAgentModeOn, useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useLeftPanel } from '@/hooks/useLeftPanel'
 import { useDesktopScreen } from '@/hooks/useMediaQuery'
 import { useTranslation } from '@/i18n/react-i18next-compat'
@@ -108,8 +107,7 @@ export function AgentWorkspaceLayout({
   const artifactOpen = useArtifactStore((state) => state.isOpen)
   const artifactTitle = useArtifactStore((state) => state.title)
   const [filesOpen, setFilesOpen] = useState(false)
-  const agentModeEnabled = useGeneralSetting(isAgentModeOn)
-  const filesAvailable = filesEnabled && (piAgent || agentModeEnabled)
+  const filesAvailable = filesEnabled && piAgent
   const settingsOpen = useRunSettingsPanel((state) => state.isOpen)
   const openSettings = useRunSettingsPanel((state) => state.open)
   const closeSettings = useRunSettingsPanel((state) => state.close)
@@ -117,7 +115,7 @@ export function AgentWorkspaceLayout({
   const sidebarPanelRef = useRef<ImperativePanelHandle>(null)
   const workspaceRef = useRef<HTMLElement>(null)
   const sidebarWidth = useRef(useLeftPanel.getState().width)
-  const workspaceKeyRef = useRef<string | undefined>(undefined)
+  const previousThreadId = useRef<string | undefined>(undefined)
   const externalRootCountRef = useRef(0)
 
   useEffect(() => {
@@ -139,16 +137,15 @@ export function AgentWorkspaceLayout({
 
   // The files sidebar stays closed until it is asked for: a chat opens at full
   // width and keeps it, even once the agent has written files into the
-  // workspace. Switching threads (or swapping the primary root) drops it back
+  // workspace. Switching threads drops it back
   // to closed. Attaching an external folder is the exception — that is an
   // explicit "here is my code" gesture, so the panel opens on the folder that
   // was just added, wherever it was added from (the composer's "+" menu, an
   // approval prompt, or the panel's own "+").
   useEffect(() => {
-    const workspaceKey = `${threadId}\0${workspace.primaryRoot?.rootId ?? ''}`
     const externalCount = workspace.externalRoots.length
-    if (workspaceKeyRef.current !== workspaceKey) {
-      workspaceKeyRef.current = workspaceKey
+    if (previousThreadId.current !== threadId) {
+      previousThreadId.current = threadId
       externalRootCountRef.current = externalCount
       setFilesOpen(false)
       return
@@ -160,7 +157,7 @@ export function AgentWorkspaceLayout({
       return
     }
     externalRootCountRef.current = externalCount
-  }, [threadId, workspace.externalRoots, workspace.primaryRoot, closeSettings])
+  }, [threadId, workspace.externalRoots, closeSettings])
 
   useEffect(
     () => () => {
@@ -207,21 +204,11 @@ export function AgentWorkspaceLayout({
   // told when they land on top of it. That is only while the chat column runs
   // the full width — with a preview panel open the buttons hang over that
   // panel, not over the header.
-  const cornerButtonsOverHeader =
-    shouldUseAgentWorkspaceLayout(isDesktop) &&
+  const docked = shouldUseAgentWorkspaceLayout(isDesktop)
+  const showCornerButtons =
     rightPanel === null &&
-    !hasPreview
-  const narrowSettingsButtonOverHeader =
-    !shouldUseAgentWorkspaceLayout(isDesktop) &&
-    offersRunSettingsWhenNarrow() &&
-    !settingsOpen
-  const cornerButtonCount = cornerButtonsOverHeader
-    ? filesAvailable
-      ? 2
-      : 1
-    : narrowSettingsButtonOverHeader
-      ? 1
-      : 0
+    (docked ? !hasPreview : offersRunSettingsWhenNarrow())
+  const cornerButtonCount = showCornerButtons ? (filesAvailable ? 2 : 1) : 0
   const setRightOverlayButtons = useHeaderOverlay(
     (state) => state.setRightOverlayButtons
   )
@@ -262,35 +249,62 @@ export function AgentWorkspaceLayout({
     ])
   }, [rightPanel, hasPreview, isDesktop])
 
-  if (!shouldUseAgentWorkspaceLayout(isDesktop)) {
-    const narrowSettings = offersRunSettingsWhenNarrow()
+  const cornerButtons = (
+    <div className="absolute top-[calc((var(--page-header-height)-2rem)/2)] right-3 z-30 flex items-center gap-2">
+      <button
+        type="button"
+        className={CORNER_BUTTON_CLASS}
+        aria-label={t('chat:runSettings.open')}
+        title={t('chat:runSettings.open')}
+        onClick={showSettings}
+      >
+        <SlidersHorizontal className="size-4" />
+      </button>
+      {filesAvailable && (
+        <button
+          type="button"
+          className={CORNER_BUTTON_CLASS}
+          aria-label="Open files sidebar"
+          title="Open files sidebar"
+          onClick={showFiles}
+        >
+          <PanelRight className="size-4" />
+        </button>
+      )}
+    </div>
+  )
+  const filesPanel = (
+    <AgentWorkspaceFiles
+      threadId={threadId}
+      workspace={workspace}
+      refreshKey={refreshKey}
+      isGenerating={Boolean(isGenerating)}
+      onClose={() => setFilesOpen(false)}
+      onAddExternal={onAddExternal}
+      workspacePicker={workspacePicker}
+    />
+  )
+
+  if (!docked) {
     return (
       <main className="relative flex h-full w-full min-w-0 overflow-hidden">
         {children}
         <ArtifactPanel />
-        {narrowSettings && !settingsOpen && (
-          <div className="absolute top-[calc((var(--page-header-height)-2rem)/2)] right-3 z-30 flex items-center gap-2">
-            <button
-              type="button"
-              className={CORNER_BUTTON_CLASS}
-              aria-label={t('chat:runSettings.open')}
-              title={t('chat:runSettings.open')}
-              onClick={openSettings}
-            >
-              <SlidersHorizontal className="size-4" />
-            </button>
-          </div>
-        )}
-        {narrowSettings && settingsOpen && (
-          // No room for a third column here: the panel lies over the chat, on
-          // the page background a column would give it.
-          <div className="absolute inset-y-0 right-0 z-40 w-full max-w-sm bg-neutral-50 pl-2 dark:bg-background">
-            <RunSettingsPanel
-              onClose={closeSettings}
-              isGenerating={isGenerating}
-            />
-          </div>
-        )}
+        {offersRunSettingsWhenNarrow() &&
+          (rightPanel === null ? (
+            cornerButtons
+          ) : (
+            <div className="absolute inset-y-0 right-0 z-40 w-full max-w-sm bg-neutral-50 pl-2 dark:bg-background">
+              {filesVisible ? (
+                filesPanel
+              ) : (
+                <RunSettingsPanel
+                  onClose={closeSettings}
+                  isGenerating={isGenerating}
+                />
+              )}
+            </div>
+          ))}
       </main>
     )
   }
@@ -300,33 +314,7 @@ export function AgentWorkspaceLayout({
       ref={workspaceRef}
       className="relative flex h-full w-full min-w-0 overflow-hidden"
     >
-      {rightPanel === null && (
-        // The top offset centres these 32px buttons on the page header,
-        // so they line up with the header's own controls — the context gauge
-        // sits right beside them.
-        <div className="absolute top-[calc((var(--page-header-height)-2rem)/2)] right-3 z-30 flex items-center gap-2">
-          <button
-            type="button"
-            className={CORNER_BUTTON_CLASS}
-            aria-label={t('chat:runSettings.open')}
-            title={t('chat:runSettings.open')}
-            onClick={showSettings}
-          >
-            <SlidersHorizontal className="size-4" />
-          </button>
-          {filesAvailable && (
-            <button
-              type="button"
-              className={CORNER_BUTTON_CLASS}
-              aria-label="Open files sidebar"
-              title="Open files sidebar"
-              onClick={showFiles}
-            >
-              <PanelRight className="size-4" />
-            </button>
-          )}
-        </div>
-      )}
+      {rightPanel === null && cornerButtons}
       <PanelGroup
         ref={panelGroupRef}
         direction="horizontal"
@@ -392,15 +380,7 @@ export function AgentWorkspaceLayout({
                 exit={{ x: '100%' }}
                 transition={RIGHT_PANEL_TRANSITION}
               >
-                <AgentWorkspaceFiles
-                  threadId={threadId}
-                  workspace={workspace}
-                  refreshKey={refreshKey}
-                  isGenerating={Boolean(isGenerating)}
-                  onClose={() => setFilesOpen(false)}
-                  workspacePicker={workspacePicker}
-                  onAddExternal={onAddExternal}
-                />
+                {filesPanel}
               </motion.div>
             )}
             {rightPanel === 'settings' && (

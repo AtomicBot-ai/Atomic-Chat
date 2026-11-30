@@ -230,12 +230,6 @@ pub fn run() {
         core::pi_agent::pi_agent_call,
         core::pi_agent::pi_agent_ui_respond,
         core::pi_agent::pi_agent_stop,
-        core::agent::commands::agent_run_turn,
-        core::agent::commands::agent_cancel_turn,
-        core::agent::commands::agent_kill_session_procs,
-        core::agent::commands::agent_session_reseed,
-        core::agent::commands::agent_resolve_approval,
-        core::agent::commands::agent_resolve_folder_access,
         core::workspace_files::agent_workspace_list,
         core::workspace_files::agent_workspace_root,
         core::workspace_files::agent_workspace_stat,
@@ -456,12 +450,6 @@ pub fn run() {
         core::secure_env::secure_env_list,
         core::secure_env::secure_env_set,
         core::foundry_template::foundry_local_repair_chat_template,
-        core::agent::commands::agent_run_turn,
-        core::agent::commands::agent_cancel_turn,
-        core::agent::commands::agent_kill_session_procs,
-        core::agent::commands::agent_session_reseed,
-        core::agent::commands::agent_resolve_approval,
-        core::agent::commands::agent_resolve_folder_access,
         core::workspace_files::agent_workspace_list,
         core::workspace_files::agent_workspace_root,
         core::workspace_files::agent_workspace_stat,
@@ -564,11 +552,6 @@ pub fn run() {
             server_handle: Arc::new(Mutex::new(None)),
             local_server_endpoint: Arc::new(Mutex::new(None)),
             tool_call_cancellations: Arc::new(Mutex::new(HashMap::new())),
-            agent_pending_approvals: Arc::new(Mutex::new(HashMap::new())),
-            agent_pending_folder_access: Arc::new(Mutex::new(HashMap::new())),
-            agent_approval_allowlist: Arc::new(Mutex::new(Default::default())),
-            agent_session_locks: Arc::new(Mutex::new(HashMap::new())),
-            agent_pty_sessions: Default::default(),
             mcp_settings: Arc::new(Mutex::new(McpSettings::default())),
             mcp_shutdown_in_progress: Arc::new(Mutex::new(false)),
             background_cleanup_handle: Arc::new(Mutex::new(None)),
@@ -683,18 +666,11 @@ pub fn run() {
             #[cfg(not(any(target_os = "ios", target_os = "android")))]
             crate::core::account::remote::commands::init(app.handle());
 
-            // Same rationale for the agent's own children, which the backend
-            // reaper cannot recognise: they are arbitrary user commands, so
-            // they are identified by a journal of pids instead of by name.
-            {
-                let data_folder = get_jan_data_folder_path(app.handle().clone());
-                #[cfg(not(any(target_os = "ios", target_os = "android")))]
-                core::pi_agent::setup(app.handle(), &data_folder);
-                crate::core::agent::pty::reap_orphans(&data_folder);
-                app.state::<AppState>()
-                    .agent_pty_sessions
-                    .set_journal_path(&data_folder);
-            }
+            #[cfg(not(any(target_os = "ios", target_os = "android")))]
+            core::pi_agent::setup(
+                app.handle(),
+                &get_jan_data_folder_path(app.handle().clone()),
+            );
 
             #[cfg(target_os = "windows")]
             {
@@ -894,13 +870,6 @@ pub fn run() {
                 }
 
                 let state = app_handle.state::<AppState>();
-
-                // Agent-started processes are ours to end: nothing else will, and
-                // they hold ports and CPU. Synchronous and cheap — signals only.
-                let killed = state.agent_pty_sessions.kill_all();
-                if killed > 0 {
-                    log::info!("[agent-pty] terminated {killed} agent process(es) on exit");
-                }
 
                 // Check if cleanup already ran.
                 // block_on is safe here: RunEvent callbacks run on the main

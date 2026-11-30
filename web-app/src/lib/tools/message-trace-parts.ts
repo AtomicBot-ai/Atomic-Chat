@@ -37,7 +37,7 @@ export function activityHasDetails(
 /**
  * Projects a message's parts into render blocks. A message renders the parts
  * it actually has: whether reasoning was requested is decided per request
- * (see `custom-chat-transport.ts` and `buildAgentReasoningRequest`), never
+ * by the transport, never
  * here, so the transcript on screen does not move when the effort setting
  * changes.
  */

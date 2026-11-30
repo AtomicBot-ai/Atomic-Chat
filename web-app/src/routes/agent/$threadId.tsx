@@ -19,6 +19,7 @@ import { useTools } from '@/hooks/useTools'
 import { useThreads } from '@/hooks/useThreads'
 import { getServiceHub } from '@/hooks/useServiceHub'
 import { resolveAgentWorkspaceRoot } from '@/services/agent/tauri'
+import { useComposerSecureEnvironment } from '@/hooks/useSecureEnvironments'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { useInitialMessage } from '@/hooks/useInitialMessage'
 import { useTranslation } from '@/i18n/react-i18next-compat'
@@ -91,24 +92,36 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
     messages.at(-1)?.role !== 'assistant'
   const workspace = useAgentMode((s) => s.workspaces[id])
   const prompt = usePrompt(selectDraft(id))
+  const environment = useComposerSecureEnvironment(
+    true,
+    thread?.metadata?.project?.id
+  )
+  const secureFolder =
+    environment?.folders.find((folder) => folder.canEdit) ?? environment?.folders[0]
   const agent = thread?.metadata?.agent
   const exists = Boolean(agent)
-  const needsDefaultRoot = agent?.cwd === '' && !workspace?.primaryRoot
+  const folderPath = environment ? secureFolder?.path : agent?.cwd || undefined
+  const folderCanEdit = secureFolder?.canEdit ?? true
   useEffect(() => {
-    if (!needsDefaultRoot) return
+    if (!exists) return
     let active = true
-    void resolveAgentWorkspaceRoot(undefined, id)
+    // The native resolver uses the same per-task directory as pi when cwd is empty.
+    void resolveAgentWorkspaceRoot(folderPath, id)
       .then((root) => {
-        if (active)
-          useAgentMode.getState().setPrimaryRoot(id, { ...root, canEdit: true })
+        if (active) {
+          useAgentMode.getState().setPrimaryRoot(id, {
+            ...root,
+            canEdit: folderCanEdit,
+          })
+        }
       })
-      .catch((error) => {
-        if (active) setError(String(error))
+      .catch((e) => {
+        if (active) setError(String(e))
       })
     return () => {
       active = false
     }
-  }, [id, needsDefaultRoot])
+  }, [exists, folderPath, folderCanEdit, id])
   useEffect(() => {
     if (!exists) return
     let active = true

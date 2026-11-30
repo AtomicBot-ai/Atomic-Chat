@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { IconShieldQuestion, IconFolderQuestion } from '@tabler/icons-react'
+import { IconShieldQuestion } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
-import { useAgentApprovalActions } from '@/hooks/useAgentApprovalActions'
+import type {
+  AgentApprovalResolution,
+  AgentApprovalRequestEvent,
+} from '@/types/agent'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { agentApprovalSummary } from '@/lib/agent-approval-copy'
 
@@ -21,16 +24,9 @@ function boundedJson(value: unknown): string {
 }
 
 type AgentApprovalInlineProps = {
-  threadId: string
-  actions?: Pick<
-    ReturnType<typeof useAgentApprovalActions>,
-    | 'approval'
-    | 'folderAccess'
-    | 'approvalResolving'
-    | 'folderAccessResolving'
-    | 'resolveApproval'
-    | 'resolveFolderAccess'
-  >
+  approval: AgentApprovalRequestEvent
+  approvalResolving: boolean
+  resolveApproval: (decision: AgentApprovalResolution) => Promise<void>
 }
 
 /**
@@ -40,57 +36,30 @@ type AgentApprovalInlineProps = {
  * toolbar's left cluster — this card lives outside that cluster on purpose.
  */
 export default function AgentApprovalInline({
-  threadId,
-  actions,
+  approval,
+  approvalResolving,
+  resolveApproval,
 }: AgentApprovalInlineProps) {
   const { t } = useTranslation('chat')
   const [detailsOpen, setDetailsOpen] = useState(false)
-  const legacy = useAgentApprovalActions(actions ? undefined : threadId)
-  const {
-    approval,
-    folderAccess,
-    approvalResolving,
-    folderAccessResolving,
-    resolveApproval,
-    resolveFolderAccess,
-  } = actions ?? legacy
-  const preview = useMemo(
-    () => (approval ? boundedJson(approval.preview) : ''),
-    [approval]
-  )
-  const approvalCopy = useMemo(
-    () => (approval ? agentApprovalSummary(approval, t) : ''),
-    [approval, t]
-  )
+  const preview = useMemo(() => boundedJson(approval.preview), [approval])
+  const approvalCopy = agentApprovalSummary(approval, t)
 
   // Keyboard affordance while the card is up, wherever focus sits (usually
   // the composer textarea): Mod+Enter approves. Deliberately no Escape
   // binding — Escape routinely dismisses unrelated overlays (menus, previews)
   // and must never double as an unintended deny; denying is a click.
-  const hasApproval = Boolean(approval)
-  const hasFolderAccess = Boolean(folderAccess)
   useEffect(() => {
-    if (!hasApproval && !hasFolderAccess) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return
+      if (approvalResolving || event.defaultPrevented) return
       if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
         event.preventDefault()
-        if (hasApproval) void resolveApproval('allow_once')
-        else void resolveFolderAccess('allow_once')
+        void resolveApproval('allow_once')
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-    // Re-bind per request id so the closure never resolves a superseded one.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    hasApproval,
-    hasFolderAccess,
-    approval?.approval_id,
-    folderAccess?.access_id,
-  ])
-
-  if (!approval && !folderAccess) return null
+  }, [approvalResolving, resolveApproval])
 
   return (
     <div
@@ -100,154 +69,104 @@ export default function AgentApprovalInline({
       data-testid="agent-approval-inline"
       data-slot="composer-approval"
     >
-      {approval ? (
-        <div className="flex flex-col gap-2">
-          <div className="flex items-start gap-2">
-            <IconShieldQuestion
-              size={16}
-              className="mt-0.5 shrink-0 text-amber-500"
-            />
-            <div className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
-              <span className="font-medium">{t('agentApproval.title')}</span>
-              <span className="text-muted-foreground"> — {approvalCopy}</span>
-            </div>
-          </div>
-          <div>
-            <button
-              type="button"
-              className="cursor-pointer text-xs text-muted-foreground underline-offset-2 hover:underline"
-              onClick={() => setDetailsOpen((open) => !open)}
-            >
-              {detailsOpen
-                ? t('agentApproval.hideDetails')
-                : t('agentApproval.showDetails')}
-            </button>
-            {detailsOpen && (
-              <div className="mt-2 space-y-2">
-                {/* A tool name has no break opportunity of its own
-                    (`mcp.server.some_long_tool_name`), so let it break anywhere. */}
-                <div className="rounded-md border bg-secondary px-2 py-1.5 text-xs [overflow-wrap:anywhere]">
-                  <div>
-                    <span className="font-medium">
-                      {t('agentApproval.tool')}:
-                    </span>{' '}
-                    <code>{approval.tool}</code>
-                  </div>
-                  <div className="mt-1 text-muted-foreground">
-                    <span className="font-medium text-foreground">
-                      {t('agentApproval.reason')}:
-                    </span>{' '}
-                    {approval.reason}
-                  </div>
-                </div>
-                {preview && (
-                  <pre className="max-h-40 overflow-auto rounded-md border bg-secondary p-2 text-xs whitespace-pre-wrap break-all">
-                    {preview}
-                  </pre>
-                )}
-                {approval.affected_resources.length > 0 && (
-                  <div className="space-y-1">
-                    {approval.affected_resources.map((resource, index) => (
-                      <div
-                        key={`${resource.kind}-${resource.operation}-${index}`}
-                        className="rounded-md border px-2 py-1 text-xs break-all"
-                      >
-                        <span className="font-medium">
-                          {resource.operation}
-                        </span>{' '}
-                        <span className="text-muted-foreground">
-                          {resource.kind}:{' '}
-                          {resource.value.slice(0, RESOURCE_VALUE_LIMIT)}
-                          {resource.value.length > RESOURCE_VALUE_LIMIT
-                            ? '…'
-                            : ''}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  {t('agentApproval.timeoutNotice')}
-                </p>
-              </div>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              disabled={approvalResolving}
-              onClick={() => void resolveApproval('allow_once')}
-              autoFocus
-            >
-              {t('agentApproval.approveOnce')}
-            </Button>
-            {approval.can_remember && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={approvalResolving}
-                onClick={() => void resolveApproval('always_allow')}
-              >
-                {t('agentApproval.alwaysAllow')}
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={approvalResolving}
-              onClick={() => void resolveApproval('deny')}
-            >
-              {t('agentApproval.deny')}
-            </Button>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-start gap-2">
+          <IconShieldQuestion
+            size={16}
+            className="mt-0.5 shrink-0 text-amber-500"
+          />
+          <div className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
+            <span className="font-medium">{t('agentApproval.title')}</span>
+            <span className="text-muted-foreground"> — {approvalCopy}</span>
           </div>
         </div>
-      ) : folderAccess ? (
-        <div className="flex flex-col gap-2">
-          <div className="flex items-start gap-2">
-            <IconFolderQuestion
-              size={16}
-              className="mt-0.5 shrink-0 text-amber-500"
-            />
-            <div className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
-              <span className="font-medium">
-                {t('agentFolderAccess.title')}
-              </span>
+        <div>
+          <button
+            type="button"
+            className="cursor-pointer text-xs text-muted-foreground underline-offset-2 hover:underline"
+            onClick={() => setDetailsOpen((open) => !open)}
+          >
+            {detailsOpen
+              ? t('agentApproval.hideDetails')
+              : t('agentApproval.showDetails')}
+          </button>
+          {detailsOpen && (
+            <div className="mt-2 space-y-2">
+              {/* A tool name has no break opportunity of its own
+                    (`mcp.server.some_long_tool_name`), so let it break anywhere. */}
+              <div className="rounded-md border bg-secondary px-2 py-1.5 text-xs [overflow-wrap:anywhere]">
+                <div>
+                  <span className="font-medium">
+                    {t('agentApproval.tool')}:
+                  </span>{' '}
+                  <code>{approval.tool}</code>
+                </div>
+                <div className="mt-1 text-muted-foreground">
+                  <span className="font-medium text-foreground">
+                    {t('agentApproval.reason')}:
+                  </span>{' '}
+                  {approval.reason}
+                </div>
+              </div>
+              {preview && (
+                <pre className="max-h-40 overflow-auto rounded-md border bg-secondary p-2 text-xs whitespace-pre-wrap break-all">
+                  {preview}
+                </pre>
+              )}
+              {approval.affected_resources.length > 0 && (
+                <div className="space-y-1">
+                  {approval.affected_resources.map((resource, index) => (
+                    <div
+                      key={`${resource.kind}-${resource.operation}-${index}`}
+                      className="rounded-md border px-2 py-1 text-xs break-all"
+                    >
+                      <span className="font-medium">{resource.operation}</span>{' '}
+                      <span className="text-muted-foreground">
+                        {resource.kind}:{' '}
+                        {resource.value.slice(0, RESOURCE_VALUE_LIMIT)}
+                        {resource.value.length > RESOURCE_VALUE_LIMIT
+                          ? '…'
+                          : ''}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {t('agentApproval.timeoutNotice')}
+              </p>
             </div>
-          </div>
-          <div className="rounded-md border bg-secondary px-2 py-1.5 text-xs break-all">
-            {folderAccess.path}
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {t('agentFolderAccess.canEditNotice')}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              disabled={folderAccessResolving}
-              onClick={() => void resolveFolderAccess('allow_once')}
-              autoFocus
-            >
-              {t('agentFolderAccess.allow')}
-            </Button>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            disabled={approvalResolving}
+            onClick={() => void resolveApproval('allow_once')}
+            autoFocus
+          >
+            {t('agentApproval.approveOnce')}
+          </Button>
+          {approval.can_remember && (
             <Button
               variant="outline"
               size="sm"
-              disabled={folderAccessResolving}
-              onClick={() => void resolveFolderAccess('always_allow')}
+              disabled={approvalResolving}
+              onClick={() => void resolveApproval('always_allow')}
             >
-              {t('agentFolderAccess.alwaysAllow')}
+              {t('agentApproval.alwaysAllow')}
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={folderAccessResolving}
-              onClick={() => void resolveFolderAccess('deny')}
-            >
-              {t('agentFolderAccess.deny')}
-            </Button>
-          </div>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={approvalResolving}
+            onClick={() => void resolveApproval('deny')}
+          >
+            {t('agentApproval.deny')}
+          </Button>
         </div>
-      ) : null}
+      </div>
     </div>
   )
 }

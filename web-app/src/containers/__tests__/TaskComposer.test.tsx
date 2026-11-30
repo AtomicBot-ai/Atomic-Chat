@@ -117,6 +117,37 @@ describe('creating a task', () => {
     )
   })
 
+  it('can choose and reset the project folder from Files before starting a task', async () => {
+    render(
+      <>
+        <TaskWorkspacePicker projectId={project.id} />
+        <TaskComposer project={project} />
+      </>
+    )
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat:agentWorkspace.choose' })
+    )
+    const custom = await screen.findByRole('button', {
+      name: 'chat:agentWorkspace.change',
+    })
+    expect(custom).toHaveAttribute('title', '/repo')
+    dialog.mockResolvedValueOnce(null)
+    fireEvent.click(custom)
+    await waitFor(() => expect(dialog).toHaveBeenCalledTimes(2))
+    expect(
+      useAgentMode.getState().getWorkingDir('pi-agent-project:shared')
+    ).toBe('/repo')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat:agentWorkspace.default' })
+    )
+    fireEvent.click(
+      screen.getByRole('button', { name: 'pi-agent-project:shared' })
+    )
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+    expect(create.mock.calls[0][5].agent.cwd).toBe('/app/data/agent-workspace')
+    expect(dialog).toHaveBeenCalledTimes(2)
+  })
+
   it('uses the workspace chosen in Files without opening the picker again', async () => {
     render(
       <>
