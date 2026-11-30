@@ -389,6 +389,7 @@
     "settingsRestartMessage": "Your settings change restarted {{model}} while it was answering. Retry to send your message again.",
     "contextOverflowTitle": "Context window full",
     "contextOverflowMessage": "This message — including search results and tool output — is longer than the model can process at once. Increase the context size, or reduce the amount of attached / retrieved content (e.g. fewer web-search results) and try again.",
+    "contextOverflowCurrentMessage": "This request exceeds the model’s context window. Shorten your message, remove attachments, or disable unused tools in this chat before trying again.",
     "contextOverflowShortenMessage": "This message — including search results and tool output — is longer than the model can process at once. Shorten the history, or reduce the amount of attached / retrieved content (e.g. fewer web-search results) and try again.",
     "increaseContext": "Increase Context Size",
     "contextAtMax": "Model reached its maximum context, auto-expand stopped",

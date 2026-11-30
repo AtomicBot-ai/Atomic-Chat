@@ -223,6 +223,22 @@ type ThreadModel = {
 const autoRetriedTurns = new Set<string>()
 const fitGrowthTurns = new Set<string>()
 
+function canShortenHistory(
+  threadId: string,
+  messages: UIMessage[],
+  providerId: string | undefined
+) {
+  const transport = useChatSessions.getState().sessions[threadId]?.transport
+  if (!transport) return false
+  const compaction = compactsHistory(providerId)
+    ? readThreadCompaction(useThreads.getState().threads[threadId]?.metadata)
+    : undefined
+  return hasCompactableHistory(messages, [
+    appliedCompaction(messages, compaction)?.upToMessageId,
+    transport.getHistoryStart(),
+  ])
+}
+
 const agentAttachmentsFromMessage = (
   message: ThreadMessage
 ): {
@@ -649,6 +665,11 @@ function ThreadDetail() {
             autoIncrease: readAutoIncreaseCtx(selectedModelState),
             compacted: hadAutoCompaction(
               autoCompactionKey(threadId, chatMessagesRef.current)
+            ),
+            hasOlderTurns: canShortenHistory(
+              threadId,
+              chatMessagesRef.current,
+              turnProvider
             ),
             compactionAbsent: contextRoutesAbsent(),
           })
@@ -2317,6 +2338,11 @@ function ThreadDetail() {
       compacted: hadAutoCompaction(
         autoCompactionKey(threadId, chatMessagesRef.current)
       ),
+      hasOlderTurns: canShortenHistory(
+        threadId,
+        chatMessagesRef.current,
+        selectedProvider
+      ),
       compactionAbsent: contextRoutesAbsent(),
     })
     if (recovery.kind === 'expand') {
@@ -2564,16 +2590,23 @@ function ThreadDetail() {
   // Whether the error card can offer "Compact and retry": a local engine on a
   // core with compaction, with older history to summarize, that has not
   // failed to summarize it for this turn already.
+  const shorteningAvailable =
+    Boolean(shownError) &&
+    canShortenHistory(threadId, chatMessages, selectedProvider)
+  const measure =
+    useChatSessions.getState().sessions[threadId]?.transport?.lastContextMeasure
+  const atMeasuredMaximum =
+    measure !== undefined &&
+    measure.providerId === selectedProvider &&
+    measure.modelId === selectedModel?.id &&
+    measure.windowTokens !== undefined &&
+    measure.maxWindowTokens !== undefined &&
+    measure.windowTokens >= measure.maxWindowTokens
   const compactionAvailable =
+    shorteningAvailable &&
     compactsHistory(selectedProvider) &&
     compactionFailedTurn !== autoCompactionKey(threadId, chatMessages) &&
-    !contextRoutesAbsent() &&
-    hasCompactableHistory(historyToLatestUser(chatMessages), [
-      shownCompaction?.upToMessageId,
-      useChatSessions
-        .getState()
-        .sessions[threadId]?.transport?.getHistoryStart(),
-    ])
+    !contextRoutesAbsent()
 
   return (
     <AgentWorkspaceLayout
@@ -2707,7 +2740,10 @@ function ThreadDetail() {
                       <TurnErrorCard
                         error={shownError}
                         providerId={selectedProvider}
-                        contextGrowthBlocked={contextGrowthBlocked}
+                        contextGrowthBlocked={
+                          contextGrowthBlocked || atMeasuredMaximum
+                        }
+                        shorteningAvailable={shorteningAvailable}
                         compactionAvailable={compactionAvailable}
                         engineRecoveryFailed={engineRecovery === 'failed'}
                         settingsRestartModel={settingsRestartModel}

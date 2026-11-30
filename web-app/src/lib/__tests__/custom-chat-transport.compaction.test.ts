@@ -413,6 +413,123 @@ describe('CustomChatTransport history compaction', () => {
     )
   })
 
+  it('continues the first turn after large script calls fill a 4096-token window', async () => {
+    selectProvider('llamacpp-upstream')
+    const code = 'build_maze()\n'.repeat(1800)
+    const output = 'row verified\n'.repeat(1200) + 'Saved game.html'
+    const messages: UIMessage[] = [
+      message('u1', 'user', 'Build a game in one HTML file.'),
+      {
+        id: 'a1',
+        role: 'assistant',
+        parts: [
+          { type: 'step-start' },
+          {
+            type: 'tool-run_script',
+            toolCallId: 'script-1',
+            state: 'output-available',
+            input: { language: 'python', code },
+            output: { kind: 'chat-exec', text: output },
+          },
+          { type: 'step-start' },
+          {
+            type: 'tool-run_script',
+            toolCallId: 'script-2',
+            state: 'output-error',
+            input: { language: 'python', code: 'check_game()' },
+            errorText: 'Validation failed on row 5',
+          },
+        ],
+      },
+    ]
+    mocks.measureContext.mockImplementation(async (_p, _m, request) =>
+      measure(
+        Math.ceil(JSON.stringify(request.messages).length / 3),
+        4096,
+        'reload',
+        4096
+      )
+    )
+    const transport = new CustomChatTransport(
+      'Use the working directory.',
+      THREAD
+    )
+    await send(transport, messages)
+
+    expect(prompts).toHaveLength(1)
+    const prompt = prompts[0]
+    expect(prompt.map((m) => m.role)).toEqual([
+      'system',
+      'user',
+      'assistant',
+      'tool',
+      'assistant',
+      'tool',
+    ])
+    const sent = JSON.stringify(prompt)
+    for (const expected of [
+      'Use the working directory.',
+      'Build a game in one HTML file.',
+      'Saved game.html',
+      'check_game()',
+      'Validation failed on row 5',
+      'script-1',
+      'script-2',
+    ]) {
+      expect(sent).toContain(expected)
+    }
+    expect(sent.length).toBeLessThan(code.length)
+    expect(transport.lastPromptSize!.promptTokens + 1024).toBeLessThan(4096)
+    expect(mocks.compactContext).not.toHaveBeenCalled()
+    expect(transport.getHistoryStart()).toBeUndefined()
+    expect(messages[1].parts[1]).toMatchObject({
+      input: { code },
+      output: { text: output },
+    })
+  })
+
+  it('keeps the user input intact when even a short tool excerpt cannot fit', async () => {
+    selectProvider('foundry-local')
+    const userText = 'long document '.repeat(3000)
+    const messages: UIMessage[] = [
+      message('u1', 'user', userText),
+      {
+        id: 'a1',
+        role: 'assistant',
+        parts: [
+          {
+            type: 'dynamic-tool',
+            toolName: 'read',
+            toolCallId: 'call',
+            state: 'output-available',
+            input: { path: 'game.html' },
+            output: 'details '.repeat(2000),
+          },
+        ],
+      },
+    ]
+    mocks.measureContext.mockImplementation(async (_p, _m, request) =>
+      measure(
+        Math.ceil(JSON.stringify(request.messages).length / 3),
+        4096,
+        'fixed'
+      )
+    )
+    await expect(
+      send(new CustomChatTransport(undefined, THREAD), messages)
+    ).rejects.toThrow(/context window is 4096/)
+    const requests = mocks.measureContext.mock.calls.map(
+      ([, , request]) => request
+    )
+    expect(requests).toHaveLength(3)
+    for (const request of requests)
+      expect(request.messages[0].content).toBe(userText)
+    expect(requests[1].messages.at(-1).content.length).toBeGreaterThan(
+      requests[2].messages.at(-1).content.length
+    )
+    expect(prompts).toHaveLength(0)
+  })
+
   it('refuses only a request that does not fit without its older history', async () => {
     selectProvider('vllm')
     mocks.measureContext.mockResolvedValue(measure(9000, 8192, 'restart'))

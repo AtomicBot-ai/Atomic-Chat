@@ -329,6 +329,7 @@ describe('planOverflowRecovery', () => {
     autoIncrease: true,
     compacted: false,
     compactionAbsent: false,
+    hasOlderTurns: true,
   }
   const measured = (
     providerId: string,
@@ -345,6 +346,17 @@ describe('planOverflowRecovery', () => {
         measure: measured('llamacpp-upstream', 'reload', 8192, 65536),
       })
     ).toEqual({ kind: 'expand', to: 65536 })
+  })
+
+  it('surfaces an overflow on the first turn once the window is at its maximum', () => {
+    expect(
+      planOverflowRecovery({
+        ...base,
+        hasOlderTurns: false,
+        providerId: 'llamacpp-upstream',
+        measure: measured('llamacpp-upstream', 'reload', 4096, 4096),
+      })
+    ).toEqual({ kind: 'none' })
   })
 
   it('compacts a window already at its maximum, or with growth turned off', () => {

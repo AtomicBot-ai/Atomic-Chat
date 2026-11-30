@@ -17,6 +17,7 @@ const KEYS = [
   'turnRecovery.contextOverflowTitle',
   'turnRecovery.contextOverflowMessage',
   'turnRecovery.contextOverflowShortenMessage',
+  'turnRecovery.contextOverflowCurrentMessage',
   'turnRecovery.increaseContext',
   'turnRecovery.contextAtMax',
 ]

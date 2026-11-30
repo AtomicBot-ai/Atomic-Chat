@@ -390,6 +390,7 @@
     "settingsRestartMessage": "La modification de vos paramètres a redémarré {{model}} pendant qu'il répondait. Réessayez pour renvoyer votre message.",
     "contextOverflowTitle": "Fenêtre de contexte pleine",
     "contextOverflowMessage": "Ce message — résultats de recherche et sorties d'outils compris — est plus long que ce que le modèle peut traiter en une fois. Augmentez la taille du contexte, ou réduisez le contenu joint ou récupéré (par exemple moins de résultats de recherche web), puis réessayez.",
+    "contextOverflowCurrentMessage": "Cette requête dépasse la fenêtre de contexte du modèle. Raccourcissez votre message, retirez des pièces jointes ou désactivez les outils inutilisés dans cette discussion avant de réessayer.",
     "contextOverflowShortenMessage": "Ce message — résultats de recherche et sorties d'outils compris — est plus long que ce que le modèle peut traiter en une fois. Raccourcissez l'historique, ou réduisez le contenu joint ou récupéré (par exemple moins de résultats de recherche web), puis réessayez.",
     "increaseContext": "Augmenter la taille du contexte",
     "contextAtMax": "Le modèle a atteint son contexte maximal ; l'agrandissement automatique s'arrête",

@@ -51,7 +51,7 @@ export type TurnErrorSummary = {
   body: string
   /** The raw diagnostic, shown collapsed; never the same text as the body. */
   details?: string
-  action: TurnErrorAction
+  action: TurnErrorAction | null
 }
 
 export type TurnErrorTranslate = (
@@ -70,6 +70,8 @@ export type TurnErrorContext = {
    * with older turns to summarize): an overflow offers "Compact and retry".
    */
   compactionAvailable?: boolean
+  /** An older user turn remains in the request and can be left out. */
+  shorteningAvailable?: boolean
   /** The automatic restart of a gone engine did not bring it back. */
   engineRecoveryFailed?: boolean
   /**
@@ -229,6 +231,20 @@ export function summarizeTurnError(
       const canIncrease =
         !context.contextGrowthBlocked && contextSupport(providerId).canExpand
       const title = t('chat:turnRecovery.contextOverflowTitle')
+      if (
+        !context.compactionAvailable &&
+        !canIncrease &&
+        !context.shorteningAvailable
+      ) {
+        const body = t('chat:turnRecovery.contextOverflowCurrentMessage')
+        return {
+          kind,
+          title,
+          body,
+          details: detailsBeside(raw, title, body),
+          action: null,
+        }
+      }
       const body = context.compactionAvailable
         ? t('chat:turnRecovery.contextOverflowCompactMessage')
         : canIncrease

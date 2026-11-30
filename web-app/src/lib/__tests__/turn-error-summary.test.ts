@@ -30,7 +30,12 @@ const ENGINE_GONE = formatTransportError(
 )
 
 function summarize(error: unknown, context: Partial<TurnErrorContext> = {}) {
-  return summarizeTurnError(error, { providerId: LOCAL, t, ...context })
+  return summarizeTurnError(error, {
+    providerId: LOCAL,
+    t,
+    shorteningAvailable: true,
+    ...context,
+  })
 }
 
 describe('isDiagnosticText', () => {
