@@ -748,7 +748,7 @@
     "costPartial": "{{enabled}} of {{count}} tools · ≈{{tokens}} tokens",
     "costSharePartial": "{{enabled}} of {{count}} tools · ≈{{tokens}} tokens ({{share}}% of context)",
     "configureTools": "Tools",
-    "systemServersAgentOnly": "Filesystem, Fetch and Sequential thinking only run in Agent mode",
+    "systemServersAgentOnly": "Fetch and Sequential thinking only run in Agent mode",
     "systemServersAgentOnlyHint": "Turn on Agent mode in the composer “+” menu to let the model use them."
   },
   "connectorTools": {

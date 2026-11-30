@@ -1,4 +1,7 @@
 {
+  "agentWorkspace": {
+    "choose": "Wybierz folder"
+  },
   "welcome": "Cześć, jak się masz?",
   "description": "Jak mogę Ci pomóc?",
   "status": {
@@ -12,6 +15,7 @@
   "newConversation": "Nowa Rozmowa",
   "clearHistory": "Wyczyść Historię",
   "activity": {
+    "actionErrors": "Działania z błędami: {{failed}} z {{total}}",
     "completedActions": "Ukończone działania: {{count}}",
     "completedActions_one": "Ukończono {{count}} działanie",
     "completedActions_few": "Ukończono {{count}} działania",

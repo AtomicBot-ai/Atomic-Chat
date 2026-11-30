@@ -1,3 +1,4 @@
+import { FILESYSTEM_SERVER_KEY } from '@/constants/mcp-connectors'
 import { useMCPServers } from '@/hooks/useMCPServers'
 import { useToolAvailable } from '@/hooks/useToolAvailable'
 import {
@@ -23,6 +24,7 @@ export function piModelAvailable(
 }
 
 export function connectorEnabled(id: string, server: string, name: string) {
+  if (server === FILESYSTEM_SERVER_KEY) return false
   const config = useMCPServers.getState().mcpServers[server]
   const access = useToolAvailable.getState()
   const secure = secureEnvironmentForThread(id)

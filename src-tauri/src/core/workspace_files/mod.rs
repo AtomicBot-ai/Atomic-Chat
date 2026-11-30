@@ -28,6 +28,8 @@ pub struct AgentWorkspaceRequest {
 #[serde(rename_all = "camelCase")]
 pub struct AgentWorkspaceRootRequest {
     #[serde(default)]
+    pub thread_id: Option<String>,
+    #[serde(default)]
     pub path: Option<String>,
 }
 
@@ -73,7 +75,15 @@ pub async fn agent_workspace_root<R: Runtime>(
     request: AgentWorkspaceRootRequest,
 ) -> Result<AgentWorkspaceRoot, String> {
     let data_folder = get_jan_data_folder_path(app_handle);
-    let root = resolve_working_dir(request.path.as_deref(), &data_folder).await?;
+    let root = match (request.path.as_deref(), request.thread_id.as_deref()) {
+        (None, Some(id)) => {
+            let dir = crate::core::chat_exec::workdir::ensure_chat_workdir(&data_folder, id)?;
+            tokio::fs::canonicalize(dir.root)
+                .await
+                .map_err(|e| e.to_string())?
+        }
+        (path, _) => resolve_working_dir(path, &data_folder).await?,
+    };
     Ok(AgentWorkspaceRoot {
         root_id: root_id_for_path(&root),
         path: root.to_string_lossy().into_owned(),

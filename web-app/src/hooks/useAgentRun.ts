@@ -1,4 +1,6 @@
 import { create } from 'zustand'
+import i18n from '@/i18n/setup'
+import { notifyUnlessWatching } from '@/lib/notifications'
 import type {
   AgentEvent,
   AgentRunState,
@@ -227,6 +229,22 @@ export const useAgentRun = create<AgentRunStore>()((set, get) => ({
     }))
   },
   applyEvent: (threadId, event) => {
+    const run = get().runs[threadId]
+    if (
+      event.type === 'approval_requested' &&
+      event.approval_id !== run?.pendingApproval?.approval_id
+    ) {
+      notifyUnlessWatching(true, i18n.t('chat:agentApproval.title'), event.tool)
+    } else if (
+      event.type === 'folder_access_requested' &&
+      event.access_id !== run?.pendingFolderAccess?.access_id
+    ) {
+      notifyUnlessWatching(
+        true,
+        i18n.t('chat:agentFolderAccess.title'),
+        event.tool
+      )
+    }
     set((state) => ({
       runs: {
         ...state.runs,

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, Navigate, redirect } from '@tanstack/react-router'
 import { currentDesktopPlatform } from '@/constants/integrations'
 import {
   Conversation,
+  ConversationAutoScroll,
   ConversationContent,
   ConversationScrollButton,
 } from '@/components/ai-elements/conversation'
@@ -10,9 +11,10 @@ import { AgentContextSizeControl } from '@/containers/ContextSizeControl'
 import { HeaderContextSlot } from '@/containers/HeaderContextSize'
 import ChatInput from '@/containers/ChatInput'
 import { MessageItem } from '@/containers/MessageItem'
-import AgentApprovalInline from '@/containers/AgentApprovalInline'
+import { PiInteractionDialog } from '@/containers/dialogs/PiInteractionDialog'
 import { AgentWorkspaceLayout } from '@/containers/AgentWorkspaceLayout'
 import ConversationHeader from '@/components/ConversationHeader'
+import { useReasoningAutoScroll } from '@/hooks/useReasoningAutoScroll'
 import { useTools } from '@/hooks/useTools'
 import { useThreads } from '@/hooks/useThreads'
 import { getServiceHub } from '@/hooks/useServiceHub'
@@ -23,17 +25,16 @@ import { useTranslation } from '@/i18n/react-i18next-compat'
 import {
   agentAction,
   compactAgent,
-  answerPi,
   emptyView,
   reconnectAgent,
-  permission,
   sendAgent,
   usePiStore,
 } from '@/stores/pi-agent-store'
-import type { AgentApprovalResolution } from '@/types/agent'
-import { useComposerSecureEnvironment } from '@/hooks/useSecureEnvironments'
+
 import { usePrompt, selectDraft } from '@/hooks/usePrompt'
-import type { Dialog } from '@/lib/pi/protocol'
+import { groupPiSteps } from '@/lib/pi/protocol'
+import { ToolActivityGroup } from '@/components/ai-elements/tools/activity-group'
+import type { UIMessage } from 'ai'
 
 export const Route = createFileRoute('/agent/$threadId')({
   beforeLoad: () => {
@@ -50,114 +51,64 @@ function AgentThreadRoute() {
   return <AgentThread key={threadId} id={threadId} thread={thread} />
 }
 
-function PiDialog({
-  id,
-  dialog,
-  onError,
-}: {
-  id: string
-  dialog: Dialog
-  onError: (e: string) => void
-}) {
-  const { t } = useTranslation()
-  const [input, setInput] = useState('')
-  const [busy, setBusy] = useState(false)
-  const rule = permission(dialog)
-  async function respond(value?: string, always = false) {
-    if (busy) return
-    setBusy(true)
-    try {
-      await answerPi(id, dialog, value, always)
-    } catch (e) {
-      onError(String(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-  if (rule)
-    return (
-      <AgentApprovalInline
-        threadId={id}
-        actions={{
-          approval: {
-            type: 'approval_requested',
-            run_id: id,
-            approval_id: dialog.id,
-            tool: rule.tool,
-            reason: t('chat:pi.review'),
-            preview: rule.input,
-            affected_resources: [],
-            can_remember: true,
-          },
-          folderAccess: undefined,
-          approvalResolving: busy,
-          folderAccessResolving: false,
-          resolveApproval: async (decision: AgentApprovalResolution) =>
-            respond(
-              decision === 'deny' ? 'Deny' : 'Allow',
-              decision === 'always_allow'
-            ),
-          resolveFolderAccess: async () => {},
-        }}
-      />
-    )
-  return (
-    <div role="group" className="rounded-lg border bg-background p-3">
-      <p>{dialog.title}</p>
-      {dialog.message && <p>{dialog.message}</p>}
-      {['input', 'editor'].includes(dialog.method) && (
-        <input
-          aria-label={dialog.title}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-        />
-      )}
-      {(dialog.method === 'select'
-        ? (dialog.options ?? [])
-        : [t('chat:pi.confirm')]
-      ).map((v) => (
-        <button
-          type="button"
-          disabled={busy}
-          className="mx-1 underline"
-          key={v}
-          onClick={() =>
-            void respond(
-              dialog.method === 'confirm'
-                ? 'Allow'
-                : dialog.method === 'select'
-                  ? v
-                  : input
-            )
-          }
-        >
-          {v}
-        </button>
-      ))}
-      <button type="button" disabled={busy} onClick={() => void respond()}>
-        {t('common:cancel')}
-      </button>
-    </div>
-  )
-}
 function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
   useTools()
   const { t } = useTranslation()
   const view = usePiStore((s) => s.threads[id] ?? emptyView)
-  const workspace = useAgentMode((s) => s.workspaces[id])
   const [localError, setError] = useState('')
+  const initial = useInitialMessage((state) => state.byThread[id])
+  const pending = view.pendingPrompt ?? initial
+  const messages = useMemo(() => {
+    const groups = groupPiSteps(view.messages)
+    if (pending) {
+      groups.push({
+        id: 'pending-' + id,
+        role: 'user',
+        parts: [
+          { type: 'text', text: pending.text },
+          ...(pending.files ?? []).map((file) => ({
+            type: 'file' as const,
+            mediaType: file.mediaType,
+            url: file.url,
+            filename: file.name,
+          })),
+        ],
+      } satisfies UIMessage)
+    }
+    return groups
+  }, [view.messages, pending, id])
+  const reasoningScroll = useReasoningAutoScroll(view.streaming, messages)
+  // The optimistic user message is replaced by its persisted copy mid-turn.
+  // Use the turn number so that handoff never pulls a reader back to the bottom.
+  const activeTurn =
+    pending || view.starting || view.streaming
+      ? String(messages.filter((message) => message.role === 'user').length)
+      : undefined
+  const waiting =
+    !localError &&
+    !view.error &&
+    Boolean(pending || view.starting || view.streaming) &&
+    messages.at(-1)?.role !== 'assistant'
+  const workspace = useAgentMode((s) => s.workspaces[id])
   const prompt = usePrompt(selectDraft(id))
-  const environment = useComposerSecureEnvironment(
-    true,
-    thread?.metadata?.project?.id
-  )
-  const cwd = environment
-    ? (
-        environment.folders.find((folder) => folder.canEdit) ??
-        environment.folders[0]
-      )?.path
-    : thread?.metadata?.agent?.cwd
-  const exists = Boolean(thread?.metadata?.agent)
+  const agent = thread?.metadata?.agent
+  const exists = Boolean(agent)
+  const needsDefaultRoot = agent?.cwd === '' && !workspace?.primaryRoot
+  useEffect(() => {
+    if (!needsDefaultRoot) return
+    let active = true
+    void resolveAgentWorkspaceRoot(undefined, id)
+      .then((root) => {
+        if (active)
+          useAgentMode.getState().setPrimaryRoot(id, { ...root, canEdit: true })
+      })
+      .catch((error) => {
+        if (active) setError(String(error))
+      })
+    return () => {
+      active = false
+    }
+  }, [id, needsDefaultRoot])
   useEffect(() => {
     if (!exists) return
     let active = true
@@ -220,17 +171,25 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
         <div className="relative min-h-0 flex-1">
           <Conversation className="absolute inset-0 text-start">
             <ConversationContent className="mx-auto w-full max-w-3xl md:w-4/5 xl:w-4/6">
-              {view.messages.map((message, i) => (
+              {messages.map((message, i) => (
                 <MessageItem
                   key={message.id}
                   message={message}
                   status={view.streaming ? 'streaming' : 'ready'}
                   isFirstMessage={i === 0}
-                  isLastMessage={i === view.messages.length - 1}
+                  isLastMessage={i === messages.length - 1}
+                  reasoningContainerRef={reasoningScroll.containerRef}
+                  onReasoningScroll={reasoningScroll.onScroll}
                   hideActions
                 />
               ))}
+              {waiting && (
+                <div role="status">
+                  <ToolActivityGroup active tools={[]} />
+                </div>
+              )}
             </ConversationContent>
+            <ConversationAutoScroll trigger={activeTurn} />
             <ConversationScrollButton />
           </Conversation>
         </div>
@@ -297,38 +256,23 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
                   ))}
               </div>
             )}
+          {dialog?.awaitingInput && (
+            <PiInteractionDialog
+              key={dialog.id}
+              threadId={id}
+              request={dialog}
+            />
+          )}
           <ChatInput
             mode="agent"
             threadId={id}
             projectId={thread.metadata?.project?.id}
-            workspaceFolder={
-              cwd
-                ? {
-                    path: cwd,
-                    onClick: () =>
-                      void getServiceHub()
-                        .opener()
-                        .openPath(cwd)
-                        .catch((e) => setError(String(e))),
-                  }
-                : undefined
-            }
             chatStatus={
               view.streaming
                 ? 'streaming'
                 : view.starting
                   ? 'submitted'
                   : 'ready'
-            }
-            approvalSlot={
-              dialog && (
-                <PiDialog
-                  key={dialog.id}
-                  id={id}
-                  dialog={dialog}
-                  onError={setError}
-                />
-              )
             }
             onStop={() => void agentAction(id, 'abort')}
             onSubmit={(text, files) => void sendAgent(id, text, files, t)}

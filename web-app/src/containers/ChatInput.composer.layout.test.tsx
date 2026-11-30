@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { page } from '@vitest/browser/context'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ChatInput from './ChatInput'
+import { TaskComposer } from './TaskComposer'
 import { useThreads } from '@/hooks/useThreads'
 import { usePrompt } from '@/hooks/usePrompt'
 import { seedServiceHub } from '@/test/service-hub'
@@ -24,6 +25,7 @@ vi.mock('motion/react', async (importOriginal) => ({
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useRouter: () => ({ navigate: vi.fn() }),
+  useNavigate: () => vi.fn(),
 }))
 vi.mock('@/hooks/useTools', () => ({ useTools: vi.fn() }))
 vi.mock('@/hooks/useAgentSkills', () => ({
@@ -116,6 +118,31 @@ const cases = [1280, 1024, 360].flatMap((width) =>
 )
 
 describe('Composer toolbar and Send reveal (Chromium)', () => {
+  it('keeps the start input in place when a project is selected', async () => {
+    await page.viewport(1920, 900)
+    setFontSize('16px')
+    const frame = (inProject: boolean) =>
+      withTranslations(
+        <div className="mx-auto w-4/6">
+          <TaskComposer
+            project={
+              inProject
+                ? { id: 'start', name: 'Start', updated_at: 0 }
+                : undefined
+            }
+          />
+        </div>
+      )
+    const view = render(frame(false))
+    const bounds = () =>
+      screen.getByTestId('chat-input').getBoundingClientRect().toJSON()
+    await settle()
+    const initial = bounds()
+    view.rerender(frame(true))
+    await settle()
+    expect(bounds()).toEqual(initial)
+  })
+
   it.each(cases)(
     '$width / $fontSize / $theme',
     async ({ width, fontSize, theme }) => {

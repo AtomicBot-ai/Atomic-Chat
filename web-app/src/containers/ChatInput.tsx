@@ -34,8 +34,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { agentPathBasename } from '@/lib/agent-path'
-import { ArrowRight, FolderOpen } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import {
   IconCodeCircle2,
   IconPlayerStopFilled,
@@ -89,6 +88,7 @@ import { useTools } from '@/hooks/useTools'
 import { TokenCounter } from '@/components/TokenCounter'
 import { useMessages } from '@/hooks/useMessages'
 import { useShallow } from 'zustand/react/shallow'
+import { BROWSER_SERVER_KEYS } from '@/constants/mcp-connectors'
 import { McpExtensionToolLoader } from './McpExtensionToolLoader'
 import {
   ContentType,
@@ -213,8 +213,6 @@ type AttachRouteOptions = {
 type ChatInputProps = {
   mode?: 'agent' | 'chat'
   composerKey?: string
-  workspaceFolder?: { path?: string; onClick: () => void }
-  approvalSlot?: React.ReactNode
   className?: string
   containerClassName?: string
   minRows?: number
@@ -239,7 +237,7 @@ type ChatInputProps = {
 }
 
 const ChatInput = memo(function ChatInput({
-  mode = 'chat', composerKey, approvalSlot, workspaceFolder,
+  mode = 'chat', composerKey,
   className,
   containerClassName,
   minRows = 2,
@@ -932,8 +930,11 @@ const ChatInput = memo(function ChatInput({
   }, [selectedModel, selectedModel?.capabilities, selectedProvider, serviceHub])
 
   // Check if there are active MCP servers
-  const hasActiveMCPServers =
-    tools.filter((tool) => tool.server !== 'Jan Browser MCP').length > 0
+  const connectorTools = useMemo(
+    () => tools.filter((tool) => !BROWSER_SERVER_KEYS.includes(tool.server)),
+    [tools]
+  )
+  const hasActiveMCPServers = connectorTools.length > 0
 
   // Get MCP extension and its custom component
   const extensionManager = ExtensionManager.getInstance()
@@ -3034,7 +3035,7 @@ const ChatInput = memo(function ChatInput({
           <div className="group/approval relative z-20">
             {/* Share the input's inset width, outside its streaming opacity
                 and disabled toolbar. Absolute docking preserves scroll position. */}
-            {mode === 'agent' ? approvalSlot : !initialMessage && <AgentApprovalInline threadId={composerThreadKey} />}
+            {mode !== 'agent' && !initialMessage && <AgentApprovalInline threadId={composerThreadKey} />}
             <div
               className={cn(
                 'relative z-20 px-0 pb-10 border rounded-3xl border-input bg-white dark:bg-input/30 group-has-[[data-slot=composer-approval]]/approval:rounded-t-none',
@@ -3216,20 +3217,7 @@ const ChatInput = memo(function ChatInput({
                 onSelect={handleAgentSkillSelect}
                 onActiveIndexChange={setAgentSkillActiveIndex}
               />
-              <div className={cn('relative min-w-0 w-full px-4 pt-3', workspaceFolder && 'flex items-start gap-2')}>
-                {workspaceFolder && (
-                  <button
-                    type="button"
-                    title={workspaceFolder.path ?? t('chat:pi.folder')}
-                    onClick={workspaceFolder.onClick}
-                    className="inline-flex max-w-[38%] min-w-0 shrink-0 items-center gap-1.5 rounded-md bg-muted/60 px-2 text-sm leading-6 text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <FolderOpen className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">
-                      {workspaceFolder.path ? agentPathBasename(workspaceFolder.path) : t('chat:pi.folder')}
-                    </span>
-                  </button>
-                )}
+              <div className="relative min-w-0 w-full px-4 pt-3">
                 <TextareaAutosize
                   dir="auto"
                   ref={textareaRef}
@@ -3578,7 +3566,7 @@ const ChatInput = memo(function ChatInput({
                     (mode !== 'agent' && MCPToolComponent && hasActiveMCPServers ? (
                       // Use custom MCP component
                       <McpExtensionToolLoader
-                        tools={tools}
+                        tools={connectorTools}
                         hasActiveMCPServers={hasActiveMCPServers}
                         selectedModelHasTools={supportsTools}
                         initialMessage={initialMessage}
@@ -3617,7 +3605,7 @@ const ChatInput = memo(function ChatInput({
                               <TooltipTrigger asChild>
                                 <Button
                                   variant="ghost"
-                                  size={(mode === 'agent' && !compactComposer) || showCount ? 'sm' : 'icon-sm'}
+                                  size={showCount ? 'sm' : 'icon-sm'}
                                   className={cn(
                                     COMPOSER_ICON_ACTION,
                                     showCount && 'gap-1 has-[>svg]:px-1.5'
@@ -3632,7 +3620,6 @@ const ChatInput = memo(function ChatInput({
                                       sentConnectors > 0 && 'text-primary'
                                     )}
                                   />
-                                  {mode === 'agent' && !compactComposer && <span>{t('common:tools')}</span>}
                                   {showCount && (
                                     <span
                                       className="text-[10px] text-muted-foreground"

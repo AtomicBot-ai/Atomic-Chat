@@ -127,21 +127,18 @@ pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option
             }
         }
     };
-    let mut tools = vec![
-        "read".to_string(),
-        shell.to_string(),
-        "edit".to_string(),
-        "write".to_string(),
-    ];
-    if request.secure_project {
-        tools.clear();
-    }
-    tools.extend(
-        request
+    // Ordinary tasks inherit pi defaults. Secure projects select only their host tools.
+    let tools = if request.secure_project {
+        json!(request
             .connectors
             .iter()
-            .map(super::bridge::Connector::alias),
-    );
+            .map(super::bridge::Connector::alias)
+            .collect::<Vec<_>>())
+    } else if shell == "powershell" {
+        json!(["-bash", "+powershell", "+ls"])
+    } else {
+        json!(["+ls"])
+    };
     let settings = json!({"defaultProvider":PROVIDER_ID,"defaultModel":request.model,
         "defaultTools":tools,"defaultProjectTrust":"never"});
     let mut catalog = super::bridge::catalog(&request.skills, &request.connectors);
@@ -232,6 +229,27 @@ mod tests {
         assert_eq!(prepare(&dir, &request, "bash").unwrap(), None);
         request.session_file = Some(scratch.path().join("unflushed.jsonl"));
         assert!(prepare(&dir, &request, "bash").is_err());
+    }
+
+    #[test]
+    fn ordinary_tasks_extend_pi_defaults_and_register_connectors_separately() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut request = request();
+        request.connectors = super::super::project::tools(false);
+        for (shell, expected) in [
+            ("bash", json!(["+ls"])),
+            ("powershell", json!(["-bash", "+powershell", "+ls"])),
+        ] {
+            prepare(dir.path(), &request, shell).unwrap();
+            let read = |name| -> Value {
+                serde_json::from_slice(&std::fs::read(dir.path().join(name)).unwrap()).unwrap()
+            };
+            assert_eq!(read("settings.json")["defaultTools"], expected);
+            let catalog = read("integrations.json");
+            let tools = catalog["tools"].as_array().unwrap();
+            assert!(!tools.is_empty());
+            assert_eq!(tools.len(), request.connectors.len());
+        }
     }
 
     #[test]

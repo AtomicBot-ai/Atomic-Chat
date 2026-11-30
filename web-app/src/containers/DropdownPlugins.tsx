@@ -26,6 +26,7 @@ import ConnectorToolsDialog, {
 import {
   BROWSER_SERVER_KEYS,
   MCP_CONNECTORS,
+  FILESYSTEM_SERVER_KEY,
   SYSTEM_SERVER_KEYS,
   findInstalledServer,
   type MCPConnector,
@@ -52,6 +53,15 @@ import { cn } from '@/lib/utils'
 import { formatTokenCount, type ServerToolCost } from '@/lib/tool-cost'
 import type { AgentSkill } from '@/services/agent/skills'
 import type { MCPTool } from '@/types/completion'
+
+function visibleInToolsMenu(server: string, agent: boolean) {
+  return (
+    !BROWSER_SERVER_KEYS.includes(server) &&
+    (agent
+      ? server !== FILESYSTEM_SERVER_KEY
+      : !SYSTEM_SERVER_KEYS.includes(server))
+  )
+}
 
 interface DropdownPluginsProps {
   // (isOpen, connectors whose tools ride this chat, connected connectors) -> trigger
@@ -170,17 +180,8 @@ export default memo(function DropdownPlugins({
     initialMessage,
   })
 
-  // Not listed: the browser server the Browse button owns, and the system
-  // servers, which are agent-mode tooling and never ride a chat request.
   const tools = useMemo(
-    () =>
-      agent
-        ? allTools
-        : allTools.filter(
-            (tool) =>
-              !BROWSER_SERVER_KEYS.includes(tool.server) &&
-              !SYSTEM_SERVER_KEYS.includes(tool.server)
-          ),
+    () => allTools.filter((tool) => visibleInToolsMenu(tool.server, agent)),
     [allTools, agent]
   )
 
@@ -247,12 +248,7 @@ export default memo(function DropdownPlugins({
   // shows up as a running tool source — an extension-provided server, say.
   const entries = useMemo<ConnectorEntry[]>(() => {
     const configured = Object.entries(mcpServers)
-      .filter(
-        ([key]) =>
-          agent ||
-          (!BROWSER_SERVER_KEYS.includes(key) &&
-            !SYSTEM_SERVER_KEYS.includes(key))
-      )
+      .filter(([key]) => visibleInToolsMenu(key, agent))
       .map(([key, config]) => ({
         key,
         connector: connectorByServerKey.get(key),
@@ -273,7 +269,7 @@ export default memo(function DropdownPlugins({
     return [...configured, ...extra]
   }, [agent, connectorByServerKey, mcpServers, toolsByServer])
 
-  // The system servers (filesystem, fetch, sequential-thinking) are filtered
+  // The agent-only system servers (fetch, sequential-thinking) are filtered
   // out of this menu and out of every chat request: they are agent-mode
   // tooling. A user who switched one on has no way to tell that from here —
   // it simply never shows up and the model reports it has no such tool. Say
@@ -283,7 +279,9 @@ export default memo(function DropdownPlugins({
     () =>
       Object.entries(mcpServers).some(
         ([key, config]) =>
-          SYSTEM_SERVER_KEYS.includes(key) && Boolean(config?.active)
+          key !== FILESYSTEM_SERVER_KEY &&
+          SYSTEM_SERVER_KEYS.includes(key) &&
+          Boolean(config?.active)
       ),
     [mcpServers]
   )

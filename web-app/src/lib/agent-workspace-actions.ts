@@ -24,3 +24,18 @@ export async function addExternalAgentFolder(
   })
   return true
 }
+
+export async function pickTaskWorkspace(hub: ServiceHub) {
+  const path = await hub.dialog().open({ directory: true, multiple: false })
+  if (typeof path !== 'string') return
+  return { ...(await resolveAgentWorkspaceRoot(path)), canEdit: true }
+}
+
+export async function chooseTaskWorkspace(
+  hub: ServiceHub,
+  workspaceKey: string
+) {
+  const root = await pickTaskWorkspace(hub)
+  if (root) useAgentMode.getState().setPrimaryRoot(workspaceKey, root)
+  return root
+}

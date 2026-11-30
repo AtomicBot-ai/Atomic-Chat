@@ -35,7 +35,7 @@ type AgentModeState = {
   getApprovalMode: (threadId: string) => AgentApprovalMode
   getWorkingDir: (threadId: string) => string | undefined
   getWorkspace: (threadId: string) => AgentWorkspace
-  setPrimaryRoot: (threadId: string, root: AgentWorkspaceRoot) => void
+  setPrimaryRoot: (threadId: string, root?: AgentWorkspaceRoot) => void
   addExternalRoot: (threadId: string, root: AgentWorkspaceRoot) => void
   setExternalRootPermission: (
     threadId: string,
@@ -93,7 +93,7 @@ export const useAgentMode = create<AgentModeState>()(
               primaryRoot: root,
               externalRoots: (
                 state.workspaces[threadId]?.externalRoots ?? []
-              ).filter((item) => item.rootId !== root.rootId),
+              ).filter((item) => item.rootId !== root?.rootId),
             },
           },
         }))

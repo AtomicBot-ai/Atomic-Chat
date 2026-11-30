@@ -30,6 +30,18 @@ describe('pi uses the app configuration', () => {
       )
     ).toBe(false)
   })
+  it('excludes the bundled filesystem server while allowing enabled service connectors', () => {
+    useMCPServers.setState({
+      mcpServers: {
+        filesystem: { active: true, command: 'local', args: [], env: {} },
+        exa: { active: true, command: 'search', args: [], env: {} },
+      },
+    })
+    expect(
+      connectorEnabled('pi-test', 'filesystem', 'list_allowed_directories')
+    ).toBe(false)
+    expect(connectorEnabled('pi-test', 'exa', 'search')).toBe(true)
+  })
   it('applies per-thread connector and individual tool settings, including during approval', () => {
     const id = 'pi-test'
     const store = useToolAvailable.getState()

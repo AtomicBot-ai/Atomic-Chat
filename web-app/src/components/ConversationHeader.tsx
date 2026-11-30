@@ -3,10 +3,21 @@ import HeaderPage from '@/containers/HeaderPage'
 import { currentDesktopPlatform } from '@/constants/integrations'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { homeFor, useChatMode, type ChatMode } from '@/lib/pi/navigation'
+import {
+  homeFor,
+  projectDestination,
+  useChatMode,
+  type ChatMode,
+} from '@/lib/pi/navigation'
 import { cn } from '@/lib/utils'
 
-function ModeSwitch({ mode }: { mode: ChatMode }) {
+function ModeSwitch({
+  mode,
+  projectId,
+}: {
+  mode: ChatMode
+  projectId?: string
+}) {
   const navigate = useNavigate()
   const { t } = useTranslation()
   return (
@@ -25,7 +36,12 @@ function ModeSwitch({ mode }: { mode: ChatMode }) {
             mode === value && 'bg-background text-foreground shadow-sm'
           )}
           onClick={() =>
-            mode !== value && void navigate({ to: homeFor(value) })
+            mode !== value &&
+            void navigate(
+              projectId
+                ? projectDestination(projectId, value, 'new')
+                : { to: homeFor(value) }
+            )
           }
         >
           {t(`chat:pi.${value}`)}
@@ -39,9 +55,11 @@ export default function ConversationHeader({
   children,
   mode,
   showModeSwitch = false,
+  projectId,
 }: {
   children?: ReactNode
   mode: ChatMode
+  projectId?: string
   showModeSwitch?: boolean
 }) {
   const desktop = Boolean(currentDesktopPlatform())
@@ -50,7 +68,10 @@ export default function ConversationHeader({
   }, [desktop, mode])
   return (
     <HeaderPage
-      center={desktop && showModeSwitch && <ModeSwitch mode={mode} />}
+      center={
+        desktop &&
+        showModeSwitch && <ModeSwitch mode={mode} projectId={projectId} />
+      }
     >
       {children}
     </HeaderPage>

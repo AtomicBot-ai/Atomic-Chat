@@ -4,7 +4,6 @@ import ChatInput from '@/containers/ChatInput'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useTools } from '@/hooks/useTools'
 import { useThreads } from '@/hooks/useThreads'
-import { useServiceHub } from '@/hooks/useServiceHub'
 import {
   useInitialMessage,
   type InitialMessageFile,
@@ -19,56 +18,44 @@ import { useComposerSecureEnvironment } from '@/hooks/useSecureEnvironments'
 import type { ThreadFolder } from '@/services/projects/types'
 import { useAssistant } from '@/hooks/useAssistant'
 import { assistantForNewChat } from '@/lib/samplingParams'
-import { AGENT_HOME_DRAFT } from '@/lib/pi/navigation'
+import { taskDraftKey } from '@/lib/pi/navigation'
 
-export function TaskComposer({ project }: { project?: ThreadFolder }) {
-  const composer = project ? 'pi-agent-project:' + project.id : AGENT_HOME_DRAFT
+export function TaskComposer({
+  project,
+  containerClassName,
+}: {
+  project?: ThreadFolder
+  containerClassName?: string
+}) {
+  const composer = taskDraftKey(project?.id)
   useTools()
   const navigate = useNavigate()
   const { t } = useTranslation()
-  const hub = useServiceHub()
-  const root = useAgentMode((s) => s.workspaces[composer]?.primaryRoot)
   const [error, setError] = useState('')
   const creating = useRef(false)
+  const [submitting, setSubmitting] = useState(false)
   const environment = useComposerSecureEnvironment(true, project?.id)
   const secureFolder =
     environment?.folders.find((folder) => folder.canEdit) ??
     environment?.folders[0]
-  const workspaceFolder = environment
-    ? secureFolder && {
-        path: secureFolder.path,
-        onClick: () =>
-          void hub
-            .opener()
-            .openPath(secureFolder.path)
-            .catch((e) => setError(String(e))),
-      }
-    : {
-        path: root?.path,
-        onClick: () => void choose().catch((e) => setError(String(e))),
-      }
-  async function choose() {
-    const path = await hub.dialog().open({ directory: true, multiple: false })
-    if (typeof path !== 'string') return
-    const folder = { ...(await resolveAgentWorkspaceRoot(path)), canEdit: true }
-    useAgentMode.getState().setPrimaryRoot(composer, folder)
-    return folder
-  }
   async function submit(text: string, files?: InitialMessageFile[]) {
     if (creating.current) return
     creating.current = true
+    setSubmitting(true)
     setError('')
+    const modes = useAgentMode.getState()
+    const workspace = modes.workspaces[composer]
+    const approvalMode = modes.getApprovalMode(composer)
     try {
       const folder = environment
         ? secureFolder && {
             ...(await resolveAgentWorkspaceRoot(secureFolder.path)),
             canEdit: secureFolder.canEdit,
           }
-        : (root ?? (await choose()))
-      if (!environment && !folder) {
-        usePrompt.getState().setDraft(composer, text)
-        return
-      }
+        : (workspace?.primaryRoot ??
+          (project
+            ? { ...(await resolveAgentWorkspaceRoot()), canEdit: true }
+            : undefined))
       const served = servedModel()
       const { selectedModel, selectedProvider } = useModelProvider.getState()
       const model = selectedModel
@@ -91,17 +78,16 @@ export function TaskComposer({ project }: { project?: ThreadFolder }) {
           ...(useAssistant.getState().pendingAssistant === null && {
             agentAssistantOverride: true,
           }),
-          agent: { cwd: environment ? '' : folder!.path },
+          agent: { cwd: environment ? '' : (folder?.path ?? '') },
         }
       )
       await useThreads.getState().awaitThreadPersistence(thread.id)
       useAssistant.getState().setPendingAssistant(undefined)
-      const modes = useAgentMode.getState()
       if (folder) modes.setPrimaryRoot(thread.id, folder)
-      for (const root of modes.workspaces[composer]?.externalRoots ?? []) {
+      for (const root of workspace?.externalRoots ?? []) {
         modes.addExternalRoot(thread.id, root)
       }
-      modes.setApprovalMode(thread.id, modes.getApprovalMode(composer))
+      modes.setApprovalMode(thread.id, approvalMode)
       useInitialMessage.getState().set(thread.id, { text, files })
       await navigate({
         to: '/agent/$threadId',
@@ -112,10 +98,16 @@ export function TaskComposer({ project }: { project?: ThreadFolder }) {
       setError(String(e))
     } finally {
       creating.current = false
+      setSubmitting(false)
     }
   }
   return (
     <>
+      {submitting && (
+        <p role="status" className="mb-2 text-sm text-muted-foreground">
+          {t('chat:activity.working')}
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -125,8 +117,7 @@ export function TaskComposer({ project }: { project?: ThreadFolder }) {
         mode="agent"
         composerKey={composer}
         projectId={project?.id}
-        containerClassName={project ? 'max-w-none' : undefined}
-        workspaceFolder={workspaceFolder}
+        containerClassName={containerClassName}
         onSubmit={submit}
       />
     </>

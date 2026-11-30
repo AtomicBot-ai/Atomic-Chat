@@ -17,7 +17,7 @@ import { useThreads } from '@/hooks/useThreads'
 import { useSidebarLists } from '@/hooks/useSidebarLists'
 import ThreadList from '@/containers/ThreadList'
 import { DeleteAllThreadsDialog } from '@/containers/dialogs/DeleteAllThreadsDialog'
-import { homeFor, useChatMode } from '@/lib/pi/navigation'
+import { startNewChat, useChatMode } from '@/lib/pi/navigation'
 import { cn } from '@/lib/utils'
 import {
   filterDeletableSidebarHistoryThreads,
@@ -79,7 +79,7 @@ export function NavChats() {
         )}
         aria-label={t(mode === 'agent' ? 'chat:pi.new' : 'common:newChat')}
         title={t(mode === 'agent' ? 'chat:pi.new' : 'common:newChat')}
-        onClick={() => navigate({ to: homeFor(mode) })}
+        onClick={() => navigate({ to: startNewChat() })}
       >
         <Plus className="text-muted-foreground" />
       </SidebarGroupAction>

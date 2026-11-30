@@ -138,20 +138,16 @@ afterEach(async () => {
 })
 
 /** The chat column beside a 304 px sidebar (open) or on its own (closed). */
-async function renderComposer(sidebarOpen: boolean, workspacePath?: string) {
+async function renderComposer(
+  sidebarOpen: boolean,
+  mode: 'chat' | 'agent' = 'chat'
+) {
   render(
     withTranslations(
       <div className="app-shell flex h-screen w-screen">
         {sidebarOpen && <aside className="w-76 shrink-0" />}
         <main className="flex min-w-0 flex-1 flex-col justify-end px-4 pb-4">
-          <ChatInput
-            mode={workspacePath ? 'agent' : 'chat'}
-            workspaceFolder={
-              workspacePath
-                ? { path: workspacePath, onClick: () => {} }
-                : undefined
-            }
-          />
+          <ChatInput mode={mode} />
         </main>
       </div>
     )
@@ -321,11 +317,24 @@ describe('Composer actions (Chromium)', () => {
     const history = screen.getByRole('log')
     const idleHeight = history.getBoundingClientRect().height
     const editor = screen.getByRole('textbox') as HTMLTextAreaElement
+    const row = editor.parentElement!
+    const contentLeft =
+      row.getBoundingClientRect().left +
+      parseFloat(getComputedStyle(row).paddingLeft)
+    expect(editor.getBoundingClientRect().left).toBeCloseTo(contentLeft, 0)
     await act(async () => {
       usePiStore.setState({
-        threads: { [id]: { ...emptyView, starting: true } },
+        threads: {
+          [id]: {
+            ...emptyView,
+            starting: true,
+            pendingPrompt: { text: 'Count the files' },
+          },
+        },
       })
     })
+    expect(history).toHaveTextContent('Count the files')
+    expect(history).toHaveTextContent('Working')
     await userEvent.fill(editor, 'Please focus')
     await userEvent.keyboard('{Enter}')
     expect(editor.value).toBe('Please focus')
@@ -515,18 +524,15 @@ describe('Composer actions (Chromium)', () => {
     }
   )
 
-  it('keeps the Agent workspace and Tools inside the composer and opens the tools menu', async () => {
-    const path = '/projects/' + 'long-workspace-name-'.repeat(6)
-    await renderComposer(true, path)
+  it('opens Tools from the Agent composer', async () => {
+    await renderComposer(true, 'agent')
     const input = screen.getByTestId('chat-input')
-    const folder = screen.getByTitle(path)
     const composer = input.closest('[data-composer-anchor]')!
     const tools = screen.getByRole('button', { name: 'Tools' })
-    expect(composer.contains(folder)).toBe(true)
     expect(composer.contains(tools)).toBe(true)
-    expect(folder.getBoundingClientRect().right).toBeLessThanOrEqual(
-      input.getBoundingClientRect().left
-    )
+    expect(tools).toHaveTextContent(/^$/)
+    const buttonBox = tools.getBoundingClientRect()
+    expect(buttonBox.width).toBeCloseTo(buttonBox.height, 0)
     expect(input.getBoundingClientRect().width).toBeGreaterThan(150)
     await userEvent.click(tools)
     expect(await screen.findByRole('menu')).toBeVisible()

@@ -63,10 +63,11 @@ export function resolveAgentFolderAccess(
 }
 
 export function resolveAgentWorkspaceRoot(
-  path?: string
+  path?: string,
+  threadId?: string
 ): Promise<AgentWorkspaceRoot> {
   return invoke<AgentWorkspaceRoot>('agent_workspace_root', {
-    request: { path },
+    request: { path, threadId },
   })
 }
 

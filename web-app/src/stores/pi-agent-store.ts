@@ -1,3 +1,6 @@
+import i18n from '@/i18n/setup'
+import { isPageOnScreen } from '@/lib/navigation'
+import { notifyUnlessWatching } from '@/lib/notifications'
 import { piEffort } from '@/lib/pi/effort'
 import { toast } from 'sonner'
 import { create } from 'zustand'
@@ -58,9 +61,10 @@ type View = {
   messages: UIMessage[]
   streaming: boolean
   fileRevision: number
+  pendingPrompt?: { text: string; files?: InitialMessageFile[] }
   starting: boolean
   error?: string
-  dialogs: Dialog[]
+  dialogs: (Dialog & { awaitingInput?: boolean })[]
   queue: string[]
   sessionModel?: ThreadModel
   commands: string[]
@@ -111,7 +115,7 @@ export async function reconnectAgent(id: string) {
   generation.set(id, serial)
   if (!(await attachPi(id, (event) => receive(id, serial, event)))) {
     if (generation.get(id) === serial)
-      update(id, { context: undefined, streaming: false })
+      update(id, { context: undefined, streaming: false, dialogs: [] })
     return
   }
   const [state, commands] = await Promise.all([
@@ -246,12 +250,30 @@ async function handleDialog(id: string, serial: number, dialog: Dialog) {
         .threads[
           id
         ]?.metadata?.piAllowed?.includes(await permissionKey(id, rule)))
-  if (
-    generation.get(id) !== serial ||
-    !current(id).dialogs.some((d) => d.id === dialog.id)
-  )
+  if (generation.get(id) !== serial || !current(id).dialogs.includes(dialog))
     return
-  if (approved) await answerPi(id, dialog, 'Allow')
+  if (approved) {
+    await answerPi(id, dialog, 'Allow')
+    return
+  }
+  requestUserInput(id, dialog)
+}
+
+function requestUserInput(id: string, dialog: Dialog) {
+  const dialogs = current(id).dialogs
+  if (!dialogs.includes(dialog)) return
+  update(id, {
+    dialogs: dialogs.map((item) =>
+      item === dialog ? { ...item, awaitingInput: true } : item
+    ),
+  })
+  notifyUnlessWatching(
+    isPageOnScreen('/agent/' + id),
+    i18n.t(
+      permission(dialog) ? 'chat:agentApproval.title' : 'chat:pi.inputRequired'
+    ),
+    useThreads.getState().threads[id]?.title ?? ''
+  )
 }
 
 export async function answerPi(
@@ -269,15 +291,20 @@ export async function answerPi(
     value = 'Deny'
     remember = false
   }
-  await replyPi(
-    id,
-    dialog.id,
-    value === undefined
-      ? { cancelled: true }
-      : dialog.method === 'confirm'
-        ? { confirmed: value === 'Allow' }
-        : { value }
-  )
+  try {
+    await replyPi(
+      id,
+      dialog.id,
+      value === undefined
+        ? { cancelled: true }
+        : dialog.method === 'confirm'
+          ? { confirmed: value === 'Allow' }
+          : { value }
+    )
+  } catch (reason) {
+    if (!String(reason).includes('Unknown pi UI request')) throw reason
+    remember = false
+  }
   update(id, {
     dialogs: current(id).dialogs.filter((item) => item.id !== dialog.id),
   })
@@ -331,6 +358,7 @@ function receive(id: string, serial: number, event: PiEvent) {
       update(id, {
         streaming: false,
         starting: false,
+        pendingPrompt: undefined,
         dialogs: [],
         status: undefined,
       })
@@ -358,12 +386,19 @@ function receive(id: string, serial: number, event: PiEvent) {
         event.id
       ) {
         const dialog = event as Dialog
+        // Attaching to a running session replays its pending requests.
+        const existing = view.dialogs.find((item) => item.id === dialog.id)
+        if (existing?.awaitingInput) break
         update(id, {
-          dialogs: [...view.dialogs.filter((d) => d.id !== dialog.id), dialog],
+          dialogs: existing
+            ? view.dialogs.map((item) => (item === existing ? dialog : item))
+            : [...view.dialogs, dialog],
         })
-        void handleDialog(id, serial, dialog).catch((reason) =>
+        void handleDialog(id, serial, dialog).catch((reason) => {
+          if (generation.get(id) !== serial) return
           error(id, reason)
-        )
+          requestUserInput(id, dialog)
+        })
       } else if (event.method === 'notify')
         update(id, { status: String(event.message ?? '') })
       break
@@ -390,10 +425,21 @@ function receive(id: string, serial: number, event: PiEvent) {
         update(id, { fileRevision: view.fileRevision + 1 })
       }
       const messages = reducePiEvent(view.messages, event)
-      if (messages !== view.messages) update(id, { messages })
-      if (event.type === 'message_end') {
-        if (typeof event.message === 'object' && event.message.errorMessage)
-          update(id, { error: event.message.errorMessage })
+      if (messages !== view.messages) {
+        const receivedPrompt =
+          typeof event.message === 'object' && event.message.role === 'user'
+        update(id, {
+          messages,
+          ...(receivedPrompt && { pendingPrompt: undefined }),
+        })
+      }
+      if (
+        event.type === 'message_end' &&
+        typeof event.message === 'object' &&
+        event.message.stopReason !== 'aborted' &&
+        event.message.errorMessage
+      ) {
+        update(id, { error: event.message.errorMessage })
       }
     }
   }
@@ -431,7 +477,11 @@ export async function sendAgent(
     }
     await openAgentHistory(id)
     if (current(id).starting) return
-    update(id, { starting: true, error: undefined })
+    update(id, {
+      starting: true,
+      pendingPrompt: { text, files },
+      error: undefined,
+    })
     await useThreads.getState().awaitThreadPersistence(id)
     if (useAppState.getState().serverStatus !== 'running') {
       try {
@@ -547,18 +597,22 @@ export async function sendAgent(
       if (rename)
         await callPi(id, 'set_session_name', { name: rename[1].trim() })
       else await compactAgent(id, t)
-      update(id, { starting: false })
+      update(id, { starting: false, pendingPrompt: undefined })
       return
     }
     const response = await callPi<{ disposition: string }>(id, 'prompt', {
       message: text,
       images,
     })
-    update(id, { starting: false })
+    update(id, {
+      starting: false,
+      ...(response.disposition === 'handled' && { pendingPrompt: undefined }),
+    })
     if (response.disposition === 'handled') scheduleSave(id, serial)
   } catch (reason) {
     if (!usePrompt.getState().getDraft(id))
       usePrompt.getState().setDraft(id, text)
+    update(id, { pendingPrompt: undefined })
     error(id, reason)
   }
 }

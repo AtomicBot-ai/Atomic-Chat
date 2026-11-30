@@ -750,7 +750,7 @@
     "costPartial": "{{enabled}} outils sur {{count}} · ≈{{tokens}} jetons",
     "costSharePartial": "{{enabled}} outils sur {{count}} · ≈{{tokens}} jetons ({{share}} % du contexte)",
     "configureTools": "Outils",
-    "systemServersAgentOnly": "Filesystem, Fetch et Sequential thinking ne fonctionnent qu'en mode Agent",
+    "systemServersAgentOnly": "Fetch et Sequential thinking ne fonctionnent qu'en mode Agent",
     "systemServersAgentOnlyHint": "Activez le mode Agent dans le menu “+” de la zone de saisie pour permettre au modèle de les utiliser."
   },
   "connectorTools": {

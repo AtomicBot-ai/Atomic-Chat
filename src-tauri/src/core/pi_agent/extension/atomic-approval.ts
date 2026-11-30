@@ -79,12 +79,16 @@ export default function atomicApproval(pi: ExtensionAPI) {
       return body
     })
   }
-  if (catalog.assistantInstructions) {
+  if (catalog.assistantInstructions || !catalog.secureProject) {
     pi.on('before_agent_start', (event) => ({
       systemPrompt:
         event.systemPrompt +
-        '\n\nAssistant instructions:\n' +
-        catalog.assistantInstructions,
+        (catalog.secureProject
+          ? ''
+          : '\nUse the built-in tools for local files and directories. For directory listings, use ls on the requested path. Let Atomic Chat request approval. If access is denied, report the denial and stop.') +
+        (catalog.assistantInstructions
+          ? '\n\nAssistant instructions:\n' + catalog.assistantInstructions
+          : ''),
     }))
   }
   if (catalog.skills.length) {
@@ -108,7 +112,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
     pi.on('before_agent_start', (event) => ({
       systemPrompt:
         event.systemPrompt +
-        '\nAtomic Chat skills may use legacy tool names. Use read for os.fs.read, edit/write for file changes, and the available shell for equivalent command-line operations. Resolve declared skill scripts relative to their skill directory. Use an enabled connector when its tool matches. If a required capability or connector is unavailable, tell the user. Respect disabled tools.',
+        '\nAtomic Chat skills may use legacy tool names. Use read for os.fs.read, edit/write for file changes, and the available shell for equivalent command-line operations. Resolve declared skill scripts relative to their skill directory. Use the enabled connector for operations on its service. If a required capability or connector is unavailable, tell the user. Respect disabled tools.',
     }))
   }
   for (const tool of catalog.tools) {

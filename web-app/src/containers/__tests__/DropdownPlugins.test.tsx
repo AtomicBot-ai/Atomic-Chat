@@ -15,8 +15,7 @@ vi.mock('sonner', () => ({ toast }))
 // flip it back off. Mutable on purpose: PlatformFeatures is read at render.
 const platformFeatures = vi.hoisted(() => ({}) as Record<string, boolean>)
 vi.mock('@/lib/platform/const', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@/lib/platform/const')>()
+  const actual = await importOriginal<typeof import('@/lib/platform/const')>()
   Object.assign(platformFeatures, actual.PlatformFeatures, { agentMode: true })
   return { ...actual, PlatformFeatures: platformFeatures }
 })
@@ -304,28 +303,38 @@ describe('DropdownPlugins', () => {
     )
   })
 
-  it('hides the browser server the Browse button owns', () => {
-    useMCPServers.setState({
-      mcpServers: {
-        'Jan Browser MCP': { command: '', args: [], env: {}, active: true },
-      },
-    })
-    useAppState.setState({ tools: [tool('Jan Browser MCP', 'browser_click')] })
+  it.each([false, true])(
+    'hides both browser server names (agent=%s)',
+    (agent) => {
+      useMCPServers.setState({
+        mcpServers: {
+          'Jan Browser MCP': { command: '', args: [], env: {}, active: true },
+        },
+      })
+      useAppState.setState({
+        tools: [
+          tool('Jan Browser MCP', 'browser_click'),
+          tool('browsermcp', 'browse'),
+        ],
+      })
 
-    renderDropdown()
+      renderDropdown({ agent })
 
-    expect(screen.queryByRole('switch', { name: 'Jan Browser MCP' })).toBeNull()
-    expect(screen.getByText('common:connectorsMenu.empty')).toBeInTheDocument()
-  })
+      expect(screen.queryByRole('switch', { name: 'browsermcp' })).toBeNull()
+      expect(
+        screen.queryByRole('switch', { name: 'Jan Browser MCP' })
+      ).toBeNull()
+      expect(
+        screen.getByText('common:connectorsMenu.empty')
+      ).toBeInTheDocument()
+    }
+  )
 
-  // The system servers never ride a chat request and are filtered out of this
-  // menu, so a user who switched the filesystem server on saw nothing at all
-  // and concluded it had stopped working. Say why, and only while it is true.
   it('explains that an active system server is agent-mode only', () => {
     useGeneralSetting.setState({ agentModeEnabled: false })
     useMCPServers.setState({
       mcpServers: {
-        filesystem: { command: 'npx', args: [], env: {}, active: true },
+        fetch: { command: 'npx', args: [], env: {}, active: true },
       },
     })
 
@@ -340,7 +349,7 @@ describe('DropdownPlugins', () => {
     platformFeatures.agentMode = false
     useMCPServers.setState({
       mcpServers: {
-        filesystem: { command: 'npx', args: [], env: {}, active: true },
+        fetch: { command: 'npx', args: [], env: {}, active: true },
       },
     })
 
@@ -355,7 +364,7 @@ describe('DropdownPlugins', () => {
     useGeneralSetting.setState({ agentModeEnabled: true })
     useMCPServers.setState({
       mcpServers: {
-        filesystem: { command: 'npx', args: [], env: {}, active: true },
+        fetch: { command: 'npx', args: [], env: {}, active: true },
       },
     })
     const { unmount } = renderDropdown()
@@ -367,13 +376,26 @@ describe('DropdownPlugins', () => {
     useGeneralSetting.setState({ agentModeEnabled: false })
     useMCPServers.setState({
       mcpServers: {
-        filesystem: { command: 'npx', args: [], env: {}, active: false },
+        fetch: { command: 'npx', args: [], env: {}, active: false },
       },
     })
     renderDropdown()
     expect(
       screen.queryByText('common:connectorsMenu.systemServersAgentOnly')
     ).toBeNull()
+  })
+
+  it('omits the bundled filesystem server from the agent menu even when enabled', () => {
+    useMCPServers.setState({
+      mcpServers: {
+        filesystem: { command: 'local', args: [], env: {}, active: true },
+      },
+    })
+    useAppState.setState({
+      tools: [tool('filesystem', 'list_allowed_directories')],
+    })
+    renderDropdown({ agent: true })
+    expect(screen.queryByRole('switch', { name: 'filesystem' })).toBeNull()
   })
 
   it('connects a server and keeps its per-tool switches', async () => {
@@ -400,10 +422,9 @@ describe('DropdownPlugins', () => {
         description: 'common:connectorsMenu.connecting',
       })
     )
-    expect(toast.success).toHaveBeenCalledWith(
-      'common:connectorsMenu.ready',
-      { id: 'connector-toggle-resend' }
-    )
+    expect(toast.success).toHaveBeenCalledWith('common:connectorsMenu.ready', {
+      id: 'connector-toggle-resend',
+    })
     // A tool the user switched off stays off across a restart; the tools
     // dialog is where that shows and where it is undone.
     expect(useToolAvailable.getState().disabledTools['thread-1']).toEqual([

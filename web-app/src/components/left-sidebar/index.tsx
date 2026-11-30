@@ -1,4 +1,4 @@
-import { currentModeHome, projectDestination, useChatMode } from '@/lib/pi/navigation'
+import { startNewChat, projectDestination, useChatMode } from '@/lib/pi/navigation'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import {
   Activity,
@@ -68,7 +68,7 @@ function WorkspaceNavigation({
         <SidebarMenuItem>
           <SidebarMenuButton
             className="font-medium"
-            onClick={() => navigate({ to: currentModeHome() })}
+            onClick={() => navigate({ to: startNewChat() })}
           >
             <MessageCircle size={16} />
             <span>{mode === 'agent' ? t('chat:pi.new') : t('common:newChat')}</span>

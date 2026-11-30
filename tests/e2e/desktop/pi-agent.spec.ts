@@ -27,6 +27,21 @@ const filename = 'agent-fixture.txt'
 const contents = 'Written after approval'
 const task = 'Create the workspace fixture'
 
+async function chooseWorkspaceFolder(session: Session, path: string) {
+  const browser = session.app.browser
+  const openFiles = browser.$('button[aria-label="Open files sidebar"]')
+  await openFiles.click()
+  await answerNextDialog(session.profile, path)
+  await browser.$('button[aria-label="Choose a folder"]').click()
+  // Changing the primary folder closes the files panel.
+  await openFiles.waitForDisplayed()
+  await openFiles.click()
+  await browser
+    .$('button[aria-label="Change agent workspace"][title="' + path + '"]')
+    .waitForDisplayed()
+  await browser.$('button[aria-label="Close files sidebar"]').click()
+}
+
 describe.skipIf(!CAN_RUN_FAKE_BACKEND)('bundled pi Agent thread', () => {
   let session: Session
   let cwd: string
@@ -80,21 +95,20 @@ describe.skipIf(!CAN_RUN_FAKE_BACKEND)('bundled pi Agent thread', () => {
       await browser
         .$('//button[@aria-pressed="false" and normalize-space(.)="Agent"]')
         .click()
-      await answerNextDialog(session.profile, cwd)
-      await browser.$('//button[normalize-space(.)="Choose workspace"]').click()
-      await browser
-        .$('[data-composer-anchor] button[title="' + cwd + '"]')
-        .waitForDisplayed()
+      await chooseWorkspaceFolder(session, cwd)
       await send(session, task)
       await browser.waitUntil(
         async () => {
           const alert = browser.$('[role="alert"]')
           if (await alert.isDisplayed()) throw new Error(await alert.getText())
           return browser
-            .$('[data-testid="agent-approval-inline"]')
+            .$('[data-testid="pi-interaction-dialog"]')
             .isDisplayed()
         },
-        { timeout: 60000, timeoutMsg: 'The Agent approval card did not appear' }
+        {
+          timeout: 60000,
+          timeoutMsg: 'The Agent approval dialog did not appear',
+        }
       )
       expect(await readdir(cwd)).not.toContain(filename)
       await browser.$('//button[normalize-space(.)="Approve once"]').click()
@@ -181,13 +195,7 @@ describe.skipIf(!CAN_RUN_FAKE_BACKEND)(
         await browser
           .$('//button[@aria-pressed="false" and normalize-space(.)="Agent"]')
           .click()
-        await answerNextDialog(session.profile, cwd)
-        await browser
-          .$('//button[normalize-space(.)="Choose workspace"]')
-          .click()
-        await browser
-          .$('[data-composer-anchor] button[title="' + cwd + '"]')
-          .waitForDisplayed()
+        await chooseWorkspaceFolder(session, cwd)
         const tools = browser.$(
           '[data-composer-anchor] button[aria-label="Tools"]'
         )
@@ -217,12 +225,12 @@ describe.skipIf(!CAN_RUN_FAKE_BACKEND)(
             }),
           ])
         )
-        const card = browser.$('[data-testid="agent-approval-inline"]')
+        const card = browser.$('[data-testid="pi-interaction-dialog"]')
         await card.waitForDisplayed({ timeout: 60_000 })
         expect(await mcp.calls()).toEqual([])
         await browser
           .$(
-            '//div[@data-testid="agent-approval-inline"]//button[normalize-space(.)="Approve once"]'
+            '//div[@data-testid="pi-interaction-dialog"]//button[normalize-space(.)="Approve once"]'
           )
           .click()
         await pageShows(session, 'Approved connector result for PI-42', 60_000)

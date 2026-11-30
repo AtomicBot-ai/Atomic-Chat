@@ -1,5 +1,6 @@
 {
   "pi": {
+    "inputRequired": "Агент ждёт вашего ответа",
     "start": "С чего начнём?",
     "mode": "Режим беседы",
     "chat": "Чат",
@@ -70,6 +71,7 @@
   "newConversation": "Новый диалог",
   "clearHistory": "Очистить историю",
   "activity": {
+    "actionErrors": "Действий с ошибкой: {{failed}} из {{total}}",
     "working": "Выполняется",
     "completedActions": "Выполнено действий: {{count}}",
     "completedActions_one": "Выполнено {{count}} действие",
@@ -206,7 +208,7 @@
     "resolveFailed": "Не удалось отправить решение о доступе к папке."
   },
   "agentWorkspace": {
-    "choose": "Выбрать workspace",
+    "choose": "Выбрать папку",
     "change": "Изменить workspace агента",
     "default": "Workspace по умолчанию",
     "defaultDescription": "Используется папка agent-workspace внутри папки данных Atomic Chat.",

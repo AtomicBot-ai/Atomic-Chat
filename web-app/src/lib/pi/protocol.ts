@@ -24,6 +24,8 @@ export type Dialog = {
   id: string
   method: string
   title?: string
+  prefill?: string
+  placeholder?: string
   options?: string[]
   message?: string
 }
@@ -132,6 +134,34 @@ function output(
     return { ...message, parts }
   })
 }
+// Pi records each tool round as a separate assistant message. Combine adjacent
+// steps for display, keeping visible replies and user turns as boundaries.
+export function groupPiSteps(messages: UIMessage[]): UIMessage[] {
+  const result: UIMessage[] = []
+  let steps: UIMessage | undefined
+  for (const message of messages) {
+    if (message.role !== 'assistant') {
+      steps = undefined
+      result.push(message)
+      continue
+    }
+    if (steps) {
+      steps.parts.push(...message.parts)
+    } else {
+      steps = { ...message, parts: [...message.parts] }
+      result.push(steps)
+    }
+    if (
+      message.parts.some(
+        (p) => p.type === 'file' || (p.type === 'text' && p.text.trim())
+      )
+    ) {
+      steps = undefined
+    }
+  }
+  return result
+}
+
 export function historyFromEntries(entries: Entry[]): UIMessage[] {
   let messages: UIMessage[] = []
   for (const entry of entries) {

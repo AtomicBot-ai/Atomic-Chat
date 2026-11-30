@@ -1,10 +1,12 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useParams } from '@tanstack/react-router'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import type { ThreadFolder } from '@/services/projects/types'
+import { useChatMode } from '@/lib/pi/navigation'
 import { NavProjects } from '../NavProjects'
 
+const navigate = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     children,
@@ -26,7 +28,7 @@ vi.mock('@tanstack/react-router', () => ({
       {children}
     </a>
   ),
-  useNavigate: () => vi.fn(),
+  useNavigate: () => navigate,
   useParams: vi.fn(),
 }))
 
@@ -90,9 +92,40 @@ const renderProjects = () =>
 describe('NavProjects', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    useChatMode.getState().select('chat')
     openPage({})
     folders = PROJECTS
     threads = {}
+  })
+
+  it.each(['chat', 'agent'] as const)(
+    'opens a new %s directly from its project row',
+    (mode) => {
+      useChatMode.getState().select(mode)
+      renderProjects()
+      const row = within(screen.getByText('Research').closest('li')!)
+      fireEvent.click(row.getByRole('button', { name: 'common:newChat' }))
+      expect(screen.queryByRole('menu')).toBeNull()
+      expect(navigate).toHaveBeenCalledWith({
+        to: '/project/$projectId',
+        params: { projectId: 'p-2' },
+        search: mode === 'agent' ? { mode, view: 'new' } : { view: 'new' },
+      })
+    }
+  )
+
+  it('keeps project management actions in the overflow menu', async () => {
+    renderProjects()
+    fireEvent.keyDown(
+      screen.getAllByRole('button', { name: 'common:navigation.more' })[0],
+      { key: 'ArrowDown' }
+    )
+    const items = await screen.findAllByRole('menuitem')
+    expect(items.map((item) => item.textContent)).toEqual([
+      'common:projects.viewProject',
+      'common:projects.editProject',
+      'common:projects.deleteProject',
+    ])
   })
 
   it('highlights the project whose page is open, like an open chat row', () => {

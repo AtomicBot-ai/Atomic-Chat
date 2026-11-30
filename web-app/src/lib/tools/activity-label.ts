@@ -74,6 +74,7 @@ export function toolActivityLabel(
         : state === 'input-streaming' || state === 'input-available'
           ? 'running'
           : 'success'
+  const connector = /^mcp_(.+)_[a-f0-9]{12}$/.exec(toolName)?.[1]
   const action =
     presentation.kind === 'web_search_exa'
       ? 'search'
@@ -88,15 +89,19 @@ export function toolActivityLabel(
                 'os.fs.write': 'write',
                 'os.fs.read': 'read',
                 'os.fs.list': 'list',
+                'ls': 'list',
+                'filesystem_list_directory': 'list',
+                'filesystem_list_directory_with_sizes': 'list',
                 'os.fs.glob': 'list',
                 'os.fs.mkdir': 'mkdir',
                 'os.shell.run': 'shell',
                 'os.web.search': 'search',
                 'os.web.fetch': 'fetch',
               } as Record<string, string>
-            )[toolName]
+            )[connector ?? toolName]
   if (!action) {
     const title =
+      (connector && humanTitle(connector)) ||
       humanTitle(presentation.title) ||
       humanTitle(toolName) ||
       t('toolCall.action')

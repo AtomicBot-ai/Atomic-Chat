@@ -176,7 +176,7 @@ describe('Live reasoning geometry (Chromium)', () => {
         },
         {
           parts: [thought, first, second],
-          label: 'Completed 2 actions',
+          label: 'Actions with errors: 1 of 2',
           active: false,
         },
       ]
@@ -265,7 +265,7 @@ describe('Live reasoning geometry (Chromium)', () => {
         }
         expectNoHorizontalOverflow(container)
       }
-      expect(screen.getAllByText('Completed 2 actions')).toHaveLength(1)
+      expect(screen.getAllByText('Actions with errors: 1 of 2')).toHaveLength(1)
       expect(
         screen.getAllByRole('button', { name: /Thought for/ })
       ).toHaveLength(1)
@@ -412,7 +412,8 @@ describe('Live reasoning geometry (Chromium)', () => {
         Math.max(...samples.map((s) => Math.abs(s.anchor - anchor)))
       ).toBeLessThan(60)
       expect(panel.getBoundingClientRect().height).toBeCloseTo(liveHeight, 0)
-      expect(end.getBoundingClientRect().bottom).toBeCloseTo(anchor, 0)
+      // StickToBottom targets one pixel above the native scroll limit.
+      expect(Math.abs(end.getBoundingClientRect().bottom - anchor)).toBeLessThanOrEqual(1)
       expect(screen.getByText('The final answer.')).toBeTruthy()
       expect(
         container

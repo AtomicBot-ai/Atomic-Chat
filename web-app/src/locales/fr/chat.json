@@ -1,5 +1,6 @@
 {
   "pi": {
+    "inputRequired": "L’agent attend votre réponse",
     "start": "Sur quoi souhaitez-vous travailler ?",
     "mode": "Mode de conversation",
     "chat": "Chat",
@@ -96,6 +97,7 @@
   "newConversation": "Nouvelle conversation",
   "clearHistory": "Effacer l'historique",
   "activity": {
+    "actionErrors": "Actions en erreur : {{failed}} sur {{total}}",
     "working": "En cours...",
     "completedActions": "{{count}} actions terminées",
     "completedActions_one": "{{count}} action terminée",
@@ -290,7 +292,7 @@
     "resolveFailed": "Impossible d'envoyer la décision d'accès au dossier."
   },
   "agentWorkspace": {
-    "choose": "Choisir l'espace de travail",
+    "choose": "Choisir un dossier",
     "change": "Changer l'espace de travail de l'agent",
     "default": "Par défaut",
     "defaultDescription": "Utilise le dossier agent-workspace situé dans le dossier de données d'Atomic Chat.",

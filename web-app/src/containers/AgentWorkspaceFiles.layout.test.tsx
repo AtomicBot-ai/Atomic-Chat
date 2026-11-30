@@ -1,0 +1,111 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { page } from '@vitest/browser/context'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { listAgentWorkspace } from '@/services/agent/tauri'
+import { withTranslations, setFontSize, setTheme, settle } from '@/test/layout'
+import { seedServiceHub } from '@/test/service-hub'
+import type { AgentWorkspaceEntry } from '@/types/agent'
+import { AgentWorkspaceFiles } from './AgentWorkspaceFiles'
+import { TaskWorkspacePicker } from './TaskWorkspacePicker'
+
+vi.mock('@/services/agent/tauri', () => ({
+  listAgentWorkspace: vi.fn(),
+  resolveAgentWorkspacePath: vi.fn(),
+  resolveAgentWorkspaceRoot: vi.fn(),
+}))
+
+const root = {
+  name: 'Start',
+  path: '/projects/start',
+  rootId: 'root',
+  canEdit: true,
+}
+const props = {
+  onClose: vi.fn(),
+  onAddExternal: vi.fn(),
+  threadId: 'draft',
+  refreshKey: 0,
+  isGenerating: false,
+}
+const listing: AgentWorkspaceEntry[] = [
+  { kind: 'directory', path: 'src', name: 'src' },
+  { kind: 'file', path: 'README.md', name: 'README.md' },
+]
+const child: AgentWorkspaceEntry = {
+  kind: 'file',
+  path: 'src/main.ts',
+  name: 'main.ts',
+}
+beforeEach(() => {
+  seedServiceHub()
+  vi.mocked(listAgentWorkspace).mockReset()
+})
+
+it('offers to choose a folder under Project Files before the first send', () => {
+  render(
+    withTranslations(
+      <AgentWorkspaceFiles
+        {...props}
+        workspace={{ externalRoots: [] }}
+        workspacePicker={<TaskWorkspacePicker />}
+      />
+    )
+  )
+  const picker = screen.getByRole('button', { name: 'Choose a folder' })
+  expect(picker).toHaveTextContent('Choose a folder')
+  expect(picker.closest('section')).toHaveTextContent('Project Files')
+  expect(screen.getByText('External').closest('section')).not.toContainElement(
+    picker
+  )
+})
+
+it.each([
+  [1024, '20px', 'dark'],
+  [1280, '13px', 'light'],
+] as const)(
+  'keeps expanded file rows in place throughout refresh at %s px',
+  async (width, font, theme) => {
+    await page.viewport(width, 800)
+    setFontSize(font)
+    setTheme(theme)
+    const list = vi.mocked(listAgentWorkspace)
+    list.mockImplementation(async ({ relativePath }) =>
+      relativePath ? [child] : listing
+    )
+    const { container } = render(
+      withTranslations(
+        <div style={{ width: 260, height: 600 }}>
+          <AgentWorkspaceFiles
+            {...props}
+            workspace={{ primaryRoot: root, externalRoots: [] }}
+          />
+        </div>
+      )
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'src' }))
+    await screen.findByText('main.ts')
+    await settle()
+    const top = () => screen.getByText('External').getBoundingClientRect().top
+    const initialTop = top()
+    let completeDirectory!: (files: AgentWorkspaceEntry[]) => void
+    list.mockImplementation(({ relativePath }) =>
+      relativePath
+        ? new Promise((resolve) => {
+            completeDirectory = resolve
+          })
+        : Promise.resolve([...listing].reverse())
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    await screen.findByRole('button', { name: 'Refresh' })
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeDisabled()
+    expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(6)
+    expect(top()).toBe(initialTop)
+    await act(async () =>
+      completeDirectory([{ ...child, path: 'src/index.ts', name: 'index.ts' }])
+    )
+    await screen.findByText('index.ts')
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled()
+    expect(top()).toBe(initialTop)
+    expect(container.querySelector('[data-slot="skeleton"]')).toBeNull()
+  }
+)

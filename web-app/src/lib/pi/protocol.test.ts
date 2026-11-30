@@ -5,6 +5,7 @@ import {
 } from '@/lib/messages'
 import { MessageStatus, type ThreadMessage } from '@janhq/core'
 import {
+  groupPiSteps,
   historyFromEntries,
   messageToUi,
   reducePiEvent,
@@ -31,6 +32,25 @@ describe('pi RPC transcripts', () => {
     timestamp: 42,
     content: [{ type: 'thinking', thinking: 'Consider' }, call],
   }
+  it('folds consecutive tool rounds together and keeps intermediate replies and user turns', () => {
+    const entry = (
+      id: string,
+      role: string,
+      content: typeof message.content | string
+    ) => messageToUi({ role, timestamp: 1, content }, id)!
+    const steps = [
+      entry('u', 'user', 'Check the folder'),
+      entry('a', 'assistant', message.content),
+      entry('b', 'assistant', message.content),
+      entry('c', 'assistant', 'First result'),
+      entry('d', 'assistant', 'Final answer'),
+      entry('u2', 'user', 'Another question'),
+    ]
+    const groups = groupPiSteps(steps)
+    expect(groups.map((m) => m.id)).toEqual(['u', 'a', 'd', 'u2'])
+    expect(groups[1].parts).toEqual(steps.slice(1, 4).flatMap((m) => m.parts))
+    expect(steps[1].parts).toHaveLength(2)
+  })
   it('displays the skill invocation while retaining the arguments and attachments', () => {
     const content = [
       {

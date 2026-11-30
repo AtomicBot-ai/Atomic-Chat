@@ -1,11 +1,15 @@
 import { createFileRoute, useParams } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { useThreadManagement } from '@/hooks/useThreadManagement'
 import { useThreads } from '@/hooks/useThreads'
 import { useAssistant } from '@/hooks/useAssistant'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 
+import { ConversationHome } from '@/components/ConversationHome'
+import { composerThreadKey } from '@/lib/composer-thread-key'
+import { taskDraftKey } from '@/lib/pi/navigation'
+import { useComposerSecureEnvironment } from '@/hooks/useSecureEnvironments'
 import { TaskComposer } from '@/containers/TaskComposer'
 import { currentDesktopPlatform } from '@/constants/integrations'
 import ChatInput from '@/containers/ChatInput'
@@ -35,18 +39,24 @@ import { DeleteAllThreadsInProjectDialog } from '@/containers/dialogs/DeleteAllT
 import { SidebarMenu } from '@/components/ui/sidebar'
 
 export const Route = createFileRoute('/project/$projectId')({
-  validateSearch: (search): { mode?: 'agent' } =>
-    search.mode === 'agent' ? { mode: 'agent' } : {},
+  validateSearch: (search): { mode?: 'agent'; view?: 'new' } => ({
+    ...(search.mode === 'agent' && { mode: 'agent' }),
+    ...(search.view === 'new' && { view: 'new' }),
+  }),
   component: ProjectPageContent,
 })
 
 function ProjectPageContent() {
   const { t, i18n } = useTranslation()
+  const search = Route.useSearch()
   const mode =
-    Route.useSearch().mode === 'agent' && currentDesktopPlatform()
-      ? 'agent'
-      : 'chat'
+    search.mode === 'agent' && currentDesktopPlatform() ? 'agent' : 'chat'
   const { projectId } = useParams({ from: '/project/$projectId' })
+  const secure = useComposerSecureEnvironment(true, projectId)
+  useEffect(() => {
+    if (search.view === 'new')
+      useThreads.getState().setCurrentThreadId(undefined)
+  }, [projectId, search.view])
   const { getFolderById, updateFolder } = useThreadManagement()
   const threads = useThreads((state) => state.threads)
   const deleteAllThreadsByProject = useThreads(
@@ -100,6 +110,33 @@ function ProjectPageContent() {
     )
   }
 
+  if (search.view === 'new') {
+    const agent = mode === 'agent'
+    return (
+      <ConversationHome
+        key={projectId}
+        project={project}
+        piAgent={agent}
+        secureProject={Boolean(secure)}
+        workspaceKey={
+          agent
+            ? taskDraftKey(projectId)
+            : composerThreadKey({ isComposer: true, projectId })
+        }
+      >
+        {agent ? (
+          <TaskComposer project={project} />
+        ) : (
+          <ChatInput
+            projectId={projectId}
+            initialMessage
+            showSpeedToken={false}
+          />
+        )}
+      </ConversationHome>
+    )
+  }
+
   return (
     <div className="flex flex-col h-svh w-full min-w-0 overflow-hidden">
       {/* The model is picked from the composer; the header only frames the
@@ -138,7 +175,11 @@ function ProjectPageContent() {
           {/* Chat Input */}
           <div className="mb-6">
             {mode === 'agent' ? (
-              <TaskComposer key={projectId} project={project} />
+              <TaskComposer
+                key={projectId}
+                project={project}
+                containerClassName="max-w-none"
+              />
             ) : (
               <ChatInput
                 showSpeedToken={false}
@@ -233,7 +274,11 @@ function ProjectPageContent() {
             </div>
 
             {/* Files Section */}
-            <ProjectFiles projectId={projectId} lng={i18n.language} />
+            <ProjectFiles
+              projectId={projectId}
+              lng={i18n.language}
+              showWorkspacePicker={mode === 'agent'}
+            />
           </div>
         </div>
       </div>

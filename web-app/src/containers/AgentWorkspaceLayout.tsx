@@ -36,13 +36,7 @@ type AgentWorkspaceLayoutProps = {
   onAddExternal: () => void
   refreshKey: number
   isGenerating?: boolean
-  /**
-   * Whether the files sidebar (and its corner toggle) may be offered at all.
-   * The home composer has no thread, hence no workspace to browse, and shows
-   * only the run settings in its right column. Even where allowed, the files
-   * sidebar only appears while agent mode is on — a plain chat has no agent
-   * workspace to look at.
-   */
+  workspacePicker?: ReactNode
   piAgent?: boolean
   filesEnabled?: boolean
 }
@@ -105,6 +99,7 @@ export function AgentWorkspaceLayout({
   refreshKey,
   isGenerating = false,
   filesEnabled = true,
+  workspacePicker,
   piAgent = false,
 }: AgentWorkspaceLayoutProps) {
   const { t } = useTranslation()
@@ -403,6 +398,7 @@ export function AgentWorkspaceLayout({
                   refreshKey={refreshKey}
                   isGenerating={Boolean(isGenerating)}
                   onClose={() => setFilesOpen(false)}
+                  workspacePicker={workspacePicker}
                   onAddExternal={onAddExternal}
                 />
               </motion.div>

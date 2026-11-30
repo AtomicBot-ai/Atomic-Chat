@@ -317,7 +317,7 @@ export const ThreadItem = memo(
           }
           onClick={() => togglePinnedThread(thread.id)}
           className={cn(
-            'right-7 hover:bg-sidebar-foreground/8',
+            'right-7 hover:bg-sidebar-foreground/8 [&>svg]:size-3 [&>svg]:text-muted-foreground',
             currentProjectId && 'mt-4 mr-2',
             subItem &&
               'top-1 transition-opacity group-hover/menu-sub-item:opacity-100 group-focus-within/menu-sub-item:opacity-100 md:opacity-0'

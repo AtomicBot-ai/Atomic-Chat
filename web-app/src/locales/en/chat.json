@@ -1,5 +1,6 @@
 {
   "pi": {
+    "inputRequired": "The agent needs your input",
     "start": "What would you like to work on?",
     "mode": "Conversation mode",
     "chat": "Chat",
@@ -96,6 +97,7 @@
   "newConversation": "New Conversation",
   "clearHistory": "Clear History",
   "activity": {
+    "actionErrors": "Actions with errors: {{failed}} of {{total}}",
     "working": "Working...",
     "completedActions": "Completed {{count}} actions",
     "completedActions_one": "Completed {{count}} action",
@@ -289,7 +291,7 @@
     "resolveFailed": "Failed to send the folder access decision."
   },
   "agentWorkspace": {
-    "choose": "Choose workspace",
+    "choose": "Choose a folder",
     "change": "Change agent workspace",
     "default": "Default",
     "defaultDescription": "Uses the agent-workspace folder inside the Atomic Chat data folder.",

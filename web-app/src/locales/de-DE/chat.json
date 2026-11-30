@@ -1,4 +1,7 @@
 {
+  "agentWorkspace": {
+    "choose": "Ordner auswählen"
+  },
   "welcome": "Hi, wie geht es Dir?",
   "description": "Wie kann ich Dir heute helfen?",
   "temporaryChat": "Temporärer Chat",
@@ -14,6 +17,7 @@
   "newConversation": "Neue Konversation",
   "clearHistory": "Verlauf löschen",
   "activity": {
+    "actionErrors": "Fehlgeschlagene Aktionen: {{failed}} von {{total}}",
     "completedActions": "{{count}} Aktionen abgeschlossen",
     "completedActions_one": "{{count}} Aktion abgeschlossen",
     "completedActions_other": "{{count}} Aktionen abgeschlossen"

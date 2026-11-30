@@ -67,6 +67,22 @@ describe('ToolActivityGroup completed headline', () => {
     expect(screen.getByRole('button')).not.toHaveTextContent('actions')
   })
 
+  it('shows a failed connector call in the collapsed summary even after a successful call', () => {
+    i18n.language = 'en'
+    const tools = completedTools(2)
+    tools[0].state = 'output-error'
+    render(
+      <TranslationContext.Provider
+        value={{ t: (key, options) => i18n.t(key, options), i18n }}
+      >
+        <ToolActivityGroup tools={tools} />
+      </TranslationContext.Provider>
+    )
+    expect(screen.getByRole('button')).toHaveTextContent(
+      'Actions with errors: 1 of 2'
+    )
+  })
+
   it('keeps the plural for several actions', () => {
     i18n.language = 'en'
 

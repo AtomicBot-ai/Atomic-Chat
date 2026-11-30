@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TaskWorkspacePicker } from '../TaskWorkspacePicker'
 import { TaskComposer } from '../TaskComposer'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { usePrompt } from '@/hooks/usePrompt'
+import { startNewChat, useChatMode, taskDraftKey } from '@/lib/pi/navigation'
 import { useInitialMessage } from '@/hooks/useInitialMessage'
 import type { SecureEnvironment } from '@/services/chat-exec/types'
 
@@ -45,7 +47,7 @@ vi.mock('@/hooks/useAssistant', () => ({
   },
 }))
 vi.mock('@/services/agent/tauri', () => ({
-  resolveAgentWorkspaceRoot: async (path: string) => ({
+  resolveAgentWorkspaceRoot: async (path = '/app/data/agent-workspace') => ({
     rootId: 'root',
     path,
     name: 'repo',
@@ -74,6 +76,7 @@ const project = {
 }
 beforeEach(() => {
   vi.clearAllMocks()
+  useChatMode.getState().select('agent')
   useAgentMode.setState({ workspaces: {}, approvalModes: {} })
   usePrompt.getState().setDraft('pi-agent-project:shared', '')
   create.mockResolvedValue({ id: 'task' })
@@ -100,7 +103,7 @@ describe('creating a task', () => {
       { id: 'helper', instructions: 'Proofread' },
       { id: 'shared', name: 'Shared project', updated_at: 42 },
       false,
-      { kind: 'agent', agent: { cwd: '/repo' } }
+      { kind: 'agent', agent: { cwd: '/app/data/agent-workspace' } }
     )
     saved()
     await waitFor(() =>
@@ -114,17 +117,60 @@ describe('creating a task', () => {
     )
   })
 
-  it('keeps a cancelled project draft out of the standalone task composer', async () => {
-    dialog.mockResolvedValue(null)
-    render(<TaskComposer project={project} />)
-    fireEvent.click(screen.getByRole('button'))
-    await waitFor(() =>
-      expect(usePrompt.getState().getDraft('pi-agent-project:shared')).toBe(
-        'Review this project'
-      )
+  it('uses the workspace chosen in Files without opening the picker again', async () => {
+    render(
+      <>
+        <TaskWorkspacePicker />
+        <TaskComposer />
+      </>
     )
-    expect(usePrompt.getState().getDraft('pi-agent-home')).toBe('')
-    expect(create).not.toHaveBeenCalled()
+    const [picker, submit] = screen.getAllByRole('button')
+    fireEvent.click(picker)
+    await screen.findByTitle('/repo')
+    fireEvent.click(submit)
+    await waitFor(() => expect(persist).toHaveBeenCalledWith('task'))
+    expect(dialog).toHaveBeenCalledTimes(1)
+    expect(create.mock.calls[0][5].agent.cwd).toBe('/repo')
+  })
+
+  it('starts the next standalone session in its own default workspace', async () => {
+    create
+      .mockResolvedValueOnce({ id: 'first' })
+      .mockResolvedValueOnce({ id: 'second' })
+    const modes = useAgentMode.getState()
+    modes.setWorkingDir(taskDraftKey(), '/personal')
+    modes.setWorkingDir(taskDraftKey(project.id), '/project')
+    render(<TaskComposer />)
+    const send = screen.getByRole('button')
+    fireEvent.click(send)
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1))
+    expect(create.mock.calls[0][5].agent).toEqual({ cwd: '/personal' })
+
+    expect(startNewChat()).toBe('/agent')
+    fireEvent.click(send)
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(2))
+    expect(create.mock.calls[1][5].agent).toEqual({ cwd: '' })
+    expect(modes.getWorkingDir('first')).toBe('/personal')
+    expect(modes.getWorkingDir(taskDraftKey(project.id))).toBe('/project')
+    expect(dialog).not.toHaveBeenCalled()
+  })
+
+  it('remembers a selected workspace only for tasks in that project', async () => {
+    useAgentMode.getState().setWorkingDir(taskDraftKey(project.id), '/repo')
+    const { rerender } = render(<TaskComposer project={project} />)
+    const send = screen.getByRole('button')
+    for (const count of [1, 2]) {
+      fireEvent.click(send)
+      await waitFor(() => expect(navigate).toHaveBeenCalledTimes(count))
+      expect(create.mock.calls[count - 1][5].agent).toEqual({ cwd: '/repo' })
+    }
+    rerender(<TaskComposer project={{ ...project, id: 'other' }} />)
+    fireEvent.click(send)
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(3))
+    expect(create.mock.calls[2][5].agent).toEqual({
+      cwd: '/app/data/agent-workspace',
+    })
+    expect(dialog).not.toHaveBeenCalled()
   })
 
   it('uses the native scratch folder in a secure project with no shared folder', async () => {

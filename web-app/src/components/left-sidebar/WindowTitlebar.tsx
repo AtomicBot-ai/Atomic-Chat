@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { currentModeHome, useChatMode } from '@/lib/pi/navigation'
+import { startNewChat, useChatMode } from '@/lib/pi/navigation'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
 import {
@@ -56,7 +56,7 @@ export function WindowTitlebar({ section }: { section: NavigationSection }) {
             <button
               type="button"
               aria-label={t(mode === 'agent' ? 'chat:pi.new' : 'common:newChat')}
-              onClick={() => navigate({ to: currentModeHome() })}
+              onClick={() => navigate({ to: startNewChat() })}
               className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-foreground/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Plus size={16} strokeWidth={1.7} />

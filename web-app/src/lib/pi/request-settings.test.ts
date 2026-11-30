@@ -1,10 +1,13 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import register from '../../../../src-tauri/src/core/pi_agent/extension/atomic-approval'
 
-const scratch = mkdtempSync(join(tmpdir(), 'atomic-pi-settings-'))
+let scratch: string
+beforeEach(() => {
+  scratch = mkdtempSync(join(tmpdir(), 'atomic-pi-settings-'))
+})
 afterEach(() => {
   vi.unstubAllEnvs()
   rmSync(scratch, { recursive: true, force: true })
@@ -28,9 +31,11 @@ it('applies the assistant prompt and sampling to the provider payload while pres
   vi.stubEnv('ATOMIC_PI_INTEGRATIONS', file)
   const on = vi.fn()
   const getThinkingLevel = vi.fn(() => 'off')
-  register({ on, getThinkingLevel } as unknown as Parameters<
-    typeof register
-  >[0])
+  register({
+    on,
+    getThinkingLevel,
+    registerTool: vi.fn(),
+  } as unknown as Parameters<typeof register>[0])
   const hook = (name: string) =>
     on.mock.calls.find(([event]) => event === name)![1]
   const prompt = hook('before_agent_start')({
@@ -38,6 +43,7 @@ it('applies the assistant prompt and sampling to the provider payload while pres
   }).systemPrompt
   expect(prompt).toContain('pi system')
   expect(prompt).toContain('Use the project glossary.')
+  expect(prompt).toContain('use ls on the requested path')
   const payload = {
     model: 'test',
     stream: true,
@@ -58,5 +64,24 @@ it('applies the assistant prompt and sampling to the provider payload while pres
   expect(hook('before_provider_request')({ payload })).toMatchObject({
     chat_template_kwargs: payload.chat_template_kwargs,
     reasoning_budget_tokens: 1024,
+  })
+})
+
+it('requires approval to list a local folder in a restricted session', async () => {
+  vi.stubEnv('ATOMIC_PI_INTEGRATIONS', '')
+  const on = vi.fn()
+  register({ on } as unknown as Parameters<typeof register>[0])
+  const toolCall = on.mock.calls.find(([event]) => event === 'tool_call')![1]
+  const select = vi
+    .fn()
+    .mockResolvedValueOnce('Deny')
+    .mockResolvedValueOnce('Allow')
+  const ctx = { cwd: '/workspace', hasUI: true, ui: { select } }
+  const event = { toolName: 'ls', input: { path: '~/Desktop' } }
+  expect(await toolCall(event, ctx)).toMatchObject({ block: true })
+  expect(await toolCall(event, ctx)).toBeUndefined()
+  expect(JSON.parse(select.mock.calls[0][0])).toMatchObject({
+    tool: 'ls',
+    input: event.input,
   })
 })

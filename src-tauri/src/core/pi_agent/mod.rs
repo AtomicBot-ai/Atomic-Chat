@@ -65,6 +65,11 @@ pub async fn pi_agent_start<R: Runtime>(
     if let Some(id) = &request.project_id {
         request.secure_project = crate::core::secure_env::load_all(&data)?.contains_key(id);
     }
+    // File operations come from pi or the secure project host. Older clients
+    // can still include the bundled filesystem MCP in their catalog.
+    request
+        .connectors
+        .retain(|tool| tool.server != "filesystem");
     request
         .connectors
         .sort_by(|a, b| (&a.server, &a.name).cmp(&(&b.server, &b.name)));

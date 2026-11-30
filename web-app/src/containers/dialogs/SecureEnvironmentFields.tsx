@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useMCPServers } from '@/hooks/useMCPServers'
-import { SYSTEM_SERVER_KEYS } from '@/constants/mcp-connectors'
+import { HIDDEN_SERVER_KEYS } from '@/constants/mcp-connectors'
 import { isWebSearchServer } from '@/lib/web-search'
 import type { SecureEnvironmentAvailability } from '@/hooks/useSecureEnvironments'
 import { useTranslation } from '@/i18n/react-i18next-compat'
@@ -60,9 +60,11 @@ export function SecureEnvironmentFields({
   // removed stays listed so it can be unticked.
   const serverKeys = [
     ...Object.keys(mcpServers).filter(
-      (key) => !SYSTEM_SERVER_KEYS.includes(key)
+      (key) => !HIDDEN_SERVER_KEYS.includes(key)
     ),
-    ...(value?.allowedMcpServers ?? []).filter((key) => !(key in mcpServers)),
+    ...(value?.allowedMcpServers ?? []).filter(
+      (key) => !(key in mcpServers) && !HIDDEN_SERVER_KEYS.includes(key)
+    ),
   ]
 
   const toggleServer = (key: string, allowed: boolean) => {
@@ -127,7 +129,9 @@ export function SecureEnvironmentFields({
                 className="flex items-center gap-2 rounded-md bg-secondary px-2 py-1.5"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm">{folderName(folder.path)}</div>
+                  <div className="truncate text-sm">
+                    {folderName(folder.path)}
+                  </div>
                   <div
                     className="truncate text-xs text-muted-foreground"
                     title={folder.path}
@@ -143,7 +147,9 @@ export function SecureEnvironmentFields({
                       onChange({
                         ...value,
                         folders: value.folders.map((item) =>
-                          item.path === folder.path ? { ...item, canEdit } : item
+                          item.path === folder.path
+                            ? { ...item, canEdit }
+                            : item
                         ),
                       })
                     }

@@ -1,4 +1,4 @@
-import { threadRoute } from '@/lib/pi/navigation'
+import { startNewChat, threadRoute } from '@/lib/pi/navigation'
 import { useEffect, useState, useMemo, useRef } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -190,7 +190,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
 
   const handleStartNewChat = () => {
     handleClose()
-    navigate({ to: '/' })
+    navigate({ to: startNewChat() })
   }
 
   const showStartNewChat = !searchQuery

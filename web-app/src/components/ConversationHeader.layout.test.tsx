@@ -68,6 +68,27 @@ it('switches between the two start pages', () => {
   expect(navigate).toHaveBeenLastCalledWith({ to: '/' })
 })
 
+it('retains the selected project when switching between its start pages', () => {
+  const header = (mode: 'chat' | 'agent') => (
+    <ConversationHeader projectId="start" mode={mode} showModeSwitch />
+  )
+  const { rerender } = render(header('chat'))
+  const [chat, agent] = screen.getAllByRole('button')
+  fireEvent.click(agent)
+  expect(navigate).toHaveBeenLastCalledWith({
+    to: '/project/$projectId',
+    params: { projectId: 'start' },
+    search: { mode: 'agent', view: 'new' },
+  })
+  rerender(header('agent'))
+  fireEvent.click(chat)
+  expect(navigate).toHaveBeenLastCalledWith({
+    to: '/project/$projectId',
+    params: { projectId: 'start' },
+    search: { view: 'new' },
+  })
+})
+
 it.each(['chat', 'agent'] as const)(
   'leaves the %s thread header for the title and actions',
   (mode) => {
