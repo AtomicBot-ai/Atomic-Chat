@@ -509,10 +509,20 @@ jobs:
 
       - name: Import code signing certificate
         uses: apple-actions/import-codesign-certs@v2
-        continue-on-error: true
         with:
+          keychain: signing_temp
           p12-file-base64: ${{ secrets.APPLE_CERTIFICATE }}
           p12-password: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+
+      - name: Select the Developer ID for resource and bundle signing
+        run: |
+          identity=$(security find-identity -v -p codesigning signing_temp.keychain |
+            awk -F '"' '$2 ~ /^Developer ID Application: / { print $2 }')
+          if [[ -z "$identity" || "$identity" == *$'\n'* ]]; then
+            echo "::error::Expected one valid Developer ID Application identity in the release keychain."
+            exit 1
+          fi
+          echo "APPLE_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
 
       - name: Configure Yarn
         run: |
