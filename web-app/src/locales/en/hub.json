@@ -1,5 +1,12 @@
 {
   "loras": {
+    "import": "Import adapter",
+    "local": "Local file",
+    "base": "Base model",
+    "choose": "Choose an installed model",
+    "noBases": "Install a base model for this adapter format first.",
+    "importing": "Importing…",
+    "unsupported": "Choose a GGUF or safetensors LoRA file.",
     "title": "LoRA",
     "hint": "Local model adapters",
     "find": "Find LoRA",

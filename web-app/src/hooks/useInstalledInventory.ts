@@ -424,7 +424,7 @@ export function useInstalledInventory(): InstalledInventory {
           name: row.file,
           kind: 'lora',
           category: 'lora',
-          details: [row.repo, row.target],
+          details: [row.repo ?? t('hub:loras.local'), row.target],
           bytes: row.size,
           removal: { type: 'lora', adapterId: row.sha256 },
         })
@@ -451,6 +451,7 @@ export function useInstalledInventory(): InstalledInventory {
     decisionInstalled,
     engines,
     loraFiles,
+    t,
     drafterInventory.files,
   ])
 

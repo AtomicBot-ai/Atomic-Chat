@@ -396,6 +396,7 @@ fn control_call_timeout(method: &reqwest::Method, path: &str) -> Option<Duration
                 || ((path.starts_with("/backends/") || path.starts_with("/engine-builds/"))
                     && path.ends_with("/install"))
                 || (path.starts_with("/engines/") && path.ends_with("/update"))
+                || path == "/loras/import"
                 || path == "/diffusion/model/load"
                 || path == "/audio/model/load"
                 || path == "/runtimes/foundry-local/accelerators/prepare")

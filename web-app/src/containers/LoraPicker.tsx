@@ -83,6 +83,7 @@ export function LoraPicker({
               to: route.hub.index,
               search: {
                 category: 'loras',
+                model,
                 target: choices?.target,
                 source,
               },
@@ -104,7 +105,7 @@ export function LoraPicker({
         </option>
         {choices?.files.map((row) => (
           <option key={row.sha256} value={row.sha256}>
-            {row.repo} · {row.file}
+            {row.repo ?? t('hub:loras.local')} · {row.file}
           </option>
         ))}
       </select>

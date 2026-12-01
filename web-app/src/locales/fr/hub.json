@@ -1,5 +1,12 @@
 {
   "loras": {
+    "import": "Importer un adaptateur",
+    "local": "Fichier local",
+    "base": "Modèle de base",
+    "choose": "Choisir un modèle installé",
+    "noBases": "Installez d’abord un modèle de base pour ce format d’adaptateur.",
+    "importing": "Importation…",
+    "unsupported": "Choisissez un adaptateur LoRA au format GGUF ou safetensors.",
     "title": "LoRA",
     "hint": "Adaptateurs pour les modèles locaux",
     "find": "Rechercher des LoRA",
