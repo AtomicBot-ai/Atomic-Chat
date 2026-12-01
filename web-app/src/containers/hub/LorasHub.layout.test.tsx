@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -11,6 +12,7 @@ import { page } from '@vitest/browser/context'
 import { afterEach, expect, it, vi } from 'vitest'
 import i18n from '@/i18n/setup'
 import {
+  DEFAULT_FONT_SIZE,
   expectNoHorizontalOverflow,
   setFontSize,
   setTheme,
@@ -137,56 +139,85 @@ it.each([
   }
 )
 
-it('imports a local adapter for the originating installation and refreshes the Hub', async () => {
-  const local: Lora = {
-    file: 'personal.gguf',
-    source: 'local',
-    mode: 'chat',
-    sha256: 'b'.repeat(64),
-    target: 'author/base',
-    size: 128,
-  }
-  const picked = vi
-    .fn()
-    .mockResolvedValueOnce(null)
-    .mockResolvedValue('/tmp/personal.gguf')
-  vi.mocked(service.getServiceHub).mockReturnValue({
-    dialog: () => ({ open: picked }),
-  } as unknown as ReturnType<typeof service.getServiceHub>)
-  const choose = vi.spyOn(loras, 'importModels').mockResolvedValue([
-    { mode: 'chat', model: 'base-q4' },
-    { mode: 'chat', model: 'base-q8' },
-  ])
-  vi.spyOn(loras, 'list').mockResolvedValue({ files: [], downloads: [] })
-  vi.spyOn(loras, 'search').mockResolvedValue({ results: [], partial: false })
-  const save = vi.spyOn(loras, 'importFile').mockResolvedValue(local)
-  const view = render(withTranslations(<LorasHub model="base-q8" />))
-  const button = screen.getByRole('button', {
-    name: i18n.t('hub:loras.import'),
-  })
-  fireEvent.click(button)
-  await waitFor(() => expect(button).not.toHaveProperty('disabled', true))
-  expect(choose).not.toHaveBeenCalled()
-  fireEvent.click(button)
-  const selector = await screen.findByRole('combobox', {
-    name: i18n.t('hub:loras.base'),
-  })
-  expect(selector).toHaveProperty('value', 'base-q8')
-  fireEvent.change(selector, { target: { value: 'base-q4' } })
-  fireEvent.click(
-    within(screen.getByRole('dialog')).getByRole('button', {
+it.each([
+  ['dark', XL_FONT_SIZE, 1024],
+  ['light', DEFAULT_FONT_SIZE, 1280],
+] as const)(
+  'imports a local adapter in the %s theme at %s and %i px',
+  async (theme, size, width) => {
+    setTheme(theme)
+    setFontSize(size)
+    await page.viewport(width, 800)
+    const local: Lora = {
+      file: 'personal.gguf',
+      source: 'local',
+      mode: 'chat',
+      sha256: 'b'.repeat(64),
+      target: 'author/base',
+      size: 128,
+    }
+    const picked = vi
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValue('/tmp/personal.gguf')
+    vi.mocked(service.getServiceHub).mockReturnValue({
+      dialog: () => ({ open: picked }),
+    } as unknown as ReturnType<typeof service.getServiceHub>)
+    const longModel = 'unsloth/' + 'long-model-name-'.repeat(5) + 'IQ4_XS'
+    const choose = vi.spyOn(loras, 'importModels').mockResolvedValue([
+      { mode: 'chat', model: longModel },
+      { mode: 'chat', model: 'base-q8' },
+    ])
+    vi.spyOn(loras, 'list').mockResolvedValue({ files: [], downloads: [] })
+    vi.spyOn(loras, 'search').mockResolvedValue({ results: [], partial: false })
+    const save = vi.spyOn(loras, 'importFile').mockResolvedValue(local)
+    const view = render(withTranslations(<LorasHub model="base-q8" />))
+    const button = screen.getByRole('button', {
       name: i18n.t('hub:loras.import'),
     })
-  )
-  await screen.findByText('personal.gguf')
-  expect(save).toHaveBeenCalledWith('/tmp/personal.gguf', {
-    model: 'base-q4',
-    mode: 'chat',
-  })
-  expect(screen.queryByRole('link', { name: 'Hugging Face' })).toBeNull()
-  expectNoHorizontalOverflow(view.container)
-  view.unmount()
-})
+    fireEvent.click(button)
+    await waitFor(() => expect(button).not.toHaveProperty('disabled', true))
+    expect(choose).not.toHaveBeenCalled()
+    fireEvent.click(button)
+    const dialog = await screen.findByRole('dialog')
+    const selector = within(dialog).getByRole('button', {
+      name: new RegExp(i18n.t('hub:loras.base')),
+    })
+    expect(selector.textContent).toContain('base-q8')
+    await act(() => page.elementLocator(selector).click())
+    const menu = await screen.findByRole('menu')
+    await settle()
+    expectNoHorizontalOverflow(menu)
+    expect(menu.getBoundingClientRect().width).toBeCloseTo(
+      selector.getBoundingClientRect().width,
+      0
+    )
+    expect(
+      within(menu)
+        .getByRole('menuitemradio', { name: /base-q8/ })
+        .getAttribute('aria-checked')
+    ).toBe('true')
+    const option = within(menu).getByRole('menuitemradio', {
+      name: new RegExp(longModel),
+    })
+    await act(() => page.elementLocator(option).click())
+    expect(selector.textContent).toContain(longModel)
+    expectNoHorizontalOverflow(dialog)
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: i18n.t('hub:loras.import'),
+      })
+    )
+    await screen.findByText('personal.gguf')
+    expect(save).toHaveBeenCalledWith('/tmp/personal.gguf', {
+      model: longModel,
+      mode: 'chat',
+    })
+    expect(screen.queryByRole('link', { name: 'Hugging Face' })).toBeNull()
+    expectNoHorizontalOverflow(view.container)
+    view.unmount()
+  }
+)
 
 it('explains an empty diffusion base list and lets the user cancel', async () => {
   vi.mocked(service.getServiceHub).mockReturnValue({

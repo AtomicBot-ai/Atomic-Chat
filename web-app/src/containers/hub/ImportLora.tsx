@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Upload } from 'lucide-react'
+import { useId, useState } from 'react'
+import { ChevronDown, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { getServiceHub } from '@/hooks/useServiceHub'
 import {
   loras,
@@ -34,6 +41,11 @@ export function ImportLora({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const label = t('hub:loras.import')
+  const baseId = useId()
+  const current = picked?.models.find((m) => m.model === selected)
+  const modelLabel = (m: LoraImportModel) =>
+    m.model + ' · ' + t('hub:loras.' + m.mode)
+  const triggerText = current ? modelLabel(current) : t('hub:loras.choose')
   async function pick() {
     setBusy(true)
     setError('')
@@ -62,12 +74,11 @@ export function ImportLora({
     }
   }
   async function submit() {
-    const base = picked?.models.find((m) => m.model === selected)
-    if (!picked || !base || busy) return
+    if (!picked || !current || busy) return
     setBusy(true)
     setError('')
     try {
-      const row = await loras.importFile(picked.path, base)
+      const row = await loras.importFile(picked.path, current)
       onImported(row)
       setPicked(undefined)
     } catch (e) {
@@ -103,24 +114,42 @@ export function ImportLora({
             {picked?.path.split(/[\\/]/).pop()}
           </p>
           {picked?.models.length ? (
-            <label className="grid min-w-0 gap-2 text-sm">
-              {t('hub:loras.base')}
-              <select
-                className="h-9 w-full min-w-0 rounded border border-input bg-background px-2"
-                value={selected}
-                disabled={busy}
-                onChange={(e) => setSelected(e.target.value)}
-              >
-                <option value="" disabled>
-                  {t('hub:loras.choose')}
-                </option>
-                {picked.models.map((m) => (
-                  <option key={m.model} value={m.model}>
-                    {m.model} · {t('hub:loras.' + m.mode)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="grid min-w-0 gap-2 text-sm">
+              <label htmlFor={baseId}>{t('hub:loras.base')}</label>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    id={baseId}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full min-w-0 justify-between"
+                    disabled={busy}
+                    aria-label={t('hub:loras.base') + ', ' + triggerText}
+                  >
+                    <span className="truncate">{triggerText}</span>
+                    <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="start"
+                  className="w-(--radix-dropdown-menu-trigger-width)"
+                >
+                  <DropdownMenuRadioGroup
+                    value={selected}
+                    onValueChange={setSelected}
+                  >
+                    {picked.models.map((m) => (
+                      <DropdownMenuRadioItem key={m.model} value={m.model}>
+                        <span className="min-w-0 break-all">
+                          {modelLabel(m)}
+                        </span>
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           ) : (
             <p role="status">{t('hub:loras.noBases')}</p>
           )}

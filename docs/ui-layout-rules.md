@@ -19,6 +19,11 @@ scrollbar in the desktop webview.
 
 ## Component anatomy
 
+- Build dropdown pickers with the shared `Button` and `DropdownMenu` from
+  `@/components/ui`, following the Sampling controls. Use the themed menu in
+  dialogs too. For a single choice, mark the current option and keep long
+  labels within the available width.
+
 - Every horizontal row must give its text column `min-width: 0`; names and
   secondary copy truncate or clamp before they can push the action away.
 - Repeated row actions form one stable column. Loading, cancel and completed
