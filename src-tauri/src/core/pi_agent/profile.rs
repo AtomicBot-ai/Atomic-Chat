@@ -105,6 +105,14 @@ pub fn write_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
     result.map_err(|e| e.to_string())
 }
 
+// Opening a temporary duplex descriptor prevents the read-only open from
+// hanging if the host exits during launch. Only the host retains a writer.
+pub(super) const SHELL_PREFIX: &str = r#"[ -p "$ATOMIC_PI_SHELL_LIFETIME" ] || exit 1
+exec 8<>"$ATOMIC_PI_SHELL_LIFETIME" && exec 7<"$ATOMIC_PI_SHELL_LIFETIME" || exit 1
+exec 8>&-
+/bin/sh "$PI_CODING_AGENT_DIR/shell-guard.sh" "$$" </dev/null >/dev/null 2>&1 &
+exec 7<&-"#;
+
 pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option<PathBuf>, String> {
     let config = models(request)?;
     let sessions = dir.join("sessions");
@@ -139,8 +147,15 @@ pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option
     } else {
         json!(["+ls"])
     };
-    let settings = json!({"defaultProvider":PROVIDER_ID,"defaultModel":request.model,
+    let mut settings = json!({"defaultProvider":PROVIDER_ID,"defaultModel":request.model,
         "defaultTools":tools,"defaultProjectTrust":"never"});
+    if cfg!(unix) && !request.secure_project {
+        write_file(
+            &dir.join("shell-guard.sh"),
+            include_bytes!("shell-guard.sh"),
+        )?;
+        settings["shellCommandPrefix"] = SHELL_PREFIX.into();
+    }
     let mut catalog = super::bridge::catalog(&request.skills, &request.connectors);
     catalog["assistantInstructions"] = json!(request.assistant_instructions);
     if request.local_model {

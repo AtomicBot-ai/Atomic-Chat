@@ -126,7 +126,7 @@ tauri-plugin-wdio-webdriver = { version = "1", optional = true }
 sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite"], optional = true }
 thiserror = "2.0.12"
 tokio = { version = "1", features = ["full"] }
-tokio-util = "0.7.14"
+tokio-util = { version = "0.7.14", features = ["rt"] }
 url = "2.5"
 uuid = { version = "1.7", features = ["v4"] }
 rfd = { version = "0.15.4", default-features = false, features = [
@@ -158,7 +158,7 @@ features = [
 tempfile = "3.20.0"
 
 [target.'cfg(unix)'.dependencies]
-nix = { version = "=0.30.1", features = ["signal", "process", "resource"] }
+nix = { version = "=0.30.1", features = ["signal", "process", "resource", "fs"] }
 libc = "0.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -181,6 +181,7 @@ windows-sys = { version = "0.60.2", features = [
   "Win32_Security_Authorization",
   # SetErrorMode: no crash dialog for the core and its llama-servers (core::atomic_core::launch).
   "Win32_System_Diagnostics_Debug",
+  "Win32_System_JobObjects",
   "Win32_System_Registry",
   "Win32_System_Threading",
   "Win32_UI_Shell",

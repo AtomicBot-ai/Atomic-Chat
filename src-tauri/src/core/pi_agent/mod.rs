@@ -1,4 +1,5 @@
 mod bridge;
+mod child_tree;
 #[cfg(test)]
 mod integration_tests;
 mod journal;

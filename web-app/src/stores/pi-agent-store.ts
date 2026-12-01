@@ -96,6 +96,7 @@ function update(id: string, change: Partial<View>) {
 const saves = new Map<string, Promise<void>>()
 const persisted = new Map<string, Map<string, string>>()
 const generation = new Map<string, number>()
+const preparations = new Map<string, AbortController>()
 function error(id: string, reason: unknown) {
   update(id, { error: String(reason), starting: false })
 }
@@ -454,6 +455,8 @@ export async function sendAgent(
   const thread = useThreads.getState().threads[id]
   const agent = thread?.metadata?.agent
   if (!agent || current(id).starting) return
+  const preparation = new AbortController()
+  const signal = preparation.signal
   try {
     const images = (files ?? []).map((file) => {
       const match = /^data:(image\/[\w.+-]+);base64,(.+)$/.exec(file.url)
@@ -477,12 +480,14 @@ export async function sendAgent(
     }
     await openAgentHistory(id)
     if (current(id).starting) return
+    preparations.set(id, preparation)
     update(id, {
       starting: true,
       pendingPrompt: { text, files },
       error: undefined,
     })
     await useThreads.getState().awaitThreadPersistence(id)
+    signal.throwIfAborted()
     if (useAppState.getState().serverStatus !== 'running') {
       try {
         await startLocalApiServer()
@@ -491,6 +496,7 @@ export async function sendAgent(
       }
       useAppState.getState().setServerStatus('running')
     }
+    signal.throwIfAborted()
     let target = servedModel()
     if (target) await ensureServedModelRunning()
     else {
@@ -501,6 +507,7 @@ export async function sendAgent(
           await loadServedModel(getServiceHub().models(), target)
       }
     }
+    signal.throwIfAborted()
     const provider = useModelProvider
       .getState()
       .getProviderByName(target?.provider ?? '')
@@ -524,8 +531,7 @@ export async function sendAgent(
       throw new Error(
         t('chat:pi.strataContext', { minimum: pi.minContextLength })
       )
-    const serial = (generation.get(id) ?? 0) + 1
-    generation.set(id, serial)
+    signal.throwIfAborted()
     const projectId = thread.metadata?.project?.id
     const project = projectId
       ? await getServiceHub().projects().getProjectById(projectId)
@@ -549,6 +555,10 @@ export async function sendAgent(
       )
     ) as Record<string, number>
     const effort = piEffort(target.provider, model)
+    const connectors = await piConnectors(id)
+    signal.throwIfAborted()
+    const serial = (generation.get(id) ?? 0) + 1
+    generation.set(id, serial)
     const info = await startPi(
       {
         threadId: id,
@@ -564,13 +574,14 @@ export async function sendAgent(
         reasoningFields: effort.fields,
         vision: Boolean(model.capabilities?.includes('vision')),
         provider: target.provider,
-        connectors: await piConnectors(id),
+        connectors,
         assistantInstructions: renderInstructions(assistant?.instructions),
         sampling,
         localModel,
       },
       (event) => receive(id, serial, event)
     )
+    signal.throwIfAborted()
     if (agent.sessionFile !== info.sessionFile)
       useThreads.getState().updateThread(id, {
         metadata: { agent: { ...agent, sessionFile: info.sessionFile } },
@@ -579,9 +590,11 @@ export async function sendAgent(
       callPi<{ commands: { name: string }[] }>(id, 'get_commands'),
       callPi<{ thinkingLevel: string }>(id, 'get_state'),
     ])
+    signal.throwIfAborted()
     // A resumed session can carry the level of its previous turn.
     if (state.thinkingLevel !== effort.level)
       await callPi(id, 'set_thinking_level', { level: effort.level })
+    signal.throwIfAborted()
     update(id, {
       sessionModel: { id: target.model, provider: target.provider },
       commands: [
@@ -592,6 +605,7 @@ export async function sendAgent(
         ]),
       ],
     })
+    preparations.delete(id)
     const rename = !images.length && /^\/name\s+(.+)$/s.exec(text.trim())
     if (rename || (!images.length && text.trim() === '/compact')) {
       if (rename)
@@ -610,10 +624,13 @@ export async function sendAgent(
     })
     if (response.disposition === 'handled') scheduleSave(id, serial)
   } catch (reason) {
+    if (signal.aborted) return
     if (!usePrompt.getState().getDraft(id))
       usePrompt.getState().setDraft(id, text)
     update(id, { pendingPrompt: undefined })
     error(id, reason)
+  } finally {
+    if (preparations.get(id) === preparation) preparations.delete(id)
   }
 }
 export async function agentAction(
@@ -621,6 +638,16 @@ export async function agentAction(
   command: string,
   fields: Record<string, unknown> = {}
 ) {
+  const preparation = preparations.get(id)
+  if (command === 'abort' && preparation) {
+    preparation.abort()
+    preparations.delete(id)
+    const pending = current(id).pendingPrompt
+    if (pending && !usePrompt.getState().getDraft(id))
+      usePrompt.getState().setDraft(id, pending.text)
+    update(id, { starting: false, pendingPrompt: undefined })
+    return
+  }
   try {
     await callPi(id, command, fields)
   } catch (reason) {

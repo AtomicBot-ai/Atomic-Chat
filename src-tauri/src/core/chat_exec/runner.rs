@@ -15,9 +15,9 @@ use tokio::{
 };
 use tokio_util::sync::CancellationToken;
 
-use crate::core::process_tree::{configure_process_tree, terminate_process_tree};
 use super::MAX_TOOL_OUTPUT_CHARS;
 use crate::core::process_env::sanitize_tokio_command;
+use crate::core::process_tree::{configure_process_tree, terminate_process_tree};
 use crate::core::system::commands::decode_console_bytes;
 
 /// Bytes kept from the start and from the end of each stream. What falls in
@@ -57,6 +57,12 @@ pub(crate) async fn run(
     timeout: Duration,
     cancel: &CancellationToken,
 ) -> Result<RunOutput, String> {
+    if cancel.is_cancelled() {
+        return Ok(RunOutput {
+            cancelled: true,
+            ..Default::default()
+        });
+    }
     let mut command = Command::new(&launch.program);
     command.args(&launch.args);
     #[cfg(windows)]

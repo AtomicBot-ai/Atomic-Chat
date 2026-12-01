@@ -14,14 +14,14 @@ use tokio::{
     sync::{oneshot, watch},
 };
 
+use tokio_util::{sync::CancellationToken, task::TaskTracker};
+
 use super::{
+    child_tree::ChildTree,
     profile::{self, StartRequest},
     protocol,
 };
-use crate::core::{
-    process_env::sanitize_tokio_command,
-    process_tree::{configure_process_tree, terminate_process_tree},
-};
+use crate::core::process_env::sanitize_tokio_command;
 
 struct Activity {
     streaming: bool,
@@ -34,7 +34,9 @@ type Reply = oneshot::Sender<Result<Value, String>>;
 pub struct Session {
     pub request: StartRequest,
     dispatch: Option<super::bridge::Dispatch>,
-    connector_turn: Mutex<tokio_util::sync::CancellationToken>,
+    lifetime: CancellationToken,
+    connector_turn: Mutex<CancellationToken>,
+    connector_tasks: TaskTracker,
     pub info: Mutex<Value>,
     channel: Mutex<Channel<Value>>,
     stdin: tokio::sync::Mutex<Option<ChildStdin>>,
@@ -112,13 +114,16 @@ impl Session {
         {
             let session = self.clone();
             let token = self.connector_turn.lock().unwrap().child_token();
-            tokio::spawn(async move {
+            self.connector_tasks.spawn(async move {
                 let result = session.dispatch_connector(&event, token).await;
                 let payload = match result {
                     Ok(value) => value,
                     Err(error) => json!({"isError":true,"content":[{"type":"text","text":error}]}),
                 };
-                let _ = session.send(json!({"type":"extension_ui_response","id":event["id"],"value":payload.to_string()})).await;
+                tokio::select! {
+                    _ = session.lifetime.cancelled() => {},
+                    _ = session.send(json!({"type":"extension_ui_response","id":event["id"],"value":payload.to_string()})) => {},
+                }
             });
             return;
         }
@@ -150,8 +155,7 @@ impl Session {
             state.last_used = Instant::now();
             match kind {
                 "agent_start" => {
-                    *self.connector_turn.lock().unwrap() =
-                        tokio_util::sync::CancellationToken::new();
+                    *self.connector_turn.lock().unwrap() = self.lifetime.child_token();
                     state.streaming = true;
                 }
                 "agent_settled" => {
@@ -175,7 +179,7 @@ impl Session {
     async fn dispatch_connector(
         &self,
         event: &Value,
-        token: tokio_util::sync::CancellationToken,
+        token: CancellationToken,
     ) -> Result<Value, String> {
         let call: Value = serde_json::from_str(
             event["placeholder"]
@@ -200,7 +204,7 @@ impl Session {
     }
 
     pub async fn stop(&self) {
-        self.connector_turn.lock().unwrap().cancel();
+        self.lifetime.cancel();
         let mut finished = self.finished.clone();
         let _ = self.shutdown.send(true);
         let _ = finished.wait_for(|finished| *finished).await;
@@ -275,19 +279,20 @@ pub async fn launch(
     crate::core::system::commands::apply_login_path(command.as_std_mut());
     crate::core::system::commands::apply_runtime_path(command.as_std_mut());
     sanitize_tokio_command(&mut command);
-    configure_process_tree(&mut command);
-    let mut child = command
-        .spawn()
-        .map_err(|e| format!("Could not start pi: {e}"))?;
+    let (mut child, tree) =
+        ChildTree::spawn(&mut command).map_err(|e| format!("Could not start pi: {e}"))?;
     let pid = child.id();
-    let journal = super::journal::record(&dir, pid)?;
+    let journal = super::journal::record(&dir, pid, tree.shell_lifetime_id())?;
     let stdout = child.stdout.take().ok_or("Missing pi stdout")?;
     let mut stderr = child.stderr.take().ok_or("Missing pi stderr")?;
     let (shutdown, mut stopping) = watch::channel(false);
     let (done, finished) = watch::channel(false);
+    let lifetime = CancellationToken::new();
     let session = Arc::new(Session {
         dispatch,
-        connector_turn: Mutex::new(tokio_util::sync::CancellationToken::new()),
+        connector_turn: Mutex::new(lifetime.child_token()),
+        lifetime,
+        connector_tasks: TaskTracker::new(),
         request,
         info: Mutex::new(Value::Null),
         channel: Mutex::new(channel),
@@ -337,14 +342,14 @@ pub async fn launch(
     });
     let running = session.clone();
     tokio::spawn(async move {
-        let status = tokio::select! {
-            status = child.wait() => status.ok(),
-            _ = stopping.changed() => close_child(&mut child, &running, pid).await,
-        };
+        let status = supervise(&mut child, &running.stdin, &mut stopping, tree).await;
         let _ = std::fs::remove_file(journal);
-        running.connector_turn.lock().unwrap().cancel();
+        running.lifetime.cancel();
         reader.abort();
+        let _ = reader.await;
         errors.abort();
+        running.connector_tasks.close();
+        running.connector_tasks.wait().await;
         running.pending.lock().unwrap().clear();
         let mut stderr =
             String::from_utf8_lossy(tail.lock().unwrap().make_contiguous()).into_owned();
@@ -386,17 +391,31 @@ pub async fn launch(
     Ok(session)
 }
 
-async fn close_child(
+async fn supervise(
     child: &mut Child,
-    session: &Session,
-    pid: Option<u32>,
+    stdin: &tokio::sync::Mutex<Option<ChildStdin>>,
+    stopping: &mut watch::Receiver<bool>,
+    tree: ChildTree,
 ) -> Option<std::process::ExitStatus> {
-    session.stdin.lock().await.take();
-    if let Ok(result) = tokio::time::timeout(Duration::from_secs(2), child.wait()).await {
-        return result.ok();
+    let status = tokio::select! {
+        result = child.wait() => result.ok(),
+        _ = stopping.changed() => {
+            // A full pipe can block a writer holding this mutex. Bound both
+            // closing stdin and waiting for pi with the same grace period.
+            tokio::time::timeout(Duration::from_secs(2), async {
+                stdin.lock().await.take();
+                child.wait().await
+            }).await.ok().and_then(Result::ok)
+        }
+    };
+    drop(tree);
+    match status {
+        Some(status) => Some(status),
+        None => {
+            let _ = child.start_kill();
+            child.wait().await.ok()
+        }
     }
-    terminate_process_tree(child, pid).await;
-    child.try_wait().ok().flatten()
 }
 
 fn windows_git_bash() -> bool {
@@ -409,3 +428,6 @@ fn windows_git_bash() -> bool {
                 .any(|suffix| Path::new(&root).join(suffix).is_file())
         })
 }
+
+#[cfg(test)]
+mod tests;

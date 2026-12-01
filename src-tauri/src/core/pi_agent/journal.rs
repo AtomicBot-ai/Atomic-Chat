@@ -6,9 +6,15 @@ use sysinfo::{Pid, ProcessesToUpdate, System};
 struct Entry {
     pid: u32,
     started: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    shell_lifetime: Option<String>,
 }
 
-pub fn record(dir: &Path, pid: Option<u32>) -> Result<PathBuf, String> {
+pub fn record(
+    dir: &Path,
+    pid: Option<u32>,
+    shell_lifetime: Option<uuid::Uuid>,
+) -> Result<PathBuf, String> {
     let pid = Pid::from_u32(pid.ok_or("Missing pi process id")?);
     let mut system = System::new();
     system.refresh_processes(ProcessesToUpdate::Some(&[pid]), true);
@@ -23,6 +29,7 @@ pub fn record(dir: &Path, pid: Option<u32>) -> Result<PathBuf, String> {
         &serde_json::to_vec(&Entry {
             pid: pid.as_u32(),
             started,
+            shell_lifetime: shell_lifetime.map(|id| id.to_string()),
         })
         .map_err(|e| e.to_string())?,
     )?;
@@ -48,6 +55,14 @@ pub fn reap(data: &Path, binary: &Path) {
             continue;
         };
         if let Ok(entry) = serde_json::from_slice::<Entry>(&bytes) {
+            #[cfg(unix)]
+            if let Some(id) = entry
+                .shell_lifetime
+                .as_deref()
+                .and_then(|id| uuid::Uuid::parse_str(id).ok())
+            {
+                let _ = std::fs::remove_file(super::child_tree::shell_lifetime_path(id));
+            }
             let pid = Pid::from_u32(entry.pid);
             system.refresh_processes(ProcessesToUpdate::Some(&[pid]), true);
             if let Some(process) = system.process(pid) {

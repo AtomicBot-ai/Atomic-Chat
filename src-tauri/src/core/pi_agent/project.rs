@@ -141,23 +141,17 @@ pub async fn call<R: Runtime>(
             .get("command")
             .and_then(Value::as_str)
             .ok_or("A command is required")?;
-        let id = uuid::Uuid::new_v4().to_string();
         let state = app.state::<ChatExecState>();
         let request = ChatExecRequest {
-            call_id: id.clone(),
+            call_id: uuid::Uuid::new_v4().to_string(),
             thread_id: thread,
             kind: ExecKind::Command,
             language: None,
             source: command.to_owned(),
             timeout_seconds: None,
         };
-        let run = commands::run_request(&app, &state, request, true);
-        tokio::pin!(run);
-        tokio::select! {
-            biased;
-            _ = cancelled.cancelled() => { commands::chat_exec_cancel(state.clone(),id); return Err("Project command cancelled".into()); }
-            result = &mut run => serde_json::to_value(result?).map_err(|e| e.to_string())?,
-        }
+        let result = commands::run_request(&app, &state, request, true, cancelled).await?;
+        serde_json::to_value(result).map_err(|e| e.to_string())?
     } else {
         let base = app.state::<VectorDBState>().base_dir.clone();
         tokio::select! {
