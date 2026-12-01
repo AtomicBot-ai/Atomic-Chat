@@ -26,7 +26,11 @@ fn child_fixture() {
                 .unwrap();
             println!("spawned worker");
         }
-        "worker" | "stalled" => std::thread::sleep(Duration::from_secs(12)),
+        "worker" => std::thread::sleep(Duration::from_secs(12)),
+        "stalled" => {
+            eprintln!("stdin is open");
+            std::thread::sleep(Duration::from_secs(12));
+        }
         _ => panic!("unexpected fixture role"),
     }
 }
@@ -41,6 +45,9 @@ fn fixture(role: &str) -> (Child, ChildTree) {
     .env("ATOMIC_PI_TEST_CHILD", role)
     .stdin(Stdio::piped())
     .stdout(Stdio::piped());
+    if role == "stalled" {
+        cmd.stderr(Stdio::piped());
+    }
     ChildTree::spawn(&mut cmd).unwrap()
 }
 
@@ -79,20 +86,33 @@ async fn parent_exit_and_graceful_stop_close_descendant_pipes() {
 #[tokio::test]
 async fn stop_interrupts_a_writer_on_a_full_pipe() {
     let (mut child, tree) = fixture("stalled");
+    let mut ready = BufReader::new(child.stderr.take().unwrap()).lines();
+    let line = tokio::time::timeout(Duration::from_secs(10), ready.next_line())
+        .await
+        .expect("stalled fixture did not start")
+        .unwrap();
+    assert_eq!(line.as_deref(), Some("stdin is open"));
     let stdin = tokio::sync::Mutex::new(child.stdin.take());
     let mut writer = stdin.lock().await;
     let (shutdown, mut stopping) = watch::channel(false);
-    shutdown.send(true).unwrap();
-    let (result, write) = tokio::time::timeout(Duration::from_secs(5), async {
+    let (write, status) = tokio::time::timeout(Duration::from_secs(5), async {
+        // Fill any OS pipe capacity. Poll the writer before requesting shutdown.
+        let mut input = tokio::io::repeat(0);
         tokio::join!(
-            supervise(&mut child, &stdin, &mut stopping, tree),
-            writer.as_mut().unwrap().write_all(&[0; 1024 * 128])
+            biased;
+            tokio::io::copy(&mut input, writer.as_mut().unwrap()),
+            async {
+                shutdown.send(true).unwrap();
+                supervise(&mut child, &stdin, &mut stopping, tree).await
+            }
         )
     })
     .await
     .expect("full stdin blocked shutdown");
-    assert!(result.is_some_and(|s| !s.success()));
-    assert!(write.is_err());
+    // Closing a Windows job can report exit code zero. The stalled fixture
+    // sleeps for 12 seconds, so collecting its status within five proves it stopped.
+    status.expect("supervisor did not collect the child exit status");
+    write.expect_err("writer should be released when the child stops reading");
 }
 
 #[cfg(unix)]
