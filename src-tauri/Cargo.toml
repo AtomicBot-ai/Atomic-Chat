@@ -57,6 +57,7 @@ test-tauri = [
 e2e = ["dep:tauri-plugin-wdio-webdriver", "dep:objc2"]
 
 [build-dependencies]
+cc = "1"
 tauri-build = { version = "2.0.2", features = [] }
 
 [dependencies]

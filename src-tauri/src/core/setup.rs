@@ -778,52 +778,6 @@ fn active_download_count<R: Runtime>(app: &tauri::AppHandle<R>) -> usize {
     }
 }
 
-/// How long the webview gets between `app-shutting-down` and teardown, to send what it still
-/// holds (the analytics queue).
-pub const EXIT_FLUSH_GRACE: std::time::Duration = std::time::Duration::from_millis(400);
-
-/// Set once the exit grace has begun; the exit request the grace sends itself then goes through.
-static EXIT_GRACE_STARTED: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
-
-/// Whether an exit request is held back for the flush grace: the first one only, and never a
-/// restart (Tauri ignores `prevent_exit` for `RESTART_EXIT_CODE`).
-#[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
-fn should_defer_exit(code: Option<i32>, grace_started: &std::sync::atomic::AtomicBool) -> bool {
-    code != Some(tauri::RESTART_EXIT_CODE)
-        && !grace_started.swap(true, std::sync::atomic::Ordering::SeqCst)
-}
-
-/// Whether `app-shutting-down` has already gone out for this exit.
-pub fn exit_grace_started() -> bool {
-    EXIT_GRACE_STARTED.load(std::sync::atomic::Ordering::SeqCst)
-}
-
-/// On the first exit request: stop taking core calls, tell the webview the app is going away,
-/// hide the window and exit for real `EXIT_FLUSH_GRACE` later, off the event loop. Answers
-/// whether the caller must `prevent_exit()` this request. `RunEvent::Exit` then tears down as
-/// before; a restart skips the grace and is announced there.
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-pub fn defer_exit_for_shutdown_flush<R: Runtime>(
-    app: &tauri::AppHandle<R>,
-    code: Option<i32>,
-) -> bool {
-    if !should_defer_exit(code, &EXIT_GRACE_STARTED) {
-        return false;
-    }
-    crate::core::atomic_core::commands::begin_shutdown(app);
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.emit("app-shutting-down", ());
-        let _ = window.hide();
-    }
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(EXIT_FLUSH_GRACE).await;
-        app.exit(code.unwrap_or(0));
-    });
-    true
-}
-
 fn setup_window_theme_listener<R: Runtime>(
     app_handle: tauri::AppHandle<R>,
     window: tauri::WebviewWindow<R>,
@@ -933,7 +887,7 @@ fn setup_window_theme_listener<R: Runtime>(
         // exists to come back through), closing hides the window to the tray instead and says so
         // once; the tray's "Open Atomic Chat" or launching the app again shows it, and "Quit"
         // exits. An idle close still quits — through `app.exit` rather than by destroying the
-        // window, so the webview stays alive for the exit grace (`defer_exit_for_shutdown_flush`).
+        // window, so the webview stays alive for the exit grace before teardown.
         #[cfg(target_os = "windows")]
         WindowEvent::CloseRequested { api, .. } => {
             let streams = crate::core::http::streams_in_flight();
@@ -961,7 +915,6 @@ fn setup_window_theme_listener<R: Runtime>(
 #[cfg(test)]
 mod close_and_exit_tests {
     use super::*;
-    use std::sync::atomic::{AtomicBool, Ordering};
 
     #[test]
     fn a_windows_close_hides_to_the_tray_only_while_work_would_be_lost() {
@@ -989,22 +942,5 @@ mod close_and_exit_tests {
         ] {
             assert!(body.contains("Quit in the tray menu"), "{body}");
         }
-    }
-
-    #[test]
-    fn only_the_first_exit_request_is_held_for_the_flush() {
-        let started = AtomicBool::new(false);
-        assert!(should_defer_exit(Some(0), &started));
-        // The request the grace sends itself once the flush time is up.
-        assert!(!should_defer_exit(Some(0), &started));
-        assert!(!should_defer_exit(None, &started));
-    }
-
-    #[test]
-    fn a_restart_is_never_held_and_does_not_use_up_the_grace() {
-        let started = AtomicBool::new(false);
-        assert!(!should_defer_exit(Some(tauri::RESTART_EXIT_CODE), &started));
-        assert!(!started.load(Ordering::SeqCst));
-        assert!(should_defer_exit(None, &started));
     }
 }

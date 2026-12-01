@@ -1,4 +1,5 @@
 pub mod core;
+mod shutdown;
 
 #[cfg(test)]
 pub(crate) mod test_support;
@@ -12,7 +13,7 @@ use core::{
 };
 use jan_utils::generate_app_token;
 use std::{collections::HashMap, sync::Arc};
-use tauri::{path::BaseDirectory, Emitter, Manager, RunEvent};
+use tauri::{path::BaseDirectory, Manager, RunEvent};
 use tauri_plugin_store::StoreExt;
 use tokio::sync::Mutex;
 
@@ -800,6 +801,8 @@ pub fn run() {
                 }
             }
 
+            #[cfg(target_os = "macos")]
+            shutdown::macos::install(app.handle());
             Ok(())
         })
         .build(context)
@@ -821,10 +824,8 @@ pub fn run() {
             #[cfg_attr(any(target_os = "ios", target_os = "android"), allow(unused_variables))]
             RunEvent::ExitRequested { code, api, .. } => {
                 log::info!("Application exit requested");
-                // The webview flushes what it still holds on `app-shutting-down`; give it
-                // `EXIT_FLUSH_GRACE` before the teardown in RunEvent::Exit.
-                #[cfg(not(any(target_os = "ios", target_os = "android")))]
-                if setup::defer_exit_for_shutdown_flush(app, code) {
+                #[cfg(desktop)]
+                if shutdown::defer_exit(app, code) {
                     api.prevent_exit();
                 }
             }
@@ -842,82 +843,14 @@ pub fn run() {
                 _ => {}
             },
             RunEvent::Exit => {
-                let app_handle = app.clone();
-
-                #[cfg(not(any(target_os = "ios", target_os = "android")))]
-                {
-                    if let Some(window) = app_handle.get_webview_window("main") {
-                        // Already sent at the start of the exit grace, unless this exit skipped
-                        // it (a restart, or macOS terminating the app directly).
-                        if !setup::exit_grace_started() {
-                            let _ = window.emit("app-shutting-down", ());
-                        }
-                        let _ = window.hide();
-                    }
-                }
-
-                // Full exit stops only this app's isolated core and its models;
-                // hiding the window in the tray does not reach RunEvent::Exit.
-                #[cfg(not(any(target_os = "ios", target_os = "android")))]
-                {
-                    let handle = app_handle.clone();
+                // Restarts and runtimes that exit without a vetoable request still need cleanup.
+                if !shutdown::completed() {
+                    #[cfg(desktop)]
+                    shutdown::announce_fallback(app);
                     tokio::task::block_in_place(|| {
-                        tauri::async_runtime::block_on(async move {
-                            core::pi_agent::kill_all(&handle.state::<core::pi_agent::PiAgentState>()).await;
-                            crate::core::atomic_core::commands::shutdown(&handle).await;
-                        })
+                        tauri::async_runtime::block_on(shutdown::cleanup(app))
                     });
                 }
-
-                let state = app_handle.state::<AppState>();
-
-                // Check if cleanup already ran.
-                // block_on is safe here: RunEvent callbacks run on the main
-                // thread, which is never a tokio runtime worker (block_in_place
-                // is a pass-through outside a runtime).
-                let cleanup_already_running = tokio::task::block_in_place(|| {
-                    tauri::async_runtime::block_on(async {
-                        let handle = state.background_cleanup_handle.lock().await;
-                        handle.is_some()
-                    })
-                });
-
-                if cleanup_already_running {
-                    return;
-                }
-
-                // Run cleanup synchronously and WAIT for it to complete
-                tokio::task::block_in_place(|| {
-                    tauri::async_runtime::block_on(async {
-                        use crate::core::mcp::helpers::background_cleanup_mcp_servers;
-
-                        let state = app_handle.state::<AppState>();
-
-                        // Desktop's public API runs in the core, which stopped above; only mobile
-                        // runs the app's own proxy.
-                        #[cfg(mobile)]
-                        if let Err(e) =
-                            crate::core::server::proxy::stop_server(state.server_handle.clone())
-                                .await
-                        {
-                            log::warn!("Local API Server shutdown failed: {e}");
-                        }
-
-                        // Increase timeout to 10 seconds and log if it times out
-                        let cleanup_future = background_cleanup_mcp_servers(&app_handle, &state);
-                        match tokio::time::timeout(
-                            tokio::time::Duration::from_secs(10),
-                            cleanup_future,
-                        )
-                        .await
-                        {
-                            Ok(_) => log::info!("MCP cleanup completed successfully"),
-                            Err(_) => log::warn!("MCP cleanup timed out after 10 seconds"),
-                        }
-
-                        log::info!("App cleanup completed");
-                    });
-                });
             }
             _ => {}
         }

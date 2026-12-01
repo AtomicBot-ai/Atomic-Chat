@@ -62,6 +62,9 @@ pub async fn pi_agent_start<R: Runtime>(
     let data = get_jan_data_folder_path(app.clone());
     let dir = profile_dir(&data, &request.thread_id)?;
     let mut sessions = state.0.lock().await;
+    if crate::shutdown::quit_started() {
+        return Err("Atomic Chat is shutting down".into());
+    }
     request.project_id = crate::core::secure_env::thread_project(&data, &request.thread_id)?;
     if let Some(id) = &request.project_id {
         request.secure_project = crate::core::secure_env::load_all(&data)?.contains_key(id);
@@ -224,9 +227,11 @@ pub async fn forget_thread(state: &PiAgentState, data: &Path, id: &str) {
 }
 
 pub async fn kill_all(state: &PiAgentState) {
-    for (_, session) in state.0.lock().await.drain() {
+    let mut sessions = state.0.lock().await;
+    futures::future::join_all(sessions.drain().map(|(_, session)| async move {
         session.stop().await;
-    }
+    }))
+    .await;
 }
 
 pub fn setup<R: Runtime>(app: &AppHandle<R>, data: &Path) {

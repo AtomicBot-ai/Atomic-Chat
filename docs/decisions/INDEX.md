@@ -366,7 +366,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-10** — [Throttle crashloop `model_load` failure spam client-side; confirm `model_load.status` / api 404-noise are already-fixed-pending-rollout, not code bugs (ATO-130: ATO-133 + ATO-131 + ATO-132)](2026-06-10-throttle-crashloop-model-load-failure-spam-client-side-confirm.md)
 - **2026-06-09** — [Add zero-PII Sentry crash/error tracking to both the React frontend and the Rust/Tauri desktop, gated behind `productAnalytic` (ATO-113)](2026-06-09-add-zero-pii-sentry-crash-error-tracking-to-both-the-react.md)
 
-## Packaging, installers, autostart & platform policy (36)
+## Packaging, installers, autostart & platform policy (37)
+
+- **2026-12-01** — [Defer desktop termination until owned processes stop](2026-12-01-defer-desktop-termination.md)
 
 - **2026-11-24** — [Open Hugging Face model links on desktop](2026-11-24-open-hugging-face-model-links-on-desktop.md)
 - **2026-11-10** — [Sign the Windows ARM64 build on the arm64 runner](2026-11-10-sign-windows-arm64-on-the-arm64-runner.md) — `build-windows-arm64` signs every PE through the same signCommand as x64 (`TAURI_WINDOWS_SIGNTOOL_PATH` points the bundler at signtool); the two x64 signing jobs are gone.
