@@ -814,14 +814,16 @@ mod tests {
         core.set_sessions(json!([{ "model_id": "rebuilt" }]));
         core.drop_streams().await;
 
+        // Reconnecting installs a registration snapshot before it opens /events.
+        // Wait for the second snapshot, fetched after the core refuses the cursor.
         wait_for(|| {
             let sink = Arc::clone(&sink);
-            async move { count(&sink, SNAPSHOT_EVENT) > snapshots_before }
+            async move { count(&sink, SNAPSHOT_EVENT) >= snapshots_before + 2 }
         })
         .await;
 
         assert_eq!(
-            core.event_cursors().last().unwrap().as_deref(),
+            core.event_cursors().get(1).and_then(Option::as_deref),
             Some("instance-a:1"),
             "it asked to resume, and was told it could not"
         );
