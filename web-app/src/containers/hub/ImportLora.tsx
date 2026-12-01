@@ -40,7 +40,7 @@ export function ImportLora({
   const [selected, setSelected] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const label = t('hub:loras.import')
+  const label = t('hub:import.button')
   const baseId = useId()
   const current = picked?.models.find((m) => m.model === selected)
   const modelLabel = (m: LoraImportModel) =>
@@ -108,7 +108,7 @@ export function ImportLora({
       >
         <DialogContent showCloseButton={!busy}>
           <DialogHeader>
-            <DialogTitle>{label}</DialogTitle>
+            <DialogTitle>{t('hub:loras.import')}</DialogTitle>
           </DialogHeader>
           <p className="break-all text-sm">
             {picked?.path.split(/[\\/]/).pop()}

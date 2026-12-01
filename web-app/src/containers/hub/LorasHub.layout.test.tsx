@@ -173,7 +173,7 @@ it.each([
     const save = vi.spyOn(loras, 'importFile').mockResolvedValue(local)
     const view = render(withTranslations(<LorasHub model="base-q8" />))
     const button = screen.getByRole('button', {
-      name: i18n.t('hub:loras.import'),
+      name: i18n.t('hub:import.button'),
     })
     fireEvent.click(button)
     await waitFor(() => expect(button).not.toHaveProperty('disabled', true))
@@ -229,7 +229,7 @@ it('explains an empty diffusion base list and lets the user cancel', async () =>
   vi.spyOn(loras, 'search').mockResolvedValue({ results: [], partial: false })
   const view = render(withTranslations(<LorasHub />))
   fireEvent.click(
-    screen.getByRole('button', { name: i18n.t('hub:loras.import') })
+    screen.getByRole('button', { name: i18n.t('hub:import.button') })
   )
   const dialog = within(await screen.findByRole('dialog'))
   expect(choose).toHaveBeenCalledWith('safetensors')
