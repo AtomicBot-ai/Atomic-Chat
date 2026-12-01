@@ -43,24 +43,18 @@ describe('Tool activity geometry (Chromium)', () => {
           />
           <div className="relative mt-96">
             <AgentApprovalInline
-              threadId="layout"
-              actions={{
-                approval: {
-                  type: 'approval_requested',
-                  run_id: 'layout',
-                  approval_id: 'edit',
-                  tool: 'edit',
-                  reason: 'Allow this edit?',
-                  preview: { path, text },
-                  affected_resources: [],
-                  can_remember: true,
-                },
-                folderAccess: undefined,
-                approvalResolving: false,
-                folderAccessResolving: false,
-                resolveApproval: async () => {},
-                resolveFolderAccess: async () => {},
+              approval={{
+                type: 'approval_requested',
+                run_id: 'layout',
+                approval_id: 'edit',
+                tool: 'edit',
+                reason: 'Allow this edit?',
+                preview: { path, text },
+                affected_resources: [],
+                can_remember: true,
               }}
+              approvalResolving={false}
+              resolveApproval={async () => {}}
             />
           </div>
         </div>

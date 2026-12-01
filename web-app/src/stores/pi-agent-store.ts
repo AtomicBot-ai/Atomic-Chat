@@ -1,6 +1,11 @@
 import i18n from '@/i18n/setup'
 import { isPageOnScreen } from '@/lib/navigation'
 import { notifyUnlessWatching } from '@/lib/notifications'
+import {
+  reconcileQueue,
+  type Delivery,
+  type QueuedPrompt,
+} from '@/lib/pi/queue'
 import { piEffort } from '@/lib/pi/effort'
 import { toast } from 'sonner'
 import { create } from 'zustand'
@@ -50,6 +55,7 @@ import {
 } from '@/services/pi-agent/tauri'
 import {
   historyFromEntries,
+  piMessageTimestamp,
   reducePiEvent,
   type PiEvent,
   type Dialog,
@@ -58,6 +64,7 @@ import {
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 type View = {
+  historyLoaded: boolean
   messages: UIMessage[]
   streaming: boolean
   fileRevision: number
@@ -65,23 +72,26 @@ type View = {
   starting: boolean
   error?: string
   dialogs: (Dialog & { awaitingInput?: boolean })[]
-  queue: string[]
+  failures: { afterUser: number; text: string }[]
+  queue: QueuedPrompt[]
   sessionModel?: ThreadModel
   commands: string[]
   status?: string
   context?: {
     tokens: number | null
     contextWindow: number
-    percent: number | null
+    percent?: number | null
   }
 }
 export const emptyView: View = {
+  historyLoaded: false,
   messages: [],
   streaming: false,
   fileRevision: 0,
   starting: false,
   dialogs: [],
   queue: [],
+  failures: [],
   commands: [],
 }
 export const usePiStore = create<{ threads: Record<string, View> }>(() => ({
@@ -97,26 +107,76 @@ const saves = new Map<string, Promise<void>>()
 const persisted = new Map<string, Map<string, string>>()
 const generation = new Map<string, number>()
 const preparations = new Map<string, AbortController>()
-function error(id: string, reason: unknown) {
-  update(id, { error: String(reason), starting: false })
+export function recordPiError(id: string, reason: unknown) {
+  const view = current(id)
+  const user = view.messages.findLast((message) => message.role === 'user')
+  const timestamp = user ? piMessageTimestamp(user) : 0
+  const afterUser = Number.isFinite(timestamp) ? timestamp : Date.now()
+  const text = String(reason)
+  const previous = view.historyLoaded
+    ? view.failures
+    : (useThreads.getState().threads[id]?.metadata?.piFailures ?? view.failures)
+  const last = previous.at(-1)
+  const failures =
+    last?.afterUser === afterUser && last.text === text
+      ? previous
+      : [...previous, { afterUser, text }]
+  update(id, { error: text, failures, starting: false })
+  if (failures !== view.failures)
+    useThreads
+      .getState()
+      .updateThread(id, { metadata: { piFailures: failures } })
+}
+
+function persistContext(id: string) {
+  const { context, sessionModel } = current(id)
+  if (!context || !sessionModel) return
+  const { tokens, contextWindow } = context
+  const store = useThreads.getState()
+  const saved = store.threads[id]?.metadata?.piContext
+  if (
+    saved?.model.id === sessionModel.id &&
+    saved.model.provider === sessionModel.provider &&
+    saved.contextWindow === contextWindow &&
+    saved.tokens === tokens
+  )
+    return
+  store.updateThread(id, {
+    metadata: { piContext: { model: sessionModel, tokens, contextWindow } },
+  })
 }
 
 export async function openAgentHistory(id: string) {
-  if (usePiStore.getState().threads[id]) return
+  if (current(id).historyLoaded) return
   const rows = await getServiceHub().messages().fetchMessages(id)
-  if (!usePiStore.getState().threads[id])
-    update(id, { messages: convertThreadMessagesToUIMessages(rows) })
+  if (!current(id).historyLoaded) {
+    const metadata = useThreads.getState().threads[id]?.metadata
+    update(id, {
+      historyLoaded: true,
+      messages: convertThreadMessagesToUIMessages(rows),
+      failures: metadata?.piFailures ?? current(id).failures,
+      context: metadata?.piContext,
+      sessionModel: metadata?.piContext?.model,
+    })
+  }
   if (!persisted.has(id))
     persisted.set(id, new Map(rows.map((row) => [row.id, ''])))
 }
 
 export async function reconnectAgent(id: string) {
   await openAgentHistory(id)
+  if (preparations.has(id)) return
   const serial = (generation.get(id) ?? 0) + 1
   generation.set(id, serial)
   if (!(await attachPi(id, (event) => receive(id, serial, event)))) {
     if (generation.get(id) === serial)
-      update(id, { context: undefined, streaming: false, dialogs: [] })
+      update(id, {
+        streaming: false,
+        starting: false,
+        queue: [],
+        dialogs: [],
+        status: undefined,
+      })
     return
   }
   const [state, commands] = await Promise.all([
@@ -186,7 +246,9 @@ async function saveHistory(id: string, serial: number) {
 function scheduleSave(id: string, serial: number) {
   const next = (saves.get(id) ?? Promise.resolve())
     .then(() => saveHistory(id, serial))
-    .catch((reason) => error(id, reason))
+    .catch((reason) => {
+      if (generation.get(id) === serial) recordPiError(id, reason)
+    })
   saves.set(id, next)
   return next
 }
@@ -194,6 +256,7 @@ function scheduleSave(id: string, serial: number) {
 function permission(dialog: Dialog):
   | {
       tool: string
+      scope?: { kind: 'script' | 'site'; target: string; key: string }
       input: unknown
       connector?: { server: string; name: string }
     }
@@ -210,21 +273,31 @@ export { permission }
 
 async function permissionKey(
   id: string,
-  rule: NonNullable<ReturnType<typeof permission>>
+  rule: NonNullable<ReturnType<typeof permission>>,
+  useScope = false
 ) {
   const project = useThreads.getState().threads[id]?.metadata?.project?.id
   const scope = project ? ['project', project] : []
   const bytes = new TextEncoder().encode(
     JSON.stringify(
-      rule.connector
+      useScope && rule.scope
         ? [
             ...scope,
-            'mcp',
-            rule.connector.server,
-            rule.connector.name,
-            rule.input,
+            'pi-task-scope-v1',
+            id,
+            rule.tool,
+            rule.scope.kind,
+            rule.scope.key,
           ]
-        : [...scope, rule.tool, rule.input]
+        : rule.connector
+          ? [
+              ...scope,
+              'mcp',
+              rule.connector.server,
+              rule.connector.name,
+              rule.input,
+            ]
+          : [...scope, rule.tool, rule.input]
     )
   )
   const hash = await crypto.subtle.digest('SHA-256', bytes)
@@ -242,19 +315,20 @@ async function handleDialog(id: string, serial: number, dialog: Dialog) {
     await answerPi(id, dialog, 'Deny')
     return
   }
+  const remembered =
+    useThreads.getState().threads[id]?.metadata?.piAllowed ?? []
+  const scoped =
+    rule?.scope && remembered.includes(await permissionKey(id, rule, true))
   const approved =
     rule &&
     (useAgentMode.getState().getApprovalMode(id) === 'skip' ||
       (rule.connector && resolveMcpAutoApprove(id)) ||
-      useThreads
-        .getState()
-        .threads[
-          id
-        ]?.metadata?.piAllowed?.includes(await permissionKey(id, rule)))
+      scoped ||
+      remembered.includes(await permissionKey(id, rule)))
   if (generation.get(id) !== serial || !current(id).dialogs.includes(dialog))
     return
   if (approved) {
-    await answerPi(id, dialog, 'Allow')
+    await answerPi(id, dialog, scoped ? 'Allow scope' : 'Allow')
     return
   }
   requestUserInput(id, dialog)
@@ -309,8 +383,8 @@ export async function answerPi(
   update(id, {
     dialogs: current(id).dialogs.filter((item) => item.id !== dialog.id),
   })
-  if (rule && remember && value === 'Allow') {
-    const signature = await permissionKey(id, rule)
+  if (rule && remember && (value === 'Allow' || value === 'Allow scope')) {
+    const signature = await permissionKey(id, rule, value === 'Allow scope')
     const store = useThreads.getState()
     const thread = store.threads[id]
     if (!thread) return
@@ -325,11 +399,26 @@ export async function answerPi(
 }
 
 async function refreshAgentContext(id: string, serial: number) {
+  const previous = current(id).context
   const stats = await callPi<{ contextUsage?: View['context'] }>(
     id,
     'get_session_stats'
   )
-  if (generation.get(id) === serial) update(id, { context: stats.contextUsage })
+  if (
+    generation.get(id) === serial &&
+    current(id).context === previous &&
+    stats?.contextUsage
+  ) {
+    const usage = stats.contextUsage
+    update(id, {
+      context:
+        usage.tokens === 0 &&
+        !current(id).messages.some((m) => m.role === 'assistant')
+          ? { ...usage, tokens: null, percent: null }
+          : usage,
+    })
+    persistContext(id)
+  }
 }
 
 export async function compactAgent(id: string, t: Translate) {
@@ -342,7 +431,7 @@ export async function compactAgent(id: string, t: Translate) {
   } catch (reason) {
     if (/nothing to compact|already compacted/i.test(String(reason)))
       toast.info(t('chat:contextCompaction.nothing'))
-    else error(id, reason)
+    else recordPiError(id, reason)
   } finally {
     if (generation.get(id) === serial) update(id, { status: undefined })
   }
@@ -352,6 +441,25 @@ function receive(id: string, serial: number, event: PiEvent) {
   if (generation.get(id) !== serial) return
   const view = current(id)
   switch (event.type) {
+    case 'atomic_context_window': {
+      if (!event.contextWindow || !event.modelId) break
+      const model =
+        view.sessionModel ?? useThreads.getState().threads[id]?.model
+      const sameModel =
+        model?.id === event.modelId &&
+        (!event.provider || event.provider === model.provider)
+      if (!sameModel || view.context?.contextWindow !== event.contextWindow) {
+        update(id, {
+          context: { contextWindow: event.contextWindow, tokens: null },
+          sessionModel: event.provider
+            ? { id: event.modelId, provider: event.provider }
+            : sameModel
+              ? model
+              : undefined,
+        })
+      }
+      break
+    }
     case 'agent_start':
       update(id, { streaming: true, starting: false, error: undefined })
       break
@@ -364,18 +472,21 @@ function receive(id: string, serial: number, event: PiEvent) {
         status: undefined,
       })
       scheduleSave(id, serial)
-      void refreshAgentContext(id, serial).catch((reason) => error(id, reason))
+      persistContext(id)
+      void refreshAgentContext(id, serial).catch(() => {})
       break
     case 'exit':
+      generation.set(id, serial + 1)
+      persistContext(id)
+      if (view.streaming || view.starting)
+        recordPiError(id, i18n.t('chat:pi.exited'))
       update(id, {
-        context: undefined,
+        pendingPrompt: undefined,
+        queue: [],
         starting: false,
         streaming: false,
         dialogs: [],
         status: undefined,
-        error: view.streaming
-          ? event.stderrTail || 'pi exited during the turn'
-          : view.error,
       })
       break
     case 'session_info_changed':
@@ -397,7 +508,7 @@ function receive(id: string, serial: number, event: PiEvent) {
         })
         void handleDialog(id, serial, dialog).catch((reason) => {
           if (generation.get(id) !== serial) return
-          error(id, reason)
+          recordPiError(id, reason)
           requestUserInput(id, dialog)
         })
       } else if (event.method === 'notify')
@@ -406,7 +517,11 @@ function receive(id: string, serial: number, event: PiEvent) {
     }
     case 'queue_update':
       update(id, {
-        queue: [...(event.steering ?? []), ...(event.followUp ?? [])],
+        queue: reconcileQueue(
+          view.queue,
+          event.steering ?? [],
+          event.followUp ?? []
+        ),
       })
       break
     case 'compaction_start':
@@ -414,6 +529,14 @@ function receive(id: string, serial: number, event: PiEvent) {
       update(id, { status: event.type })
       break
     case 'compaction_end':
+      if (event.result && view.context) {
+        update(id, {
+          context: { ...view.context, tokens: null, percent: null },
+        })
+        persistContext(id)
+      }
+      update(id, { status: undefined })
+      break
     case 'auto_retry_end':
       update(id, { status: undefined })
       break
@@ -425,6 +548,19 @@ function receive(id: string, serial: number, event: PiEvent) {
       ) {
         update(id, { fileRevision: view.fileRevision + 1 })
       }
+      const used = event.usage?.totalTokens
+      if (
+        event.type === 'message_update' &&
+        view.context &&
+        used &&
+        used > 0 &&
+        used !== view.context.tokens
+      )
+        update(id, {
+          context: { contextWindow: view.context.contextWindow, tokens: used },
+        })
+      if (event.type === 'message_end' || (used && !view.context?.tokens))
+        persistContext(id)
       const messages = reducePiEvent(view.messages, event)
       if (messages !== view.messages) {
         const receivedPrompt =
@@ -440,17 +576,29 @@ function receive(id: string, serial: number, event: PiEvent) {
         event.message.stopReason !== 'aborted' &&
         event.message.errorMessage
       ) {
-        update(id, { error: event.message.errorMessage })
+        recordPiError(id, event.message.errorMessage)
       }
     }
   }
+}
+
+const deliveries = new Map<string, Promise<void>>()
+function inSubmissionOrder(id: string, send: () => Promise<void>) {
+  const next = (deliveries.get(id) ?? Promise.resolve())
+    .catch(() => {})
+    .then(send)
+  deliveries.set(id, next)
+  return next.finally(() => {
+    if (deliveries.get(id) === next) deliveries.delete(id)
+  })
 }
 
 export async function sendAgent(
   id: string,
   text: string,
   files: InitialMessageFile[] | undefined,
-  t: Translate
+  t: Translate,
+  delivery: Delivery = 'steer'
 ) {
   const thread = useThreads.getState().threads[id]
   const agent = thread?.metadata?.agent
@@ -464,18 +612,53 @@ export async function sendAgent(
       return { type: 'image', mimeType: match[1], data: match[2] }
     })
     if (current(id).streaming) {
-      const sessionModel = current(id).sessionModel ?? thread.model
-      const served =
-        sessionModel &&
-        useModelProvider
-          .getState()
-          .getProviderByName(sessionModel.provider)
-          ?.models.find((m) => m.id === sessionModel.id)
-      if (sessionModel && served)
-        await callPi(id, 'set_thinking_level', {
-          level: piEffort(sessionModel.provider, served).level,
+      const item = {
+        id: crypto.randomUUID(),
+        text,
+        delivery,
+        files,
+        acknowledged: false,
+      }
+      update(id, { queue: [...current(id).queue, item] })
+      try {
+        await inSubmissionOrder(id, async () => {
+          if (!current(id).queue.some((q) => q.id === item.id)) return
+          const sessionModel = current(id).sessionModel ?? thread.model
+          const served =
+            sessionModel &&
+            useModelProvider
+              .getState()
+              .getProviderByName(sessionModel.provider)
+              ?.models.find((m) => m.id === sessionModel.id)
+          if (sessionModel && served)
+            await callPi(id, 'set_thinking_level', {
+              level: piEffort(sessionModel.provider, served).level,
+            })
+          if (!current(id).queue.some((q) => q.id === item.id)) return
+          const streaming = current(id).streaming
+          const result = await callPi<{ disposition: string }>(
+            id,
+            streaming ? delivery : 'prompt',
+            {
+              message: text,
+              images,
+              ...(!streaming && {
+                streamingBehavior: delivery === 'steer' ? 'steer' : 'followUp',
+              }),
+            }
+          )
+          if (
+            result?.disposition === 'handled' ||
+            result?.disposition === 'started'
+          )
+            update(id, {
+              queue: current(id).queue.filter((q) => q.id !== item.id),
+            })
         })
-      await callPi(id, 'steer', { message: text, images })
+      } catch (reason) {
+        update(id, { queue: current(id).queue.filter((q) => q.id !== item.id) })
+        throw reason
+      }
       return
     }
     await openAgentHistory(id)
@@ -559,6 +742,20 @@ export async function sendAgent(
     signal.throwIfAborted()
     const serial = (generation.get(id) ?? 0) + 1
     generation.set(id, serial)
+    const previous = current(id)
+    const sameModel =
+      previous.sessionModel?.id === target.model &&
+      previous.sessionModel.provider === target.provider
+    update(id, {
+      sessionModel: { id: target.model, provider: target.provider },
+      context: {
+        contextWindow,
+        tokens:
+          sameModel && previous.context?.contextWindow === contextWindow
+            ? previous.context.tokens
+            : null,
+      },
+    })
     const info = await startPi(
       {
         threadId: id,
@@ -582,6 +779,7 @@ export async function sendAgent(
       (event) => receive(id, serial, event)
     )
     signal.throwIfAborted()
+    if (generation.get(id) !== serial) return
     if (agent.sessionFile !== info.sessionFile)
       useThreads.getState().updateThread(id, {
         metadata: { agent: { ...agent, sessionFile: info.sessionFile } },
@@ -591,6 +789,8 @@ export async function sendAgent(
       callPi<{ thinkingLevel: string }>(id, 'get_state'),
     ])
     signal.throwIfAborted()
+    if (generation.get(id) !== serial) return
+    void refreshAgentContext(id, serial).catch(() => {})
     // A resumed session can carry the level of its previous turn.
     if (state.thinkingLevel !== effort.level)
       await callPi(id, 'set_thinking_level', { level: effort.level })
@@ -628,7 +828,7 @@ export async function sendAgent(
     if (!usePrompt.getState().getDraft(id))
       usePrompt.getState().setDraft(id, text)
     update(id, { pendingPrompt: undefined })
-    error(id, reason)
+    recordPiError(id, reason)
   } finally {
     if (preparations.get(id) === preparation) preparations.delete(id)
   }
@@ -649,8 +849,12 @@ export async function agentAction(
     return
   }
   try {
-    await callPi(id, command, fields)
+    if (command === 'clear_queue') {
+      await inSubmissionOrder(id, async () => {
+        await callPi(id, command, fields)
+      })
+    } else await callPi(id, command, fields)
   } catch (reason) {
-    error(id, reason)
+    recordPiError(id, reason)
   }
 }

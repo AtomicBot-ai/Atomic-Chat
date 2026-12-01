@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { useThreads } from '@/hooks/useThreads'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { type PiEvent } from '@/lib/pi/protocol'
 import { notifyUnlessWatching } from '@/lib/notifications'
@@ -14,7 +15,10 @@ vi.mock('@/services/pi-agent/tauri', () => ({
 }))
 vi.mock('@/lib/notifications', () => ({ notifyUnlessWatching: vi.fn() }))
 vi.mock('@/hooks/useServiceHub', () => ({
-  getServiceHub: () => ({ messages: () => ({}) }),
+  getServiceHub: () => ({
+    messages: () => ({ fetchMessages: async () => [] }),
+    threads: () => ({ updateThread: vi.fn() }),
+  }),
 }))
 
 let receive: (event: PiEvent) => void
@@ -120,4 +124,44 @@ it('denies on dismissal, then returns edited text to the next request', async ()
   fireEvent.click(screen.getByRole('button', { name: /confirm/i }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(replyPi).toHaveBeenCalledWith('task', 'edit', { value: 'Finished' })
+})
+
+it('remembers an explicit site approval only for the same task and origin', async () => {
+  const thread = { id: 'task', title: 'Review', updated: 0 }
+  useThreads.setState({
+    threads: { task: thread, other: { ...thread, id: 'other' } },
+  })
+  const request = (id: string, origin: string, path: string) => ({
+    ...approval,
+    id,
+    title: JSON.stringify({
+      type: 'atomic-approval',
+      tool: 'bash',
+      input: { command: 'curl ' + origin + path },
+      scope: { kind: 'site', target: origin, key: origin },
+    }),
+  })
+  render(<Pending />)
+  act(() => receive(request('one', 'https://docs.example.com', '/a')))
+  fireEvent.click(
+    await screen.findByRole('button', { name: /allowSite.*docs.example.com/ })
+  )
+  await waitFor(() =>
+    expect(useThreads.getState().threads.task.metadata?.piAllowed).toHaveLength(
+      1
+    )
+  )
+  act(() => receive(request('two', 'https://docs.example.com', '/b')))
+  await waitFor(() =>
+    expect(replyPi).toHaveBeenCalledWith('task', 'two', {
+      value: 'Allow scope',
+    })
+  )
+  act(() => receive(request('three', 'https://other.example.com', '/b')))
+  expect(
+    await screen.findByRole('button', { name: /allowSite.*other.example.com/ })
+  ).toBeVisible()
+  expect(
+    useThreads.getState().threads.other.metadata?.piAllowed
+  ).toBeUndefined()
 })

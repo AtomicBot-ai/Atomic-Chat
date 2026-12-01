@@ -18,9 +18,23 @@ import {
   threadRoute,
   useChatMode,
 } from './navigation'
+import { reconcileQueue } from './queue'
 import { presentTool } from '@/lib/tools/registry'
 
 describe('pi RPC transcripts', () => {
+  it('keeps the original skill invocation and attachment when Pi expands queued text', () => {
+    const item = {
+      id: 'one',
+      delivery: 'steer' as const,
+      text: '/review',
+      acknowledged: false,
+    }
+    const queue = reconcileQueue([item], ['expanded skill instructions'], [])
+    expect(queue).toMatchObject([
+      { id: 'one', text: '/review', acknowledged: true },
+    ])
+    expect(reconcileQueue(queue, [], [])).toEqual([])
+  })
   const call = {
     type: 'toolCall',
     id: 'one',
@@ -50,6 +64,24 @@ describe('pi RPC transcripts', () => {
     expect(groups.map((m) => m.id)).toEqual(['u', 'a', 'd', 'u2'])
     expect(groups[1].parts).toEqual(steps.slice(1, 4).flatMap((m) => m.parts))
     expect(steps[1].parts).toHaveLength(2)
+  })
+  it('keeps a model comment between two tools in transcript order', () => {
+    const first = messageToUi({ ...message, content: [call] }, 'first')!
+    const second = messageToUi(
+      {
+        ...message,
+        content: [
+          { type: 'text', text: 'I found the config.' },
+          { ...call, id: 'two' },
+        ],
+      },
+      'second'
+    )!
+    const groups = groupPiSteps([first, second])
+    expect(groups.map((m) => m.parts.map((p) => p.type))).toEqual([
+      ['tool-bash', 'text'],
+      ['tool-bash'],
+    ])
   })
   it('displays the skill invocation while retaining the arguments and attachments', () => {
     const content = [
@@ -114,6 +146,45 @@ describe('pi RPC transcripts', () => {
       errorText: 'working',
     })
     expect(messages[0].parts[1]).not.toHaveProperty('errorText')
+  })
+  it('shows tool activity from the first block and matches execution updates by call ID', () => {
+    let messages = reducePiEvent([], {
+      type: 'message_start',
+      message: { ...message, content: [] },
+    })
+    messages = reducePiEvent(messages, {
+      type: 'message_update',
+      assistantMessageEvent: {
+        type: 'toolcall_start',
+        contentIndex: 0,
+        id: 'read-1',
+        toolName: 'read',
+      },
+    })
+    expect(messages[0].parts[0]).toMatchObject({
+      state: 'input-streaming',
+      toolCallId: 'read-1',
+    })
+    messages = reducePiEvent(messages, {
+      type: 'tool_execution_start',
+      toolCallId: 'read-1',
+      toolName: 'read',
+      args: { path: 'README.md' },
+    })
+    expect(messages[0].parts).toHaveLength(1)
+    expect(messages[0].parts[0]).toMatchObject({
+      state: 'input-available',
+      input: { path: 'README.md' },
+    })
+    messages = reducePiEvent(messages, {
+      type: 'tool_execution_end',
+      toolCallId: 'read-1',
+      result: { content: [{ type: 'text', text: 'done' }] },
+    })
+    expect(messages[0].parts[0]).toMatchObject({
+      state: 'output-available',
+      output: 'done',
+    })
   })
   it('restores ordered reasoning and a denied tool with the same entry ID from stored chat messages', () => {
     const [ui] = historyFromEntries([

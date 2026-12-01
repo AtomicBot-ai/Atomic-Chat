@@ -86,6 +86,9 @@ export function toolActivityLabel(
             : 'shell'
           : (
               {
+                'read': 'read',
+                'write': 'write',
+                'edit': 'edit',
                 'os.fs.write': 'write',
                 'os.fs.read': 'read',
                 'os.fs.list': 'list',
@@ -109,7 +112,7 @@ export function toolActivityLabel(
   }
   const label = t(`toolCall.actions.${action}.${status}`, {
     target:
-      action === 'write' || action === 'read'
+      action === 'write' || action === 'edit' || action === 'read'
         ? fileTarget(presentation, t, action === 'write')
         : action === 'script' && presentation.kind === 'chat_exec'
           ? presentation.language

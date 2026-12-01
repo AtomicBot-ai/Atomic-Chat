@@ -54,6 +54,11 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   useNavigate: () => vi.fn(),
 }))
 vi.mock('@/hooks/useTools', () => ({ useTools: vi.fn() }))
+vi.mock('@/services/agent/tauri', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/agent/tauri')>()),
+  resolveAgentWorkspaceRoot: async () => ({ path: '/workspace', name: 'workspace', rootId: 'root' }),
+  listAgentWorkspace: async () => [],
+}))
 vi.mock('@/services/pi-agent/tauri', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/pi-agent/tauri')>()),
   attachPi: vi.fn().mockResolvedValue(false),
@@ -298,7 +303,7 @@ describe('Composer actions (Chromium)', () => {
       metadata: { kind: 'agent', agent: { cwd: '/workspace' } },
     }
     useThreads.setState({ threads: { [id]: thread } })
-    usePiStore.setState({ threads: { [id]: emptyView } })
+    usePiStore.setState({ threads: { [id]: { ...emptyView, historyLoaded: true } } })
     vi.spyOn(AgentTaskRoute, 'useParams').mockReturnValue({ threadId: id })
     const Task = AgentTaskRoute.options.component!
     render(
@@ -360,6 +365,34 @@ describe('Composer actions (Chromium)', () => {
       })
     )
     expect(editor.value).toBe('')
+    expect(history).toHaveTextContent('On the next step')
+    await userEvent.fill(editor, 'Review the next file')
+    await userEvent.click(screen.getByRole('button', { name: 'Send options' }))
+    await userEvent.click(
+      screen.getByRole('menuitem', { name: 'After the response' })
+    )
+    await vi.waitFor(() =>
+      expect(callPi).toHaveBeenCalledWith(id, 'follow_up', {
+        message: 'Review the next file',
+        images: [],
+      })
+    )
+    expect(history).toHaveTextContent('After the response')
+    expect(history).toContainElement(
+      screen.getByRole('button', { name: 'Clear queue' })
+    )
+    await act(async () =>
+      usePiStore.setState((s) => ({
+        threads: {
+          [id]: {
+            ...s.threads[id],
+            failures: [{ afterUser: 0, text: 'Session interrupted' }],
+          },
+        },
+      }))
+    )
+    expect(history).toContainElement(screen.getByRole('alert'))
+    expect(editor.parentElement).not.toContainElement(screen.getByRole('alert'))
   })
   it.each(sizes)(
     'D4: $width px / $fontSize / sidebar open $sidebarOpen: Send and the pill on screen, nothing overlaps',

@@ -117,14 +117,32 @@ export function PiInteractionDialog({
           </Button>
           {rule ? (
             <>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={() => void respond('Allow', true)}
-              >
-                {t('agentApproval.alwaysAllow')}
-              </Button>
+              {rule.scope && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-auto min-w-0 max-w-full whitespace-normal wrap-anywhere"
+                  disabled={busy}
+                  onClick={() => void respond('Allow scope', true)}
+                >
+                  {t(
+                    rule.scope.kind === 'site'
+                      ? 'pi.allowSite'
+                      : 'pi.allowScript'
+                  )}{' '}
+                  · {rule.scope.target}
+                </Button>
+              )}
+              {rule.scope?.kind !== 'script' && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void respond('Allow', true)}
+                >
+                  {t('agentApproval.alwaysAllow')}
+                </Button>
+              )}
               <Button
                 size="sm"
                 disabled={busy}

@@ -94,6 +94,15 @@ fn models(request: &StartRequest) -> Result<Value, String> {
     )
 }
 
+pub fn saved_context_window(bytes: &[u8]) -> Option<Value> {
+    let profile: Value = serde_json::from_slice(bytes).ok()?;
+    let model = &profile["providers"][PROVIDER_ID]["models"][0];
+    let capacity = model["contextWindow"].as_u64().filter(|n| *n > 0)?;
+    Some(
+        json!({"type":"atomic_context_window","modelId":model["id"].as_str()?,"contextWindow":capacity}),
+    )
+}
+
 pub const EXTENSION: &str = include_str!("extension/atomic-approval.ts");
 
 pub fn write_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
@@ -193,6 +202,15 @@ pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn old_profiles_expose_only_the_saved_model_and_window() {
+        let config = models(&request()).unwrap();
+        assert_eq!(
+            saved_context_window(&serde_json::to_vec(&config).unwrap()).unwrap(),
+            json!({"type":"atomic_context_window","modelId":"tiny","contextWindow":32768})
+        );
+        assert_eq!(saved_context_window(b"{}"), None);
+    }
     fn request() -> StartRequest {
         serde_json::from_value(json!({"threadId":"a","cwd":".","baseUrl":"http://127.0.0.1:1337/v1",
             "apiKey":"fixture","model":"tiny","contextWindow":32768,"vision":true,"localModel":true})).unwrap()

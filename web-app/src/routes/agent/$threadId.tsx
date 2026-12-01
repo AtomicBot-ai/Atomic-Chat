@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo } from 'react'
 import { createFileRoute, Navigate, redirect } from '@tanstack/react-router'
 import { currentDesktopPlatform } from '@/constants/integrations'
 import {
@@ -28,12 +28,13 @@ import {
   compactAgent,
   emptyView,
   reconnectAgent,
+  recordPiError,
   sendAgent,
   usePiStore,
 } from '@/stores/pi-agent-store'
 
 import { usePrompt, selectDraft } from '@/hooks/usePrompt'
-import { groupPiSteps } from '@/lib/pi/protocol'
+import { groupPiSteps, piMessageTimestamp } from '@/lib/pi/protocol'
 import { ToolActivityGroup } from '@/components/ai-elements/tools/activity-group'
 import type { UIMessage } from 'ai'
 
@@ -56,7 +57,6 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
   useTools()
   const { t } = useTranslation()
   const view = usePiStore((s) => s.threads[id] ?? emptyView)
-  const [localError, setError] = useState('')
   const initial = useInitialMessage((state) => state.byThread[id])
   const pending = view.pendingPrompt ?? initial
   const messages = useMemo(() => {
@@ -86,7 +86,6 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
       ? String(messages.filter((message) => message.role === 'user').length)
       : undefined
   const waiting =
-    !localError &&
     !view.error &&
     Boolean(pending || view.starting || view.streaming) &&
     messages.at(-1)?.role !== 'assistant'
@@ -97,7 +96,8 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
     thread?.metadata?.project?.id
   )
   const secureFolder =
-    environment?.folders.find((folder) => folder.canEdit) ?? environment?.folders[0]
+    environment?.folders.find((folder) => folder.canEdit) ??
+    environment?.folders[0]
   const agent = thread?.metadata?.agent
   const exists = Boolean(agent)
   const folderPath = environment ? secureFolder?.path : agent?.cwd || undefined
@@ -116,7 +116,7 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
         }
       })
       .catch((e) => {
-        if (active) setError(String(e))
+        if (active) recordPiError(id, e)
       })
     return () => {
       active = false
@@ -133,13 +133,33 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
         if (initial) void sendAgent(id, initial.text, initial.files, t)
       })
       .catch((e) => {
-        if (active) setError(String(e))
+        if (active) recordPiError(id, e)
       })
     return () => {
       active = false
     }
   }, [id, exists, t])
   if (!thread) return <div className="p-4">{t('chat:pi.loading')}</div>
+  // Pi can exit before it flushes a user message. Keep its failure visible
+  // before the next user turn even when that interrupted turn is absent on disk.
+  let failureIndex = 0
+  function failuresBefore(timestamp: number) {
+    const start = failureIndex
+    while (
+      failureIndex < view.failures.length &&
+      view.failures[failureIndex].afterUser < timestamp
+    )
+      failureIndex++
+    return view.failures.slice(start, failureIndex).map((failure, index) => (
+      <div
+        key={start + index}
+        role="alert"
+        className="min-w-0 rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive wrap-anywhere"
+      >
+        {failure.text}
+      </div>
+    ))
+  }
   const dialog = view.dialogs[0]
   async function addFolder() {
     const path = await getServiceHub()
@@ -156,49 +176,105 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
       threadId={id}
       piAgent
       workspace={workspace ?? { externalRoots: [] }}
-      onAddExternal={() => void addFolder().catch((e) => setError(String(e)))}
+      onAddExternal={() => void addFolder().catch((e) => recordPiError(id, e))}
       refreshKey={view.fileRevision}
       isGenerating={view.streaming}
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <ConversationHeader mode="agent">
           <div className="flex w-full min-w-0 items-center justify-end">
-            {view.context &&
-              view.context.tokens != null &&
-              view.context.contextWindow > 0 && (
-                <HeaderContextSlot>
-                  <AgentContextSizeControl
-                    tokens={view.context.tokens}
-                    capacity={view.context.contextWindow}
-                    busy={
-                      view.streaming ||
-                      view.starting ||
-                      view.status === 'compaction_start'
-                    }
-                    onCompact={() => void compactAgent(id, t)}
-                  />
-                </HeaderContextSlot>
-              )}
+            {view.context && view.context.contextWindow > 0 && (
+              <HeaderContextSlot>
+                <AgentContextSizeControl
+                  tokens={view.context.tokens}
+                  capacity={view.context.contextWindow}
+                  busy={
+                    view.streaming ||
+                    view.starting ||
+                    view.status === 'compaction_start'
+                  }
+                  onCompact={() => void compactAgent(id, t)}
+                />
+              </HeaderContextSlot>
+            )}
           </div>
         </ConversationHeader>
         <div className="relative min-h-0 flex-1">
           <Conversation className="absolute inset-0 text-start">
             <ConversationContent className="mx-auto w-full max-w-3xl md:w-4/5 xl:w-4/6">
-              {messages.map((message, i) => (
-                <MessageItem
-                  key={message.id}
-                  message={message}
-                  status={view.streaming ? 'streaming' : 'ready'}
-                  isFirstMessage={i === 0}
-                  isLastMessage={i === messages.length - 1}
-                  reasoningContainerRef={reasoningScroll.containerRef}
-                  onReasoningScroll={reasoningScroll.onScroll}
-                  hideActions
-                />
-              ))}
+              {messages.map((message, i) => {
+                return (
+                  <Fragment key={message.id}>
+                    {message.role === 'user' &&
+                      failuresBefore(piMessageTimestamp(message))}
+                    <MessageItem
+                      message={message}
+                      status={view.streaming ? 'streaming' : 'ready'}
+                      isFirstMessage={i === 0}
+                      isLastMessage={i === messages.length - 1}
+                      reasoningContainerRef={reasoningScroll.containerRef}
+                      onReasoningScroll={reasoningScroll.onScroll}
+                      hideActions
+                    />
+                  </Fragment>
+                )
+              })}
+              {failuresBefore(Number.POSITIVE_INFINITY)}
               {waiting && (
                 <div role="status">
                   <ToolActivityGroup active tools={[]} />
+                </div>
+              )}
+              {view.status && (
+                <div
+                  role="status"
+                  className="flex items-center gap-2 text-sm text-muted-foreground"
+                >
+                  {['auto_retry_start', 'compaction_start'].includes(
+                    view.status
+                  )
+                    ? t(`chat:pi.${view.status}`)
+                    : view.status}
+                  {view.status === 'auto_retry_start' && (
+                    <button onClick={() => void agentAction(id, 'abort_retry')}>
+                      {t('common:stop')}
+                    </button>
+                  )}
+                </div>
+              )}
+              {view.queue.length > 0 && (
+                <div
+                  aria-live="polite"
+                  className="flex min-w-0 flex-col items-end gap-2"
+                >
+                  {view.queue.map((item) => (
+                    <div
+                      key={item.id}
+                      className="max-w-[85%] rounded-xl bg-muted px-3 py-2"
+                    >
+                      <div className="whitespace-pre-wrap wrap-anywhere">
+                        {item.text}
+                      </div>
+                      {item.files?.map((file, index) => (
+                        <img
+                          key={index}
+                          src={file.url}
+                          alt={file.name}
+                          className="max-h-24 max-w-full rounded"
+                        />
+                      ))}
+                      <span className="text-xs text-muted-foreground">
+                        {t(`chat:pi.${item.delivery}`)}
+                      </span>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    className="text-xs text-muted-foreground hover:underline"
+                    onClick={() => void agentAction(id, 'clear_queue')}
+                  >
+                    {t('chat:pi.clearQueue')}
+                  </button>
                 </div>
               )}
             </ConversationContent>
@@ -207,46 +283,6 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
           </Conversation>
         </div>
         <div className="mx-auto w-full min-w-0 py-4 md:w-4/5 xl:w-4/6">
-          {(localError || view.error) && (
-            <p
-              role="alert"
-              className="break-words px-2 text-sm text-destructive"
-            >
-              {localError || view.error}
-            </p>
-          )}
-          {view.status && (
-            <p role="status" className="text-sm">
-              {['auto_retry_start', 'compaction_start'].includes(view.status)
-                ? t(`chat:pi.${view.status}`)
-                : view.status}
-            </p>
-          )}
-          {(view.status === 'auto_retry_start' || view.queue.length > 0) && (
-            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-              {view.status === 'auto_retry_start' && (
-                <button onClick={() => void agentAction(id, 'abort_retry')}>
-                  {t('common:stop')}
-                </button>
-              )}
-              {view.queue.map((text, i) => (
-                <span
-                  key={i}
-                  className="max-w-40 truncate rounded bg-muted px-2"
-                >
-                  {text}
-                </span>
-              ))}
-              {!!view.queue.length && (
-                <button
-                  type="button"
-                  onClick={() => void agentAction(id, 'clear_queue')}
-                >
-                  {t('chat:pi.clearQueue')}
-                </button>
-              )}
-            </div>
-          )}
           {prompt.startsWith('/') &&
             !prompt.includes(' ') &&
             view.commands.some((c) => c.startsWith(prompt.slice(1))) && (
@@ -286,6 +322,10 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
                 : view.starting
                   ? 'submitted'
                   : 'ready'
+            }
+            onInputError={(message) => recordPiError(id, message)}
+            onFollowUp={(text, files) =>
+              void sendAgent(id, text, files, t, 'follow_up')
             }
             onStop={() => void agentAction(id, 'abort')}
             onSubmit={(text, files) => void sendAgent(id, text, files, t)}

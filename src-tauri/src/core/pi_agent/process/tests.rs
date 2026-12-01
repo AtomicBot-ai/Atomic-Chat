@@ -143,3 +143,48 @@ async fn session_exit_stops_a_detached_bash_group_after_its_shell_exits() {
             .is_none()
     );
 }
+
+#[tokio::test]
+async fn closing_rpc_releases_pending_calls_before_process_cleanup() {
+    let (mut child, tree) = fixture("stalled");
+    let (shutdown, mut stopping) = watch::channel(false);
+    let (_finished_tx, finished) = watch::channel(false);
+    let lifetime = CancellationToken::new();
+    let session = Arc::new(Session {
+        request: serde_json::from_value(json!({
+            "threadId":"fixture","cwd":".","baseUrl":"http://localhost","model":"fixture","contextWindow":32768
+        })).unwrap(),
+        dispatch: None,
+        connector_turn: Mutex::new(lifetime.child_token()),
+        lifetime,
+        connector_tasks: TaskTracker::new(),
+        info: Mutex::new(Value::Null),
+        channel: Mutex::new(Channel::new(|_| Ok(()))),
+        stdin: tokio::sync::Mutex::new(child.stdin.take()),
+        pending: Mutex::new(HashMap::new()),
+        activity: Mutex::new(Activity { streaming: true, approvals: HashMap::new(), queue: None, last_used: Instant::now() }),
+        shutdown, finished,
+    });
+    let polling = session.clone();
+    let pending = tokio::spawn(async move {
+        polling
+            .call(json!({"type":"get_state"}), Duration::from_secs(30))
+            .await
+    });
+    while session.pending.lock().unwrap().is_empty() {
+        tokio::task::yield_now().await;
+    }
+    session.close_channel("fixture EOF");
+    assert!(session.exited());
+    let result = tokio::time::timeout(Duration::from_secs(1), pending)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(result.unwrap_err(), "Agent session is closed");
+    assert!(session.pending.lock().unwrap().is_empty());
+    assert!(session
+        .call(json!({"type":"prompt"}), Duration::from_secs(30))
+        .await
+        .is_err());
+    supervise(&mut child, &session.stdin, &mut stopping, tree).await;
+}

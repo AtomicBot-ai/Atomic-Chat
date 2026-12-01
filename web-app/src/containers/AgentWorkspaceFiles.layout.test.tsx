@@ -1,4 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { useAgentMode } from '@/hooks/useAgentMode'
+import { taskDraftKey } from '@/lib/pi/navigation'
+import { expectNoHorizontalOverflow, expectOneLine } from '@/test/layout'
 import { page } from '@vitest/browser/context'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { listAgentWorkspace } from '@/services/agent/tauri'
@@ -107,5 +110,48 @@ it.each([
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled()
     expect(top()).toBe(initialTop)
     expect(container.querySelector('[data-slot="skeleton"]')).toBeNull()
+  }
+)
+
+it.each([
+  [1024, '20px', 'dark'],
+  [1280, '13px', 'light'],
+] as const)(
+  'shows one selected folder row and keeps its controls visible at %s px',
+  async (width, font, theme) => {
+    await page.viewport(width, 800)
+    setFontSize(font)
+    setTheme(theme)
+    const folder = {
+      ...root,
+      name: 'atomic-quantizer-project-with-a-very-long-folder-name',
+    }
+    const key = taskDraftKey()
+    useAgentMode.getState().setPrimaryRoot(key, folder)
+    vi.mocked(listAgentWorkspace).mockResolvedValue(listing)
+    function Panel() {
+      const workspace = useAgentMode((s) => s.workspaces[key])
+      return (
+        <div style={{ width: 260, height: 600 }}>
+          <AgentWorkspaceFiles
+            {...props}
+            workspace={workspace}
+            workspacePicker={<TaskWorkspacePicker />}
+          />
+        </div>
+      )
+    }
+    const { container } = render(withTranslations(<Panel />))
+    await screen.findByText('README.md')
+    expect(screen.getAllByText(folder.name)).toHaveLength(1)
+    expectOneLine(screen.getByText(folder.name))
+    expectNoHorizontalOverflow(container.firstElementChild as HTMLElement)
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    await screen.findByText('README.md')
+    expect(useAgentMode.getState().workspaces[key].primaryRoot).toEqual(folder)
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Clear folder selection' })
+    )
+    expect(await screen.findByText('Choose a folder')).toBeVisible()
   }
 )

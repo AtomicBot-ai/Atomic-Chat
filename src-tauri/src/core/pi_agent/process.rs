@@ -26,6 +26,7 @@ use crate::core::process_env::sanitize_tokio_command;
 struct Activity {
     streaming: bool,
     approvals: HashMap<String, Value>,
+    queue: Option<Value>,
     last_used: Instant,
 }
 
@@ -48,7 +49,7 @@ pub struct Session {
 
 impl Session {
     pub fn exited(&self) -> bool {
-        *self.finished.borrow()
+        self.lifetime.is_cancelled() || *self.finished.borrow()
     }
 
     pub fn idle_for(&self) -> Option<Duration> {
@@ -60,6 +61,9 @@ impl Session {
     pub fn reconnect(&self, channel: Channel<Value>) {
         let mut state = self.activity.lock().unwrap();
         state.last_used = Instant::now();
+        if let Some(queue) = &state.queue {
+            let _ = channel.send(queue.clone());
+        }
         for request in state.approvals.values() {
             let _ = channel.send(request.clone());
         }
@@ -79,7 +83,11 @@ impl Session {
     }
 
     pub async fn call(&self, mut command: Value, timeout: Duration) -> Result<Value, String> {
-        if command["type"] == "abort" {
+        let kind = command["type"].as_str().unwrap_or("unknown").to_owned();
+        if self.exited() {
+            return Err("Agent session is closed".into());
+        }
+        if kind == "abort" {
             self.connector_turn.lock().unwrap().cancel();
         }
         let id = uuid::Uuid::new_v4().to_string();
@@ -87,14 +95,36 @@ impl Session {
         let (reply, result) = oneshot::channel();
         self.pending.lock().unwrap().insert(id.clone(), reply);
         self.activity.lock().unwrap().last_used = Instant::now();
-        let response = tokio::time::timeout(timeout, async {
-            self.send(command).await?;
-            result.await.map_err(|_| "pi has exited".to_string())?
-        })
-        .await
-        .unwrap_or_else(|_| Err("pi RPC timed out".into()));
+        let response = tokio::select! {
+            biased;
+            _ = self.lifetime.cancelled() => {
+                log::info!("Pi RPC {kind} interrupted by session closure");
+                Err("Agent session is closed".into())
+            }
+            response = tokio::time::timeout(timeout, async {
+                if let Err(reason) = self.send(command).await {
+                    self.close_channel("stdin closed");
+                    return Err(reason);
+                }
+                result.await.map_err(|_| "pi has exited".to_string())?
+            }) => response.unwrap_or_else(|_| {
+                log::warn!("Pi RPC {kind} timed out");
+                // These acknowledgements are independent of model generation.
+                // A child that cannot answer them must not take another prompt.
+                if matches!(kind.as_str(), "prompt" | "get_state" | "get_commands" | "steer" | "follow_up") {
+                    self.close_channel("RPC acknowledgement timed out");
+                }
+                Err("pi RPC timed out".into())
+            })
+        };
         self.pending.lock().unwrap().remove(&id);
         response
+    }
+
+    fn close_channel(&self, reason: &str) {
+        log::info!("Pi RPC channel closed: {reason}");
+        self.lifetime.cancel();
+        let _ = self.shutdown.send(true);
     }
 
     pub async fn respond(&self, value: Value) -> Result<(), String> {
@@ -154,6 +184,7 @@ impl Session {
             let mut state = self.activity.lock().unwrap();
             state.last_used = Instant::now();
             match kind {
+                "queue_update" => state.queue = Some(event.clone()),
                 "agent_start" => {
                     *self.connector_turn.lock().unwrap() = self.lifetime.child_token();
                     state.streaming = true;
@@ -162,6 +193,7 @@ impl Session {
                     self.connector_turn.lock().unwrap().cancel();
                     state.streaming = false;
                     state.approvals.clear();
+                    state.queue = None;
                 }
                 _ if dialog => {
                     if let Some(id) = event["id"].as_str() {
@@ -172,7 +204,7 @@ impl Session {
             }
         }
         if self.channel.lock().unwrap().send(event).is_err() && dialog {
-            let _ = self.shutdown.send(true);
+            self.close_channel("approval receiver disconnected");
         }
     }
 
@@ -301,6 +333,7 @@ pub async fn launch(
         activity: Mutex::new(Activity {
             streaming: false,
             approvals: HashMap::new(),
+            queue: None,
             last_used: Instant::now(),
         }),
         shutdown,
@@ -311,7 +344,18 @@ pub async fn launch(
     let reader = tokio::spawn(async move {
         let mut reader = BufReader::new(stdout);
         let mut ready = Some(ready);
-        while let Ok(Some(event)) = protocol::read_record(&mut reader).await {
+        loop {
+            let event = match protocol::read_record(&mut reader).await {
+                Ok(Some(event)) => event,
+                Ok(None) => {
+                    output.close_channel("stdout EOF");
+                    break;
+                }
+                Err(reason) => {
+                    output.close_channel(&reason);
+                    break;
+                }
+            };
             if event["type"] == "extension_ui_request"
                 && event["method"] == "notify"
                 && event["message"] == "atomic-approval-ready-v1"
@@ -323,7 +367,6 @@ pub async fn launch(
                 output.receive(event);
             }
         }
-        let _ = output.shutdown.send(true);
     });
     let tail = Arc::new(Mutex::new(VecDeque::new()));
     let log = tail.clone();
@@ -343,13 +386,14 @@ pub async fn launch(
     let running = session.clone();
     tokio::spawn(async move {
         let status = supervise(&mut child, &running.stdin, &mut stopping, tree).await;
-        let _ = std::fs::remove_file(journal);
         running.lifetime.cancel();
+        let code = status.and_then(|s| s.code());
+        log::info!("Pi process exited, code={code:?}");
+        let _ = std::fs::remove_file(journal);
         reader.abort();
         let _ = reader.await;
         errors.abort();
         running.connector_tasks.close();
-        running.connector_tasks.wait().await;
         running.pending.lock().unwrap().clear();
         let mut stderr =
             String::from_utf8_lossy(tail.lock().unwrap().make_contiguous()).into_owned();
@@ -361,10 +405,12 @@ pub async fn launch(
         {
             stderr = stderr.replace(key, "[redacted]");
         }
-        let _ =
-            running.channel.lock().unwrap().send(
-                json!({"type":"exit","code":status.and_then(|s| s.code()),"stderrTail":stderr}),
-            );
+        let _ = running
+            .channel
+            .lock()
+            .unwrap()
+            .send(json!({"type":"exit","code":code,"stderrTail":stderr}));
+        running.connector_tasks.wait().await;
         let _ = done.send(true);
     });
     let result = async {

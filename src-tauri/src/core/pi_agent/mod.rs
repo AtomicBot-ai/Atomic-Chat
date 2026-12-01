@@ -91,6 +91,11 @@ pub async fn pi_agent_start<R: Runtime>(
             .extend(project::tools(request.secure_project));
     }
     let dispatch = bridge::dispatcher(app, request.thread_id.clone(), request.project_id.clone());
+    if sessions.get(&request.thread_id).is_some_and(|s| s.exited()) {
+        if let Some(closing) = sessions.remove(&request.thread_id) {
+            closing.stop().await;
+        }
+    }
     sessions.retain(|_, s| !s.exited());
     if let Some(current) = sessions.get(&request.thread_id) {
         let mut same = current.request.clone();
@@ -129,18 +134,30 @@ pub async fn pi_agent_start<R: Runtime>(
 
 /// Reopening a chat attaches to a live child without creating a session.
 #[tauri::command]
-pub async fn pi_agent_attach(
+pub async fn pi_agent_attach<R: Runtime>(
+    app: AppHandle<R>,
     state: State<'_, PiAgentState>,
     thread_id: String,
     on_event: Channel<Value>,
 ) -> Result<bool, String> {
-    let sessions = state.0.lock().await;
-    if let Some(session) = sessions.get(&thread_id).filter(|s| !s.exited()) {
-        session.reconnect(on_event);
-        Ok(true)
-    } else {
-        Ok(false)
+    {
+        let sessions = state.0.lock().await;
+        if let Some(session) = sessions.get(&thread_id).filter(|s| !s.exited()) {
+            let _ = on_event.send(json!({"type":"atomic_context_window","modelId":session.request.model,
+                "provider":session.request.provider,"contextWindow":session.request.context_window}));
+            session.reconnect(on_event);
+            return Ok(true);
+        }
     }
+    // Older tasks predate the saved header measurement. Their profile still
+    // contains the actual window used by Pi, including automatic Strata sizes.
+    let dir = profile_dir(&get_jan_data_folder_path(app), &thread_id)?;
+    if let Ok(bytes) = tokio::fs::read(dir.join("models.json")).await {
+        if let Some(event) = profile::saved_context_window(&bytes) {
+            let _ = on_event.send(event);
+        }
+    }
+    Ok(false)
 }
 
 #[tauri::command]

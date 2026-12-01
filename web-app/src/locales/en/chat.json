@@ -1,11 +1,19 @@
 {
   "pi": {
+    "tokenCount": "{{count}} tokens",
+    "allowSite": "Allow reads from this site in this task",
+    "allowScript": "Allow this script in this task",
+    "exited": "The agent stopped during this turn. Send a message to continue.",
+    "usagePending": "Waiting for token usage from the model.",
+    "sendOptions": "Send options",
+    "follow_up": "After the response",
+    "steer": "On the next step",
     "inputRequired": "The agent needs your input",
     "start": "What would you like to work on?",
     "mode": "Conversation mode",
     "chat": "Chat",
     "agent": "Agent",
-    "new": "New task",
+    "new": "New Task",
     "task": "Task",
     "projectHistory": "Chats and tasks",
     "projectEmpty": "No chats or tasks yet",
@@ -167,6 +175,13 @@
       "skipped": "{{title}} — skipped repeated action"
     },
     "actions": {
+      "edit": {
+        "running": "Editing {{target}}…",
+        "success": "Edited {{target}}",
+        "error": "Could not edit {{target}}",
+        "denied": "Editing {{target}} was denied",
+        "skipped": "Skipped repeating the same edit"
+      },
       "write": {
         "running": "Creating {{target}}…",
         "success": "Created {{target}}",
@@ -291,6 +306,7 @@
     "resolveFailed": "Failed to send the folder access decision."
   },
   "agentWorkspace": {
+    "clearSelection": "Clear folder selection",
     "choose": "Choose a folder",
     "change": "Change agent workspace",
     "default": "Default",

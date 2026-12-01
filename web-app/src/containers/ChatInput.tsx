@@ -26,7 +26,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { ArrowRight } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu'
+import { ArrowRight, ChevronDown } from 'lucide-react'
 import {
   IconCodeCircle2,
   IconPlayerStopFilled,
@@ -218,6 +224,8 @@ type ChatInputProps = {
     files?: InitialMessageFile[],
     agentSkillName?: string
   ) => void
+  onInputError?: (message: string) => void
+  onFollowUp?: (text: string, files?: InitialMessageFile[]) => void
   onStop?: () => void
   chatStatus?: ChatStatus
 }
@@ -232,6 +240,8 @@ const ChatInput = memo(function ChatInput({
   projectId,
   threadId,
   onSubmit,
+  onInputError,
+  onFollowUp,
   onStop,
   chatStatus,
 }: ChatInputProps) {
@@ -1006,7 +1016,10 @@ const ChatInput = memo(function ChatInput({
     }
   }, [composerThreadKey])
 
-  const handleSendMessage = async (submitted: string) => {
+  const handleSendMessage = async (
+    submitted: string,
+    afterResponse = false
+  ) => {
     let prompt = submitted
     // Flush the tail phrase first, or pressing Enter mid-sentence drops the
     // last few words the user just spoke. `stop()` resolves only once that
@@ -1101,8 +1114,11 @@ const ChatInput = memo(function ChatInput({
           url: att.dataUrl!,
         }))
 
-      onSubmit(
-        mode === 'agent' ? piSkillPrompt(prompt, selectedAgentSkill?.name) : prompt,
+      const submit = afterResponse && onFollowUp ? onFollowUp : onSubmit
+      submit(
+        mode === 'agent'
+          ? piSkillPrompt(prompt, selectedAgentSkill?.name)
+          : prompt,
         files.length > 0 ? files : undefined,
         selectedAgentSkill?.name
       )
@@ -2277,7 +2293,8 @@ const ChatInput = memo(function ChatInput({
     }
 
     if (errors.length > 0) {
-      setMessage(errors.join(' | '))
+      const report = onInputError ?? setMessage
+      report(errors.join(' | '))
       if (fileInputRef.current) {
         fileInputRef.current.value = ''
       }
@@ -3587,7 +3604,7 @@ const ChatInput = memo(function ChatInput({
                       key="send"
                       data-testid="send-control"
                       className={cn(
-                        'shrink-0',
+                        'flex shrink-0 items-center gap-1',
                         sendControlMoving && 'overflow-hidden'
                       )}
                       initial={{ width: 0, opacity: 0, marginLeft: 0 }}
@@ -3600,69 +3617,105 @@ const ChatInput = memo(function ChatInput({
                       onAnimationStart={() => setSendControlMoving(true)}
                       onAnimationComplete={() => setSendControlMoving(false)}
                     >
-                      {isStreaming && (!canSteer || !prompt.trim()) ? (
-                        <Button
-                          variant="destructive"
-                          size="icon-sm"
-                          className={COMPOSER_SEND_ACTION}
-                          aria-label={t('common:stop')}
-                          onClick={() => {
-                            if (mode === 'agent') onStop?.()
-                            else if (currentThreadId) stopStreaming(currentThreadId)
-                          }}
-                        >
-                          <IconPlayerStopFilled />
-                        </Button>
-                      ) : needsReplyModel ? (
-                        // Nothing is selected. When pressing Send would start
-                        // a model, the button says which one and looks like
-                        // Send, because it is: it loads that model and sends
-                        // (ATO-461). Only when nothing resolves does it read
-                        // as a choice — and then pressing it opens the choice.
-                        // A control labelled as a choice must never send
-                        // (AC-02).
-                        <Tooltip>
-                          <TooltipTrigger asChild>
+                      {isStreaming &&
+                        (!canSteer ||
+                          !prompt.trim() ||
+                          Boolean(onFollowUp)) && (
+                          <Button
+                            variant="destructive"
+                            size="icon-sm"
+                            className={COMPOSER_SEND_ACTION}
+                            aria-label={t('common:stop')}
+                            onClick={() => {
+                              if (mode === 'agent') onStop?.()
+                              else if (currentThreadId)
+                                stopStreaming(currentThreadId)
+                            }}
+                          >
+                            <IconPlayerStopFilled />
+                          </Button>
+                        )}
+                      {(!isStreaming || (canSteer && prompt.trim())) &&
+                        (needsReplyModel ? (
+                          // Nothing is selected. When pressing Send would start
+                          // a model, the button says which one and looks like
+                          // Send, because it is: it loads that model and sends
+                          // (ATO-461). Only when nothing resolves does it read
+                          // as a choice — and then pressing it opens the choice.
+                          // A control labelled as a choice must never send
+                          // (AC-02).
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant={
+                                  replyModelPreview ? 'default' : 'secondary'
+                                }
+                                size="icon-sm"
+                                disabled={
+                                  !prompt.trim() || isAttachmentPipelineBusy
+                                }
+                                data-test-id="send-message-button"
+                                data-needs-model="true"
+                                data-reply-model={replyModelPreview?.option.key}
+                                aria-label={needsModelSendLabel}
+                                onClick={() => handleSendMessage(prompt)}
+                                className={COMPOSER_SEND_ACTION}
+                              >
+                                <ArrowRight
+                                  className={cn(
+                                    replyModelPreview && 'text-primary-fg'
+                                  )}
+                                />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              {needsModelSendLabel}
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          <Button
+                            variant="default"
+                            size="icon-sm"
+                            disabled={
+                              !prompt.trim() ||
+                              isAttachmentPipelineBusy ||
+                              blockSendUntilModelReady
+                            }
+                            data-test-id="send-message-button"
+                            aria-label={t(
+                              canSteer ? 'chat:pi.steer' : 'chat:sendMessage'
+                            )}
+                            onClick={() => handleSendMessage(prompt)}
+                            className={COMPOSER_SEND_ACTION}
+                          >
+                            <ArrowRight className="text-primary-fg" />
+                          </Button>
+                        ))}
+                      {canSteer && onFollowUp && prompt.trim() && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
                             <Button
-                              variant={
-                                replyModelPreview ? 'default' : 'secondary'
-                              }
-                              size="icon-sm"
-                              disabled={
-                                !prompt.trim() || isAttachmentPipelineBusy
-                              }
-                              data-test-id="send-message-button"
-                              data-needs-model="true"
-                              data-reply-model={replyModelPreview?.option.key}
-                              aria-label={needsModelSendLabel}
-                              onClick={() => handleSendMessage(prompt)}
-                              className={COMPOSER_SEND_ACTION}
+                              variant="ghost"
+                              size="icon-xs"
+                              aria-label={t('chat:pi.sendOptions')}
                             >
-                              <ArrowRight
-                                className={cn(
-                                  replyModelPreview && 'text-primary-fg'
-                                )}
-                              />
+                              <ChevronDown />
                             </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>{needsModelSendLabel}</TooltipContent>
-                        </Tooltip>
-                      ) : (
-                        <Button
-                          variant="default"
-                          size="icon-sm"
-                          disabled={
-                            !prompt.trim() ||
-                            isAttachmentPipelineBusy ||
-                            blockSendUntilModelReady
-                          }
-                          data-test-id="send-message-button"
-                          aria-label={t('chat:sendMessage')}
-                          onClick={() => handleSendMessage(prompt)}
-                          className={COMPOSER_SEND_ACTION}
-                        >
-                          <ArrowRight className="text-primary-fg" />
-                        </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              disabled={
+                                isAttachmentPipelineBusy ||
+                                blockSendUntilModelReady
+                              }
+                              onSelect={() =>
+                                void handleSendMessage(prompt, true)
+                              }
+                            >
+                              {t('chat:pi.follow_up')}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       )}
                     </motion.div>
                   )}

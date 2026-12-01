@@ -130,7 +130,7 @@ describe('creating a task', () => {
     const custom = await screen.findByRole('button', {
       name: 'chat:agentWorkspace.change',
     })
-    expect(custom).toHaveAttribute('title', '/repo')
+    expect(custom).toHaveAttribute('title', 'chat:agentWorkspace.change')
     dialog.mockResolvedValueOnce(null)
     fireEvent.click(custom)
     await waitFor(() => expect(dialog).toHaveBeenCalledTimes(2))
@@ -138,7 +138,7 @@ describe('creating a task', () => {
       useAgentMode.getState().getWorkingDir('pi-agent-project:shared')
     ).toBe('/repo')
     fireEvent.click(
-      screen.getByRole('button', { name: 'chat:agentWorkspace.default' })
+      screen.getByRole('button', { name: 'chat:agentWorkspace.clearSelection' })
     )
     fireEvent.click(
       screen.getByRole('button', { name: 'pi-agent-project:shared' })
@@ -157,7 +157,7 @@ describe('creating a task', () => {
     )
     const [picker, submit] = screen.getAllByRole('button')
     fireEvent.click(picker)
-    await screen.findByTitle('/repo')
+    await screen.findByRole('button', { name: 'chat:agentWorkspace.change' })
     fireEvent.click(submit)
     await waitFor(() => expect(persist).toHaveBeenCalledWith('task'))
     expect(dialog).toHaveBeenCalledTimes(1)

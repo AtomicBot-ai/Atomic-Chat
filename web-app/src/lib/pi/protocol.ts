@@ -32,6 +32,11 @@ export type Dialog = {
 export type PiEvent = Partial<Omit<Dialog, 'message'>> & {
   type: string
   message?: string | PiMessage
+  modelId?: string
+  provider?: string
+  contextWindow?: number
+  usage?: { totalTokens?: number }
+  args?: unknown
   toolName?: string
   toolCallId?: string
   isError?: boolean
@@ -39,6 +44,8 @@ export type PiEvent = Partial<Omit<Dialog, 'message'>> & {
   partialResult?: { content?: Block[] }
   assistantMessageEvent?: {
     type: string
+    id?: string
+    toolName?: string
     contentIndex: number
     delta?: string
     content?: string
@@ -49,6 +56,13 @@ export type PiEvent = Partial<Omit<Dialog, 'message'>> & {
   code?: number
   stderrTail?: string
   name?: string
+}
+
+export function piMessageTimestamp(message: UIMessage) {
+  const live = (message.metadata as { createdAt?: number } | undefined)
+    ?.createdAt
+  const saved = (message as UIMessage & { createdAt?: Date }).createdAt
+  return live ?? saved?.getTime() ?? Number.POSITIVE_INFINITY
 }
 
 type Part = UIMessage['parts'][number]
@@ -145,19 +159,25 @@ export function groupPiSteps(messages: UIMessage[]): UIMessage[] {
       result.push(message)
       continue
     }
-    if (steps) {
-      steps.parts.push(...message.parts)
-    } else {
-      steps = { ...message, parts: [...message.parts] }
+    if (!steps) {
+      steps = { ...message, parts: [] }
       result.push(steps)
     }
-    if (
-      message.parts.some(
-        (p) => p.type === 'file' || (p.type === 'text' && p.text.trim())
-      )
-    ) {
-      steps = undefined
+    let hasReply = false
+    for (const [index, item] of message.parts.entries()) {
+      const visible =
+        item.type === 'file' ||
+        (item.type === 'text' && Boolean(item.text.trim()))
+      if (hasReply && !visible) {
+        // A tool call after commentary begins the next activity group.
+        steps = { ...message, id: message.id + '-step-' + index, parts: [] }
+        result.push(steps)
+        hasReply = false
+      }
+      steps.parts.push(item)
+      if (visible) hasReply = true
     }
+    if (hasReply) steps = undefined
   }
   return result
 }
@@ -194,6 +214,42 @@ export function reducePiEvent(
       : messages.map((m, i) => (i === index ? next : m))
   }
   if (
+    event.type === 'tool_execution_start' &&
+    event.toolCallId &&
+    event.toolName
+  ) {
+    const tool = part({
+      type: 'toolCall',
+      id: event.toolCallId,
+      name: event.toolName,
+      arguments: event.args,
+    })
+    if (!tool) return messages
+    const owner = messages.findLastIndex((message) =>
+      message.parts.some(
+        (p) => 'toolCallId' in p && p.toolCallId === event.toolCallId
+      )
+    )
+    const index =
+      owner >= 0 ? owner : messages.findLastIndex((m) => m.role === 'assistant')
+    if (index < 0) return messages
+    return messages.map((message, i) =>
+      i !== index
+        ? message
+        : {
+            ...message,
+            parts:
+              owner < 0
+                ? [...message.parts, tool]
+                : message.parts.map((p) =>
+                    'toolCallId' in p && p.toolCallId === event.toolCallId
+                      ? tool
+                      : p
+                  ),
+          }
+    )
+  }
+  if (
     event.type === 'tool_execution_update' ||
     event.type === 'tool_execution_end'
   ) {
@@ -220,6 +276,13 @@ export function reducePiEvent(
     parts[delta.contentIndex] = {
       type: type === 'text' ? 'text' : 'reasoning',
       text,
+    }
+  } else if (delta.type === 'toolcall_start' && delta.id && delta.toolName) {
+    parts[delta.contentIndex] = {
+      type: `tool-${delta.toolName}`,
+      toolCallId: delta.id,
+      state: 'input-streaming',
+      input: {},
     }
   } else if (delta.toolCall) {
     const tool = part(delta.toolCall)

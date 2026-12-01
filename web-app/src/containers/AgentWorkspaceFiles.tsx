@@ -121,7 +121,7 @@ function WorkspaceSection({
         <span>{title}</span>
         {action}
       </div>
-      {children}
+      {roots.length === 0 && children}
       {roots.map((root) => {
         const key = entryKey(root.rootId, '')
         const rootExpanded = expanded.has(key)
@@ -149,6 +149,7 @@ function WorkspaceSection({
                   </span>
                 )}
               </button>
+              {children}
               {rootActions && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>

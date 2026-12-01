@@ -1,8 +1,11 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import register from '../../../../src-tauri/src/core/pi_agent/extension/atomic-approval'
+import { execFileSync } from 'node:child_process'
+import register, {
+  scopedCommand,
+} from '../../../../src-tauri/src/core/pi_agent/extension/atomic-approval'
 
 let scratch: string
 beforeEach(() => {
@@ -42,6 +45,7 @@ it('applies the assistant prompt and sampling to the provider payload while pres
     systemPrompt: 'pi system',
   }).systemPrompt
   expect(prompt).toContain('pi system')
+  expect(prompt).toContain('ordinary assistant text between actions')
   expect(prompt).toContain('Use the project glossary.')
   expect(prompt).toContain('use ls on the requested path')
   const payload = {
@@ -85,3 +89,60 @@ it('requires approval to list a local folder in a restricted session', async () 
     input: event.input,
   })
 })
+
+it('limits remembered HTTPS reads to one origin and ignores shell expressions', async () => {
+  const match = (command: string) => scopedCommand('bash', { command }, scratch)
+  const read = await match('curl -fsS https://docs.example.com/a')
+  expect(read?.scope).toEqual({
+    kind: 'site',
+    target: 'https://docs.example.com',
+    key: 'https://docs.example.com',
+  })
+  expect(read?.command).toContain(' -q --globoff --proto =https --max-redirs 0')
+  expect((await match('curl -I https://docs.example.com/b'))?.scope).toEqual(
+    read?.scope
+  )
+  expect((await match('curl https://other.example.com/'))?.scope).not.toEqual(
+    read?.scope
+  )
+  for (const command of [
+    'curl -L https://docs.example.com/',
+    'curl -d data https://docs.example.com/',
+    'curl http://docs.example.com/',
+    'curl https://docs.example.com/ && pwd',
+    'curl -o file https://docs.example.com/',
+  ])
+    expect(await match(command)).toBeUndefined()
+})
+
+it.skipIf(process.platform === 'win32')(
+  'binds a script grant to its bytes and argv, including after the dialog opens',
+  async () => {
+    const path = join(scratch, 'verify.sh')
+    writeFileSync(path, 'echo "$1"')
+    const match = (command: string) =>
+      scopedCommand('bash', { command }, scratch)
+    const first = await match('sh ./verify.sh alpha')
+    expect(first?.scope.target).toBe(realpathSync(path))
+    expect(
+      execFileSync('/bin/sh', ['-c', first!.command], {
+        cwd: scratch,
+        encoding: 'utf8',
+      }).trim()
+    ).toBe('alpha')
+    expect((await match('sh ./verify.sh beta'))?.scope.key).not.toBe(
+      first?.scope.key
+    )
+    writeFileSync(path, 'echo updated')
+    expect((await match('sh ./verify.sh alpha'))?.scope.key).not.toBe(
+      first?.scope.key
+    )
+    expect(() =>
+      execFileSync('/bin/sh', ['-c', first!.command], {
+        cwd: scratch,
+        stdio: 'pipe',
+      })
+    ).toThrow()
+    expect(await match('sh ./verify.sh alpha; pwd')).toBeUndefined()
+  }
+)

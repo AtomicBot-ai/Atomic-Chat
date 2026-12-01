@@ -1,5 +1,13 @@
 {
   "pi": {
+    "steer": "À la prochaine étape",
+    "follow_up": "Après la réponse",
+    "sendOptions": "Options d’envoi",
+    "usagePending": "En attente du nombre de jetons utilisés par le modèle.",
+    "exited": "L’agent s’est arrêté pendant ce tour. Envoyez un message pour continuer.",
+    "allowScript": "Autoriser ce script pour cette tâche",
+    "allowSite": "Autoriser la lecture de ce site pour cette tâche",
+    "tokenCount": "{{count}} jetons",
     "inputRequired": "L’agent attend votre réponse",
     "start": "Sur quoi souhaitez-vous travailler ?",
     "mode": "Mode de conversation",
@@ -168,6 +176,13 @@
       "skipped": "{{title}} — action répétée ignorée"
     },
     "actions": {
+      "edit": {
+        "running": "Modification de {{target}}…",
+        "success": "{{target}} modifié",
+        "error": "Impossible de modifier {{target}}",
+        "denied": "Modification de {{target}} refusée",
+        "skipped": "Modification répétée ignorée"
+      },
       "write": {
         "running": "Création de {{target}}…",
         "success": "Créé : {{target}}",
@@ -292,6 +307,7 @@
     "resolveFailed": "Impossible d'envoyer la décision d'accès au dossier."
   },
   "agentWorkspace": {
+    "clearSelection": "Retirer le dossier sélectionné",
     "choose": "Choisir un dossier",
     "change": "Changer l'espace de travail de l'agent",
     "default": "Par défaut",

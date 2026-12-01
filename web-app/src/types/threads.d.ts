@@ -46,6 +46,12 @@ type Thread = {
   order?: number
   metadata?: {
     piAllowed?: string[]
+    piContext?: {
+      model: ThreadModel
+      tokens: number | null
+      contextWindow: number
+    }
+    piFailures?: { afterUser: number; text: string }[]
     agentAssistantOverride?: boolean
     kind?: string
     agent?: { cwd: string; sessionFile?: string }

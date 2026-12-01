@@ -1,4 +1,4 @@
-import { FolderOpen, RotateCcw } from 'lucide-react'
+import { FolderOpen, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { useServiceHub } from '@/hooks/useServiceHub'
@@ -42,9 +42,11 @@ export function TaskWorkspacePicker({ projectId }: { projectId?: string }) {
       <Button
         type="button"
         variant="ghost"
-        size="sm"
-        className="min-w-0 justify-start"
-        title={root?.path ?? t('agentWorkspace.defaultDescription')}
+        size={root ? 'icon-xs' : 'sm'}
+        className={root ? 'shrink-0' : 'min-w-0 justify-start'}
+        title={t(
+          root ? 'agentWorkspace.change' : 'agentWorkspace.defaultDescription'
+        )}
         aria-label={t(root ? 'agentWorkspace.change' : 'agentWorkspace.choose')}
         onClick={() =>
           void chooseTaskWorkspace(hub, key).catch((error) =>
@@ -53,20 +55,20 @@ export function TaskWorkspacePicker({ projectId }: { projectId?: string }) {
         }
       >
         <FolderOpen className="size-4 shrink-0" />
-        <span className="truncate">
-          {root?.name ?? t('agentWorkspace.choose')}
-        </span>
+        {!root && (
+          <span className="truncate">{t('agentWorkspace.choose')}</span>
+        )}
       </Button>
       {root && (
         <Button
           type="button"
           variant="ghost"
           size="icon-xs"
-          title={t('agentWorkspace.default')}
-          aria-label={t('agentWorkspace.default')}
+          title={t('agentWorkspace.clearSelection')}
+          aria-label={t('agentWorkspace.clearSelection')}
           onClick={() => useAgentMode.getState().setPrimaryRoot(key)}
         >
-          <RotateCcw className="size-3.5" />
+          <X className="size-3.5" />
         </Button>
       )}
     </div>

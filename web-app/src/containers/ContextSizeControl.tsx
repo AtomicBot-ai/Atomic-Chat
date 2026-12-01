@@ -255,21 +255,29 @@ export function ContextSizeControl({
   // An engine with no context setting of the app's (Foundry Local, Apple
   // Foundation Models) still shows its usage once the core measured it.
   const measuredOnly = tokenData.windowTokens !== undefined
-  if (!engine && (!available || !contextSetting) && !measuredOnly) return null
+  if (
+    !engine &&
+    (!available || !contextSetting) &&
+    !measuredOnly &&
+    !totalTokens &&
+    !capacity
+  )
+    return null
 
   const unknownCapacity = engine?.configured ? '—' : t('common:auto')
-  const percentageLabel =
-    engine && !capacity ? unknownCapacity : `${percentage.toFixed(1)}%`
+  const percentageLabel = capacity
+    ? `${percentage.toFixed(1)}%`
+    : totalTokens > 0
+      ? t('chat:pi.tokenCount', { count: totalTokens })
+      : unknownCapacity
 
   return (
     <ContextUsagePopover
       percentage={percentage}
       percentageLabel={percentageLabel}
       totalTokens={totalTokens}
-      capacityLabel={
-        engine && !capacity ? unknownCapacity : formatTokenCount(capacity || 0)
-      }
-      showGauge={Boolean(!engine || capacity)}
+      capacityLabel={capacity ? formatTokenCount(capacity) : unknownCapacity}
+      showGauge={Boolean(capacity)}
     >
       <div className="space-y-2">
         <div className="flex items-center justify-between text-sm">
@@ -300,6 +308,7 @@ export function ContextSizeControl({
           context={engine}
         />
       ) : (
+        available &&
         contextSetting && (
           <div className="space-y-4 border-t border-border pt-4">
             <div>
@@ -389,7 +398,7 @@ function ContextUsagePopover({
 }: {
   percentage: number
   percentageLabel: string
-  totalTokens: number
+  totalTokens: number | null
   capacityLabel: string
   showGauge: boolean
   children: ReactNode
@@ -463,7 +472,8 @@ function ContextUsagePopover({
               {percentageLabel}
             </span>
             <span className="font-mono text-sm text-muted-foreground">
-              {formatTokenCount(totalTokens)} / {capacityLabel}
+              {totalTokens === null ? '—' : formatTokenCount(totalTokens)} /{' '}
+              {capacityLabel}
             </span>
           </div>
           {showGauge && (
@@ -487,23 +497,29 @@ export function AgentContextSizeControl({
   busy,
   onCompact,
 }: {
-  tokens: number
+  tokens: number | null
   capacity: number
   busy: boolean
   onCompact: () => void
 }) {
-  const percentage = (100 * tokens) / capacity
+  const { t } = useTranslation()
+  const percentage = (100 * (tokens ?? 0)) / capacity
   // The pinned pi profile retains the latest 20,000 tokens when compacting (pi 1.6).
   return (
     <ContextUsagePopover
       percentage={percentage}
-      percentageLabel={percentage.toFixed(1) + '%'}
+      percentageLabel={tokens === null ? '—' : percentage.toFixed(1) + '%'}
       totalTokens={tokens}
       capacityLabel={formatTokenCount(capacity)}
-      showGauge
+      showGauge={tokens !== null}
     >
+      {tokens === null && (
+        <p className="text-sm text-muted-foreground">
+          {t('chat:pi.usagePending')}
+        </p>
+      )}
       <CompactContextRow
-        disabled={busy || tokens <= 20_000}
+        disabled={busy || tokens === null || tokens <= 20_000}
         onCompact={onCompact}
       />
     </ContextUsagePopover>

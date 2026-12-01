@@ -196,7 +196,7 @@ describe('ContextSizeControl — Compact history', () => {
     seedSession()
     selectProvider('openai')
     render(<ContextSizeControl messages={history} />)
-    expect(screen.queryByRole('button', { name: /Context usage/ })).toBeNull()
+    openPopover()
     expect(screen.queryByTestId('context-compact-row')).toBeNull()
   })
 
