@@ -129,7 +129,6 @@ try {
         PI_CODING_AGENT_DIR: profile,
         PI_OFFLINE: '1',
         PI_SKIP_VERSION_CHECK: '1',
-        PI_TELEMETRY: '0',
       },
       stdio: ['pipe', 'pipe', 'inherit'],
     }
