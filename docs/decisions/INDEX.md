@@ -556,8 +556,10 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-11** — [Add a unified "Sampling — {assistant}" popover (assistant switcher + sampling params in one place) (ATO-155)](2026-06-11-add-a-unified-sampling-assistant-popover-assistant-switcher.md)
 - **2026-06-10** — [Render inline image (`file`) parts in the chat thread bubble (ATO-120)](2026-06-10-render-inline-image-file-parts-in-the-chat-thread-bubble-ato-120.md)
 
-## Inference core extraction — atomic-chat-core (27)
+## Inference core extraction — atomic-chat-core (29)
 
+- **2026-12-02** — [Report an unusable core directory before spawning](2026-12-02-report-an-unusable-core-directory.md)
+- **2026-12-02** — [Rate-limit repeated cold starts of the app core](2026-12-02-rate-limit-repeated-core-cold-starts.md)
 - **2026-11-26** — [Bind LoRA adapters to local model installations](2026-11-26-model-lora-selection.md)
 
 - **2026-10-26** — [Keep a slow core that is still alive attached](2026-10-26-keep-a-slow-core-that-is-still-alive-attached.md)

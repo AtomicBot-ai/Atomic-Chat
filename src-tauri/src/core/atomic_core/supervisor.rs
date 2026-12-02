@@ -79,10 +79,8 @@ impl std::fmt::Debug for Attached {
 /// Restart bookkeeping: how long to wait before starting a core again, and when
 /// to stop trying.
 ///
-/// Only *re*starts are counted. A cold start — the app opening onto a folder
-/// nobody owns — is the normal path and must not be delayed; the backoff exists
-/// because a core that keeps dying should not be respawned as fast as the app
-/// can notice.
+/// The first cold start is immediate. Later launches use the backoff even if
+/// the first process exited before the app could attach.
 pub struct RestartPolicy {
     attempts: Vec<Instant>,
 }
@@ -121,6 +119,7 @@ pub struct Supervisor {
     attachment: tokio::sync::Mutex<Option<Arc<Attached>>>,
     restarts: Mutex<RestartPolicy>,
     generation: AtomicU64,
+    launch_attempted: AtomicBool,
     ever_attached: AtomicBool,
     exiting: tokio_util::sync::CancellationToken,
     start_timeout: Duration,
@@ -141,6 +140,7 @@ impl Supervisor {
             attachment: tokio::sync::Mutex::new(None),
             restarts: Mutex::new(RestartPolicy::new()),
             generation: AtomicU64::new(0),
+            launch_attempted: AtomicBool::new(false),
             ever_attached: AtomicBool::new(false),
             exiting: tokio_util::sync::CancellationToken::new(),
             start_timeout: launch::START_TIMEOUT,
@@ -466,9 +466,12 @@ impl Supervisor {
     }
 
     async fn launch(&self) -> Result<Attached, CoreError> {
-        // A relaunch after we have already been attached is a restart, and
-        // restarts are rate-limited; the first start of the session is not.
-        if self.ever_attached.load(Ordering::SeqCst) {
+        let command = launch::resolve_core_command(
+            &self.resource_dir,
+            std::env::var(launch::CORE_COMMAND_ENV).ok().as_deref(),
+        )?;
+        let launch_attempted = self.launch_attempted.swap(true, Ordering::SeqCst);
+        if launch_attempted || self.ever_attached.load(Ordering::SeqCst) {
             let delay = self
                 .restarts
                 .lock()
@@ -494,10 +497,6 @@ impl Supervisor {
             }
         }
 
-        let command = launch::resolve_core_command(
-            &self.resource_dir,
-            std::env::var(launch::CORE_COMMAND_ENV).ok().as_deref(),
-        )?;
         let record =
             launch::launch_and_wait(&command, &self.data_folder, self.start_timeout).await?;
         self.connect(&record.control_base_url()).await
@@ -636,6 +635,38 @@ mod tests {
         let later = start + RESTART_WINDOW + Duration::from_secs(1);
 
         assert_eq!(policy.next_delay(later), Some(Duration::from_secs(1)));
+    }
+
+    #[tokio::test]
+    #[cfg(unix)]
+    async fn a_failed_cold_start_uses_the_restart_budget_before_attach() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let resources = dir.path().join("resources");
+        let binary = launch::bundled_core_path(&resources);
+        std::fs::create_dir_all(binary.parent().unwrap()).unwrap();
+        std::fs::write(&binary, "#!/bin/sh\nexit 1\n").unwrap();
+        std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let supervisor = Supervisor::new(dir.path().join("data"), resources, None)
+            .with_start_timeout(Duration::from_millis(300));
+
+        let failure = supervisor.ensure_attached(true).await.unwrap_err();
+        assert_eq!(failure.code, "CORE_START_FAILED");
+        assert!(failure.details.is_some());
+
+        // Spend the retry budget without waiting through the production backoff.
+        let now = Instant::now();
+        for delay in RESTART_DELAYS {
+            assert_eq!(
+                supervisor.restarts.lock().unwrap().next_delay(now),
+                Some(delay)
+            );
+        }
+
+        let blocked = supervisor.ensure_attached(true).await.unwrap_err();
+        assert_eq!(blocked.code, "CORE_START_FAILED");
+        assert_eq!(blocked.details.as_deref(), Some("3 restarts within 5 minutes"));
     }
 
     #[tokio::test]
