@@ -21,6 +21,7 @@ import {
   ATTACHED_DOCUMENTS_HINT,
   buildToolsRecord,
   splitAnthropicSerialToolUse,
+  withClaudeCacheBreakpoint,
   withGrammarSafeToolSchemas,
 } from './custom-chat-transport-helpers'
 import type { MCPTool } from '@/types/completion'
@@ -2076,9 +2077,16 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           })
         : undefined)
 
+    // Claude caches only when asked; mark the newest message so tools,
+    // system prompt and earlier turns are read from cache on the next turn.
+    const modelMessages =
+      effectiveProviderName === 'anthropic'
+        ? withClaudeCacheBreakpoint(request.messages)
+        : request.messages
+
     const result = streamText({
       model: this.model,
-      messages: request.messages,
+      messages: modelMessages,
       abortSignal: options.abortSignal,
       tools: activeTools,
       toolChoice: shouldEnableTools ? 'auto' : undefined,
