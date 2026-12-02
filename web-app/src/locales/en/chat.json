@@ -30,7 +30,7 @@
     "clearQueue": "Clear queue",
     "auto_retry_start": "Retrying the model request…",
     "compaction_start": "Compacting context…",
-    "version": "pi version",
+    "version": "Pi version",
     "commands": "Commands"
   },
   "agentError": {

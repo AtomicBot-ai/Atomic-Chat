@@ -30,7 +30,7 @@
     "clearQueue": "Очистить очередь",
     "auto_retry_start": "Повторяем запрос к модели…",
     "compaction_start": "Сжимаем контекст…",
-    "version": "Версия pi",
+    "version": "Версия Pi",
     "commands": "Команды"
   },
   "agentError": {

@@ -30,7 +30,7 @@
     "clearQueue": "Vider la file",
     "auto_retry_start": "Nouvelle tentative…",
     "compaction_start": "Compactage du contexte…",
-    "version": "Version de pi",
+    "version": "Version de Pi",
     "commands": "Commandes"
   },
   "agentError": {

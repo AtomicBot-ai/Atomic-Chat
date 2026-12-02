@@ -7,6 +7,15 @@ import i18n from '@/i18n/setup'
 
 const translation = vi.hoisted(() => ({ french: false }))
 
+vi.mock('@/constants/integrations', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/constants/integrations')>()),
+  currentDesktopPlatform: () => 'macos',
+}))
+
+vi.mock('@/services/pi-agent/tauri', () => ({
+  piStatus: async () => ({ available: true, version: '1.6.0' }),
+}))
+
 // Mock all the dependencies
 vi.mock('@/containers/HeaderPage', () => ({
   default: ({ children }: { children: React.ReactNode }) => (
@@ -410,7 +419,7 @@ describe('General Settings Route', () => {
     expect(screen.getByText('v1.0.0')).toBeInTheDocument()
   })
 
-  it('renders the core version right under the app version', async () => {
+  it('renders the core and Pi versions directly after the app version', async () => {
     const Component = GeneralRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
@@ -421,7 +430,10 @@ describe('General Settings Route', () => {
       .map((el) => el.getAttribute('data-title'))
     const appRow = titles.indexOf('settings:general.appVersion')
     expect(titles[appRow + 1]).toBe('settings:general.coreVersion')
-    expect(screen.getByText('v0.7.1')).toBeInTheDocument()
+    expect(titles[appRow + 2]).toBe('chat:pi.version')
+    expect(screen.getByText('v1.6.0').className).toBe(
+      screen.getByText('v0.7.1').className
+    )
   })
 
   it('leaves the core version out when the app cannot tell it', async () => {

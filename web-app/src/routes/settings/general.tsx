@@ -350,13 +350,22 @@ function General() {
                   </span>
                 }
               />
-              {piVersion && <CardItem title={t('chat:pi.version')} actions={<span className="text-muted-foreground">v{piVersion}</span>} />}
               {coreVersion && (
                 <CardItem
                   title={t('settings:general.coreVersion')}
                   actions={
                     <span className="text-foreground font-medium">
                       v{coreVersion}
+                    </span>
+                  }
+                />
+              )}
+              {piVersion && (
+                <CardItem
+                  title={t('chat:pi.version')}
+                  actions={
+                    <span className="text-foreground font-medium">
+                      v{piVersion}
                     </span>
                   }
                 />
