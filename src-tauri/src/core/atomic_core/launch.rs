@@ -332,15 +332,17 @@ fn start_log_tail(data_folder: &Path) -> String {
     )
 }
 
-/// Open the start log, truncating it so a failure shows this start rather than
-/// the history of every previous one. A failure to open it is not a reason not
-/// to start the core.
-fn start_log(data_folder: &Path) -> Stdio {
+/// Prepare the required core directory and open a fresh, optional start log.
+fn start_log(data_folder: &Path) -> Result<Stdio, CoreError> {
     let dir = lock::core_dir(data_folder);
-    if std::fs::create_dir_all(&dir).is_err() {
-        return Stdio::null();
-    }
-    std::fs::File::create(dir.join(START_LOG_FILE)).map_or(Stdio::null(), Stdio::from)
+    std::fs::create_dir_all(&dir).map_err(|error| {
+        CoreError::new(
+            "CORE_START_FAILED",
+            "Could not create the Atomic Chat core data folder.",
+            Some(format!("{}: {error}", dir.display())),
+        )
+    })?;
+    Ok(std::fs::File::create(dir.join(START_LOG_FILE)).map_or(Stdio::null(), Stdio::from))
 }
 
 /// Poll the lock for a ready owner until the deadline. Used after our own
@@ -402,7 +404,7 @@ fn spawn_detached(
         // stderr goes to a file instead of a pipe for the same reason: it has
         // to survive us letting go of the process.
         .stdout(Stdio::null())
-        .stderr(start_log(data_folder));
+        .stderr(start_log(data_folder)?);
 
     #[cfg(unix)]
     {
@@ -608,6 +610,37 @@ mod tests {
                 "off"
             ]
         );
+    }
+
+    #[tokio::test]
+    async fn an_unusable_core_directory_is_reported_before_spawning() {
+        let dir = tempfile::tempdir().unwrap();
+        let core_dir = lock::core_dir(dir.path());
+        std::fs::write(&core_dir, b"this path is a file").unwrap();
+        let command = CoreCommand {
+            program: "atomic-core-that-does-not-exist".into(),
+            prefix: Vec::new(),
+            resources_dir: None,
+            cloudflared_bin: None,
+        };
+
+        let error = launch_and_wait(&command, dir.path(), Duration::from_millis(200))
+            .await
+            .unwrap_err();
+
+        assert_eq!(error.code, "CORE_START_FAILED");
+        assert_eq!(
+            error.message,
+            "Could not create the Atomic Chat core data folder."
+        );
+        assert!(error.details.unwrap().contains(&*core_dir.to_string_lossy()));
+    }
+
+    #[test]
+    fn an_unavailable_start_log_does_not_prevent_launch() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(lock::core_dir(dir.path()).join(START_LOG_FILE)).unwrap();
+        assert!(start_log(dir.path()).is_ok());
     }
 
     #[tokio::test]
