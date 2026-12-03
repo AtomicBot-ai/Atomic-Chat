@@ -16,6 +16,7 @@ export type PiMessage = {
   content: Block[] | string
   toolCallId?: string
   isError?: boolean
+  usage?: { totalTokens?: number }
   stopReason?: string
   errorMessage?: string
 }
@@ -35,6 +36,7 @@ export type PiEvent = Partial<Omit<Dialog, 'message'>> & {
   modelId?: string
   provider?: string
   contextWindow?: number
+  tokens?: number
   usage?: { totalTokens?: number }
   args?: unknown
   toolName?: string

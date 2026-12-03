@@ -1,5 +1,6 @@
 mod bridge;
 mod child_tree;
+mod context;
 #[cfg(test)]
 mod integration_tests;
 mod journal;
@@ -138,6 +139,7 @@ pub async fn pi_agent_attach<R: Runtime>(
     app: AppHandle<R>,
     state: State<'_, PiAgentState>,
     thread_id: String,
+    session_file: Option<PathBuf>,
     on_event: Channel<Value>,
 ) -> Result<bool, String> {
     {
@@ -153,7 +155,22 @@ pub async fn pi_agent_attach<R: Runtime>(
     // contains the actual window used by Pi, including automatic Strata sizes.
     let dir = profile_dir(&get_jan_data_folder_path(app), &thread_id)?;
     if let Ok(bytes) = tokio::fs::read(dir.join("models.json")).await {
-        if let Some(event) = profile::saved_context_window(&bytes) {
+        if let Some(mut event) = profile::saved_context_window(&bytes) {
+            if let (Some(file), Some(model)) = (session_file, event["modelId"].as_str()) {
+                let model = model.to_owned();
+                let tokens = tokio::task::spawn_blocking(move || {
+                    let file =
+                        profile::saved_session(&dir.join("sessions"), Some(&file)).ok()??;
+                    context::saved_tokens(
+                        std::io::BufReader::new(std::fs::File::open(file).ok()?),
+                        &model,
+                    )
+                })
+                .await;
+                if let Ok(Some(tokens)) = tokens {
+                    event["tokens"] = json!(tokens);
+                }
+            }
             let _ = on_event.send(event);
         }
     }

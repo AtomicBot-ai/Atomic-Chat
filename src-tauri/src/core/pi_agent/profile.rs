@@ -122,11 +122,11 @@ exec 8>&-
 /bin/sh "$PI_CODING_AGENT_DIR/shell-guard.sh" "$$" </dev/null >/dev/null 2>&1 &
 exec 7<&-"#;
 
-pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option<PathBuf>, String> {
-    let config = models(request)?;
-    let sessions = dir.join("sessions");
-    std::fs::create_dir_all(&sessions).map_err(|e| e.to_string())?;
-    let resume = match &request.session_file {
+pub(super) fn saved_session(
+    sessions: &Path,
+    file: Option<&Path>,
+) -> Result<Option<PathBuf>, String> {
+    Ok(match file {
         None => None,
         Some(file) => {
             let root = sessions.canonicalize().map_err(|e| e.to_string())?;
@@ -143,7 +143,14 @@ pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option
                 _ => return Err("Saved pi session is unavailable".into()),
             }
         }
-    };
+    })
+}
+
+pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option<PathBuf>, String> {
+    let config = models(request)?;
+    let sessions = dir.join("sessions");
+    std::fs::create_dir_all(&sessions).map_err(|e| e.to_string())?;
+    let resume = saved_session(&sessions, request.session_file.as_deref())?;
     // Ordinary tasks inherit pi defaults. Secure projects select only their host tools.
     let tools = if request.secure_project {
         json!(request

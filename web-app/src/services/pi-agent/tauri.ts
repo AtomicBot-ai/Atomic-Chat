@@ -47,10 +47,14 @@ export const replyPi = (
 export const piStatus = () =>
   invoke<{ available: boolean; version: string }>('pi_agent_status')
 
-export function attachPi(threadId: string, receive: (event: PiEvent) => void) {
+export function attachPi(
+  threadId: string,
+  receive: (event: PiEvent) => void,
+  sessionFile?: string
+) {
   const onEvent = new Channel<PiEvent>()
   onEvent.onmessage = receive
-  return invoke<boolean>('pi_agent_attach', { threadId, onEvent })
+  return invoke<boolean>('pi_agent_attach', { threadId, onEvent, sessionFile })
 }
 
 /** The public API reports the effective Strata session window, including automatic sizing. */

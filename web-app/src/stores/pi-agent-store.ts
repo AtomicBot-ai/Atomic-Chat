@@ -168,7 +168,14 @@ export async function reconnectAgent(id: string) {
   if (preparations.has(id)) return
   const serial = (generation.get(id) ?? 0) + 1
   generation.set(id, serial)
-  if (!(await attachPi(id, (event) => receive(id, serial, event)))) {
+  const sessionFile =
+    useThreads.getState().threads[id]?.metadata?.agent?.sessionFile
+  const attached = await attachPi(
+    id,
+    (event) => receive(id, serial, event),
+    current(id).context?.tokens == null ? sessionFile : undefined
+  )
+  if (!attached) {
     if (generation.get(id) === serial)
       update(id, {
         streaming: false,
@@ -448,15 +455,23 @@ function receive(id: string, serial: number, event: PiEvent) {
       const sameModel =
         model?.id === event.modelId &&
         (!event.provider || event.provider === model.provider)
-      if (!sameModel || view.context?.contextWindow !== event.contextWindow) {
+      if (
+        event.tokens !== undefined ||
+        !sameModel ||
+        view.context?.contextWindow !== event.contextWindow
+      ) {
         update(id, {
-          context: { contextWindow: event.contextWindow, tokens: null },
+          context: {
+            contextWindow: event.contextWindow,
+            tokens: event.tokens ?? null,
+          },
           sessionModel: event.provider
             ? { id: event.modelId, provider: event.provider }
             : sameModel
               ? model
               : undefined,
         })
+        if (event.tokens !== undefined) persistContext(id)
       }
       break
     }
@@ -548,14 +563,17 @@ function receive(id: string, serial: number, event: PiEvent) {
       ) {
         update(id, { fileRevision: view.fileRevision + 1 })
       }
-      const used = event.usage?.totalTokens
-      if (
-        event.type === 'message_update' &&
-        view.context &&
-        used &&
-        used > 0 &&
-        used !== view.context.tokens
-      )
+      const used =
+        event.type === 'message_update'
+          ? event.usage?.totalTokens
+          : event.type === 'message_end' &&
+              typeof event.message === 'object' &&
+              event.message.role === 'assistant' &&
+              event.message.stopReason !== 'error' &&
+              event.message.stopReason !== 'aborted'
+            ? event.message.usage?.totalTokens
+            : undefined
+      if (view.context && used && used > 0 && used !== view.context.tokens)
         update(id, {
           context: { contextWindow: view.context.contextWindow, tokens: used },
         })

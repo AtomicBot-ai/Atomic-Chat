@@ -198,6 +198,61 @@ it('recovers the same session after exit and restores context when reopened offl
   expect(view().context).toMatchObject({ tokens: 123, contextWindow: 65536 })
 })
 
+it('keeps final-only provider usage on a cold reopen without starting Pi', async () => {
+  await sendAgent('task', 'hello', undefined, (key) => key)
+  const receive = vi.mocked(startPi).mock.calls[0][1]
+  receive({
+    type: 'message_end',
+    message: {
+      role: 'assistant',
+      timestamp: 2,
+      content: 'hello',
+      stopReason: 'stop',
+      usage: { totalTokens: 321 },
+    },
+  })
+  expect(threads.task.metadata?.piContext?.tokens).toBe(321)
+  usePiStore.setState({ threads: {} })
+  vi.mocked(startPi).mockClear()
+  vi.mocked(attachPi).mockImplementation(async (_id, receive, sessionFile) => {
+    expect(sessionFile).toBeUndefined()
+    receive({
+      type: 'atomic_context_window',
+      modelId: 'test',
+      contextWindow: 65536,
+    })
+    return false
+  })
+  await reconnectAgent('task')
+  expect(usePiStore.getState().threads.task.context?.tokens).toBe(321)
+  expect(startPi).not.toHaveBeenCalled()
+})
+
+it('recovers missing usage from the saved session and caches it for the next reopen', async () => {
+  threads.task.metadata = {
+    agent: { cwd: '/work', sessionFile: 'saved.jsonl' },
+    piContext: {
+      model: { id: 'm', provider: 'llamacpp' },
+      tokens: null,
+      contextWindow: 65536,
+    },
+  }
+  vi.mocked(attachPi).mockImplementation(async (_id, receive, sessionFile) => {
+    expect(sessionFile).toBe('saved.jsonl')
+    receive({
+      type: 'atomic_context_window',
+      modelId: 'm',
+      contextWindow: 65536,
+      tokens: 420,
+    })
+    return false
+  })
+  await reconnectAgent('task')
+  expect(usePiStore.getState().threads.task.context?.tokens).toBe(420)
+  expect(threads.task.metadata.piContext?.tokens).toBe(420)
+  expect(startPi).not.toHaveBeenCalled()
+})
+
 it('restores a pre-measurement task’s saved window before an offline attach returns', async () => {
   vi.mocked(attachPi).mockImplementation(async (_id, receive) => {
     receive({
