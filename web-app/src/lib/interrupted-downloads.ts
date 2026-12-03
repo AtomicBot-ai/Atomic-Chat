@@ -25,6 +25,7 @@ import {
   type DownloadState,
 } from '@/hooks/useDownloadStore'
 import { isDiffusionModelDownloadTaskId } from '@/lib/diffusion/models'
+import { isDownloadRecoveryDismissed } from '@/lib/downloadRecovery'
 import { newSpeedSample } from '@/lib/downloadFormat'
 
 export type InterruptedDownload = {
@@ -51,7 +52,11 @@ export function interruptedDownloadsOf(
   const records: InterruptedDownload[] = []
   for (const [id, entry] of Object.entries(state.downloads)) {
     const params = state.resumeParams[id] ?? state.resumeParams[entry.name]
-    if (!params && !isDiffusionModelDownloadTaskId(id)) continue
+    if (
+      !params &&
+      (!isDiffusionModelDownloadTaskId(id) || isDownloadRecoveryDismissed(id))
+    )
+      continue
     const record: InterruptedDownload = {
       id,
       name: entry.name || id,
@@ -171,7 +176,8 @@ export function restoreInterruptedDownloads(
     const resumableDownloads = new Set(state.resumableDownloads)
     const resumeParams = { ...state.resumeParams }
     for (const record of records) {
-      if (record.id in downloads) continue
+      if (record.id in downloads || isDownloadRecoveryDismissed(record.id))
+        continue
       const entry: DownloadProgressProps = {
         id: record.id,
         name: record.name,

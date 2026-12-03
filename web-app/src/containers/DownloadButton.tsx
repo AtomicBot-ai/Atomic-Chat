@@ -6,7 +6,7 @@ import { useServiceHub } from '@/hooks/useServiceHub'
 import { useTranslation } from '@/i18n'
 import {
   isDownloadCancellationError,
-  markDownloadCancellationRequested,
+  cancelModelFileDownload,
   wasDownloadCancellationRequested,
 } from '@/lib/downloadCancellation'
 import { extractModelName } from '@/lib/models'
@@ -200,10 +200,8 @@ export function DownloadButtonPlaceholder({
   }
 
   const handleCancelDownload = useCallback(() => {
-    markDownloadCancellationRequested(modelId)
-    markResumableDownload(modelId)
-    void serviceHub.models().abortDownload(modelId)
-  }, [modelId, markResumableDownload, serviceHub])
+    cancelModelFileDownload(modelId, serviceHub)
+  }, [modelId, serviceHub])
 
   if ((model.quants?.length ?? 0) === 0) {
     return (

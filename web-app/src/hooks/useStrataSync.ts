@@ -1,3 +1,4 @@
+import { isDownloadRecoveryDismissed } from '@/lib/downloadRecovery'
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect } from 'react'
 import { useServiceHub } from '@/hooks/useServiceHub'
@@ -10,7 +11,7 @@ import { listStrataPreparations } from '@/services/strata/core'
 import {
   isStrataRunning,
   listStrataJobs,
-  resumeStrata,
+  resumeStrataJob,
   strataTaskId,
 } from '@/services/strata/install'
 
@@ -45,7 +46,12 @@ export function useStrataSync() {
           }
           if (job.state === 'ready') continue
           const id = strataTaskId(job.model_id)
-          if (job.running || isStrataRunning(id)) continue
+          if (
+            job.running ||
+            isStrataRunning(id) ||
+            isDownloadRecoveryDismissed(id)
+          )
+            continue
           const descriptor = job.plan.descriptor
           useDownloadStore.getState().setDownloadOrigin(id, descriptor.name)
           const operation = operations.find(
@@ -59,8 +65,8 @@ export function useStrataSync() {
                   operation.state
                 )))
           ) {
-            void resumeStrata(
-              id,
+            void resumeStrataJob(
+              job,
               useGeneralSetting.getState().huggingfaceToken
             ).catch(console.warn)
           } else {

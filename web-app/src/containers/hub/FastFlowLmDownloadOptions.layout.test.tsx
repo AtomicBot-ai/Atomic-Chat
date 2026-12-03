@@ -37,13 +37,13 @@ vi.mock('@/services/fastflowlm/core', () => ({
   checkFastFlowLmModel: vi.fn(async () => ({ verdict: 'ok', reason: null })),
 }))
 vi.mock('@/services/fastflowlm/install', () => ({
+  cancelFastFlowLmDownload: vi.fn(async () => {}),
   fastFlowLmDownloadId: (id: string) => `fastflowlm-${id}`,
   fastFlowLmInstallJobs: vi.fn(async () => [
     { model_id: identity.id, state: 'publishing', running: true, plan: {} },
   ]),
   installFastFlowLm: vi.fn(),
 }))
-vi.mock('@/services/diffusion/transfer', () => ({ cancelTransfer: vi.fn() }))
 vi.mock('@/containers/hub/DeleteModelAction', () => ({
   DeleteModelAction: () => null,
 }))

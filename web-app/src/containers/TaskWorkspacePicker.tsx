@@ -9,7 +9,13 @@ import { taskDraftKey } from '@/lib/pi/navigation'
 import { chooseTaskWorkspace } from '@/lib/agent-workspace-actions'
 import { Button } from '@/components/ui/button'
 
-export function TaskWorkspacePicker({ projectId }: { projectId?: string }) {
+export function TaskWorkspacePicker({
+  projectId,
+  showSelectedName = false,
+}: {
+  projectId?: string
+  showSelectedName?: boolean
+}) {
   const { t } = useTranslation('chat')
   const hub = useServiceHub()
   const key = taskDraftKey(projectId)
@@ -37,16 +43,26 @@ export function TaskWorkspacePicker({ projectId }: { projectId?: string }) {
     ) : null
   }
 
+  const label = root
+    ? showSelectedName && (root.name || agentPathBasename(root.path))
+    : t('agentWorkspace.choose')
+
   return (
     <div className="flex min-w-0 items-center gap-1">
       <Button
         type="button"
         variant="ghost"
-        size={root ? 'icon-xs' : 'sm'}
-        className={root ? 'shrink-0' : 'min-w-0 justify-start'}
-        title={t(
-          root ? 'agentWorkspace.change' : 'agentWorkspace.defaultDescription'
-        )}
+        size={label ? 'sm' : 'icon-xs'}
+        className={label ? 'min-w-0 shrink justify-start' : undefined}
+        title={
+          root && showSelectedName
+            ? root.path
+            : t(
+                root
+                  ? 'agentWorkspace.change'
+                  : 'agentWorkspace.defaultDescription'
+              )
+        }
         aria-label={t(root ? 'agentWorkspace.change' : 'agentWorkspace.choose')}
         onClick={() =>
           void chooseTaskWorkspace(hub, key).catch((error) =>
@@ -55,9 +71,7 @@ export function TaskWorkspacePicker({ projectId }: { projectId?: string }) {
         }
       >
         <FolderOpen className="size-4 shrink-0" />
-        {!root && (
-          <span className="truncate">{t('agentWorkspace.choose')}</span>
-        )}
+        {label && <span className="truncate">{label}</span>}
       </Button>
       {root && (
         <Button

@@ -5,6 +5,7 @@ import { fastFlowLmModels } from '@/services/fastflowlm/catalog'
 import { checkFastFlowLmModel } from '@/services/fastflowlm/core'
 import { FastFlowLmDownloadOptions } from '../FastFlowLmDownloadOptions'
 import {
+  cancelFastFlowLmDownload,
   fastFlowLmInstallJobs,
   installFastFlowLm,
 } from '@/services/fastflowlm/install'
@@ -13,6 +14,7 @@ import { useModelProvider } from '@/hooks/useModelProvider'
 
 vi.mock('@/services/fastflowlm/core', () => ({ checkFastFlowLmModel: vi.fn() }))
 vi.mock('@/services/fastflowlm/install', () => ({
+  cancelFastFlowLmDownload: vi.fn(async () => {}),
   installFastFlowLm: vi.fn(),
   fastFlowLmInstallJobs: vi.fn(async () => []),
   fastFlowLmDownloadId: (id: string) => `fastflowlm-${id}`,
@@ -118,9 +120,8 @@ it('shows Cancel instead of installed-model actions while an update is running',
   fireEvent.click(
     await screen.findByRole('button', { name: 'hub:fastflowlm.update' })
   )
-  expect(
-    await screen.findByRole('button', { name: /common:cancelDownload/ })
-  ).toBeEnabled()
+  fireEvent.click(await screen.findByRole('button', { name: /common:cancelDownload/ }))
+  expect(cancelFastFlowLmDownload).toHaveBeenCalledWith(`fastflowlm-${model.fastflowlm.variant_id}`)
   expect(
     screen.queryByRole('button', { name: 'common:newChat' })
   ).not.toBeInTheDocument()

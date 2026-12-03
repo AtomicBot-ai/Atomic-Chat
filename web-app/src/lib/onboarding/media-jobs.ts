@@ -171,6 +171,7 @@ function watchRemoval(key: string, taskId: string) {
   const unsubscribe = useOnboardingStore.subscribe(({ jobs }) => {
     if (removed || jobs.some((job) => job.key === key)) return
     removed = true
+    stopped = wasDownloadCancellationRequested(taskId)
     stop()
   })
   return {

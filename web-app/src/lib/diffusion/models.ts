@@ -13,6 +13,7 @@
  * the de-duplication and the "already on disk" logic can be tested directly.
  */
 
+import { allowDownloadRecovery, dismissDownloadRecovery, isDownloadRecoveryDismissed, prepareDownloadCancellation } from '@/lib/downloadRecovery'
 import { readAtomicDownloadPlan, saveAtomicDownloadPlan } from '@janhq/core'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import { BASELINE_DIFFUSION_CATALOG } from '@/services/diffusion-catalog-baseline'
@@ -686,8 +687,9 @@ export async function downloadArtifact(
   opts: DownloadArtifactOptions = {}
 ): Promise<DiffusionArtifactPlan> {
   const diffusion = getServiceHub().diffusion()
-  const { modelsRoot } = await getDiffusionPaths()
   const taskId = diffusionDownloadTaskId(artifactId(family.id, quantId))
+  allowDownloadRecovery(taskId)
+  const { modelsRoot } = await getDiffusionPaths()
   const proxy = downloadProxyConfig()
   let started = false
   let fetchedBytes = 0
@@ -742,6 +744,7 @@ export async function downloadArtifact(
       )
     for (let pass = 0; ; pass += 1) {
       const files = await diffusion.listModelFiles()
+      if (isDownloadRecoveryDismissed(taskId)) throw new Error('Download cancelled')
       const plan = planArtifactDownload(family, quantId, files, modelsRoot, {
         workflow: opts.workflow,
       })
@@ -833,5 +836,11 @@ export async function downloadArtifact(
 }
 
 export async function cancelArtifactDownload(artifact: string): Promise<void> {
-  await cancelTransfer(diffusionDownloadTaskId(artifact))
+  await cancelCheckpointDownload(diffusionDownloadTaskId(artifact))
+}
+
+export async function cancelCheckpointDownload(taskId: string, name = taskId) {
+  dismissDownloadRecovery(taskId)
+  const paused = prepareDownloadCancellation(taskId, name)
+  if (!paused) await cancelTransfer(taskId)
 }

@@ -9,7 +9,16 @@ import { withTranslations, setFontSize, setTheme, settle } from '@/test/layout'
 import { seedServiceHub } from '@/test/service-hub'
 import type { AgentWorkspaceEntry } from '@/types/agent'
 import { AgentWorkspaceFiles } from './AgentWorkspaceFiles'
+import ProjectFiles from './ProjectFiles'
 import { TaskWorkspacePicker } from './TaskWorkspacePicker'
+
+vi.mock('@/lib/extension', () => ({
+  ExtensionManager: {
+    getInstance: () => ({
+      get: () => ({ listAttachmentsForProject: async () => [] }),
+    }),
+  },
+}))
 
 vi.mock('@/services/agent/tauri', () => ({
   listAgentWorkspace: vi.fn(),
@@ -153,5 +162,39 @@ it.each([
       screen.getByRole('button', { name: 'Clear folder selection' })
     )
     expect(await screen.findByText('Choose a folder')).toBeVisible()
+  }
+)
+
+it.each([
+  [1024, '20px'],
+  [1280, '13px'],
+] as const)(
+  'shows the attached folder in the project Files card at %s px',
+  async (width, font) => {
+    await page.viewport(width, 800)
+    setFontSize(font)
+    const projectId = 'layout-project'
+    const name = 'project-with-a-long-attached-workspace-folder-name'
+    useAgentMode.getState().setPrimaryRoot(taskDraftKey(projectId), {
+      ...root,
+      name,
+      path: `/projects/${name}`,
+    })
+    const { container } = render(
+      withTranslations(
+        <div style={{ width: 360 }}>
+          <ProjectFiles projectId={projectId} lng="en" showWorkspacePicker />
+        </div>
+      )
+    )
+    const label = screen.getByText(name)
+    await act(() => settle())
+    expect(label.getBoundingClientRect().width).toBeGreaterThan(0)
+    expectOneLine(label)
+    expectNoHorizontalOverflow(container.firstElementChild as HTMLElement)
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Clear folder selection' })
+    )
+    expect(screen.queryByText(name)).toBeNull()
   }
 )

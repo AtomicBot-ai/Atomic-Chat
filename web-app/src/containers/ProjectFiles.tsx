@@ -588,7 +588,9 @@ export default function ProjectFiles({
         </Button>
       </div>
 
-      {showWorkspacePicker && <TaskWorkspacePicker projectId={projectId} />}
+      {showWorkspacePicker && (
+        <TaskWorkspacePicker projectId={projectId} showSelectedName />
+      )}
 
       {/* Always mounted: a live region announces changes to an element that
           is already in the tree, not one inserted with its text. */}

@@ -30,7 +30,10 @@ vi.mock('@/lib/onboarding/downloads', () => ({
   startMlxCatalogDownload: vi.fn(),
 }))
 vi.mock('@/services/fastflowlm/core', () => ({ checkFastFlowLmModel: vi.fn() }))
-vi.mock('@/services/fastflowlm/install', () => ({ installFastFlowLm: vi.fn() }))
+vi.mock('@/services/fastflowlm/install', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/fastflowlm/install')>()),
+  installFastFlowLm: vi.fn(),
+}))
 vi.mock('@/containers/fastflowlm/FastFlowLmEnginePanel', () => ({
   FastFlowLmEnginePanel: () => <div>FastFlowLM</div>,
 }))
