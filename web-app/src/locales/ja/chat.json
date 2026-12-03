@@ -112,6 +112,7 @@
     "resolveFailed": "フォルダアクセスの決定の送信に失敗しました。"
   },
   "agentWorkspace": {
+    "workingDirectory": "作業ディレクトリ",
     "choose": "フォルダーを選択",
     "change": "エージェントのワークスペースを変更",
     "default": "デフォルト",

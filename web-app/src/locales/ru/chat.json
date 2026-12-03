@@ -223,6 +223,7 @@
     "resolveFailed": "Не удалось отправить решение о доступе к папке."
   },
   "agentWorkspace": {
+    "workingDirectory": "Рабочая папка",
     "clearSelection": "Снять выбор папки",
     "choose": "Выбрать папку",
     "change": "Изменить workspace агента",

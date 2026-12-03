@@ -58,15 +58,6 @@ export function ToolActivityGroup({
   // timeline, but new tool calls never expand it and shove the answer around.
   const [open, setOpen] = useState(false)
 
-  const failed = tools.filter(
-    (tool) =>
-      tool.state === 'output-error' ||
-      ((tool.state as string) === 'output-denied' &&
-        !(
-          tool.presentation.kind === 'generic' &&
-          tool.presentation.deniedReason === 'tool-loop'
-        ))
-  )
   const summary = loadingModel
     ? t('activity.loadingModel')
     : headlineTool
@@ -80,18 +71,13 @@ export function ToolActivityGroup({
         ? t('activity.working')
         : errorMessage
           ? errorMessage
-          : failed.length
-            ? t('activity.actionErrors', {
-                failed: failed.length,
-                total: tools.length,
-              })
-            : tools.length > 0
-              ? t('activity.completedActions', { count: tools.length })
-              : t('activity.working')
+          : tools.length > 0
+            ? t('activity.completedActions', { count: tools.length })
+            : t('activity.working')
 
   const hasDetails = tools.length > 0 || Boolean(errorMessage)
   const StatusIcon =
-    (errorMessage || failed.length > 0) && !live
+    errorMessage && !live
       ? CircleAlert
       : headlineTool
         ? toolIcon(headlineTool.toolName, headlineTool.presentation.kind)
@@ -124,9 +110,7 @@ export function ToolActivityGroup({
           className={cn(
             'size-[18px] shrink-0',
             live && !headlineTool && 'animate-spin',
-            (headlineFailed ||
-              ((errorMessage || failed.length > 0) && !live)) &&
-              'text-destructive'
+            (headlineFailed || (errorMessage && !live)) && 'text-destructive'
           )}
         />
         <span className="inline-flex min-w-0 items-center gap-2">

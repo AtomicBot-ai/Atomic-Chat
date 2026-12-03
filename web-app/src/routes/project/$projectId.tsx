@@ -24,6 +24,7 @@ import {
   PencilIcon,
   Trash2,
 } from 'lucide-react'
+import { ProjectWorkingDirectory } from '@/containers/TaskWorkspacePicker'
 import ProjectFiles from '@/containers/ProjectFiles'
 import {
   DropdownMenu,
@@ -237,6 +238,10 @@ function ProjectPageContent() {
             </div>
           )}
 
+          {mode === 'agent' && (
+            <ProjectWorkingDirectory projectId={projectId} />
+          )}
+
           {/* Project Settings Card */}
           <div className="rounded-xl border border-border overflow-hidden mb-6 bg-card">
             {/* Assistant Section */}
@@ -274,11 +279,7 @@ function ProjectPageContent() {
             </div>
 
             {/* Files Section */}
-            <ProjectFiles
-              projectId={projectId}
-              lng={i18n.language}
-              showWorkspacePicker={mode === 'agent'}
-            />
+            <ProjectFiles projectId={projectId} lng={i18n.language} />
           </div>
         </div>
       </div>

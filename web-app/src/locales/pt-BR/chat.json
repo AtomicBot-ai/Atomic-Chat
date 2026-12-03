@@ -1,5 +1,6 @@
 {
   "agentWorkspace": {
+    "workingDirectory": "Pasta de trabalho",
     "choose": "Escolher uma pasta"
   },
   "welcome": "Olá, como você está?",

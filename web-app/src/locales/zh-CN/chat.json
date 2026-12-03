@@ -1,5 +1,6 @@
 {
   "agentWorkspace": {
+    "workingDirectory": "工作目录",
     "choose": "选择文件夹"
   },
   "welcome": "嗨，你好吗？",

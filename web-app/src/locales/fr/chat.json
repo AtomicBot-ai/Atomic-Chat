@@ -307,6 +307,7 @@
     "resolveFailed": "Impossible d'envoyer la décision d'accès au dossier."
   },
   "agentWorkspace": {
+    "workingDirectory": "Dossier de travail",
     "clearSelection": "Retirer le dossier sélectionné",
     "choose": "Choisir un dossier",
     "change": "Changer l'espace de travail de l'agent",

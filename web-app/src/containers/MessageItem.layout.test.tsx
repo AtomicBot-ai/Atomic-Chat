@@ -176,7 +176,7 @@ describe('Live reasoning geometry (Chromium)', () => {
         },
         {
           parts: [thought, first, second],
-          label: 'Actions with errors: 1 of 2',
+          label: 'Completed 2 actions',
           active: false,
         },
       ]
@@ -265,7 +265,7 @@ describe('Live reasoning geometry (Chromium)', () => {
         }
         expectNoHorizontalOverflow(container)
       }
-      expect(screen.getAllByText('Actions with errors: 1 of 2')).toHaveLength(1)
+      expect(screen.getAllByText('Completed 2 actions')).toHaveLength(1)
       expect(
         screen.getAllByRole('button', { name: /Thought for/ })
       ).toHaveLength(1)

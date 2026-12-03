@@ -306,6 +306,7 @@
     "resolveFailed": "Failed to send the folder access decision."
   },
   "agentWorkspace": {
+    "workingDirectory": "Working directory",
     "clearSelection": "Clear folder selection",
     "choose": "Choose a folder",
     "change": "Change agent workspace",

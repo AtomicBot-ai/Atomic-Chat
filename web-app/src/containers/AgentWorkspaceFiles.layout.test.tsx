@@ -1,7 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { taskDraftKey } from '@/lib/pi/navigation'
-import { expectNoHorizontalOverflow, expectOneLine } from '@/test/layout'
+import {
+  expectNoHorizontalOverflow,
+  expectOneLine,
+  expectSameHeight,
+  expectVerticallyCentered,
+} from '@/test/layout'
 import { page } from '@vitest/browser/context'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { listAgentWorkspace } from '@/services/agent/tauri'
@@ -9,8 +14,10 @@ import { withTranslations, setFontSize, setTheme, settle } from '@/test/layout'
 import { seedServiceHub } from '@/test/service-hub'
 import type { AgentWorkspaceEntry } from '@/types/agent'
 import { AgentWorkspaceFiles } from './AgentWorkspaceFiles'
-import ProjectFiles from './ProjectFiles'
-import { TaskWorkspacePicker } from './TaskWorkspacePicker'
+import {
+  ProjectWorkingDirectory,
+  TaskWorkspacePicker,
+} from './TaskWorkspacePicker'
 
 vi.mock('@/lib/extension', () => ({
   ExtensionManager: {
@@ -166,13 +173,14 @@ it.each([
 )
 
 it.each([
-  [1024, '20px'],
-  [1280, '13px'],
+  [1024, '20px', 'dark'],
+  [1280, '13px', 'light'],
 ] as const)(
-  'shows the attached folder in the project Files card at %s px',
-  async (width, font) => {
+  'shows the project working directory name and path at %s px',
+  async (width, font, theme) => {
     await page.viewport(width, 800)
     setFontSize(font)
+    setTheme(theme)
     const projectId = 'layout-project'
     const name = 'project-with-a-long-attached-workspace-folder-name'
     useAgentMode.getState().setPrimaryRoot(taskDraftKey(projectId), {
@@ -183,7 +191,7 @@ it.each([
     const { container } = render(
       withTranslations(
         <div style={{ width: 360 }}>
-          <ProjectFiles projectId={projectId} lng="en" showWorkspacePicker />
+          <ProjectWorkingDirectory projectId={projectId} />
         </div>
       )
     )
@@ -191,10 +199,19 @@ it.each([
     await act(() => settle())
     expect(label.getBoundingClientRect().width).toBeGreaterThan(0)
     expectOneLine(label)
+    expectOneLine(screen.getByText('/projects/' + name))
+    expect(
+      screen.getByRole('region', { name: 'Working directory' })
+    ).toContainElement(label)
     expectNoHorizontalOverflow(container.firstElementChild as HTMLElement)
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Clear folder selection' })
-    )
+    const edit = screen.getByRole('button', { name: 'Edit' })
+    const clear = screen.getByRole('button', { name: 'Clear folder selection' })
+    expectSameHeight([edit, clear])
+    expectVerticallyCentered(edit, clear)
+    fireEvent.click(clear)
     expect(screen.queryByText(name)).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Choose a folder' })
+    ).toBeVisible()
   }
 )

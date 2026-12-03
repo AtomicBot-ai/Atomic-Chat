@@ -1,5 +1,6 @@
 {
   "agentWorkspace": {
+    "workingDirectory": "작업 디렉터리",
     "choose": "폴더 선택"
   },
   "welcome": "안녕하세요, 잘 지내시나요?",

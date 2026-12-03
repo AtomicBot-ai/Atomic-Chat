@@ -1,5 +1,6 @@
 {
   "agentWorkspace": {
+    "workingDirectory": "Direktori kerja",
     "choose": "Pilih folder"
   },
   "welcome": "Hai, apa kabar?",

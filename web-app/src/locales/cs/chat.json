@@ -1,5 +1,6 @@
 {
   "agentWorkspace": {
+    "workingDirectory": "Pracovní složka",
     "choose": "Vybrat složku"
   },
   "welcome": "Ahoj, jak se máte?",

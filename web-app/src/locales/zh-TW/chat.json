@@ -1,5 +1,6 @@
 {
   "agentWorkspace": {
+    "workingDirectory": "工作目錄",
     "choose": "選擇資料夾"
   },
   "welcome": "嗨，你好嗎？",

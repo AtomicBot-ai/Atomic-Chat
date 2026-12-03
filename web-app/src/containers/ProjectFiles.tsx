@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { FileText, Trash2, UploadIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { TaskWorkspacePicker } from './TaskWorkspacePicker'
 import {
   Tooltip,
   TooltipContent,
@@ -25,7 +24,6 @@ import { RemoveProjectFileDialog } from '@/containers/dialogs/RemoveProjectFileD
 type ProjectFilesProps = {
   projectId: string
   lng: string
-  showWorkspacePicker?: boolean
 }
 
 type ProjectFile = {
@@ -202,11 +200,7 @@ async function getFilesFromDirectory(
   return files
 }
 
-export default function ProjectFiles({
-  projectId,
-  lng,
-  showWorkspacePicker,
-}: ProjectFilesProps) {
+export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
   const { t } = useTranslation(lng)
   const serviceHub = useServiceHub()
   const attachmentsEnabled = useAttachments((s) => s.enabled)
@@ -587,10 +581,6 @@ export default function ProjectFiles({
           <span>{uploading ? t('common:projects.uploading') : 'Upload'}</span>
         </Button>
       </div>
-
-      {showWorkspacePicker && (
-        <TaskWorkspacePicker projectId={projectId} showSelectedName />
-      )}
 
       {/* Always mounted: a live region announces changes to an element that
           is already in the tree, not one inserted with its text. */}
