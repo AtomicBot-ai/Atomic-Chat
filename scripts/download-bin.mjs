@@ -524,7 +524,7 @@ async function main() {
     ?.slice('--only='.length)
   if (only !== undefined) {
     if (only === 'pi') {
-      if (process.argv.includes('--verify-only')) verifyPi()
+      if (process.argv.includes('--verify-only')) await verifyPi()
       else await installPi()
       return
     }

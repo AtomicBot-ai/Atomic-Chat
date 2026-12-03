@@ -9,9 +9,10 @@ import {
   readFileSync,
   readdirSync,
   renameSync,
-  rmSync,
   statSync,
 } from 'node:fs'
+import { rename, rm } from 'node:fs/promises'
+import { setTimeout as delay } from 'node:timers/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
@@ -103,7 +104,33 @@ async function makeUniversal(stage) {
   return arm
 }
 
-export function verifyPi(directory = installed) {
+// On Windows a recently executed or scanned pi.exe can briefly lock its
+// containing directory, even after the version check has returned.
+const cleanupOptions = {
+  recursive: true,
+  force: true,
+  maxRetries: 10,
+  retryDelay: 200,
+}
+
+async function moveDirectory(from, to) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await rename(from, to)
+      return
+    } catch (error) {
+      if (
+        process.platform !== 'win32' ||
+        !['EBUSY', 'EPERM', 'EACCES'].includes(error.code) ||
+        attempt >= cleanupOptions.maxRetries
+      )
+        throw error
+      await delay(cleanupOptions.retryDelay * (attempt + 1))
+    }
+  }
+}
+
+export async function verifyPi(directory = installed) {
   const executable = join(
     directory,
     process.platform === 'win32' ? 'pi.exe' : 'pi'
@@ -120,7 +147,7 @@ export function verifyPi(directory = installed) {
       throw new Error(`Expected pi ${pin.version}, got ${version}`)
     console.log(`Verified pi ${version}`)
   } finally {
-    rmSync(profile, { recursive: true, force: true })
+    await rm(profile, cleanupOptions)
   }
 }
 
@@ -128,6 +155,7 @@ export async function installPi() {
   mkdirSync(resources, { recursive: true })
   const stage = mkdtempSync(join(resources, '.pi-install-'))
   const previous = join(stage, 'previous')
+  let published = false
   try {
     const platform = process.platform === 'win32' ? 'windows' : process.platform
     const name = `pi-${platform}-${process.arch}.${platform === 'windows' ? 'zip' : 'tar.gz'}`
@@ -135,18 +163,26 @@ export async function installPi() {
       platform === 'darwin'
         ? await makeUniversal(stage)
         : await unpack(name, stage)
-    verifyPi(prepared)
-    if (existsSync(installed)) renameSync(installed, previous)
+    await verifyPi(prepared)
+    if (existsSync(installed)) await moveDirectory(installed, previous)
     try {
-      renameSync(prepared, installed)
+      await moveDirectory(prepared, installed)
+      published = true
     } catch (error) {
       if (existsSync(previous) && !existsSync(installed))
-        renameSync(previous, installed)
+        await moveDirectory(previous, installed)
       throw error
     }
   } finally {
     // If publication and recovery both failed, retain the previous installation.
-    if (existsSync(installed) || !existsSync(previous))
-      rmSync(stage, { recursive: true, force: true })
+    if (existsSync(installed) || !existsSync(previous)) {
+      try {
+        await rm(stage, cleanupOptions)
+      } catch (error) {
+        if (published) throw error
+        // Keep the installation failure as the primary diagnostic.
+        console.warn(`Could not clean Pi staging directory: ${error.message}`)
+      }
+    }
   }
 }
