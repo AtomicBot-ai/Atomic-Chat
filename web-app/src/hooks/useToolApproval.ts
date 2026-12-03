@@ -1,3 +1,5 @@
+import i18n from '@/i18n/setup'
+import { notifyUnlessWatching } from '@/lib/notifications'
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { localStorageKey } from '@/constants/localStorage'
@@ -91,6 +93,11 @@ export const useToolApproval = create<ToolApprovalState>()(
             return
           }
 
+          notifyUnlessWatching(
+            true,
+            i18n.t('tools:toolApproval.title'),
+            toolName
+          )
           set({
             isModalOpen: true,
             modalProps: {

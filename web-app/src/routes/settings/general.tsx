@@ -1,3 +1,5 @@
+import { piStatus } from '@/services/pi-agent/tauri'
+import { currentDesktopPlatform } from '@/constants/integrations'
 import { createFileRoute } from '@tanstack/react-router'
 import { isEnabled as isAutostartEnabled } from '@tauri-apps/plugin-autostart'
 import { route } from '@/constants/routes'
@@ -39,8 +41,6 @@ import { isRootDir } from '@/utils/path'
 import { useAnalytic } from '@/hooks/useAnalytic'
 import posthog from 'posthog-js'
 import { setLaunchAtStartup } from '@/lib/launchAtStartup'
-import { PlatformFeatures } from '@/lib/platform/const'
-import { PlatformFeature } from '@/lib/platform/types'
 import { ChevronsUpDown } from 'lucide-react'
 import {
   DropdownMenu,
@@ -116,8 +116,6 @@ function General() {
     setHuggingfaceToken,
     preloadModelOnStartup,
     setPreloadModelOnStartup,
-    legacyChatEngine,
-    setLegacyChatEngine,
     reasoningBudget,
     setReasoningBudget,
     disableReasoning,
@@ -170,6 +168,12 @@ function General() {
     updateCheck.phase === 'done' && updateCheck.outcome.status === 'failed'
   const [isValidatingToken, setIsValidatingToken] = useState(false)
   const [autostartEnabled, setAutostartEnabled] = useState<boolean | null>(null)
+  const [piVersion, setPiVersion] = useState<string>()
+  useEffect(() => {
+    let active = true
+    if (currentDesktopPlatform()) void piStatus().then(s => { if(active && s.available) setPiVersion(s.version) }).catch(() => {})
+    return () => { active = false }
+  }, [])
   const [coreVersion, setCoreVersion] = useState<string | undefined>()
   const canManageAutostart = IS_TAURI && !isDev()
 
@@ -356,6 +360,16 @@ function General() {
                   }
                 />
               )}
+              {piVersion && (
+                <CardItem
+                  title={t('chat:pi.version')}
+                  actions={
+                    <span className="text-foreground font-medium">
+                      v{piVersion}
+                    </span>
+                  }
+                />
+              )}
               {packageManaged && (
                 <CardItem
                   title={t('settings:general.updates')}
@@ -509,20 +523,6 @@ function General() {
                   />
                 }
               />
-              {/* Only meaningful next to Agent mode: with it hidden every
-                  turn already runs on the chat pipeline. */}
-              {PlatformFeatures[PlatformFeature.AGENT_MODE] && (
-                <CardItem
-                  title={t('settings:chatBehavior.legacyChatEngine')}
-                  description={t('settings:chatBehavior.legacyChatEngineDesc')}
-                  actions={
-                    <Switch
-                      checked={legacyChatEngine}
-                      onCheckedChange={setLegacyChatEngine}
-                    />
-                  }
-                />
-              )}
             </Card>
 
             {/* Privacy / Analytics */}

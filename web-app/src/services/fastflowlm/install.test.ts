@@ -2,7 +2,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { atomicModelCatalogBaseline, events } from '@janhq/core'
 import { fastFlowLmModels } from './catalog'
 import { invoke } from '@tauri-apps/api/core'
-import { prepareFastFlowLmInstall, installFastFlowLm } from './install'
+import {
+  prepareFastFlowLmInstall,
+  installFastFlowLm,
+  cancelFastFlowLmDownload,
+  fastFlowLmDownloadId,
+  resumeFastFlowLmDownload,
+} from './install'
 
 const progressListener = vi.hoisted(() => ({
   handler: undefined as
@@ -97,4 +103,68 @@ it('review: forwards a retry stage without resetting the last byte progress', as
   } finally {
     seen.mockRestore()
   }
+})
+
+it('a cancel during preflight stops the pending install, and a manual resume uses its saved plan', async () => {
+  const model = fastFlowLmModels(atomicModelCatalogBaseline())[0]!
+  const id = fastFlowLmDownloadId(model.variant_id)
+  const plan = await prepareFastFlowLmInstall(model, 'saved-request')
+  const jobs = [{ model_id: model.variant_id, state: 'downloading', plan }]
+  let list!: (value: typeof jobs) => void
+  vi.mocked(invoke)
+    .mockClear()
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          list = resolve
+        })
+    )
+  vi.mocked(invoke).mockImplementation(async (command) => {
+    if (command === 'cancel_download_task') throw new Error('No download task')
+    if (command === 'atomic_fastflowlm_install_jobs') return jobs
+  })
+  const install = installFastFlowLm(model)
+  const rejected = expect(install).rejects.toThrow('cancelled')
+  const cancelled = cancelFastFlowLmDownload(id)
+  list(jobs)
+  await Promise.all([cancelled, rejected])
+  expect(invoke).not.toHaveBeenCalledWith(
+    'atomic_fastflowlm_install_model',
+    expect.anything()
+  )
+  await resumeFastFlowLmDownload(id)
+  expect(invoke).toHaveBeenCalledWith(
+    'atomic_fastflowlm_install_model',
+    expect.objectContaining({ plan })
+  )
+})
+
+it('stops a native transfer whose cancel token is registered after the click', async () => {
+  const model = fastFlowLmModels(atomicModelCatalogBaseline())[0]!
+  const id = fastFlowLmDownloadId(model.variant_id)
+  let started!: () => void
+  const acquiring = new Promise<void>((resolve) => {
+    started = resolve
+  })
+  let stopTransfer!: (error: Error) => void
+  let attempts = 0
+  vi.mocked(invoke).mockImplementation(async (command) => {
+    if (command === 'atomic_fastflowlm_install_jobs') return []
+    if (command === 'atomic_fastflowlm_install_model') {
+      started()
+      return new Promise((_resolve, reject) => {
+        stopTransfer = reject
+      })
+    }
+    if (command === 'cancel_download_task') {
+      if (++attempts === 1) throw new Error('No download task')
+      stopTransfer(new Error('Download cancelled'))
+    }
+  })
+  const install = installFastFlowLm(model)
+  const rejected = expect(install).rejects.toThrow('cancelled')
+  await acquiring
+  await cancelFastFlowLmDownload(id)
+  await rejected
+  expect(attempts).toBe(2)
 })

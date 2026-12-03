@@ -1,0 +1,271 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import { usePrompt } from '@/hooks/usePrompt'
+import {
+  agentAction,
+  emptyView,
+  reconnectAgent,
+  sendAgent,
+  usePiStore,
+} from './pi-agent-store'
+import { attachPi, callPi, startPi } from '@/services/pi-agent/tauri'
+import { ensureServedModelRunning } from '@/utils/servedModel'
+
+vi.mock('@/services/pi-agent/tauri', () => ({
+  callPi: vi.fn(),
+  startPi: vi.fn(),
+  attachPi: vi.fn(),
+  strataSessionWindow: async () => 65536,
+}))
+const { threads } = vi.hoisted(() => ({
+  threads: { task: { metadata: { agent: { cwd: '/work' } } } } as Record<
+    string,
+    Thread
+  >,
+}))
+vi.mock('@/hooks/useServiceHub', () => ({
+  getServiceHub: () => ({
+    messages: () => ({
+      fetchMessages: async () => [],
+      createMessage: async () => {},
+      modifyMessage: async () => {},
+    }),
+  }),
+}))
+vi.mock('@/hooks/useThreads', () => ({
+  useThreads: {
+    getState: () => ({
+      threads,
+      awaitThreadPersistence: async () => {},
+      updateThread: (id: string, changes: Partial<Thread>) => {
+        threads[id].metadata = { ...threads[id].metadata, ...changes.metadata }
+      },
+    }),
+  },
+}))
+vi.mock('@/utils/servedModel', () => ({
+  servedModel: () => ({ provider: 'strata', model: 'test' }),
+  ensureServedModelRunning: vi.fn(),
+}))
+vi.mock('@/hooks/useModelProvider', () => ({
+  useModelProvider: {
+    getState: () => ({
+      getProviderByName: () => ({ models: [{ id: 'test' }] }),
+    }),
+  },
+}))
+vi.mock('@/lib/pi/effort', () => ({ piEffort: () => ({ level: 'off' }) }))
+vi.mock('@/lib/pi/integrations', () => ({
+  piModelAvailable: () => true,
+  piConnectors: async () => [],
+}))
+vi.mock('@/lib/samplingParams', () => ({
+  resolveAssistantForThread: () => undefined,
+  getSamplingParamsForThread: () => ({}),
+}))
+vi.mock('@/hooks/useAppState', () => ({
+  useAppState: { getState: () => ({ serverStatus: 'running' }) },
+}))
+vi.mock('@/lib/model-sampling', () => ({ modelSamplingParams: () => ({}) }))
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  threads.task.metadata = { agent: { cwd: '/work' } }
+  usePiStore.setState({ threads: { task: emptyView } })
+  usePrompt.getState().clearDraft('task')
+  vi.mocked(startPi).mockResolvedValue({
+    sessionFile: 'session',
+    model: 'test',
+  })
+  vi.mocked(callPi).mockResolvedValue({ commands: [], thinkingLevel: 'off' })
+})
+
+it.each(['loading', 'handshake'] as const)(
+  'stops during %s and accepts the next prompt',
+  async (phase) => {
+    let resume = () => {}
+    const gate = new Promise<void>((resolve) => {
+      resume = resolve
+    })
+    if (phase === 'loading')
+      vi.mocked(ensureServedModelRunning).mockImplementationOnce(async () => {
+        await gate
+        return undefined
+      })
+    else
+      vi.mocked(startPi).mockImplementationOnce(async () => {
+        await gate
+        return { sessionFile: 'session', model: 'test' }
+      })
+
+    const first = sendAgent('task', 'cancel this', undefined, (key) => key)
+    await vi.waitFor(() =>
+      expect(
+        phase === 'loading' ? ensureServedModelRunning : startPi
+      ).toHaveBeenCalledOnce()
+    )
+    await agentAction('task', 'abort')
+    expect(usePiStore.getState().threads.task.starting).toBe(false)
+    expect(usePrompt.getState().getDraft('task')).toBe('cancel this')
+    await sendAgent('task', 'replacement', undefined, (key) => key)
+    resume()
+    await first
+    expect(callPi).not.toHaveBeenCalledWith('task', 'abort', {})
+    expect(
+      vi.mocked(callPi).mock.calls.filter(([, type]) => type === 'prompt')
+    ).toEqual([['task', 'prompt', { message: 'replacement', images: [] }]])
+  }
+)
+
+it('delivers both kinds in submission order and reconciles repeated text with distinct attachments', async () => {
+  await sendAgent('task', 'start', undefined, (key) => key)
+  const receive = vi.mocked(startPi).mock.calls[0][1]
+  receive({ type: 'agent_start' })
+  const image = (name: string) => [
+    {
+      name,
+      type: 'file',
+      mediaType: 'image/png',
+      url: 'data:image/png;base64,QQ==',
+    },
+  ]
+  await Promise.all([
+    sendAgent('task', 'same', image('a.png'), (key) => key),
+    sendAgent('task', 'later', undefined, (key) => key, 'follow_up'),
+    sendAgent('task', 'same', image('b.png'), (key) => key),
+  ])
+  const view = () => usePiStore.getState().threads.task
+  const ids = view().queue.map((item) => item.id)
+  expect(
+    vi
+      .mocked(callPi)
+      .mock.calls.map((call) => call[1])
+      .filter((kind) => ['steer', 'follow_up'].includes(kind))
+  ).toEqual(['steer', 'follow_up', 'steer'])
+  receive({
+    type: 'queue_update',
+    steering: ['same', 'same'],
+    followUp: ['later'],
+  })
+  expect(view().queue.map((item) => item.id)).toEqual(ids)
+  receive({ type: 'queue_update', steering: ['same'], followUp: ['later'] })
+  expect(view().queue.map((item) => item.id)).toEqual(ids.slice(1))
+  expect(view().queue[1].files?.[0].name).toBe('b.png')
+  await agentAction('task', 'clear_queue')
+  receive({ type: 'queue_update', steering: [], followUp: [] })
+  expect(view().queue).toEqual([])
+})
+
+it('recovers the same session after exit and restores context when reopened offline', async () => {
+  const prompt = (text: string) =>
+    sendAgent('task', text, undefined, (key) => key)
+  const view = () => usePiStore.getState().threads.task
+  await prompt('start')
+  const receive = vi.mocked(startPi).mock.calls[0][1]
+  expect(view().context).toMatchObject({ tokens: null, contextWindow: 65536 })
+  receive({ type: 'agent_start' })
+  receive({
+    type: 'message_start',
+    message: { role: 'user', content: 'start', timestamp: 1 },
+  })
+  receive({
+    type: 'message_update',
+    assistantMessageEvent: {
+      type: 'thinking_delta',
+      contentIndex: 0,
+      delta: 'Checking',
+    },
+    usage: { totalTokens: 512 },
+  })
+  expect(view().context?.tokens).toBe(512)
+  receive({ type: 'compaction_end', result: {} })
+  expect(view().context?.tokens).toBeNull()
+  receive({ type: 'message_update', usage: { totalTokens: 123 } })
+  receive({ type: 'exit' })
+  expect(view().failures).toMatchObject([{ afterUser: 1 }])
+  await prompt('continue')
+  expect(vi.mocked(startPi).mock.calls[1][0].sessionFile).toBe('session')
+  expect(
+    vi
+      .mocked(callPi)
+      .mock.calls.filter((c) => c[1] === 'prompt')
+      .map((c) => c[2]?.message)
+  ).toEqual(['start', 'continue'])
+  receive({ type: 'agent_start' })
+  expect(view().streaming).toBe(false)
+  usePiStore.setState({ threads: {} })
+  vi.mocked(attachPi).mockResolvedValue(false)
+  await reconnectAgent('task')
+  expect(view().context).toMatchObject({ tokens: 123, contextWindow: 65536 })
+})
+
+it('keeps final-only provider usage on a cold reopen without starting Pi', async () => {
+  await sendAgent('task', 'hello', undefined, (key) => key)
+  const receive = vi.mocked(startPi).mock.calls[0][1]
+  receive({
+    type: 'message_end',
+    message: {
+      role: 'assistant',
+      timestamp: 2,
+      content: 'hello',
+      stopReason: 'stop',
+      usage: { totalTokens: 321 },
+    },
+  })
+  expect(threads.task.metadata?.piContext?.tokens).toBe(321)
+  usePiStore.setState({ threads: {} })
+  vi.mocked(startPi).mockClear()
+  vi.mocked(attachPi).mockImplementation(async (_id, receive, sessionFile) => {
+    expect(sessionFile).toBeUndefined()
+    receive({
+      type: 'atomic_context_window',
+      modelId: 'test',
+      contextWindow: 65536,
+    })
+    return false
+  })
+  await reconnectAgent('task')
+  expect(usePiStore.getState().threads.task.context?.tokens).toBe(321)
+  expect(startPi).not.toHaveBeenCalled()
+})
+
+it('recovers missing usage from the saved session and caches it for the next reopen', async () => {
+  threads.task.metadata = {
+    agent: { cwd: '/work', sessionFile: 'saved.jsonl' },
+    piContext: {
+      model: { id: 'm', provider: 'llamacpp' },
+      tokens: null,
+      contextWindow: 65536,
+    },
+  }
+  vi.mocked(attachPi).mockImplementation(async (_id, receive, sessionFile) => {
+    expect(sessionFile).toBe('saved.jsonl')
+    receive({
+      type: 'atomic_context_window',
+      modelId: 'm',
+      contextWindow: 65536,
+      tokens: 420,
+    })
+    return false
+  })
+  await reconnectAgent('task')
+  expect(usePiStore.getState().threads.task.context?.tokens).toBe(420)
+  expect(threads.task.metadata.piContext?.tokens).toBe(420)
+  expect(startPi).not.toHaveBeenCalled()
+})
+
+it('restores a pre-measurement task’s saved window before an offline attach returns', async () => {
+  vi.mocked(attachPi).mockImplementation(async (_id, receive) => {
+    receive({
+      type: 'atomic_context_window',
+      modelId: 'old-model',
+      contextWindow: 98304,
+    })
+    return false
+  })
+  await reconnectAgent('task')
+  expect(usePiStore.getState().threads.task.context).toMatchObject({
+    contextWindow: 98304,
+    tokens: null,
+  })
+  expect(startPi).not.toHaveBeenCalled()
+})

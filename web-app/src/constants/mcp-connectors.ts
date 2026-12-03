@@ -82,13 +82,13 @@ export const HIDDEN_SERVER_KEYS = [
 /** Servers the chat Browse button owns; never listed as connectors. */
 export const BROWSER_SERVER_KEYS = ['Jan Browser MCP', 'browsermcp']
 
-/**
- * System defaults from the Rust template. They are not connectors: they run
- * for agent mode, which takes its MCP catalog from the Rust engine, and stay
- * out of chat mode entirely — the chat transport never sends their tools and
- * the plugins menu never lists them, so a chat pays nothing for them.
- */
-export const SYSTEM_SERVER_KEYS = ['sequential-thinking', 'filesystem', 'fetch']
+/** System servers omitted from ordinary chat requests. */
+export const FILESYSTEM_SERVER_KEY = 'filesystem'
+export const SYSTEM_SERVER_KEYS = [
+  'sequential-thinking',
+  FILESYSTEM_SERVER_KEY,
+  'fetch',
+]
 
 export const MCP_CONNECTORS: MCPConnector[] = [
   {

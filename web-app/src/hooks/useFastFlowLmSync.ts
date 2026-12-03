@@ -1,3 +1,4 @@
+import { isDownloadRecoveryDismissed } from '@/lib/downloadRecovery'
 import { isFastFlowLmInstallFinished } from '@/lib/fastflowlm/install-state'
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect } from 'react'
@@ -5,12 +6,10 @@ import { EngineManager } from '@janhq/core'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
-import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { restoreInterruptedDownloads } from '@/lib/interrupted-downloads'
 import {
   fastFlowLmDownloadId,
   fastFlowLmInstallJobs,
-  resumeFastFlowLmDownload,
 } from '@/services/fastflowlm/install'
 
 /** Recover the original native journal; a downloaded marker alone cannot release maintenance. */
@@ -42,18 +41,15 @@ export function useFastFlowLmSync() {
         for (const job of jobs) {
           if (!alive || isFastFlowLmInstallFinished(job)) continue
           const id = fastFlowLmDownloadId(job.model_id)
+          if (isDownloadRecoveryDismissed(id)) continue
           useDownloadStore.getState().setDownloadOrigin(id, job.plan.name)
           if (job.running) {
             useDownloadStore.getState().addLocalDownloadingModel(id)
             continue
           }
-          if (job.state !== 'downloading') {
-            await resumeFastFlowLmDownload(
-              id,
-              useGeneralSetting.getState().huggingfaceToken
-            )
-            await refreshProvider()
-          } else {
+          // Native recovery above owns publication, rollback and removal. A
+          // startup snapshot must never call the installer to fetch model bytes.
+          if (job.state === 'downloading') {
             restoreInterruptedDownloads([
               {
                 id,

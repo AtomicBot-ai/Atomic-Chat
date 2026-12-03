@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-548 records, 2026-05-19 → 2026-11-24.
+551 records, 2026-05-19 → 2026-12-01.
 
 ---
 
@@ -96,8 +96,13 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-02** — [Add a `/v1/responses` translation shim to the local proxy so Codex CLI works on llama.cpp models](2026-06-02-add-a-v1-responses-translation-shim-to-the-local-proxy-so-codex.md)
 - **2026-06-01** — [Add a "Launch" page to install + configure external coding agents / assistants against the local OpenAI-compatible API](2026-06-01-add-a-launch-page-to-install-configure-external-coding-agents.md)
 
-## Agent mode — autonomous loop, tools, skills, workspace (53)
+## Agent mode — autonomous loop, tools, skills, workspace (57)
 
+- **2026-12-01** — [Deliver Pi clarifications and scope approvals to one task](2026-12-01-deliver-pi-clarifications-and-task-approvals.md)
+- **2026-11-27** — [Use the chat run settings for pi tasks](2026-11-27-use-chat-run-settings-for-pi-tasks.md)
+- **2026-11-27** — [Share projects between Chat and Agent](2026-11-27-share-projects-between-chat-and-agent.md)
+- **2026-11-27** — [Run desktop Agent threads with a bundled pi process](2026-11-27-bundle-pi-for-agent-threads.md)
+- **2026-12-01** — [Own processes for the lifetime of a pi session](2026-12-01-own-pi-session-processes.md)
 - **2026-10-20** — [Always offer chat commands, with no Run commands switch](2026-10-20-always-offer-chat-commands-without-a-switch.md)
 - **2026-10-17** — [Confine a secure project's commands to its folders with MXC](2026-10-17-confine-secure-projects-commands-to-their-folders-with-mxc.md)
 - **2026-10-15** — [Grant directory enumeration and decode Windows chat output](2026-10-15-fix-windows-chat-directory-enumeration-and-output.md)
@@ -343,6 +348,7 @@ decision is reversed, add a new one that says which record it supersedes.
 
 - **2026-11-04** — [Explain a failed turn in words and keep the diagnostics behind Details](2026-11-04-explain-a-failed-turn-and-keep-diagnostics-behind-details.md) — one `TurnErrorCard`; raw text in a collapsed Details; a turn cut off by a settings-change restart says so.
 - **2026-11-04** — [Classify loopback chat failures by transport kind, and report what the engine says on load](2026-11-04-classify-loopback-failures-by-transport-kind.md) — `[transport:<kind>]` from Rust, `engine_unreachable` / `engine_exited`, no fake `success`, load diag fields; `telemetry_schema` 4.
+- **2026-11-30** — [Shorten completed tool calls on context overflow](2026-11-30-shorten-completed-tool-calls-on-context-overflow.md)
 - **2026-11-04** — [Recover a failed local turn once, and grow the fitted context on GPU builds](2026-11-04-recover-a-failed-local-turn-once.md) — one auto-retry after a dropped engine without re-running tools; model-level `fit_ctx` growth; shorten history and retry.
 - **2026-10-28** — [Wait for analytics readiness and recover onboarding assignments](2026-10-28-wait-for-analytics-readiness-and-recover-onboarding-assignments.md)
 
@@ -361,7 +367,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-10** — [Throttle crashloop `model_load` failure spam client-side; confirm `model_load.status` / api 404-noise are already-fixed-pending-rollout, not code bugs (ATO-130: ATO-133 + ATO-131 + ATO-132)](2026-06-10-throttle-crashloop-model-load-failure-spam-client-side-confirm.md)
 - **2026-06-09** — [Add zero-PII Sentry crash/error tracking to both the React frontend and the Rust/Tauri desktop, gated behind `productAnalytic` (ATO-113)](2026-06-09-add-zero-pii-sentry-crash-error-tracking-to-both-the-react.md)
 
-## Packaging, installers, autostart & platform policy (36)
+## Packaging, installers, autostart & platform policy (37)
+
+- **2026-12-01** — [Defer desktop termination until owned processes stop](2026-12-01-defer-desktop-termination.md)
 
 - **2026-11-24** — [Open Hugging Face model links on desktop](2026-11-24-open-hugging-face-model-links-on-desktop.md)
 - **2026-11-10** — [Sign the Windows ARM64 build on the arm64 runner](2026-11-10-sign-windows-arm64-on-the-arm64-runner.md) — `build-windows-arm64` signs every PE through the same signCommand as x64 (`TAURI_WINDOWS_SIGNTOOL_PATH` points the bundler at signtool); the two x64 signing jobs are gone.

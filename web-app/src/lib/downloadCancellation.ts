@@ -1,11 +1,14 @@
 import { cancelStrata, isStrataTaskId } from '@/services/strata/install'
+import { cancelFastFlowLmDownload } from '@/services/fastflowlm/install'
 import { isFastFlowLmDownloadId } from '@/lib/fastflowlm/download-id'
 import type { ServiceHub } from '@/services'
-import { useDownloadStore } from '@/hooks/useDownloadStore'
 import { isAudioDownloadTaskId } from '@/lib/audio/models'
 import { isDecisionDownloadTaskId } from '@/lib/decision/models'
 import { isEmbeddingDownloadTaskId } from '@/lib/embedding/models'
-import { isDiffusionModelDownloadTaskId } from '@/lib/diffusion/models'
+import {
+  cancelCheckpointDownload,
+  isDiffusionModelDownloadTaskId,
+} from '@/lib/diffusion/models'
 import { isManagedDownloadId } from '@/lib/managed-engine/download-id'
 import { isFoundryLocalDownloadId } from '@/lib/foundry-local/download-id'
 import { isLiteRtLmDownloadId } from '@/lib/litert-lm/download-id'
@@ -16,9 +19,14 @@ import { cancelEngineBuildDownload } from '@/services/engine-builds/core'
 import { isEngineBuildTaskId } from '@/services/engine-builds/install'
 import { isEngineUpdateTaskId } from '@/services/engines/update'
 
-const CANCEL_TTL_MS = 15000
-
-const requestedCancellations = new Map<string, number>()
+export {
+  clearDownloadCancellationRequested,
+  wasDownloadCancellationRequested,
+} from '@/lib/downloadRecovery'
+import {
+  dismissDownloadRecovery,
+  prepareDownloadCancellation,
+} from '@/lib/downloadRecovery'
 
 /** Backend and extension transports do not share one cancellation error type. */
 export function isDownloadCancellationError(error: unknown): boolean {
@@ -28,24 +36,10 @@ export function isDownloadCancellationError(error: unknown): boolean {
   )
 }
 
-export function markDownloadCancellationRequested(id: string) {
-  requestedCancellations.set(id, Date.now())
-}
-
-export function wasDownloadCancellationRequested(id: string): boolean {
-  const requestedAt = requestedCancellations.get(id)
-  if (!requestedAt) return false
-
-  if (Date.now() - requestedAt > CANCEL_TTL_MS) {
-    requestedCancellations.delete(id)
-    return false
-  }
-
-  return true
-}
-
-export function clearDownloadCancellationRequested(id: string) {
-  requestedCancellations.delete(id)
+export function cancelModelFileDownload(id: string, serviceHub: ServiceHub) {
+  dismissDownloadRecovery(id)
+  prepareDownloadCancellation(id)
+  void serviceHub.models().abortDownload(id)
 }
 
 /**
@@ -75,26 +69,23 @@ export function cancelDownload(
   download: { id: string; name: string },
   serviceHub: ServiceHub
 ): void {
-  const store = useDownloadStore.getState()
-  const keys = new Set([download.name, download.id])
-  // Pause already stopped the transfer, so no stop event will come to clear a
-  // paused row: a paused checkpoint's row stayed in the panel for good, and a
-  // download brought back after a relaunch would come back again.
-  const paused = [...keys].some((key) => store.pausedDownloads.has(key))
-  for (const key of keys) {
-    markDownloadCancellationRequested(key)
-    store.markResumableDownload(key)
-    store.clearPausedDownload(key)
-    store.clearResumeParams(key)
-    if (paused) {
-      store.removeDownload(key)
-      store.removeLocalDownloadingModel(key)
-      store.clearDownloadOrigin(key)
-    }
+  if (isDiffusionModelDownloadTaskId(download.id)) {
+    void cancelCheckpointDownload(download.id, download.name).catch(
+      console.warn
+    )
+    return
   }
-  // A checkpoint's transfer has nothing left to stop. The model service's
-  // abort still runs for a chat-model file: its stop event reports the cancel.
-  if (paused && isDiffusionModelDownloadTaskId(download.id)) return
+  if (isStrataTaskId(download.id)) {
+    void cancelStrata(download.id, download.name).catch(console.warn)
+    return
+  }
+  if (isFastFlowLmDownloadId(download.id)) {
+    void cancelFastFlowLmDownload(download.id, download.name).catch(
+      console.warn
+    )
+    return
+  }
+  prepareDownloadCancellation(download.id, download.name)
   if (
     download.id.startsWith('lora:') ||
     download.id.startsWith('dspark:') ||
@@ -103,17 +94,13 @@ export function cancelDownload(
     isEngineUpdateTaskId(download.id)
   ) {
     void cancelEngineBuildDownload(download.id)
-  } else if (isStrataTaskId(download.id)) {
-    void cancelStrata(download.id).catch(console.warn)
   } else if (
-    isDiffusionModelDownloadTaskId(download.id) ||
     isDecisionDownloadTaskId(download.id) ||
     isEmbeddingDownloadTaskId(download.id) ||
     isAudioDownloadTaskId(download.id) ||
     isManagedDownloadId(download.id) ||
     isFoundryLocalDownloadId(download.id) ||
     isLiteRtLmDownloadId(download.id) ||
-    isFastFlowLmDownloadId(download.id) ||
     isGeniexDownloadId(download.id)
   ) {
     void cancelTransfer(download.id)
@@ -126,6 +113,7 @@ export function cancelDownload(
     )
     downloadManager.cancelDownload(download.id)
   } else {
+    dismissDownloadRecovery(download.id)
     void serviceHub.models().abortDownload(download.name)
   }
 }

@@ -10,15 +10,20 @@ import {
   type LoraInventory,
 } from '@/services/loras'
 import { HuggingFaceRepoLink } from './HuggingFaceRepoLink'
+import { ImportLora } from './ImportLora'
 import { HubSearchToolbar } from './HubSearchToolbar'
 export function LorasHub({
   tabs,
+  model,
+  onImported,
   target,
   source,
   q = '',
   onQuery,
   onClear,
 }: {
+  model?: string
+  onImported?: (row: Lora) => void
   tabs?: ReactNode
   source?: string
   target?: string
@@ -103,7 +108,7 @@ export function LorasHub({
       active = false
       clearTimeout(timer)
     }
-  }, [q, source, target, attempt])
+  }, [q, source, target, attempt, version])
   async function act(id: string, operation: 'install' | 'cancel' | 'remove') {
     setActionError('')
     setPending((p) => ({ ...p, [id]: true }))
@@ -115,7 +120,29 @@ export function LorasHub({
       setPending((p) => ({ ...p, [id]: false }))
     }
   }
-  const rows = results
+  const local = inventory.files.filter(
+    (row) =>
+      row.source === 'local' &&
+      (!modelFilter ||
+        modelFilter.toLowerCase() === row.target.toLowerCase()) &&
+      q
+        .toLowerCase()
+        .trim()
+        .split(/\s+/)
+        .every((word) =>
+          [row.file, row.target, row.mode]
+            .join(' ')
+            .toLowerCase()
+            .includes(word)
+        )
+  )
+  const rows = [
+    ...local,
+    ...results.filter(
+      (row) =>
+        row.source !== 'local' && !local.some((f) => f.sha256 === row.sha256)
+    ),
+  ]
   const error = actionError || inventoryError || searchError
   const content = (
     <>
@@ -159,15 +186,15 @@ export function LorasHub({
                 <div className="min-w-0 flex-[1_1_12rem]">
                   <div
                     className="truncate text-sm font-medium"
-                    title={row.repo}
+                    title={row.repo ?? row.file}
                   >
-                    {row.repo}
+                    {row.repo ?? row.file}
                   </div>
                   <div
                     className="truncate text-xs text-muted-foreground"
-                    title={row.file}
+                    title={row.source === 'local' ? undefined : row.file}
                   >
-                    {row.file}
+                    {row.source === 'local' ? t('hub:loras.local') : row.file}
                   </div>
                   <div className="break-words text-xs text-muted-foreground">
                     {t('hub:loras.' + row.mode)} ·{' '}
@@ -175,7 +202,7 @@ export function LorasHub({
                     {formatBytes(row.size)}
                   </div>
                 </div>
-                <HuggingFaceRepoLink repo={row.repo} />
+                {row.repo && <HuggingFaceRepoLink repo={row.repo} />}
                 {job && (
                   <span className="text-xs tabular-nums">
                     {Math.round(job.percent)}%
@@ -212,6 +239,21 @@ export function LorasHub({
         onChange={(v) => onQuery?.(v)}
         placeholder={t('hub:loras.search')}
         modelType={tabs}
+        controls={
+          <ImportLora
+            model={model}
+            onImported={(row) => {
+              setInventory((prev) => ({
+                ...prev,
+                files: [
+                  ...prev.files.filter((f) => f.sha256 !== row.sha256),
+                  row,
+                ],
+              }))
+              onImported?.(row)
+            }}
+          />
+        }
         showImport={false}
         busy={searching}
       />

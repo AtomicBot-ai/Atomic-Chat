@@ -1,4 +1,8 @@
 {
+  "agentWorkspace": {
+    "workingDirectory": "Direktori kerja",
+    "choose": "Pilih folder"
+  },
   "welcome": "Hai, apa kabar?",
   "description": "Ada yang bisa saya bantu hari ini?",
   "temporaryChat": "Obrolan Sementara",
@@ -14,6 +18,7 @@
   "newConversation": "Percakapan Baru",
   "clearHistory": "Hapus Riwayat",
   "activity": {
+    "actionErrors": "Tindakan yang gagal: {{failed}} dari {{total}}",
     "completedActions": "{{count}} tindakan selesai"
   },
   "agentMode": {

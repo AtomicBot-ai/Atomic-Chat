@@ -8,12 +8,14 @@
 //! ADRs: 2026-10-15-run-commands-and-scripts-from-chat,
 //! 2026-10-17-confine-secure-projects-commands-to-their-folders-with-mxc.
 
+pub const MAX_TOOL_OUTPUT_CHARS: usize = 16_000;
+
 pub mod commands;
 mod mxc;
 mod runner;
 mod runtimes;
 mod types;
-mod workdir;
+pub(crate) mod workdir;
 
 #[cfg(test)]
 mod ipc_tests;
@@ -69,12 +71,16 @@ impl ChatExecState {
             .unwrap_or_else(|poison| poison.into_inner())
     }
 
-    fn register(&self, call_id: &str, thread_id: &str) -> Result<RunGuard<'_>, String> {
+    fn register(
+        &self,
+        call_id: &str,
+        thread_id: &str,
+        token: CancellationToken,
+    ) -> Result<RunGuard<'_>, String> {
         let mut runs = self.runs();
         if runs.contains_key(call_id) {
             return Err(format!("Call {call_id} is already running"));
         }
-        let token = CancellationToken::new();
         runs.insert(
             call_id.to_owned(),
             RunEntry {
@@ -154,7 +160,29 @@ impl Drop for RunGuard<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::agent::test_support::TestWorkspace;
+    use crate::core::test_support::TestWorkspace;
+
+    #[tokio::test]
+    async fn a_cancelled_project_turn_cannot_start_a_command() {
+        let state = ChatExecState::default();
+        let turn = CancellationToken::new();
+        turn.cancel();
+        let run = state.register("call", "task", turn.child_token()).unwrap();
+        let command = runner::Launch {
+            program: "missing-pi-test-executable".into(),
+            args: vec![],
+            raw_args: None,
+            cwd: std::env::temp_dir(),
+            env: vec![],
+            clear_env: false,
+        };
+        let result = runner::run(&command, Duration::from_secs(2), &run.token)
+            .await
+            .unwrap();
+        assert!(result.cancelled);
+        drop(run);
+        assert!(!state.has_runs_in("task"));
+    }
 
     #[tokio::test]
     async fn deleting_a_thread_stops_its_calls_and_removes_its_folder() {
@@ -171,7 +199,9 @@ mod tests {
             let state = Arc::clone(&state);
             let (registered_tx, registered_rx) = tokio::sync::oneshot::channel();
             waiters.push(tokio::spawn(async move {
-                let run = state.register(call, thread).unwrap();
+                let run = state
+                    .register(call, thread, CancellationToken::new())
+                    .unwrap();
                 registered_tx.send(run.token.clone()).unwrap();
                 run.token.cancelled().await;
             }));

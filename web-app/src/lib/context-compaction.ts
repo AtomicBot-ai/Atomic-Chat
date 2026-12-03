@@ -312,6 +312,8 @@ export function planOverflowRecovery(args: {
     | undefined
   /** The model's `auto_increase_ctx_len`. */
   autoIncrease: boolean
+  /** An earlier user turn remains in the request. */
+  hasOlderTurns: boolean
   /** The turn already had its automatic compaction. */
   compacted: boolean
   /** The core answered the compaction routes with a 404 lately. */
@@ -326,7 +328,7 @@ export function planOverflowRecovery(args: {
       ? args.measure
       : undefined
   const compact: OverflowRecovery =
-    args.compacted || args.compactionAbsent
+    !args.hasOlderTurns || args.compacted || args.compactionAbsent
       ? { kind: 'none' }
       : { kind: 'compact' }
   if (!measure) {

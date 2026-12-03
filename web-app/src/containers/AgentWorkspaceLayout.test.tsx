@@ -4,20 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AgentWorkspaceLayout } from './AgentWorkspaceLayout'
 import { useArtifactStore } from '@/stores/artifact-store'
 import { useWorkspacePreviewStore } from '@/stores/workspace-preview-store'
-import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useHeaderOverlay } from '@/stores/header-overlay-store'
 import { useRunSettingsPanel } from '@/stores/run-settings-panel-store'
-
-// Agent mode is hidden in the product (PlatformFeature.AGENT_MODE is off);
-// these tests exercise it, so the feature is on here and individual tests
-// flip it back off. Mutable on purpose: PlatformFeatures is read at render.
-const platformFeatures = vi.hoisted(() => ({}) as Record<string, boolean>)
-vi.mock('@/lib/platform/const', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@/lib/platform/const')>()
-  Object.assign(platformFeatures, actual.PlatformFeatures, { agentMode: true })
-  return { ...actual, PlatformFeatures: platformFeatures }
-})
 
 const media = vi.hoisted(() => ({ desktop: true }))
 const panelLayouts = vi.hoisted(() => ({ values: [] as number[][] }))
@@ -123,11 +111,37 @@ describe('AgentWorkspaceLayout', () => {
     useWorkspacePreviewStore.getState().reset()
     useHeaderOverlay.getState().setRightOverlayButtons(0)
     useRunSettingsPanel.getState().close()
-    useGeneralSetting.setState({ agentModeEnabled: true })
   })
 
-  it('offers the files sidebar only while agent mode is on', async () => {
-    useGeneralSetting.setState({ agentModeEnabled: false })
+  it.each([true, false])(
+    'opens and closes run settings for pi on a desktop window (docked: %s)',
+    async (desktop) => {
+      media.desktop = desktop
+      render(
+        <AgentWorkspaceLayout
+          threadId="task"
+          piAgent
+          workspace={agentWorkspace}
+          onAddExternal={onAddExternal}
+          refreshKey={0}
+        >
+          <div>Task</div>
+        </AgentWorkspaceLayout>
+      )
+      fireEvent.click(
+        screen.getByRole('button', { name: 'chat:runSettings.open' })
+      )
+      expect(await screen.findByText('Run settings')).toBeInTheDocument()
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Close run settings' })
+      )
+      await waitFor(() =>
+        expect(screen.queryByText('Run settings')).not.toBeInTheDocument()
+      )
+    }
+  )
+
+  it('offers only run settings for a chat', async () => {
     render(
       <AgentWorkspaceLayout
         threadId="thread"
@@ -149,31 +163,12 @@ describe('AgentWorkspaceLayout', () => {
     await waitFor(() => {
       expect(useHeaderOverlay.getState().rightOverlayButtons).toBe(1)
     })
-
-    // Switching agent mode on brings the files toggle in; off again while the
-    // files are open closes them.
-    act(() => {
-      useGeneralSetting.setState({ agentModeEnabled: true })
-    })
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Open files sidebar' })
-    )
-    expect(await screen.findByText('Files')).toBeInTheDocument()
-
-    act(() => {
-      useGeneralSetting.setState({ agentModeEnabled: false })
-    })
-    await waitFor(() => {
-      expect(screen.queryByText('Files')).not.toBeInTheDocument()
-    })
-    expect(
-      screen.queryByRole('button', { name: 'Open files sidebar' })
-    ).not.toBeInTheDocument()
   })
 
   it('tells the header how many corner buttons hang over it', async () => {
     const { unmount } = render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="thread"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -215,6 +210,7 @@ describe('AgentWorkspaceLayout', () => {
   it('uses the workspace layout on desktop and falls back on narrow screens', async () => {
     const desktopLayout = render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="agent"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -236,6 +232,7 @@ describe('AgentWorkspaceLayout', () => {
     media.desktop = false
     render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="narrow"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -246,6 +243,8 @@ describe('AgentWorkspaceLayout', () => {
     )
     expect(screen.queryByText('Files')).not.toBeInTheDocument()
     expect(screen.getByText('Artifact panel')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Open files sidebar' }))
+    expect(await screen.findByText('Files')).toBeVisible()
   })
 
   // F-03: a chat opened in a new window starts at 1000px, below the workspace
@@ -254,6 +253,7 @@ describe('AgentWorkspaceLayout', () => {
     media.desktop = false
     render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="detached"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -263,7 +263,7 @@ describe('AgentWorkspaceLayout', () => {
       </AgentWorkspaceLayout>
     )
     await waitFor(() => {
-      expect(useHeaderOverlay.getState().rightOverlayButtons).toBe(1)
+      expect(useHeaderOverlay.getState().rightOverlayButtons).toBe(2)
     })
 
     fireEvent.click(
@@ -286,6 +286,7 @@ describe('AgentWorkspaceLayout', () => {
   it('projects an opened HTML artifact into the shared preview tabs', async () => {
     render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="thread"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -309,6 +310,7 @@ describe('AgentWorkspaceLayout', () => {
   it('holds the preview until generation finishes', async () => {
     const { container } = render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="thread"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -332,6 +334,7 @@ describe('AgentWorkspaceLayout', () => {
   it('opens and closes the files sidebar on demand', async () => {
     render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="thread"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -355,6 +358,7 @@ describe('AgentWorkspaceLayout', () => {
   it('turns a drag-collapse into the closed state and restores the corner toggle', async () => {
     render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="thread"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -384,6 +388,7 @@ describe('AgentWorkspaceLayout', () => {
   it('keeps the files sidebar closed when the workspace gains an entry', async () => {
     const { rerender } = render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="thread"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -402,6 +407,7 @@ describe('AgentWorkspaceLayout', () => {
 
     rerender(
       <AgentWorkspaceLayout
+        piAgent
         threadId="thread"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -420,6 +426,7 @@ describe('AgentWorkspaceLayout', () => {
   it('starts an Agent workspace at full chat width', async () => {
     render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="home"
         workspace={{ externalRoots: [] }}
         onAddExternal={onAddExternal}
@@ -445,6 +452,7 @@ describe('AgentWorkspaceLayout', () => {
   it('keeps the files sidebar closed when an external folder is connected', async () => {
     render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="home"
         workspace={{
           externalRoots: [
@@ -472,6 +480,7 @@ describe('AgentWorkspaceLayout', () => {
   it('opens the files sidebar when a folder is attached mid-session', async () => {
     const { rerender } = render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="thread"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -489,6 +498,7 @@ describe('AgentWorkspaceLayout', () => {
 
     rerender(
       <AgentWorkspaceLayout
+        piAgent
         threadId="thread"
         workspace={{
           ...agentWorkspace,
@@ -517,6 +527,7 @@ describe('AgentWorkspaceLayout', () => {
   it('opens preview space without changing the files panel width', async () => {
     render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="thread"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -545,6 +556,7 @@ describe('AgentWorkspaceLayout', () => {
   it('offers only the run settings toggle when files are disabled', async () => {
     render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="home"
         workspace={{ externalRoots: [] }}
         onAddExternal={onAddExternal}
@@ -569,6 +581,7 @@ describe('AgentWorkspaceLayout', () => {
   it('opens and closes the run settings, hiding the corner buttons meanwhile', async () => {
     render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="thread"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -606,6 +619,7 @@ describe('AgentWorkspaceLayout', () => {
   it('snaps the right panel closed when a drag ends at its minimum width', async () => {
     render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="thread"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -620,9 +634,7 @@ describe('AgentWorkspaceLayout', () => {
     )
     expect(await screen.findByText('Run settings')).toBeInTheDocument()
     panelLayouts.values.push([80, 0, 20])
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Finish right resize' })
-    )
+    fireEvent.click(screen.getByRole('button', { name: 'Finish right resize' }))
 
     await waitFor(() =>
       expect(screen.queryByText('Run settings')).not.toBeInTheDocument()
@@ -635,6 +647,7 @@ describe('AgentWorkspaceLayout', () => {
   it('lets files and run settings take turns in the right column', async () => {
     render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="thread"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -666,6 +679,7 @@ describe('AgentWorkspaceLayout', () => {
   it('keeps run settings open across a thread switch while files reset', async () => {
     const { rerender } = render(
       <AgentWorkspaceLayout
+        piAgent
         threadId="thread-a"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -682,6 +696,7 @@ describe('AgentWorkspaceLayout', () => {
 
     rerender(
       <AgentWorkspaceLayout
+        piAgent
         threadId="thread-b"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}
@@ -701,6 +716,7 @@ describe('AgentWorkspaceLayout', () => {
     expect(await screen.findByText('Files')).toBeInTheDocument()
     rerender(
       <AgentWorkspaceLayout
+        piAgent
         threadId="thread-c"
         workspace={agentWorkspace}
         onAddExternal={onAddExternal}

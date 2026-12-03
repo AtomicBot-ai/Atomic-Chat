@@ -20,7 +20,12 @@ import { useAssistant } from '@/hooks/useAssistant'
 import { AvatarEmoji } from '@/containers/AvatarEmoji'
 import { toast } from 'sonner'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { ChevronDown, Plus } from 'lucide-react'
+import { currentDesktopPlatform } from '@/constants/integrations'
+import { useAgentMode } from '@/hooks/useAgentMode'
+import { useServiceHub } from '@/hooks/useServiceHub'
+import { taskDraftKey } from '@/lib/pi/navigation'
+import { pickTaskWorkspace } from '@/lib/agent-workspace-actions'
+import { ChevronDown, FolderOpen, Plus } from 'lucide-react'
 import AddEditAssistant from './AddEditAssistant'
 import { SecureEnvironmentFields } from './SecureEnvironmentFields'
 import {
@@ -73,6 +78,12 @@ export default function AddProjectDialog({
   )
   const [secureEnvironment, setSecureEnvironment] =
     useState<SecureEnvironment | null>(savedEnvironment)
+  const hub = useServiceHub()
+  const savedRoot = useAgentMode((state) =>
+    editingKey ? state.workspaces[taskDraftKey(editingKey)]?.primaryRoot : undefined
+  )
+  const [workspaceRoot, setWorkspaceRoot] = useState(savedRoot)
+  const workspaceChanged = !secureEnvironment && workspaceRoot?.path !== savedRoot?.path
   const [saving, setSaving] = useState(false)
 
   const selectedAssistant = assistants.find((a) => a.id === selectedAssistantId)
@@ -80,6 +91,7 @@ export default function AddProjectDialog({
   useEffect(() => {
     if (open) {
       setName(initialData?.name || '')
+      setWorkspaceRoot(savedRoot)
       // A new project starts with the default assistant (Settings); editing
       // keeps the project's own choice, "No assistant" included.
       setSelectedAssistantId(
@@ -136,7 +148,18 @@ export default function AddProjectDialog({
       setSaving(false)
       return
     }
-    const projectId = await onSave(trimmedName, selectedAssistantId)
+    let projectId: string | void
+    try {
+      projectId = await onSave(trimmedName, selectedAssistantId)
+      const id = editingKey ?? projectId
+      if (id && workspaceChanged) {
+        useAgentMode.getState().setPrimaryRoot(taskDraftKey(id), workspaceRoot)
+      }
+    } catch (error) {
+      toast.error(String(error))
+      setSaving(false)
+      return
+    }
     if (!editingKey && secureEnvironment && typeof projectId === 'string') {
       try {
         await saveSecureEnvironment(projectId, secureEnvironment)
@@ -172,6 +195,7 @@ export default function AddProjectDialog({
   const hasChanged = editingKey
     ? name.trim() !== initialData?.name ||
       selectedAssistantId !== initialData?.assistantId ||
+      workspaceChanged ||
       !sameEnvironment(secureEnvironment, savedEnvironment)
     : true
   const isButtonDisabled = !name.trim() || saving || (editingKey && !hasChanged)
@@ -269,6 +293,40 @@ export default function AddProjectDialog({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+          {currentDesktopPlatform() && !secureEnvironment && (
+            <div className="min-w-0 space-y-1.5">
+              <label className="text-sm font-medium" htmlFor="project-workspace">
+                {t('common:navigation.workspace')}
+              </label>
+              <div className="flex min-w-0 gap-2">
+                <Button
+                  id="project-workspace"
+                  type="button"
+                  variant="outline"
+                  className="min-w-0 flex-1 justify-start"
+                  title={workspaceRoot?.path ?? t('chat:agentWorkspace.defaultDescription')}
+                  onClick={async () => {
+                    try {
+                      const root = await pickTaskWorkspace(hub)
+                      if (root) setWorkspaceRoot(root)
+                    } catch (error) {
+                      toast.error(String(error))
+                    }
+                  }}
+                >
+                  <FolderOpen className="size-4 shrink-0" />
+                  <span className="truncate">
+                    {workspaceRoot?.path ?? t('chat:agentWorkspace.choose')}
+                  </span>
+                </Button>
+                {workspaceRoot && (
+                  <Button type="button" variant="ghost" onClick={() => setWorkspaceRoot(undefined)}>
+                    {t('common:reset')}
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
           <SecureEnvironmentFields
             value={secureEnvironment}
             onChange={setSecureEnvironment}

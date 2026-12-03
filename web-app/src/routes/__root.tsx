@@ -34,8 +34,6 @@ import { useFastFlowLmSync } from '@/hooks/useFastFlowLmSync'
 import { useEngineVersionsSync } from '@/hooks/useEngineVersionsSync'
 import { useSupportChatSync } from '@/hooks/useSupportChatSync'
 import ToolApproval from '@/containers/dialogs/ToolApproval'
-import AgentApprovalDialog from '@/containers/dialogs/AgentApprovalDialog'
-import AgentFolderAccessDialog from '@/containers/dialogs/AgentFolderAccessDialog'
 import AgentSwitchDialog from '@/containers/dialogs/AgentSwitchDialog'
 import VoiceSetupDialog from '@/containers/dialogs/VoiceSetupDialog'
 import ImageSetupDialog from '@/containers/dialogs/ImageSetupDialog'
@@ -263,8 +261,6 @@ function RootLayout() {
           </ExtensionProvider>
           {/* <TanStackRouterDevtools position="bottom-right" /> */}
           <ToolApproval />
-          <AgentApprovalDialog />
-          <AgentFolderAccessDialog />
           <AgentSwitchDialog />
           <VoiceSetupDialog />
           <ImageSetupDialog />

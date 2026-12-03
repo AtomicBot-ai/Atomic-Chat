@@ -1,4 +1,5 @@
-import { cancelStrata, isStrataTaskId } from '@/services/strata/install'
+import { pauseStrata, isStrataTaskId } from '@/services/strata/install'
+import { pauseFastFlowLmDownload } from '@/services/fastflowlm/install'
 import { isFastFlowLmDownloadId } from '@/lib/fastflowlm/download-id'
 import type { ServiceHub } from '@/services'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
@@ -67,11 +68,10 @@ export function pauseDownload(
     markResumableDownload(download.name)
   }
   if (isStrataTaskId(download.id)) {
-    void cancelStrata(download.id).catch(console.warn)
-  } else if (
-    isDiffusionModelDownloadTaskId(download.id) ||
-    isFastFlowLmDownloadId(download.id)
-  ) {
+    void pauseStrata(download.id).catch(console.warn)
+  } else if (isFastFlowLmDownloadId(download.id)) {
+    void pauseFastFlowLmDownload(download.id).catch(console.warn)
+  } else if (isDiffusionModelDownloadTaskId(download.id)) {
     void cancelTransfer(download.id)
   } else {
     void serviceHub.models().abortDownload(download.name)

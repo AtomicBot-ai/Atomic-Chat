@@ -75,22 +75,6 @@ pub(crate) fn sanitize_tokio_command(command: &mut tokio::process::Command) {
     let _ = command;
 }
 
-#[cfg(any(target_os = "linux", test))]
-fn strip_appimage_pty_command(command: &mut portable_pty::CommandBuilder) {
-    for variable in APPIMAGE_RUNTIME_ENV_VARS {
-        command.env_remove(variable);
-    }
-}
-
-pub(crate) fn sanitize_pty_command(command: &mut portable_pty::CommandBuilder) {
-    #[cfg(target_os = "linux")]
-    if appimage_runtime_active() {
-        strip_appimage_pty_command(command);
-    }
-    #[cfg(not(target_os = "linux"))]
-    let _ = command;
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -132,23 +116,4 @@ mod tests {
         assert_runtime_keys_removed(command.as_std());
     }
 
-    #[test]
-    fn sanitizes_pty_commands() {
-        let mut command = portable_pty::CommandBuilder::new("curl");
-        for variable in APPIMAGE_RUNTIME_ENV_VARS {
-            command.env(variable, "/tmp/appimage");
-        }
-        command.env("PATH", "/usr/bin");
-        strip_appimage_pty_command(&mut command);
-        for variable in APPIMAGE_RUNTIME_ENV_VARS {
-            assert!(
-                command.get_env(variable).is_none(),
-                "{variable} must be removed"
-            );
-        }
-        assert_eq!(
-            command.get_env("PATH"),
-            Some(std::ffi::OsStr::new("/usr/bin"))
-        );
-    }
 }

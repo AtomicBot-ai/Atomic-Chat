@@ -1,4 +1,8 @@
 {
+  "agentWorkspace": {
+    "workingDirectory": "Pracovní složka",
+    "choose": "Vybrat složku"
+  },
   "welcome": "Ahoj, jak se máte?",
   "description": "Jak vám dnes mohu pomoci?",
   "temporaryChat": "Dočasný chat",
@@ -14,6 +18,7 @@
   "newConversation": "Nová konverzace",
   "clearHistory": "Vymazat historii",
   "activity": {
+    "actionErrors": "Akce s chybou: {{failed}} z {{total}}",
     "completedActions": "Dokončeno akcí: {{count}}",
     "completedActions_one": "Dokončena {{count}} akce",
     "completedActions_few": "Dokončeny {{count}} akce",

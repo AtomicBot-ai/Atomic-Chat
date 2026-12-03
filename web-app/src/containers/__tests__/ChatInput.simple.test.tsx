@@ -24,7 +24,6 @@ import { useModelLoad } from '@/hooks/useModelLoad'
 import { modelStopKey, useAppState } from '@/hooks/useAppState'
 import { usePrompt } from '@/hooks/usePrompt'
 import { useAgentMode } from '@/hooks/useAgentMode'
-import { useAgentRun } from '@/hooks/useAgentRun'
 import { useThreads } from '@/hooks/useThreads'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import { useVoiceInput } from '@/hooks/useVoiceInput'
@@ -34,15 +33,11 @@ import { seedServiceHub } from '@/test/service-hub'
 import type { ServiceHub } from '@/services'
 import type { AgentSkill } from '@/services/agent/skills'
 
-// Agent mode is hidden in the product (PlatformFeature.AGENT_MODE is off);
-// these tests exercise it, so the feature is on here and individual tests
-// flip it back off. Mutable on purpose: PlatformFeatures is read at render.
 const platformFeatures = vi.hoisted(() => ({}) as Record<string, boolean>)
 vi.mock('@/lib/platform/const', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('@/lib/platform/const')>()
   Object.assign(platformFeatures, actual.PlatformFeatures, {
-    agentMode: true,
     chatExec: true,
   })
   return { ...actual, PlatformFeatures: platformFeatures }
@@ -290,7 +285,6 @@ describe('ChatInput', () => {
     usePrompt.setState({ prompt: '' })
     useChatAttachments.setState({ attachmentsByThread: {} })
     useGeneralSetting.setState({ agentModeEnabled: false })
-    platformFeatures.agentMode = true
     platformFeatures.chatExec = true
     platform.tauri = true
     useAttachments.setState({ enabled: true })
@@ -320,35 +314,6 @@ describe('ChatInput', () => {
       selectedProvider: 'openai',
       selectedModel: model,
     })
-  })
-
-  it('docks pending folder access to the same surface as the composer', () => {
-    const previousThreadId = useThreads.getState().currentThreadId
-    useThreads.setState({ currentThreadId: 'approval-layout' })
-    useAgentRun.getState().startRun('approval-layout', 'run-1')
-    useAgentRun.getState().applyEvent('approval-layout', {
-      type: 'folder_access_requested',
-      run_id: 'run-1',
-      access_id: 'access-1',
-      tool: 'os.fs.read',
-      path: '/Users/me/project',
-      display_name: 'project',
-      root_id: 'root-1',
-      reason: 'outside the workspace',
-    })
-    const { unmount } = render(<ChatInput chatStatus="submitted" />)
-    const card = screen.getByTestId('agent-approval-inline')
-    const composer = screen.getByTestId('chat-input').closest('.border-input')!
-    expect(card.parentElement).toBe(composer.parentElement)
-    expect(card).toHaveClass('bg-muted', 'absolute', 'bottom-full')
-    expect(screen.getByText('/Users/me/project')).toBeVisible()
-    expect(screen.getByText('agentFolderAccess.canEditNotice')).toBeVisible()
-    expect(
-      screen.getByRole('button', { name: 'agentFolderAccess.allow' })
-    ).toBeEnabled()
-    unmount()
-    useAgentRun.getState().clearAll()
-    useThreads.setState({ currentThreadId: previousThreadId })
   })
 
   it('renders the production input with its translated placeholder', () => {
@@ -1561,44 +1526,6 @@ describe('ChatInput', () => {
     })
   })
 
-  // Agent affordances need the global toggle on AND an agent-capable
-  // provider: the seeded 'openai' provider has no API key, which would still
-  // route to the chat fallback.
-  const selectLocalProvider = () => {
-    useGeneralSetting.setState({ agentModeEnabled: true })
-    const model = { id: 'local-model', capabilities: [], settings: {} } as Model
-    const provider = {
-      provider: 'llamacpp',
-      active: true,
-      models: [model],
-      settings: [],
-    } as ModelProvider
-    useModelProvider.setState({
-      providers: [provider],
-      selectedProvider: 'llamacpp',
-      selectedModel: model,
-    })
-  }
-
-  it('keeps the agent affordances on the project composer but hides Add folder', () => {
-    selectLocalProvider()
-    const { unmount } = render(
-      <ChatInput initialMessage projectId="project-1" />
-    )
-
-    // The agent chip proves the project composer routes to the agent engine
-    // (the old project gate is gone)...
-    expect(
-      document.querySelector('[data-testid="agent-mode-chip"]')
-    ).toBeInTheDocument()
-    // ...while the workspace-folder button stays off this page: it has no
-    // files panel to surface the folder in.
-    expect(
-      screen.queryByRole('button', { name: 'chat:agentWorkspace.addFolder' })
-    ).not.toBeInTheDocument()
-    unmount()
-  })
-
   it('lets the project composer fill its card column and start taller', () => {
     const { unmount } = render(
       <ChatInput
@@ -1616,22 +1543,6 @@ describe('ChatInput', () => {
       'data-min-rows',
       '4'
     )
-    unmount()
-  })
-
-  it('offers Add folder beside the paperclip of a plain composer', () => {
-    selectLocalProvider()
-    const { unmount } = render(<ChatInput initialMessage />)
-
-    const addFolder = screen.getByRole('button', {
-      name: 'chat:agentWorkspace.addFolder',
-    })
-    expect(
-      screen
-        .getByTestId('composer-attach')
-        .compareDocumentPosition(addFolder) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy()
     unmount()
   })
 
@@ -1849,32 +1760,6 @@ describe('ChatInput', () => {
     unmount()
   })
 
-  it('keeps the agent controls while no provider is resolved yet, if agent mode is on', () => {
-    // The provider list loads asynchronously at boot and no model is picked on
-    // a cold launch: routing says "chat transport" only because it has nothing
-    // to judge, and a composer the user switched to Agent mode must not shed
-    // its agent controls meanwhile.
-    useGeneralSetting.setState({ agentModeEnabled: true })
-    useModelProvider.setState({
-      providers: [],
-      selectedProvider: '',
-      selectedModel: null,
-    })
-
-    const { unmount } = render(<ChatInput initialMessage />)
-
-    expect(
-      document.querySelector('[data-test-id="approval-mode-select"]')
-    ).toBeInTheDocument()
-    expect(
-      document.querySelector('[data-testid="agent-mode-chip"]')
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'chat:agentWorkspace.addFolder' })
-    ).toBeInTheDocument()
-    unmount()
-  })
-
   it('shows the plain chat composer by default even on an agent-capable provider', () => {
     // Chat is the default engine: with the global toggle off, an agent-capable
     // local provider still gets the chat placeholder and no agent controls.
@@ -1909,23 +1794,10 @@ describe('ChatInput', () => {
     unmount()
   })
 
-  it('toggles the global agent mode from the access menu', () => {
-    const { unmount } = render(<ChatInput />)
-
-    fireEvent.click(screen.getByText('chat:agentMode.menuItem'))
-    expect(useGeneralSetting.getState().agentModeEnabled).toBe(true)
-
-    fireEvent.click(screen.getByText('chat:agentMode.menuItem'))
-    expect(useGeneralSetting.getState().agentModeEnabled).toBe(false)
-    unmount()
-  })
-
-  it('hides Agent mode while the feature is off, even with the stored toggle on', () => {
+  it('ignores an older profile’s Agent mode toggle in the chat composer', () => {
     // An install that had Agent mode on keeps the persisted flag, but nothing
     // offers or shows the mode while it is hidden.
-    platformFeatures.agentMode = false
     useGeneralSetting.setState({ agentModeEnabled: true })
-    selectLocalProvider()
 
     const { unmount } = render(<ChatInput initialMessage />)
 
@@ -1940,7 +1812,6 @@ describe('ChatInput', () => {
   })
 
   it('puts no Run commands switch in the access menu: commands are always on', () => {
-    // The platform can run commands, yet the menu's only switch is Agent mode.
     const { unmount } = render(<ChatInput />)
 
     const menu = document.querySelector<HTMLElement>(
@@ -1948,30 +1819,8 @@ describe('ChatInput', () => {
     )!
     expect(
       within(menu)
-        .getAllByRole('button')
-        .map((toggle) => toggle.textContent)
-    ).toEqual(['chat:agentMode.menuItem'])
-    unmount()
-  })
-
-  it('renders the agent chip whose X turns the mode off everywhere', () => {
-    selectLocalProvider()
-
-    const { unmount } = render(<ChatInput initialMessage />)
-
-    expect(
-      document.querySelector('[data-testid="agent-mode-chip"]')
-    ).toBeInTheDocument()
-
-    fireEvent.click(screen.getByLabelText('chat:agentMode.turnOff'))
-    expect(useGeneralSetting.getState().agentModeEnabled).toBe(false)
-    expect(
-      document.querySelector('[data-testid="agent-mode-chip"]')
-    ).not.toBeInTheDocument()
-    expect(screen.getByTestId('chat-input')).toHaveAttribute(
-      'placeholder',
-      'common:placeholder.chatInput'
-    )
+        .queryAllByRole('button')
+    ).toHaveLength(0)
     unmount()
   })
 

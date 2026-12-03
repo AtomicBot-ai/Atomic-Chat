@@ -31,6 +31,8 @@
     "copy:assets:tauri": "cpx \"pre-install/*.tgz\" \"src-tauri/resources/pre-install/\" && cpx \"LICENSE\" \"src-tauri/resources/\"",
     "copy:assets:mobile": "cpx \"pre-install/*.tgz\" \"src-tauri/resources/pre-install/\" && cpx \"LICENSE\" \"src-tauri/resources/\"",
     "download:lib": "node ./scripts/download-lib.mjs",
+    "bump:pi": "node scripts/bump-pi.mjs",
+    "download:pi": "node scripts/download-bin.mjs --only=pi",
     "download:bin": "node ./scripts/download-bin.mjs",
     "download:core": "node ./scripts/download-core.mjs",
     "download:cloudflared": "node ./scripts/download-bin.mjs --only=cloudflared",
@@ -74,8 +76,38 @@
   },
   "version": "0.0.0",
   "atomicCore": {
-    "version": "0.24.10",
+    "version": "0.24.15",
     "repo": "AtomicBot-ai/atomic-chat-core"
+  },
+  "piAgent": {
+    "version": "1.7.0",
+    "repo": "earendil-works/pi",
+    "assets": {
+      "pi-darwin-arm64.tar.gz": {
+        "size": 48159938,
+        "sha256": "ff95a9ae160a55bb0417b35031a86c3fa52b39216999fba540b53568f2efc6eb"
+      },
+      "pi-darwin-x64.tar.gz": {
+        "size": 50667023,
+        "sha256": "427d03ed20d14ddeddbe610f56cc7a493f5880f5800e0ecae174284a0a9c4691"
+      },
+      "pi-linux-arm64.tar.gz": {
+        "size": 58873239,
+        "sha256": "cd209cfc90fb94fb4b00ccd785a8d64a4a154f924e52f88febeb6cf36d5c9a24"
+      },
+      "pi-linux-x64.tar.gz": {
+        "size": 59006255,
+        "sha256": "42f7ed67e83f727fe51dd2746d50dc45c7d1784159a9518296a282402ac68f4a"
+      },
+      "pi-windows-arm64.zip": {
+        "size": 56702477,
+        "sha256": "603d4eb1b85a233ba395aa0166c53fc219df56680a85332f0bdbfef0c98967f4"
+      },
+      "pi-windows-x64.zip": {
+        "size": 62025323,
+        "sha256": "e98bb945fb7f6917a4bea1956759ce9faf07cf6bdd8c42bfef521eccf2276a17"
+      }
+    }
   },
   "installConfig": {
     "hoistingLimits": "workspaces"

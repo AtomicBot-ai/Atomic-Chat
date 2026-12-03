@@ -1,4 +1,12 @@
 import { useDsparkSelection } from '@/services/drafters'
+import {
+  modelSamplingParams,
+  shouldSuppressToolsForUpstreamDflash,
+} from '@/lib/model-sampling'
+export {
+  withUpstreamDflashSampling,
+  shouldSuppressToolsForUpstreamDflash,
+} from '@/lib/model-sampling'
 import { useMCPServers } from '@/hooks/useMCPServers'
 import { isWebSearchServer } from '@/lib/web-search'
 import { type UIMessage } from '@ai-sdk/react'
@@ -16,6 +24,7 @@ import {
   type TextStreamPart,
 } from 'ai'
 import { repairToolCallArguments } from './repairToolCall'
+import { shortenToolHistory } from './tool-history'
 import { prepareToolResultImagesForModel } from './toolResultImages'
 import {
   ATTACHED_DOCUMENTS_HINT,
@@ -65,11 +74,11 @@ import type { SecureEnvironment } from '@/services/chat-exec/types'
 import { ModelFactory } from './model-factory'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { getSamplingParamsForThread } from '@/lib/samplingParams'
-import { withRecommendedSampling } from '@/lib/predefinedParams'
 import {
   buildReasoningRequestFields,
   canDisableReasoning,
   buildCloudReasoningRequestFields,
+  disabledReasoningRequestFields,
   isCloudReasoningProvider,
   reasoningLevelsForModel,
   buildRemoteReasoningRequestFields,
@@ -337,37 +346,6 @@ export function stripAgentRunToolParts<T extends UIMessage>(
     if (!parts || parts.length === (message.parts?.length ?? 0)) return message
     return { ...message, parts }
   })
-}
-
-export function shouldSuppressToolsForUpstreamDflash(
-  providerId: string,
-  settings: readonly ProviderSetting[] | undefined,
-  modelId = useModelProvider.getState().selectedModel?.id
-): boolean {
-  return (
-    !(modelId && useDsparkSelection.getState().ids[modelId]) &&
-    providerId === 'llamacpp-upstream' &&
-    settings?.some(
-      (setting) =>
-        setting.key === 'dflash' && setting.controller_props.value === true
-    ) === true
-  )
-}
-
-export function withUpstreamDflashSampling(
-  providerId: string,
-  settings: readonly ProviderSetting[] | undefined,
-  params: Record<string, unknown>
-): Record<string, unknown> {
-  if (!shouldSuppressToolsForUpstreamDflash(providerId, settings)) return params
-  return {
-    ...params,
-    temperature: 0,
-    top_k: 1,
-    repeat_penalty: 1,
-    presence_penalty: 0,
-    frequency_penalty: 0,
-  }
 }
 
 export function withUpstreamDflashReasoningOverride(
@@ -1112,9 +1090,13 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
   }
 
   /** The overflow a request that does not fit even without its older history fails with. */
-  private overflowError(needed: number, windowTokens: number): Error {
+  private overflowError(
+    promptTokens: number,
+    reserve: number,
+    windowTokens: number
+  ): Error {
     return new Error(
-      `${OUT_OF_CONTEXT_SIZE} The prompt needs about ${needed} tokens (${this.lastPromptSize?.toolTokens ?? 0} of them are tool definitions) but the model's context is ${windowTokens}, and leaving out the older messages is not enough. Disable some connectors for this chat, shorten your message or remove attachments.`
+      `${OUT_OF_CONTEXT_SIZE} The prompt uses about ${promptTokens} tokens (including about ${this.lastPromptSize?.toolTokens ?? 0} for tool definitions), with ${reserve} more reserved for the reply. The context window is ${windowTokens} tokens.`
     )
   }
 
@@ -1281,7 +1263,8 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
    * the summary and measure it once more. When that is not enough, or the
    * summary could not be made, leave out the oldest whole turns instead
    * (`planHistoryTrim`, as "Shorten history and retry" does) and say so.
-   * Throws a context-limit error when not even that fits.
+   * If the remaining turn still overflows, measure excerpts of its completed
+   * tool calls before reporting the limit.
    */
   private async compactToFit(
     args: PreflightArgs & {
@@ -1372,29 +1355,59 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           fixedTokens,
         }),
       })
-      if (!plan)
-        throw this.overflowError(promptTokens + args.reserve, args.window)
-      this.historyStartId = plan.keepFromId
-      prepared = withoutHistoryBefore(prepared, plan.keepFromId)
-      const request = history.assemble(prepared, compaction)
-      const again = await this.measureRequest(
-        args.providerId,
-        args.modelId,
-        request,
-        args.tools
-      )
-      if (args.abortSignal?.aborted) return
-      if (again && !fits(again.promptTokens)) {
-        throw this.overflowError(again.promptTokens + args.reserve, args.window)
+      if (plan) {
+        this.historyStartId = plan.keepFromId
+        prepared = withoutHistoryBefore(prepared, plan.keepFromId)
       }
-      if (compactionFailed) {
+      let request = history.assemble(prepared, compaction)
+      const measure = async (candidate: AssembledRequest) => {
+        const result = await this.measureRequest(
+          args.providerId,
+          args.modelId,
+          candidate,
+          args.tools
+        )
+        if (result) {
+          promptTokens = result.promptTokens
+          this.recordMeasure({
+            providerId: args.providerId,
+            modelId: args.modelId,
+            measure: result,
+            windowTokens: args.window,
+            toolTokens: estimateToolsTokens(args.tools),
+          })
+        }
+        return result
+      }
+      const trimmed = plan ? await measure(request) : undefined
+      if (args.abortSignal?.aborted) return
+      if (!plan || (trimmed && !fits(trimmed.promptTokens))) {
+        // A single user turn can contain several large, already executed tool
+        // calls. Keep their outcomes in the request without running them again.
+        let fitted = false
+        for (const limit of [1024, 128]) {
+          const shorter = shortenToolHistory(prepared, limit)
+          if (shorter === prepared) continue
+          const candidate = history.assemble(shorter, compaction)
+          const size = await measure(candidate)
+          if (args.abortSignal?.aborted) return
+          if (size && fits(size.promptTokens)) {
+            request = candidate
+            fitted = true
+            break
+          }
+        }
+        if (!fitted)
+          throw this.overflowError(promptTokens, args.reserve, args.window)
+      }
+      if (plan && compactionFailed) {
         toast.warning(
           i18n.t('chat:contextCompaction.failedTrimmed', {
             count: plan.droppedMessages,
           }),
           { id: `compaction-failed-${this.threadId ?? ''}` }
         )
-      } else {
+      } else if (plan) {
         toast.info(
           i18n.t('chat:turnRecovery.historyShortened', {
             count: plan.droppedMessages,
@@ -1742,10 +1755,11 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           useDsparkSelection.getState().ids[modelId]
             ? rawSettings?.filter((setting) => setting.key !== 'dflash')
             : rawSettings
-        const inferenceParams = withUpstreamDflashSampling(
+        const inferenceParams = modelSamplingParams(
           providerId,
+          modelId,
           providerSettings,
-          withRecommendedSampling(modelId, sampling.params, sampling.overridden)
+          sampling
         )
 
         // Global "Disable reasoning" setting — best-effort: dispatch the
@@ -1781,66 +1795,10 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           allowReasoningDisable &&
           (disableReasoning || reasoningBudget === 'off')
         ) {
-          switch (effectiveProviderName) {
-            case 'llamacpp':
-            case 'llamacpp-upstream':
-            case 'atomic-prism':
-            case 'mlx': {
-              // Some templates (e.g. Hunyuan 3) have no `enable_thinking` and
-              // skip thinking only through their own effort value.
-              const offValue = reasoningControls?.offValue
-              reasoningOverride.chat_template_kwargs = {
-                enable_thinking: false,
-                ...(offValue ? { reasoning_effort: offValue } : {}),
-              }
-              if (offValue && effectiveProviderName === 'mlx') {
-                // mlx-vlm forwards only a top-level `reasoning_effort` to the
-                // template; its `chat_template_kwargs` reader ignores the key.
-                reasoningOverride.reasoning_effort = offValue
-              }
-              break
-            }
-            case 'anthropic':
-              reasoningOverride.thinking = { type: 'disabled' }
-              break
-            case 'openai':
-              reasoningOverride.reasoning_effort = 'minimal'
-              break
-            case 'chatgpt': {
-              const offValue = reasoningControls?.offValue
-              if (offValue) reasoningOverride.reasoning_effort = offValue
-              break
-            }
-            case 'xai':
-              reasoningOverride.reasoning_effort = 'low'
-              break
-            case 'google':
-            case 'gemini':
-              // One field only: Gemini 400s on `reasoning_effort` plus a
-              // `thinking_config`. `none` is accepted by 2.5 Flash / Flash-Lite
-              // alone; 2.5 Pro and Gemini 3 cannot stop thinking, and
-              // `minimal` is their lowest level.
-              reasoningOverride.reasoning_effort = /^gemini-2\.5-flash/.test(
-                modelId
-              )
-                ? 'none'
-                : 'minimal'
-              break
-            case 'moonshot':
-              // Moonshot (Kimi) accepts only high|low|medium|max|xhigh; rejects
-              // `minimal`. `low` is the closest analogue to "skip thinking".
-              reasoningOverride.reasoning_effort = 'low'
-              break
-            default:
-              // Unknown / user-added custom providers: do NOT inject
-              // `reasoning_effort` — strict OpenAI-compatible schemas
-              // (e.g. Moonshot, some self-hosted gateways) reject unknown
-              // variants like `minimal`. The chat_template_kwargs hint is
-              // safe: most servers ignore unknown keys.
-              reasoningOverride.chat_template_kwargs = {
-                enable_thinking: false,
-              }
-          }
+          Object.assign(
+            reasoningOverride,
+            disabledReasoningRequestFields(effectiveProviderName, modelId, reasoningControls)
+          )
         } else if (
           effectiveProviderName === 'llamacpp' ||
           effectiveProviderName === 'llamacpp-upstream' ||

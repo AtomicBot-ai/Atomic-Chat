@@ -12,9 +12,9 @@ import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { engineSettingsLink } from '@/lib/engine-settings-link'
-import { cancelTransfer } from '@/services/diffusion/transfer'
 import { checkFastFlowLmModel } from '@/services/fastflowlm/core'
 import {
+  cancelFastFlowLmDownload,
   fastFlowLmDownloadId,
   fastFlowLmInstallJobs,
   installFastFlowLm,
@@ -201,7 +201,7 @@ export function FastFlowLmDownloadOptions({
       )}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {busy ? (
-          <Button variant="outline" onClick={() => void cancelTransfer(taskId)}>
+          <Button variant="outline" onClick={() => void cancelFastFlowLmDownload(taskId).catch((e) => setError(String(e)))}>
             {t('common:cancelDownload')}{' '}
             {progress === undefined ? '' : `${Math.round(progress * 100)}%`}
           </Button>

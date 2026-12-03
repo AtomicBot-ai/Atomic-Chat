@@ -3,8 +3,6 @@ import type { ThreadMessage } from '@janhq/core'
 import { getServiceHub } from '@/hooks/useServiceHub'
 import { useMessages } from '@/hooks/useMessages'
 import { isSessionBusy, useChatSessions } from '@/stores/chat-session-store'
-import { useAgentRun } from '@/hooks/useAgentRun'
-import { isAgentTurnActive } from '@/lib/tools/message-trace-parts'
 import { convertThreadMessagesToUIMessages } from '@/lib/messages'
 import {
   hasPendingThreadMessageWrites,
@@ -33,7 +31,6 @@ function isThreadIdle(threadId: string): boolean {
   return (
     !isSessionBusy(state.sessions[threadId]) &&
     state.requestActive[threadId] !== true &&
-    !isAgentTurnActive(useAgentRun.getState().getRun(threadId).status) &&
     !hasPendingThreadMessageWrites(threadId)
   )
 }

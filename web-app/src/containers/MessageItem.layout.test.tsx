@@ -412,7 +412,8 @@ describe('Live reasoning geometry (Chromium)', () => {
         Math.max(...samples.map((s) => Math.abs(s.anchor - anchor)))
       ).toBeLessThan(60)
       expect(panel.getBoundingClientRect().height).toBeCloseTo(liveHeight, 0)
-      expect(end.getBoundingClientRect().bottom).toBeCloseTo(anchor, 0)
+      // StickToBottom targets one pixel above the native scroll limit.
+      expect(Math.abs(end.getBoundingClientRect().bottom - anchor)).toBeLessThanOrEqual(1)
       expect(screen.getByText('The final answer.')).toBeTruthy()
       expect(
         container

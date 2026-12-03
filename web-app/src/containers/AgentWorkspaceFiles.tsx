@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   IconDots,
@@ -23,6 +23,7 @@ import { useWorkspacePreviewStore } from '@/stores/workspace-preview-store'
 import type { AgentWorkspaceEntry } from '@/types/agent'
 import type { AgentWorkspace, AgentWorkspaceRoot } from '@/hooks/useAgentMode'
 import { useTranslation } from '@/i18n/react-i18next-compat'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import {
   DropdownMenu,
@@ -39,6 +40,7 @@ type AgentWorkspaceFilesProps = {
   isGenerating: boolean
   onClose: () => void
   onAddExternal: () => void
+  workspacePicker?: ReactNode
 }
 
 type DirectoryState = {
@@ -51,7 +53,6 @@ type WorkspaceSectionProps = {
   title: string
   roots: AgentWorkspaceRoot[]
   expanded: Set<string>
-  directories: Record<string, DirectoryState>
   entryKey: (rootId: string, path: string) => string
   onToggle: (root: AgentWorkspaceRoot, path: string) => Promise<void>
   renderEntries: (
@@ -70,19 +71,49 @@ type WorkspaceSectionProps = {
     menuLabel: string
   }
   action?: ReactNode
+  children?: ReactNode
+}
+
+async function readDirectory(
+  root: AgentWorkspaceRoot,
+  path: string
+): Promise<DirectoryState> {
+  try {
+    const entries = await listAgentWorkspace({
+      rootId: root.rootId,
+      rootPath: root.path,
+      relativePath: path || undefined,
+    })
+    return { entries }
+  } catch (error) {
+    return { error: String(error) }
+  }
+}
+
+function FileRowSkeleton({ depth }: { depth: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex h-8 items-center gap-2 pr-2"
+      style={{ paddingLeft: 8 + depth * 16 }}
+    >
+      <Skeleton className="size-4 shrink-0 motion-reduce:animate-none" />
+      <Skeleton className="h-3 w-24 max-w-full motion-reduce:animate-none" />
+    </div>
+  )
 }
 
 function WorkspaceSection({
   title,
   roots,
   expanded,
-  directories,
   entryKey,
   onToggle,
   renderEntries,
   permissionLabels,
   rootActions,
   action,
+  children,
 }: WorkspaceSectionProps) {
   return (
     <section className="mt-2">
@@ -90,10 +121,10 @@ function WorkspaceSection({
         <span>{title}</span>
         {action}
       </div>
+      {roots.length === 0 && children}
       {roots.map((root) => {
         const key = entryKey(root.rootId, '')
         const rootExpanded = expanded.has(key)
-        const rootState = directories[key]
         return (
           <div key={root.rootId}>
             <div className="flex min-w-0 items-center">
@@ -118,6 +149,7 @@ function WorkspaceSection({
                   </span>
                 )}
               </button>
+              {children}
               {rootActions && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -158,14 +190,7 @@ function WorkspaceSection({
                 </DropdownMenu>
               )}
             </div>
-            {rootExpanded &&
-              (!rootState ? (
-                <div className="py-2 pl-10 text-xs text-sidebar-foreground/70">
-                  Loading…
-                </div>
-              ) : (
-                renderEntries(root, '', 1)
-              ))}
+            {rootExpanded && renderEntries(root, '', 1)}
           </div>
         )
       })}
@@ -180,6 +205,7 @@ export function AgentWorkspaceFiles({
   isGenerating,
   onClose,
   onAddExternal,
+  workspacePicker,
 }: AgentWorkspaceFilesProps) {
   const { t } = useTranslation('chat')
   const serviceHub = useServiceHub()
@@ -206,61 +232,48 @@ export function AgentWorkspaceFiles({
     []
   )
 
-  const loadDirectory = useCallback(
-    async (
-      root: AgentWorkspaceRoot,
-      path: string
-    ): Promise<AgentWorkspaceEntry[] | undefined> => {
-      const key = entryKey(root.rootId, path)
+  const [refreshRevision, setRefreshRevision] = useState(0)
+  const generation = useRef(0)
+  const cache = useRef(directories)
+  useEffect(() => {
+    cache.current = directories
+  }, [directories])
+
+  // Commit the refreshed tree together so a fast parent and its slower
+  // children do not render different generations of the listing.
+  useEffect(() => {
+    const version = ++generation.current
+    const cached = cache.current
+    const requests = roots.flatMap((root) => {
+      const prefix = entryKey(root.rootId, '')
+      const paths = Object.keys(cached)
+        .filter((key) => key.startsWith(prefix))
+        .map((key) => key.slice(prefix.length))
+      return Array.from(new Set(['', ...paths]), async (path) => {
+        const key = entryKey(root.rootId, path)
+        const result = await readDirectory(root, path)
+        return { key, result, newRoot: path === '' && !cached[key] }
+      })
+    })
+    void Promise.all(requests).then((results) => {
+      if (version !== generation.current) return
       setDirectories((state) => ({
         ...state,
-        [key]: { ...state[key], loading: true, error: undefined },
+        ...Object.fromEntries(results.map(({ key, result }) => [key, result])),
       }))
-      try {
-        const entries = await listAgentWorkspace({
-          rootId: root.rootId,
-          rootPath: root.path,
-          relativePath: path || undefined,
-        })
-        setDirectories((state) => ({
-          ...state,
-          [key]: { entries, loading: false },
-        }))
-        return entries
-      } catch (error) {
-        setDirectories((state) => ({
-          ...state,
-          [key]: { loading: false, error: String(error) },
-        }))
-        return undefined
-      }
-    },
-    [entryKey]
-  )
-
-  useEffect(() => {
-    let active = true
-    setDirectories({})
-    setExpanded(new Set())
-    void Promise.all(
-      roots.map(async (root) => {
-        const entries = await loadDirectory(root, '')
-        return { root, entries }
+      setExpanded((state) => {
+        const next = new Set(state)
+        for (const { key, result, newRoot } of results) {
+          if (newRoot && result.entries?.length) next.add(key)
+        }
+        return next
       })
-    ).then((results) => {
-      if (!active) return
-      setExpanded(
-        new Set(
-          results
-            .filter(({ entries }) => Boolean(entries?.length))
-            .map(({ root }) => entryKey(root.rootId, ''))
-        )
-      )
+      setIsRefreshing(false)
     })
     return () => {
-      active = false
+      generation.current++
     }
-  }, [entryKey, loadDirectory, refreshKey, roots])
+  }, [entryKey, roots, refreshKey, refreshRevision])
 
   const toggleDirectory = useCallback(
     async (root: AgentWorkspaceRoot, path: string) => {
@@ -276,33 +289,17 @@ export function AgentWorkspaceFiles({
 
       const cached = directories[key]
       if (cached?.loading) return
-      const entries = cached?.entries ?? (await loadDirectory(root, path))
-      if (entries?.length === 0) return
-
       setExpanded((current) => new Set(current).add(key))
+      if (!cached?.entries) {
+        const version = generation.current
+        setDirectories((state) => ({ ...state, [key]: { loading: true } }))
+        const result = await readDirectory(root, path)
+        if (version !== generation.current) return
+        setDirectories((state) => ({ ...state, [key]: result }))
+      }
     },
-    [directories, entryKey, expanded, loadDirectory]
+    [directories, entryKey, expanded]
   )
-
-  const refreshDirectories = useCallback(async () => {
-    if (isRefreshing) return
-    setIsRefreshing(true)
-    try {
-      await Promise.all(
-        roots.flatMap((root) => {
-          const prefix = `${root.rootId}:`
-          const loadedPaths = Object.keys(directories)
-            .filter((key) => key.startsWith(prefix))
-            .map((key) => key.slice(prefix.length))
-          return [...new Set(['', ...loadedPaths])].map((path) =>
-            loadDirectory(root, path)
-          )
-        })
-      )
-    } finally {
-      setIsRefreshing(false)
-    }
-  }, [directories, isRefreshing, loadDirectory, roots])
 
   const revealEntry = useCallback(
     async (root: AgentWorkspaceRoot, path: string) => {
@@ -338,16 +335,7 @@ export function AgentWorkspaceFiles({
     depth: number
   ): ReactNode => {
     const state = directories[entryKey(root.rootId, path)]
-    if (state?.loading) {
-      return (
-        <div
-          className="py-2 pr-2 text-xs text-sidebar-foreground/70"
-          style={{ paddingLeft: `${54 + depth * 16}px` }}
-        >
-          Loading…
-        </div>
-      )
-    }
+    if (!state || state.loading) return <FileRowSkeleton depth={depth} />
     if (state?.error) {
       return (
         <div
@@ -367,37 +355,41 @@ export function AgentWorkspaceFiles({
         isDirectory && expanded.has(entryKey(root.rootId, entry.path))
       return (
         <div key={entry.path}>
-          <button
-            type="button"
-            className={cn(
-              'flex h-8 w-full cursor-pointer items-center gap-2 overflow-hidden rounded-md pr-2 text-left text-sm text-sidebar-foreground outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-accent-foreground focus-visible:ring-2',
-              entry.kind === 'unknown' && 'text-sidebar-foreground/70'
-            )}
-            style={{ paddingLeft: `${8 + depth * 16}px` }}
-            onClick={(event) => {
-              if (event.detail > 1) return
-              if (isDirectory) void toggleDirectory(root, entry.path)
-              else if (entry.kind === 'file')
-                openFile({
-                  rootId: root.rootId,
-                  rootPath: root.path,
-                  relativePath: entry.path,
-                })
-            }}
-            onDoubleClick={() => void revealEntry(root, entry.path)}
-            title={entry.path}
-          >
-            {isDirectory ? (
-              isExpanded ? (
-                <IconFolderOpen className="size-4 shrink-0 text-sidebar-foreground/70" />
+          {isRefreshing ? (
+            <FileRowSkeleton depth={depth} />
+          ) : (
+            <button
+              type="button"
+              className={cn(
+                'flex h-8 w-full cursor-pointer items-center gap-2 overflow-hidden rounded-md pr-2 text-left text-sm text-sidebar-foreground outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-accent-foreground focus-visible:ring-2',
+                entry.kind === 'unknown' && 'text-sidebar-foreground/70'
+              )}
+              style={{ paddingLeft: `${8 + depth * 16}px` }}
+              onClick={(event) => {
+                if (event.detail > 1) return
+                if (isDirectory) void toggleDirectory(root, entry.path)
+                else if (entry.kind === 'file')
+                  openFile({
+                    rootId: root.rootId,
+                    rootPath: root.path,
+                    relativePath: entry.path,
+                  })
+              }}
+              onDoubleClick={() => void revealEntry(root, entry.path)}
+              title={entry.path}
+            >
+              {isDirectory ? (
+                isExpanded ? (
+                  <IconFolderOpen className="size-4 shrink-0 text-sidebar-foreground/70" />
+                ) : (
+                  <IconFolder className="size-4 shrink-0 text-sidebar-foreground/70" />
+                )
               ) : (
-                <IconFolder className="size-4 shrink-0 text-sidebar-foreground/70" />
-              )
-            ) : (
-              <IconFile className="size-4 shrink-0 text-sidebar-foreground/70" />
-            )}
-            <span className="truncate">{entry.name}</span>
-          </button>
+                <IconFile className="size-4 shrink-0 text-sidebar-foreground/70" />
+              )}
+              <span className="truncate">{entry.name}</span>
+            </button>
+          )}
           {isExpanded && renderEntries(root, entry.path, depth + 1)}
         </div>
       )
@@ -407,7 +399,10 @@ export function AgentWorkspaceFiles({
   return (
     <div className="h-full p-2 pl-0">
       <aside className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-sidebar-border bg-clip-padding bg-linear-to-b from-sidebar to-background text-sidebar-foreground shadow dark:from-sidebar/70">
-        <div className="min-h-0 flex-1 overflow-auto p-2">
+        <div
+          className="min-h-0 flex-1 overflow-auto p-2"
+          aria-busy={isRefreshing}
+        >
           <div
             className={cn(
               'flex h-8 items-center',
@@ -422,8 +417,11 @@ export function AgentWorkspaceFiles({
               )}
               aria-label={t('common:refresh')}
               title={t('common:refresh')}
-              disabled={isRefreshing}
-              onClick={() => void refreshDirectories()}
+              disabled={isRefreshing || roots.length === 0}
+              onClick={() => {
+                setIsRefreshing(true)
+                setRefreshRevision((revision) => revision + 1)
+              }}
             >
               <IconRefresh
                 className={cn('size-4', isRefreshing && 'animate-spin')}
@@ -442,22 +440,22 @@ export function AgentWorkspaceFiles({
               <PanelRight className="size-4" />
             </button>
           </div>
-          {workspace.primaryRoot && (
+          {(workspace.primaryRoot || workspacePicker) && (
             <WorkspaceSection
               title={t('agentWorkspace.projectFiles')}
-              roots={[workspace.primaryRoot]}
+              roots={workspace.primaryRoot ? [workspace.primaryRoot] : []}
               expanded={expanded}
-              directories={directories}
               entryKey={entryKey}
               onToggle={toggleDirectory}
               renderEntries={renderEntries}
-            />
+            >
+              {workspacePicker}
+            </WorkspaceSection>
           )}
           <WorkspaceSection
             title={t('agentWorkspace.external')}
             roots={workspace.externalRoots}
             expanded={expanded}
-            directories={directories}
             entryKey={entryKey}
             onToggle={toggleDirectory}
             renderEntries={renderEntries}

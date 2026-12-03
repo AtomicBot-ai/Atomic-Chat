@@ -1,4 +1,38 @@
 {
+  "pi": {
+    "steer": "À la prochaine étape",
+    "follow_up": "Après la réponse",
+    "sendOptions": "Options d’envoi",
+    "usagePending": "En attente du nombre de jetons utilisés par le modèle.",
+    "exited": "L’agent s’est arrêté pendant ce tour. Envoyez un message pour continuer.",
+    "allowScript": "Autoriser ce script pour cette tâche",
+    "allowSite": "Autoriser la lecture de ce site pour cette tâche",
+    "tokenCount": "{{count}} jetons",
+    "inputRequired": "L’agent attend votre réponse",
+    "start": "Sur quoi souhaitez-vous travailler ?",
+    "mode": "Mode de conversation",
+    "chat": "Chat",
+    "agent": "Agent",
+    "new": "Nouvelle tâche",
+    "task": "Tâche",
+    "projectHistory": "Discussions et tâches",
+    "projectEmpty": "Aucune discussion ni tâche pour le moment",
+    "folder": "Choisir un dossier de travail",
+    "imageOnly": "Cet agent accepte les images en pièces jointes.",
+    "strataContext": "Réglez le contexte du modèle Strata sur au moins {{minimum}} jetons, rechargez le modèle et réessayez.",
+    "modelRequired": "Sélectionnez un modèle actif qui prend en charge les outils.",
+    "unavailable": "L’agent pi intégré est indisponible.",
+    "review": "Vérifiez cet appel d’outil.",
+    "confirm": "Confirmer",
+    "loading": "Ouverture de la tâche…",
+    "thinking": "Réflexion",
+    "compact": "Compacter le contexte",
+    "clearQueue": "Vider la file",
+    "auto_retry_start": "Nouvelle tentative…",
+    "compaction_start": "Compactage du contexte…",
+    "version": "Version de Pi",
+    "commands": "Commandes"
+  },
   "agentError": {
     "budgetTitle": "La réponse était trop longue",
     "budgetBody": "Le modèle a épuisé son budget de sortie avant de terminer l'action. Essayez un niveau de raisonnement plus bas ou demandez une étape plus petite.",
@@ -71,6 +105,7 @@
   "newConversation": "Nouvelle conversation",
   "clearHistory": "Effacer l'historique",
   "activity": {
+    "actionErrors": "Actions en erreur : {{failed}} sur {{total}}",
     "working": "En cours...",
     "completedActions": "{{count}} actions terminées",
     "completedActions_one": "{{count}} action terminée",
@@ -141,6 +176,13 @@
       "skipped": "{{title}} — action répétée ignorée"
     },
     "actions": {
+      "edit": {
+        "running": "Modification de {{target}}…",
+        "success": "{{target}} modifié",
+        "error": "Impossible de modifier {{target}}",
+        "denied": "Modification de {{target}} refusée",
+        "skipped": "Modification répétée ignorée"
+      },
       "write": {
         "running": "Création de {{target}}…",
         "success": "Créé : {{target}}",
@@ -265,7 +307,9 @@
     "resolveFailed": "Impossible d'envoyer la décision d'accès au dossier."
   },
   "agentWorkspace": {
-    "choose": "Choisir l'espace de travail",
+    "workingDirectory": "Dossier de travail",
+    "clearSelection": "Retirer le dossier sélectionné",
+    "choose": "Choisir un dossier",
     "change": "Changer l'espace de travail de l'agent",
     "default": "Par défaut",
     "defaultDescription": "Utilise le dossier agent-workspace situé dans le dossier de données d'Atomic Chat.",
@@ -365,6 +409,7 @@
     "settingsRestartMessage": "La modification de vos paramètres a redémarré {{model}} pendant qu'il répondait. Réessayez pour renvoyer votre message.",
     "contextOverflowTitle": "Fenêtre de contexte pleine",
     "contextOverflowMessage": "Ce message — résultats de recherche et sorties d'outils compris — est plus long que ce que le modèle peut traiter en une fois. Augmentez la taille du contexte, ou réduisez le contenu joint ou récupéré (par exemple moins de résultats de recherche web), puis réessayez.",
+    "contextOverflowCurrentMessage": "Cette requête dépasse la fenêtre de contexte du modèle. Raccourcissez votre message, retirez des pièces jointes ou désactivez les outils inutilisés dans cette discussion avant de réessayer.",
     "contextOverflowShortenMessage": "Ce message — résultats de recherche et sorties d'outils compris — est plus long que ce que le modèle peut traiter en une fois. Raccourcissez l'historique, ou réduisez le contenu joint ou récupéré (par exemple moins de résultats de recherche web), puis réessayez.",
     "increaseContext": "Augmenter la taille du contexte",
     "contextAtMax": "Le modèle a atteint son contexte maximal ; l'agrandissement automatique s'arrête",

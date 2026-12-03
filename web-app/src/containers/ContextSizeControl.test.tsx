@@ -13,7 +13,10 @@ const stopModel = vi.fn()
 const startModel = vi.fn()
 const getActiveModels = vi.fn()
 const syncActiveModelsFromEngines = vi.fn()
-const tokenCountState = vi.hoisted(() => ({ value: 164 }))
+const tokenCountState = vi.hoisted(() => ({
+  value: 164,
+  capacity: 16384 as number | undefined,
+}))
 
 class MockResizeObserver {
   observe() {}
@@ -37,7 +40,7 @@ vi.mock('sonner', () => ({
 vi.mock('@/hooks/useTokensCount', () => ({
   useTokensCount: () => ({
     tokenCount: tokenCountState.value,
-    maxTokens: 16384,
+    maxTokens: tokenCountState.capacity,
     isNearLimit: false,
     loading: false,
     calculateTokens: vi.fn(),
@@ -239,13 +242,27 @@ describe('ContextSizeControl', () => {
     manager.mockRestore()
   })
 
-  it('is hidden for non-local providers', () => {
+  it('shows known context usage for a remote provider', () => {
     setSelectedModel('openai')
     render(<ContextSizeControl />)
 
     expect(
-      screen.queryByRole('button', { name: /Context usage:/ })
-    ).not.toBeInTheDocument()
+      screen.getByRole('button', { name: 'Context usage: 1.0%' })
+    ).toBeInTheDocument()
+  })
+
+  it('shows a token count when only usage is available', () => {
+    setSelectedModel('openai')
+    tokenCountState.capacity = undefined
+    try {
+      render(<ContextSizeControl />)
+      const trigger = screen.getByRole('button', { name: /Context usage/ })
+      expect(trigger).not.toHaveTextContent('%')
+      fireEvent.click(trigger)
+      expect(screen.getByText(/164 \/ /)).toBeInTheDocument()
+    } finally {
+      tokenCountState.capacity = 16384
+    }
   })
 
   it('shows the current input and latest output token usage', () => {

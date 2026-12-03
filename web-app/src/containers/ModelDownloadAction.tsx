@@ -11,7 +11,7 @@ import { ModelSetupSheet } from '@/containers/hub/ModelSetupSheet'
 import { useCompatibilityVerdict } from '@/hooks/useModelSetup'
 import {
   isDownloadCancellationError,
-  markDownloadCancellationRequested,
+  cancelModelFileDownload,
   wasDownloadCancellationRequested,
 } from '@/lib/downloadCancellation'
 import { localDecisionKey } from '@/lib/decision/models'
@@ -390,10 +390,8 @@ export const ModelDownloadAction = ({
   ])
 
   const handleCancelDownload = useCallback(() => {
-    markResumableDownload(rowModelId)
-    markDownloadCancellationRequested(rowModelId)
-    void serviceHub.models().abortDownload(rowModelId)
-  }, [markResumableDownload, serviceHub, rowModelId])
+    cancelModelFileDownload(rowModelId, serviceHub)
+  }, [serviceHub, rowModelId])
 
   // See ``DownloadButton.tsx`` for the rationale -- defensive UI guard
   // against catalog-level ``quant.model_id`` collisions across repos.

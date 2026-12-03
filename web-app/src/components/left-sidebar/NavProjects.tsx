@@ -4,6 +4,7 @@ import {
   FolderOpenIcon,
   GripVertical,
   MoreHorizontal,
+  SquarePen,
   Plus,
   Trash2,
 } from 'lucide-react'
@@ -59,6 +60,7 @@ import type { ThreadFolder } from '@/services/projects/types'
 import AddProjectDialog from '@/containers/dialogs/AddProjectDialog'
 import { DeleteProjectDialog } from '@/containers/dialogs/DeleteProjectDialog'
 import ThreadList from '@/containers/ThreadList'
+import { projectDestination, useChatMode } from '@/lib/pi/navigation'
 import { cn } from '@/lib/utils'
 import {
   FoldersIcon,
@@ -70,6 +72,8 @@ import { NavRowActivity, NavRowTooltip } from './NavRowName'
 // Shared empty list so a project without threads keeps a stable `threads` prop
 // across renders (a fresh `[]` would defeat the memo below).
 const NO_THREADS: Thread[] = []
+const projectActionClass =
+  'hover:bg-sidebar-foreground/8 after:inset-x-0 transition-opacity group-hover/project-row:opacity-100 group-focus-within/project-row:opacity-100 data-[state=open]:opacity-100 md:pointer-fine:opacity-0'
 
 const ProjectItem = memo(function ProjectItem({
   item,
@@ -96,6 +100,7 @@ const ProjectItem = memo(function ProjectItem({
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const mode = useChatMode((s) => s.mode)
   const folderIconRef = useRef<FoldersIconHandle>(null)
   const {
     attributes,
@@ -168,11 +173,11 @@ const ProjectItem = memo(function ProjectItem({
                 asChild
                 isActive={isActive}
                 // The same highlight as an open chat row (ThreadList).
-                className="min-w-0 flex-1 pr-8 data-[active=true]:bg-sidebar-foreground/15"
+                className="min-w-0 flex-1 group-has-data-[sidebar=menu-action]/menu-item:pr-14 data-[active=true]:bg-sidebar-foreground/15"
                 onMouseEnter={() => folderIconRef.current?.startAnimation()}
                 onMouseLeave={() => folderIconRef.current?.stopAnimation()}
               >
-                <Link to="/project/$projectId" params={{ projectId: item.id }}>
+                <Link {...projectDestination(item.id, mode)}>
                   <FoldersIcon
                     ref={folderIconRef}
                     className="text-foreground/70"
@@ -189,7 +194,9 @@ const ProjectItem = memo(function ProjectItem({
             </NavRowTooltip>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <SidebarMenuAction className="hover:bg-sidebar-foreground/8 transition-opacity group-hover/project-row:opacity-100 group-focus-within/project-row:opacity-100 data-[state=open]:opacity-100 md:opacity-0">
+                <SidebarMenuAction
+                  className={cn(projectActionClass, 'right-8')}
+                >
                   <MoreHorizontal />
                   <span className="sr-only">{t('common:navigation.more')}</span>
                 </SidebarMenuAction>
@@ -201,10 +208,7 @@ const ProjectItem = memo(function ProjectItem({
               >
                 <DropdownMenuItem
                   onSelect={() => {
-                    navigate({
-                      to: '/project/$projectId',
-                      params: { projectId: item.id },
-                    })
+                    navigate(projectDestination(item.id, mode))
                   }}
                 >
                   <FolderOpenIcon className="text-muted-foreground" />
@@ -224,6 +228,15 @@ const ProjectItem = memo(function ProjectItem({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            <SidebarMenuAction
+              type="button"
+              className={cn(projectActionClass, '[&>svg]:size-3')}
+              title={t('common:newChat')}
+              aria-label={t('common:newChat')}
+              onClick={() => navigate(projectDestination(item.id, mode, 'new'))}
+            >
+              <SquarePen className="text-muted-foreground" />
+            </SidebarMenuAction>
           </div>
           <CollapsibleContent className={collapsiblePanelAnimation}>
             {threads.length > 0 && (
@@ -260,10 +273,7 @@ export function NavProjects({ onCreate }: { onCreate: () => void }) {
     null
   )
 
-  const sortableProjectIds = useMemo(
-    () => folders.map((f) => f.id),
-    [folders]
-  )
+  const sortableProjectIds = useMemo(() => folders.map((f) => f.id), [folders])
   const collidingProjectIds = useMemo(
     () =>
       collidingRowIds(

@@ -231,8 +231,31 @@ describe.each(['light', 'dark'] as const)(
         for (const project of projects) {
           expect(contextOf(project), project.textContent ?? '').not.toBeNull()
           expectOneLine(contextOf(project)!)
+          const [menu, compose] = project.parentElement!.querySelectorAll(
+            '[data-sidebar="menu-action"]'
+          )
+          expect(
+            contextOf(project)!.getBoundingClientRect().right
+          ).toBeLessThanOrEqual(menu.getBoundingClientRect().left)
+          expect(menu.getBoundingClientRect().right).toBeLessThanOrEqual(
+            compose.getBoundingClientRect().left
+          )
+          expect(compose.getBoundingClientRect().right).toBeLessThanOrEqual(
+            project.getBoundingClientRect().right
+          )
         }
 
+        const iconSize = (button: Element) =>
+          button.querySelector('svg')!.getBoundingClientRect().width
+        const compose = projects[0].parentElement!.querySelectorAll(
+          '[data-sidebar="menu-action"]'
+        )[1]
+        const composeSize = iconSize(compose)
+        for (const name of ['Pin chat', 'Unpin chat']) {
+          const pin = screen.getAllByRole('button', { name })[0]
+          expect(iconSize(pin)).toBe(composeSize)
+          expect(pin.getBoundingClientRect().width).toBeGreaterThan(composeSize)
+        }
         // Every row keeps one height and every name one line.
         const rows = [
           ...THREADS.map((t) => rowFor(t.title)),

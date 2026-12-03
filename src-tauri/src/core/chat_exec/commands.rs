@@ -44,7 +44,14 @@ pub async fn chat_exec_run<R: Runtime>(
     state: State<'_, ChatExecState>,
     request: ChatExecRequest,
 ) -> Result<ChatExecResult, String> {
-    run_request(&app_handle, &state, request).await
+    run_request(
+        &app_handle,
+        &state,
+        request,
+        false,
+        CancellationToken::new(),
+    )
+    .await
 }
 
 /// Stop a running call (the user pressed Stop). `false` when it is not running.
@@ -334,12 +341,20 @@ async fn managed_python(
     Ok(python)
 }
 
-async fn run_request<R: Runtime>(
+pub(crate) async fn run_request<R: Runtime>(
     app: &AppHandle<R>,
     state: &ChatExecState,
     request: ChatExecRequest,
+    require_secure_project: bool,
+    cancel: CancellationToken,
 ) -> Result<ChatExecResult, String> {
-    let prepared = prepare(app, state).await;
+    let run = state.register(&request.call_id, &request.thread_id, cancel)?;
+    let cancel = &run.token;
+    let prepared = tokio::select! {
+        biased;
+        _ = cancel.cancelled() => return Err("Command cancelled".into()),
+        result = prepare(app, state) => result,
+    };
     if !prepared.status.supported {
         return Err("Running commands is not available on this platform".into());
     }
@@ -371,6 +386,9 @@ async fn run_request<R: Runtime>(
                 .ok_or_else(|| secure_without_sandbox(&prepared.status.sandbox))?;
             Some((environment, wxc_exec))
         }
+        None if require_secure_project => {
+            return Err("The task no longer has a secure environment".into())
+        }
         None => None,
     };
     let sandboxed = sandbox.is_some();
@@ -379,8 +397,6 @@ async fn run_request<R: Runtime>(
         .timeout_seconds
         .unwrap_or(DEFAULT_TIMEOUT_SECS)
         .clamp(1, MAX_TIMEOUT_SECS);
-    let run = state.register(&request.call_id, &request.thread_id)?;
-    let cancel = run.token.clone();
 
     // A Python script needs the interpreter (installed on first use, outside
     // the call's timeout); a command gets it on PATH once it is known.
@@ -393,7 +409,7 @@ async fn run_request<R: Runtime>(
         None => mentions_python(&request.source),
     };
     let python = if wants_python && prepared.bins.find("uv").is_some() {
-        Some(managed_python(state, &prepared, &data_folder, &cancel).await?)
+        Some(managed_python(state, &prepared, &data_folder, cancel).await?)
     } else {
         state.python.lock().await.clone()
     };
@@ -488,7 +504,7 @@ async fn run_request<R: Runtime>(
                 0
             },
     );
-    let output = runner::run(&launch, host_timeout, &cancel).await;
+    let output = runner::run(&launch, host_timeout, cancel).await;
     if let Some(file) = script_file {
         let _ = std::fs::remove_file(file);
     }
@@ -647,7 +663,7 @@ fn host_path_dirs(search_path: Option<&OsStr>) -> Vec<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::agent::test_support::TestWorkspace;
+    use crate::core::test_support::TestWorkspace;
 
     #[test]
     fn host_runs_see_the_chat_folders_and_the_python_first_on_path() {

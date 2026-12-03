@@ -380,12 +380,13 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) {
 }
 
 /// The moment exit is decided, before `shutdown` runs: the webview lives on for the exit grace
-/// (`setup::defer_exit_for_shutdown_flush`), and a model auto-start it fires then must neither
+/// (`shutdown::defer_exit`), and a model auto-start it fires then must neither
 /// reach a core that is about to stop nor launch a new one. Calls answer `CORE_NOT_RUNNING`
 /// ("the app is starting up or shutting down") from here on; `shutdown` still drains and stops.
 pub fn begin_shutdown<R: Runtime>(app: &AppHandle<R>) {
     if let Some(client) = app.try_state::<AtomicCoreClient>() {
         client.close_gate();
+        client.supervisor.begin_exit();
     }
 }
 

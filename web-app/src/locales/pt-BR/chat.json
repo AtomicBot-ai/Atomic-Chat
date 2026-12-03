@@ -1,4 +1,8 @@
 {
+  "agentWorkspace": {
+    "workingDirectory": "Pasta de trabalho",
+    "choose": "Escolher uma pasta"
+  },
   "welcome": "Olá, como você está?",
   "description": "Como posso ajudá-lo hoje?",
   "temporaryChat": "Chat Temporário",
@@ -14,6 +18,7 @@
   "newConversation": "Nova Conversa",
   "clearHistory": "Limpar Histórico",
   "activity": {
+    "actionErrors": "Ações com erro: {{failed}} de {{total}}",
     "completedActions": "{{count}} ações concluídas",
     "completedActions_one": "{{count}} ação concluída",
     "completedActions_many": "{{count}} ações concluídas",

@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { page } from '@vitest/browser/context'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ChatInput from './ChatInput'
-import { useAgentRun } from '@/hooks/useAgentRun'
+import AgentApprovalInline from './AgentApprovalInline'
 import { useThreads } from '@/hooks/useThreads'
 import { usePrompt } from '@/hooks/usePrompt'
 import { seedServiceHub } from '@/test/service-hub'
@@ -39,79 +39,64 @@ vi.mock('@/components/TokenCounter', () => ({ TokenCounter: () => null }))
 
 const THREAD = 'approval-layout'
 const longPath = '/Users/danny/Documents/' + 'long-project-folder/'.repeat(16)
-function request(kind: 'folder' | 'tool') {
-  useAgentRun.getState().applyEvent(
-    THREAD,
-    kind === 'folder'
-      ? {
-          type: 'folder_access_requested',
-          run_id: 'run-1',
-          access_id: 'access-1',
-          tool: 'os.fs.read',
-          path: longPath,
-          display_name: 'project',
-          root_id: 'root-1',
-          reason: 'outside the workspace',
-        }
-      : {
-          type: 'approval_requested',
-          run_id: 'run-1',
-          approval_id: 'approval-1',
-          tool: 'mcp.github.' + 'long_tool_name_'.repeat(12),
-          reason: 'Review this change before continuing.',
-          preview: { path: longPath },
-          affected_resources: [
-            { kind: 'file', value: longPath, operation: 'write' },
-          ],
-          can_remember: true,
-        }
-  )
+const approval = {
+  type: 'approval_requested' as const,
+  run_id: 'run-1',
+  approval_id: 'approval-1',
+  tool: 'mcp.github.' + 'long_tool_name_'.repeat(12),
+  reason: 'Review this change before continuing.',
+  preview: { path: longPath },
+  affected_resources: [{ kind: 'file', value: longPath, operation: 'write' }],
+  can_remember: true,
 }
 
 beforeEach(() => {
   seedServiceHub()
-  useAgentRun.getState().clearAll()
-  useAgentRun.getState().startRun(THREAD, 'run-1')
   useThreads.setState({ currentThreadId: THREAD })
   usePrompt.setState({ prompt: 'Keep this draft in place.' })
 })
 
 const cases = [360, 1024, 1280].flatMap((width) =>
   ['16px', '20px'].flatMap((fontSize) =>
-    (['light', 'dark'] as const).flatMap((theme) =>
-      (['folder', 'tool'] as const).map((kind) => ({
-        width,
-        fontSize,
-        theme,
-        kind,
-      }))
-    )
+    (['light', 'dark'] as const).map((theme) => ({ width, fontSize, theme }))
   )
 )
 
 describe('Approval/composer stack geometry (Chromium)', () => {
   it.each(cases)(
-    '$width / $fontSize / $theme / $kind',
-    async ({ width, fontSize, theme, kind }) => {
+    '$width / $fontSize / $theme',
+    async ({ width, fontSize, theme }) => {
       await page.viewport(width, 800)
       setFontSize(fontSize)
       setTheme(theme)
-      render(
+      const composerView = (pending: boolean) =>
         withTranslations(
           <div style={{ marginLeft: width >= 1024 ? 256 : 0, padding: 16 }}>
             <div data-testid="conversation" style={{ height: 560 }}>
               Earlier conversation
             </div>
-            <ChatInput chatStatus="submitted" />
+            <ChatInput
+              mode="agent"
+              chatStatus="submitted"
+              approvalSlot={
+                pending && (
+                  <AgentApprovalInline
+                    approval={approval}
+                    approvalResolving={false}
+                    resolveApproval={vi.fn()}
+                  />
+                )
+              }
+            />
           </div>
         )
-      )
+      const { rerender } = render(composerView(false))
       await settle()
       const input = screen.getByTestId('chat-input')
       const composer = input.closest<HTMLElement>('.border-input')!
       const before = composer.getBoundingClientRect()
       const history = screen.getByTestId('conversation').getBoundingClientRect()
-      await act(async () => request(kind))
+      rerender(composerView(true))
       await settle()
       const card = screen.getByTestId('agent-approval-inline')
       const checkGeometry = () => {
@@ -175,12 +160,10 @@ describe('Approval/composer stack geometry (Chromium)', () => {
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
       }
       checkGeometry()
-      if (kind === 'tool') {
-        fireEvent.click(screen.getByRole('button', { name: 'Show details' }))
-        await settle()
-        checkGeometry()
-      }
-      await act(async () => useAgentRun.getState().clearAll())
+      fireEvent.click(screen.getByRole('button', { name: 'Show details' }))
+      await settle()
+      checkGeometry()
+      rerender(composerView(false))
       await settle()
       expect(screen.queryByTestId('agent-approval-inline')).toBeNull()
       expect(composer.getBoundingClientRect().top).toBeCloseTo(before.top, 1)

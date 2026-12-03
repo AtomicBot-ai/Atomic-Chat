@@ -1,4 +1,8 @@
 {
+  "agentWorkspace": {
+    "workingDirectory": "Thư mục làm việc",
+    "choose": "Chọn thư mục"
+  },
   "welcome": "Chào bạn, bạn khỏe không?",
   "description": "Hôm nay tôi có thể giúp gì cho bạn?",
   "temporaryChat": "Trò chuyện tạm thời",
@@ -14,6 +18,7 @@
   "newConversation": "Cuộc trò chuyện mới",
   "clearHistory": "Xóa lịch sử",
   "activity": {
+    "actionErrors": "Thao tác gặp lỗi: {{failed}} trên {{total}}",
     "completedActions": "Đã hoàn thành {{count}} thao tác"
   },
   "agentMode": {

@@ -31,6 +31,7 @@
   "newConversation": "新しい会話",
   "clearHistory": "履歴を消去",
   "activity": {
+    "actionErrors": "エラーが発生した操作：{{total}} 件中 {{failed}} 件",
     "working": "処理中...",
     "completedActions": "{{count}}件の操作を完了",
     "reading": "読み込み中: {{count}}%",
@@ -111,7 +112,8 @@
     "resolveFailed": "フォルダアクセスの決定の送信に失敗しました。"
   },
   "agentWorkspace": {
-    "choose": "ワークスペースを選択",
+    "workingDirectory": "作業ディレクトリ",
+    "choose": "フォルダーを選択",
     "change": "エージェントのワークスペースを変更",
     "default": "デフォルト",
     "defaultDescription": "Atomic Chat データフォルダ内の agent-workspace フォルダを使用します。",

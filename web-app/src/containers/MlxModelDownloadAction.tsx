@@ -9,7 +9,7 @@ import { DeleteModelAction } from '@/containers/hub/DeleteModelAction'
 import { LargeModelWarningDialog } from '@/containers/hub/LargeModelWarningDialog'
 import {
   isDownloadCancellationError,
-  markDownloadCancellationRequested,
+  cancelModelFileDownload,
   wasDownloadCancellationRequested,
 } from '@/lib/downloadCancellation'
 import {
@@ -220,10 +220,8 @@ export const MlxModelDownloadAction = memo(
     }, [warnTooLarge, handleDownloadMlxModel])
 
     const handleCancelDownload = useCallback(() => {
-      markResumableDownload(modelId)
-      markDownloadCancellationRequested(modelId)
-      void serviceHub.models().abortDownload(modelId)
-    }, [modelId, markResumableDownload, serviceHub])
+      cancelModelFileDownload(modelId, serviceHub)
+    }, [modelId, serviceHub])
 
     return (
       <div className="flex items-center">

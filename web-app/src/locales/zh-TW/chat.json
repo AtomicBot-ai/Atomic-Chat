@@ -1,4 +1,8 @@
 {
+  "agentWorkspace": {
+    "workingDirectory": "工作目錄",
+    "choose": "選擇資料夾"
+  },
   "welcome": "嗨，你好嗎？",
   "description": "今天我能為您做些什麼？",
   "status": {
@@ -12,6 +16,7 @@
   "newConversation": "新對話",
   "clearHistory": "清除歷史記錄",
   "activity": {
+    "actionErrors": "操作失敗：共 {{total}} 項，失敗 {{failed}} 項",
     "completedActions": "已完成 {{count}} 項操作"
   },
   "temporaryChat": "臨時聊天",

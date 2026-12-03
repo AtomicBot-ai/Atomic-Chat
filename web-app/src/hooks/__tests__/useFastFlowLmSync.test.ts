@@ -1,6 +1,8 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { invoke } from '@tauri-apps/api/core'
+import { cancelDownload } from '@/lib/downloadCancellation'
+import { createMockServiceHub } from '@/test/service-hub'
 import { useFastFlowLmSync } from '../useFastFlowLmSync'
 import {
   fastFlowLmInstallJobs,
@@ -14,7 +16,8 @@ const mocks = vi.hoisted(() => ({
   providers: vi.fn(async () => []),
 }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => []) }))
-vi.mock('@/services/fastflowlm/install', () => ({
+vi.mock('@/services/fastflowlm/install', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/fastflowlm/install')>()),
   fastFlowLmInstallJobs: vi.fn(),
   resumeFastFlowLmDownload: vi.fn(async () => {}),
   fastFlowLmDownloadId: (id: string) => `fastflowlm-${id}`,
@@ -34,6 +37,7 @@ const hub = {
 }
 beforeEach(() => {
   vi.clearAllMocks()
+  localStorage.clear()
   mocks.handlers.clear()
   useDownloadStore.setState({
     downloadOriginByModelId: {},
@@ -81,16 +85,20 @@ it('shares snapshot recovery while the original publication is still in flight',
     },
   ] as never)
   let release!: () => void
-  vi.mocked(resumeFastFlowLmDownload).mockReturnValue(
-    new Promise<void>((resolve) => {
-      release = resolve
-    })
+  vi.mocked(invoke).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        release = () => {
+          mocks.handlers.get('atomic-fastflowlm-models-changed')?.()
+          resolve([])
+        }
+      })
   )
   renderHook(() => useFastFlowLmSync())
-  await waitFor(() => expect(resumeFastFlowLmDownload).toHaveBeenCalledTimes(1))
+  await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1))
   mocks.handlers.get('atomic-core://snapshot')?.()
   mocks.handlers.get('atomic-core://snapshot')?.()
-  expect(resumeFastFlowLmDownload).toHaveBeenCalledTimes(1)
+  expect(invoke).toHaveBeenCalledTimes(1)
   release()
   // One refresh, and it lands the published model in the provider store.
   await waitFor(() =>
@@ -99,4 +107,31 @@ it('shares snapshot recovery while the original publication is still in flight',
     ).toEqual([expect.objectContaining({ id: 'qwen' })])
   )
   expect(mocks.providers).toHaveBeenCalledTimes(1)
+  expect(resumeFastFlowLmDownload).not.toHaveBeenCalled()
+})
+
+it('skips a cancelled journal at launch and on subsequent snapshots, while another model stays paused', async () => {
+  const id = 'fastflowlm-qwen'
+  useDownloadStore.getState().markPausedDownload(id)
+  cancelDownload({ id, name: 'Qwen' }, createMockServiceHub())
+  useDownloadStore.setState(useDownloadStore.getInitialState(), true)
+  vi.mocked(fastFlowLmInstallJobs).mockResolvedValue(
+    ['qwen', 'other'].map((model_id) => ({
+      model_id,
+      state: 'downloading',
+      plan: { name: model_id, total_bytes: 100 },
+    })) as never
+  )
+  renderHook(() => useFastFlowLmSync())
+  await waitFor(() =>
+    expect(restoreInterruptedDownloads).toHaveBeenCalledTimes(1)
+  )
+  mocks.handlers.get('atomic-core://snapshot')?.()
+  await waitFor(() =>
+    expect(restoreInterruptedDownloads).toHaveBeenCalledTimes(2)
+  )
+  for (const [rows] of vi.mocked(restoreInterruptedDownloads).mock.calls) {
+    expect(rows.map((row) => row.id)).toEqual(['fastflowlm-other'])
+  }
+  expect(resumeFastFlowLmDownload).not.toHaveBeenCalled()
 })

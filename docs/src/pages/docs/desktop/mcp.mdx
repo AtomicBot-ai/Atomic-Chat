@@ -184,12 +184,9 @@ Three servers are seeded into `mcp_config.json` on first launch and are **not** 
 `filesystem`, `fetch` and `sequential-thinking`. They are engine tooling rather than connectors, and they behave
 differently from the ones you add yourself.
 
-<Callout type="warning">
-  **These three only run in Agent mode.** An ordinary chat never receives their tools, however they are
-  configured — so a model in a normal chat will correctly tell you it cannot read your files. Turn on **Agent
-  mode** in the composer's `+` menu and the model gets them. The plugins menu says so when one of them is
-  switched on and Agent mode is off.
-</Callout>
+The pi agent uses its built-in tools to list, read, and edit local files. In a secure project it uses
+the project's approved tools. Ordinary chats omit all three system servers. The agent can use Fetch
+and Sequential thinking when enabled.
 
 ### The filesystem sandbox
 
@@ -224,7 +221,7 @@ there shows every server including the hidden ones — and extend the `filesyste
 }
 ```
 
-Every directory you list is readable *and writable* by the model. Grant the narrowest set you actually need.
+Every directory you list is readable *and writable* through this server. These settings apply to clients using the connector. Grant the narrowest set you actually need.
 
 <Callout type="info">
   The version in `args` is pinned deliberately and re-pinned on upgrade when the app itself wrote it — an

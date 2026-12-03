@@ -3,8 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import posthog from 'posthog-js'
 import {
-  agentOutcome,
-  agentResponseShape,
   attachmentTelemetry,
   beginChatTurn,
   captureChatRequest,
@@ -225,48 +223,6 @@ describe('responseShapeFromMessage', () => {
     expect(shape.tokens_out).toBeNull()
     expect(shape.finish_reason).toBeNull()
     expect(responseShapeFromMessage(null).tps).toBeNull()
-  })
-})
-
-describe('agentOutcome / agentResponseShape', () => {
-  it('maps agent finish reasons onto chat outcomes', () => {
-    expect(agentOutcome('reply')).toBe('success')
-    expect(agentOutcome('finish')).toBe('success')
-    // Hitting the step cap still produced a turn; `finish_reason` keeps it
-    // distinguishable without calling it a failure.
-    expect(agentOutcome('max_steps')).toBe('success')
-    expect(agentOutcome('cancelled')).toBe('aborted')
-    expect(agentOutcome('failed')).toBe('error')
-    expect(agentOutcome(undefined)).toBe('success')
-  })
-
-  it('derives duration and tool usage from the run trace', () => {
-    const shape = agentResponseShape({
-      startedAtMs: 1000,
-      finishedAtMs: 4500,
-      trace: {
-        assistantText: 'done',
-        reasoning: { 0: 'step one' },
-        tools: [
-          { call: { tool: 'read_file' } },
-          { call: { tool: 'read_file' } },
-        ],
-        finishReason: 'finish',
-        stepCount: 3,
-      },
-    })
-    expect(shape.total_duration_ms).toBe(3500)
-    expect(shape.agent_step_count).toBe(3)
-    expect(shape.tool_call_count).toBe(2)
-    expect(shape.has_reasoning).toBe(true)
-    expect(shape.response_len_bucket).toBe('lt_100')
-    expect(JSON.stringify(shape)).not.toContain('step one')
-  })
-
-  it('survives a run with no trace', () => {
-    const shape = agentResponseShape(null)
-    expect(shape.total_duration_ms).toBeNull()
-    expect(shape.tool_call_count).toBe(0)
   })
 })
 

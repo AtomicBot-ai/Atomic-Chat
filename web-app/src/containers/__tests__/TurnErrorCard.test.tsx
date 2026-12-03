@@ -27,6 +27,7 @@ function renderCard(
     <TurnErrorCard
       error={error}
       providerId="llamacpp-upstream"
+      shorteningAvailable
       {...handlers}
       {...props}
     />
@@ -103,6 +104,17 @@ describe('TurnErrorCard', () => {
     expect(
       screen.getByRole('alert', { name: CONTEXT_OVERFLOW_TITLE })
     ).toBeInTheDocument()
+  })
+
+  it('gives a first-turn overflow actionable guidance without a shorten button', () => {
+    renderCard(new Error('the request exceeds the available context size.'), {
+      contextGrowthBlocked: true,
+      shorteningAvailable: false,
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'chat:turnRecovery.contextOverflowCurrentMessage'
+    )
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('offers to shorten history when the context cannot grow', () => {

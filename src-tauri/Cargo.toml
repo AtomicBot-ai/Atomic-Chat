@@ -19,11 +19,6 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 name = "Atomic-Chat"
 path = "src/main.rs"
 
-[[example]]
-name = "gaia-eval"
-path = "examples/gaia-eval.rs"
-required-features = ["gaia-eval"]
-
 [features]
 default = [
     "tauri/wry",
@@ -57,12 +52,12 @@ test-tauri = [
     "tauri/test",
     "desktop",
 ]
-gaia-eval = ["dep:env_logger", "dep:indicatif", "dep:parquet"]
 # Desktop UI end-to-end builds only: embeds a WebDriver server in the app. Never
 # part of `default` or `desktop`, so a release build does not contain it.
 e2e = ["dep:tauri-plugin-wdio-webdriver", "dep:objc2"]
 
 [build-dependencies]
+cc = "1"
 tauri-build = { version = "2.0.2", features = [] }
 
 [dependencies]
@@ -86,7 +81,6 @@ jan-utils = { path = "./utils" }
 libloading = "0.8.7"
 log = "0.4"
 png = "0.18"
-portable-pty = "0.9"
 rand = "0.8"
 rmcp = { version = "0.8.5", features = [
     "client",
@@ -133,7 +127,7 @@ tauri-plugin-wdio-webdriver = { version = "1", optional = true }
 sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite"], optional = true }
 thiserror = "2.0.12"
 tokio = { version = "1", features = ["full"] }
-tokio-util = "0.7.14"
+tokio-util = { version = "0.7.14", features = ["rt"] }
 url = "2.5"
 uuid = { version = "1.7", features = ["v4"] }
 rfd = { version = "0.15.4", default-features = false, features = [
@@ -148,14 +142,7 @@ sysinfo = "0.34.2"
 hostname = "0.4"
 base64 = "0.22"
 glob = "0.3"
-clap = { version = "4", features = ["derive", "env"] }
-env_logger = { version = "0.11", optional = true }
-indicatif = { version = "0.17", optional = true }
-ignore = "=0.4.30"
 regex = "1.13.1"
-diffy = "0.4.2"
-trash = "=5.2.3"
-parquet = { version = "54.3.1", default-features = false, features = ["brotli", "flate2", "json", "lz4", "snap", "zstd"], optional = true }
 
 [dependencies.tauri]
 version = "2.8.5"
@@ -172,7 +159,7 @@ features = [
 tempfile = "3.20.0"
 
 [target.'cfg(unix)'.dependencies]
-nix = { version = "=0.30.1", features = ["signal", "process", "resource"] }
+nix = { version = "=0.30.1", features = ["signal", "process", "resource", "fs"] }
 libc = "0.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -195,6 +182,7 @@ windows-sys = { version = "0.60.2", features = [
   "Win32_Security_Authorization",
   # SetErrorMode: no crash dialog for the core and its llama-servers (core::atomic_core::launch).
   "Win32_System_Diagnostics_Debug",
+  "Win32_System_JobObjects",
   "Win32_System_Registry",
   "Win32_System_Threading",
   "Win32_UI_Shell",

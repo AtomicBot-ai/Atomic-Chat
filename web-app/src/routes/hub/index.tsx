@@ -225,7 +225,13 @@ const hubScrollCache: { q: string; offset: number } = { q: '', offset: 0 }
 
 function HubContent() {
   const navigate = useNavigate()
-  const { category: categorySearchParam, source, target, q } = Route.useSearch()
+  const {
+    category: categorySearchParam,
+    source,
+    target,
+    q,
+    model,
+  } = Route.useSearch()
   const serviceHub = useServiceHub()
   const decisionApiSupported = serviceHub.decision().isSupported()
   const embeddingApiSupported = serviceHub.embedding().isSupported()
@@ -336,6 +342,16 @@ function HubContent() {
   if (category === 'loras')
     return (
       <LorasHub
+        model={model}
+        onImported={(row) => {
+          if (q || ((source || target) && row.target !== target)) {
+            void navigate({
+              to: route.hub.index,
+              search: { category: 'loras', model },
+              replace: true,
+            })
+          }
+        }}
         source={source}
         tabs={categoryTabs}
         target={target}

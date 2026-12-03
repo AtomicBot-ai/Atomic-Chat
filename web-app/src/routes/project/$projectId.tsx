@@ -1,13 +1,19 @@
 import { createFileRoute, useParams } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { useThreadManagement } from '@/hooks/useThreadManagement'
 import { useThreads } from '@/hooks/useThreads'
 import { useAssistant } from '@/hooks/useAssistant'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 
+import { ConversationHome } from '@/components/ConversationHome'
+import { composerThreadKey } from '@/lib/composer-thread-key'
+import { taskDraftKey } from '@/lib/pi/navigation'
+import { useComposerSecureEnvironment } from '@/hooks/useSecureEnvironments'
+import { TaskComposer } from '@/containers/TaskComposer'
+import { currentDesktopPlatform } from '@/constants/integrations'
 import ChatInput from '@/containers/ChatInput'
-import HeaderPage from '@/containers/HeaderPage'
+import ConversationHeader from '@/components/ConversationHeader'
 import ThreadList from '@/containers/ThreadList'
 import { AvatarEmoji } from '@/containers/AvatarEmoji'
 
@@ -18,6 +24,7 @@ import {
   PencilIcon,
   Trash2,
 } from 'lucide-react'
+import { ProjectWorkingDirectory } from '@/containers/TaskWorkspacePicker'
 import ProjectFiles from '@/containers/ProjectFiles'
 import {
   DropdownMenu,
@@ -33,12 +40,24 @@ import { DeleteAllThreadsInProjectDialog } from '@/containers/dialogs/DeleteAllT
 import { SidebarMenu } from '@/components/ui/sidebar'
 
 export const Route = createFileRoute('/project/$projectId')({
+  validateSearch: (search): { mode?: 'agent'; view?: 'new' } => ({
+    ...(search.mode === 'agent' && { mode: 'agent' }),
+    ...(search.view === 'new' && { view: 'new' }),
+  }),
   component: ProjectPageContent,
 })
 
 function ProjectPageContent() {
   const { t, i18n } = useTranslation()
+  const search = Route.useSearch()
+  const mode =
+    search.mode === 'agent' && currentDesktopPlatform() ? 'agent' : 'chat'
   const { projectId } = useParams({ from: '/project/$projectId' })
+  const secure = useComposerSecureEnvironment(true, projectId)
+  useEffect(() => {
+    if (search.view === 'new')
+      useThreads.getState().setCurrentThreadId(undefined)
+  }, [projectId, search.view])
   const { getFolderById, updateFolder } = useThreadManagement()
   const threads = useThreads((state) => state.threads)
   const deleteAllThreadsByProject = useThreads(
@@ -92,11 +111,38 @@ function ProjectPageContent() {
     )
   }
 
+  if (search.view === 'new') {
+    const agent = mode === 'agent'
+    return (
+      <ConversationHome
+        key={projectId}
+        project={project}
+        piAgent={agent}
+        secureProject={Boolean(secure)}
+        workspaceKey={
+          agent
+            ? taskDraftKey(projectId)
+            : composerThreadKey({ isComposer: true, projectId })
+        }
+      >
+        {agent ? (
+          <TaskComposer project={project} />
+        ) : (
+          <ChatInput
+            projectId={projectId}
+            initialMessage
+            showSpeedToken={false}
+          />
+        )}
+      </ConversationHome>
+    )
+  }
+
   return (
     <div className="flex flex-col h-svh w-full min-w-0 overflow-hidden">
       {/* The model is picked from the composer; the header only frames the
           page. */}
-      <HeaderPage />
+      <ConversationHeader mode={mode} />
 
       <div className="h-full relative flex flex-col px-4 md:px-8 py-4 overflow-y-auto">
         <div className="mx-auto w-full md:w-4/5 xl:w-4/6">
@@ -129,13 +175,21 @@ function ProjectPageContent() {
 
           {/* Chat Input */}
           <div className="mb-6">
-            <ChatInput
-              showSpeedToken={false}
-              initialMessage={true}
-              projectId={projectId}
-              containerClassName="max-w-none"
-              minRows={3}
-            />
+            {mode === 'agent' ? (
+              <TaskComposer
+                key={projectId}
+                project={project}
+                containerClassName="max-w-none"
+              />
+            ) : (
+              <ChatInput
+                showSpeedToken={false}
+                initialMessage={true}
+                projectId={projectId}
+                containerClassName="max-w-none"
+                minRows={3}
+              />
+            )}
           </div>
 
           {/* Conversation Section */}
@@ -143,7 +197,7 @@ function ProjectPageContent() {
             <div className="flex flex-col mb-6">
               <div className="flex items-center justify-between gap-2 mb-4">
                 <h2 className="text-base font-medium">
-                  {t('projects.conversation')}
+                  {t('chat:pi.projectHistory')}
                 </h2>
                 <DropdownMenu
                   open={dropdownOpen}
@@ -179,14 +233,13 @@ function ProjectPageContent() {
             <div className="flex flex-col items-center justify-center pt-6 pb-12 text-center bg-card rounded-xl border mb-6">
               <MessageCircle className="size-8 text-muted-foreground/50 mb-3" />
               <h3 className="text-base font-medium text-foreground mb-1">
-                {t('projects.noConversationsIn', { projectName: project.name })}
+                {t('chat:pi.projectEmpty')}
               </h3>
-              <p className="text-sm text-muted-foreground">
-                {t('projects.startNewConversation', {
-                  projectName: project.name,
-                })}
-              </p>
             </div>
+          )}
+
+          {mode === 'agent' && (
+            <ProjectWorkingDirectory projectId={projectId} />
           )}
 
           {/* Project Settings Card */}

@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  agentContextWindow,
   agentProviderBlockReason,
-  isAgentCapableProvider,
   isAgentLocalProvider,
   type AgentProviderBlockReason,
 } from '../agent-provider'
@@ -133,47 +131,16 @@ describe('agentProviderBlockReason', () => {
 
   it.each(cases)('$name', ({ provider, expected }) => {
     expect(agentProviderBlockReason(provider)).toBe(expected)
-    expect(isAgentCapableProvider(provider)).toBe(expected === null)
   })
 
-  /**
-   * Agent mode never uses native OpenAI function calling — the tool contract is
-   * a text JSON array carried by the prompt. Gating on the `tools` capability
-   * would block every model missing from the static capability table.
-   */
+  // Model tool capability is checked separately by piModelAvailable.
   it('does not require the tools capability', () => {
     expect(agentProviderBlockReason(provider())).toBeNull()
   })
 
-  /**
-   * The sidebar toggle asks this before a model is necessarily selected; the
-   * model is validated at run time instead.
-   */
   it('does not depend on a selected model', () => {
     expect(
       agentProviderBlockReason(provider({ provider: 'mlx', api_key: '' }))
     ).toBeNull()
-  })
-})
-
-describe('agentContextWindow', () => {
-  function withCtxLen(value: unknown): Model {
-    return {
-      id: 'test-model',
-      settings: { ctx_len: { controller_props: { value } } },
-    } as unknown as Model
-  }
-
-  it('reads the configured context length', () => {
-    expect(agentContextWindow(withCtxLen(16384))).toBe(16384)
-    expect(agentContextWindow(withCtxLen('32768'))).toBe(32768)
-  })
-
-  it('returns undefined when there is nothing usable to report', () => {
-    expect(agentContextWindow(undefined)).toBeUndefined()
-    expect(agentContextWindow({ id: 'test-model' } as Model)).toBeUndefined()
-    expect(agentContextWindow(withCtxLen(0))).toBeUndefined()
-    expect(agentContextWindow(withCtxLen(-1))).toBeUndefined()
-    expect(agentContextWindow(withCtxLen('not a number'))).toBeUndefined()
   })
 })

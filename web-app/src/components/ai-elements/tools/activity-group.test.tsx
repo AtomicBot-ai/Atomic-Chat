@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import i18n from '@/i18n/setup'
@@ -65,6 +65,25 @@ describe('ToolActivityGroup completed headline', () => {
     renderGroup(1)
     expect(screen.getByRole('button')).toHaveTextContent('Completed 1 action')
     expect(screen.getByRole('button')).not.toHaveTextContent('actions')
+  })
+
+  it('marks only the failed call when the completed action list is expanded', () => {
+    i18n.language = 'en'
+    const tools = completedTools(2)
+    tools[0].state = 'output-error'
+    render(
+      <TranslationContext.Provider
+        value={{ t: (key, options) => i18n.t(key, options), i18n }}
+      >
+        <ToolActivityGroup tools={tools} />
+      </TranslationContext.Provider>
+    )
+    const summary = screen.getByRole('button', { name: 'Completed 2 actions' })
+    expect(summary.querySelector('.text-destructive')).toBeNull()
+    fireEvent.click(summary)
+    const [, failed, succeeded] = screen.getAllByRole('button')
+    expect(failed.querySelector('.text-destructive')).not.toBeNull()
+    expect(succeeded.querySelector('.text-destructive')).toBeNull()
   })
 
   it('keeps the plural for several actions', () => {

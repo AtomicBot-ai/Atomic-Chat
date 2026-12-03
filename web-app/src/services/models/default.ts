@@ -1,3 +1,4 @@
+import { allowDownloadRecovery } from '@/lib/downloadRecovery'
 import { hfRepoToCatalogModel } from './hf-catalog'
 import {
   atomicHfSource,
@@ -629,6 +630,7 @@ export class DefaultModelsService implements ModelsService {
     resume: boolean = false,
     options: PullModelOptions = {}
   ): Promise<DownloadRefusal | undefined> {
+    allowDownloadRecovery(id)
     const controller = new AbortController()
     this.preparingModels.set(id, controller)
     try {
@@ -761,6 +763,11 @@ export class DefaultModelsService implements ModelsService {
         }
       }
 
+      // Pause can still use the accepted plan. A cancel during the disk check
+      // must not put its cleared resume parameters back into the store.
+      if (!useDownloadStore.getState().pausedDownloads.has(id)) {
+        controller.signal.throwIfAborted()
+      }
       // Save only after preflight accepted the request. Resume reads this snapshot
       // before asking HF, so an offline restart cannot change the selected commit.
       if (prepared) saveAtomicDownloadPlan(requestId, prepared)

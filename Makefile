@@ -378,7 +378,8 @@ stub-resources:
 ifeq ($(OS),Windows_NT)
 	powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stub-tauri-resources.ps1
 else ifeq ($(shell uname -s),Darwin)
-	@mkdir -p src-tauri/resources/bin src-tauri/resources/pre-install src-tauri/resources/llamacpp-backend-upstream
+	@mkdir -p src-tauri/resources/pi src-tauri/resources/bin src-tauri/resources/pre-install src-tauri/resources/llamacpp-backend-upstream
+	@[ -e src-tauri/resources/pi/pi ] || touch src-tauri/resources/pi/pi
 	@[ -e src-tauri/resources/LICENSE ] || touch src-tauri/resources/LICENSE
 	@[ -e src-tauri/resources/pre-install/test-placeholder ] || touch src-tauri/resources/pre-install/test-placeholder
 	@[ -e src-tauri/resources/bin/atomic-chat-core ] || touch src-tauri/resources/bin/atomic-chat-core
@@ -391,7 +392,8 @@ else ifeq ($(shell uname -s),Darwin)
 	@[ -e src-tauri/resources/bin/cloudflared-aarch64-apple-darwin ] || touch src-tauri/resources/bin/cloudflared-aarch64-apple-darwin
 	@[ -e src-tauri/resources/bin/cloudflared-x86_64-apple-darwin ] || touch src-tauri/resources/bin/cloudflared-x86_64-apple-darwin
 else
-	@mkdir -p src-tauri/resources/bin src-tauri/resources/pre-install src-tauri/resources/llamacpp-backend-upstream
+	@mkdir -p src-tauri/resources/pi src-tauri/resources/bin src-tauri/resources/pre-install src-tauri/resources/llamacpp-backend-upstream
+	@[ -e src-tauri/resources/pi/pi ] || touch src-tauri/resources/pi/pi
 	@[ -e src-tauri/resources/LICENSE ] || touch src-tauri/resources/LICENSE
 	@[ -e src-tauri/resources/pre-install/test-placeholder ] || touch src-tauri/resources/pre-install/test-placeholder
 	@[ -e src-tauri/resources/bin/atomic-chat-app-core ] || touch src-tauri/resources/bin/atomic-chat-app-core
@@ -603,38 +605,6 @@ test-app-e2e-live:
 mutants:
 	bash scripts/test-cargo-mutants.sh
 
-test-agent:
-	cargo test --manifest-path src-tauri/Cargo.toml -p Atomic-Chat core::agent
-
-ATOMIC_AGENT_E2E_LLAMA_SERVER ?= $(CURDIR)/src-tauri/resources/llamacpp-backend/build/bin/llama-server
-ATOMIC_AGENT_E2E_MODEL ?= $(HOME)/Library/Application Support/Atomic Chat/data/llamacpp/models/unsloth/Qwen3_5-9B-GGUF-Qwen3_5-9B-IQ4_XS/model.gguf
-ifeq ($(OS),Windows_NT)
-GAIA_LLAMA_SERVER ?= $(CURDIR)/src-tauri/resources/llamacpp-backend-upstream/build/bin/llama-server.exe
-else
-GAIA_LLAMA_SERVER ?= $(ATOMIC_AGENT_E2E_LLAMA_SERVER)
-endif
-GAIA_MODEL ?= $(ATOMIC_AGENT_E2E_MODEL)
-
-test-agent-model:
-	@test -x "$(ATOMIC_AGENT_E2E_LLAMA_SERVER)" || (echo "llama-server not found: $(ATOMIC_AGENT_E2E_LLAMA_SERVER)" && exit 1)
-	@test -f "$(ATOMIC_AGENT_E2E_MODEL)" || (echo "model not found: $(ATOMIC_AGENT_E2E_MODEL)" && exit 1)
-	ATOMIC_AGENT_E2E_LLAMA_SERVER="$(ATOMIC_AGENT_E2E_LLAMA_SERVER)" \
-	ATOMIC_AGENT_E2E_MODEL="$(ATOMIC_AGENT_E2E_MODEL)" \
-	cargo test --manifest-path src-tauri/Cargo.toml -p Atomic-Chat \
-		managed_model_agent_scenarios -- --ignored --nocapture --test-threads=1
-
-GAIA_SKILLS_DIR ?= $(CURDIR)/src-tauri/resources/agent-skills
-
-.PHONY: gaia-eval
-gaia-eval:
-	@test -x "$(GAIA_LLAMA_SERVER)" || (echo "llama-server not found or not executable: $(GAIA_LLAMA_SERVER)" && exit 1)
-	@test -f "$(GAIA_MODEL)" || (echo "model not found: $(GAIA_MODEL)" && exit 1)
-	GAIA_LLAMA_SERVER="$(GAIA_LLAMA_SERVER)" \
-	GAIA_MODEL="$(GAIA_MODEL)" \
-	GAIA_SKILLS_DIR="$(GAIA_SKILLS_DIR)" \
-	cargo run --manifest-path src-tauri/Cargo.toml -p Atomic-Chat \
-		--features gaia-eval --example gaia-eval
-
 test: lint install-rust-targets
 	yarn download:bin
 ifeq ($(OS),Windows_NT)
@@ -651,6 +621,8 @@ endif
 # makes those live prerequisites mandatory.
 test-all: install-and-build install-rust-targets
 	yarn download:bin
+	node scripts/pi-smoke.mjs
+	TAURI_CONFIG='{"bundle":{"icon":["icons/icon.png"]}}' cargo test --manifest-path src-tauri/Cargo.toml --no-default-features --lib --features test-tauri shipped_pi_replays_approval -- --ignored
 	yarn copy:assets:tauri
 	yarn build:icon
 	$(MAKE) build-foundation-models-server-if-exists

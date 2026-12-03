@@ -134,6 +134,14 @@ fn build_tauri() {
 }
 
 fn main() {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        println!("cargo:rerun-if-changed=src/shutdown/termination.m");
+        cc::Build::new()
+            .file("src/shutdown/termination.m")
+            .flag("-fobjc-arc")
+            .flag("-fblocks")
+            .compile("atomic_termination");
+    }
     load_dotenv();
     stamp_core_version();
 

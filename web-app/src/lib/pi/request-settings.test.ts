@@ -1,0 +1,148 @@
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { execFileSync } from 'node:child_process'
+import register, {
+  scopedCommand,
+} from '../../../../src-tauri/src/core/pi_agent/extension/atomic-approval'
+
+let scratch: string
+beforeEach(() => {
+  scratch = mkdtempSync(join(tmpdir(), 'atomic-pi-settings-'))
+})
+afterEach(() => {
+  vi.unstubAllEnvs()
+  rmSync(scratch, { recursive: true, force: true })
+})
+
+it('applies the assistant prompt and sampling to the provider payload while preserving pi tools and streaming', () => {
+  const file = join(scratch, 'integrations.json')
+  writeFileSync(
+    file,
+    JSON.stringify({
+      skills: [],
+      tools: [],
+      assistantInstructions: 'Use the project glossary.',
+      sampling: { temperature: 0, top_p: 0.9, top_k: 25, repeat_penalty: 1.12 },
+      reasoningFields: {
+        off: { chat_template_kwargs: { enable_thinking: false } },
+        medium: { reasoning_budget_tokens: 1024 },
+      },
+    })
+  )
+  vi.stubEnv('ATOMIC_PI_INTEGRATIONS', file)
+  const on = vi.fn()
+  const getThinkingLevel = vi.fn(() => 'off')
+  register({
+    on,
+    getThinkingLevel,
+    registerTool: vi.fn(),
+  } as unknown as Parameters<typeof register>[0])
+  const hook = (name: string) =>
+    on.mock.calls.find(([event]) => event === name)![1]
+  const prompt = hook('before_agent_start')({
+    systemPrompt: 'pi system',
+  }).systemPrompt
+  expect(prompt).toContain('pi system')
+  expect(prompt).toContain('ordinary assistant text between actions')
+  expect(prompt).toContain('Use the project glossary.')
+  expect(prompt).toContain('use ls on the requested path')
+  const payload = {
+    model: 'test',
+    stream: true,
+    temperature: 1,
+    chat_template_kwargs: { enable_thinking: true, language: 'en' },
+    messages: [{ role: 'user', content: 'Read' }],
+    tools: [{ name: 'read' }],
+  }
+  expect(hook('before_provider_request')({ payload })).toEqual({
+    ...payload,
+    temperature: 0,
+    top_p: 0.9,
+    top_k: 25,
+    repeat_penalty: 1.12,
+    chat_template_kwargs: { enable_thinking: false, language: 'en' },
+  })
+  getThinkingLevel.mockReturnValue('medium')
+  expect(hook('before_provider_request')({ payload })).toMatchObject({
+    chat_template_kwargs: payload.chat_template_kwargs,
+    reasoning_budget_tokens: 1024,
+  })
+})
+
+it('requires approval to list a local folder in a restricted session', async () => {
+  vi.stubEnv('ATOMIC_PI_INTEGRATIONS', '')
+  const on = vi.fn()
+  register({ on } as unknown as Parameters<typeof register>[0])
+  const toolCall = on.mock.calls.find(([event]) => event === 'tool_call')![1]
+  const select = vi
+    .fn()
+    .mockResolvedValueOnce('Deny')
+    .mockResolvedValueOnce('Allow')
+  const ctx = { cwd: '/workspace', hasUI: true, ui: { select } }
+  const event = { toolName: 'ls', input: { path: '~/Desktop' } }
+  expect(await toolCall(event, ctx)).toMatchObject({ block: true })
+  expect(await toolCall(event, ctx)).toBeUndefined()
+  expect(JSON.parse(select.mock.calls[0][0])).toMatchObject({
+    tool: 'ls',
+    input: event.input,
+  })
+})
+
+it('limits remembered HTTPS reads to one origin and ignores shell expressions', async () => {
+  const match = (command: string) => scopedCommand('bash', { command }, scratch)
+  const read = await match('curl -fsS https://docs.example.com/a')
+  expect(read?.scope).toEqual({
+    kind: 'site',
+    target: 'https://docs.example.com',
+    key: 'https://docs.example.com',
+  })
+  expect(read?.command).toContain(' -q --globoff --proto =https --max-redirs 0')
+  expect((await match('curl -I https://docs.example.com/b'))?.scope).toEqual(
+    read?.scope
+  )
+  expect((await match('curl https://other.example.com/'))?.scope).not.toEqual(
+    read?.scope
+  )
+  for (const command of [
+    'curl -L https://docs.example.com/',
+    'curl -d data https://docs.example.com/',
+    'curl http://docs.example.com/',
+    'curl https://docs.example.com/ && pwd',
+    'curl -o file https://docs.example.com/',
+  ])
+    expect(await match(command)).toBeUndefined()
+})
+
+it.skipIf(process.platform === 'win32')(
+  'binds a script grant to its bytes and argv, including after the dialog opens',
+  async () => {
+    const path = join(scratch, 'verify.sh')
+    writeFileSync(path, 'echo "$1"')
+    const match = (command: string) =>
+      scopedCommand('bash', { command }, scratch)
+    const first = await match('sh ./verify.sh alpha')
+    expect(first?.scope.target).toBe(realpathSync(path))
+    expect(
+      execFileSync('/bin/sh', ['-c', first!.command], {
+        cwd: scratch,
+        encoding: 'utf8',
+      }).trim()
+    ).toBe('alpha')
+    expect((await match('sh ./verify.sh beta'))?.scope.key).not.toBe(
+      first?.scope.key
+    )
+    writeFileSync(path, 'echo updated')
+    expect((await match('sh ./verify.sh alpha'))?.scope.key).not.toBe(
+      first?.scope.key
+    )
+    expect(() =>
+      execFileSync('/bin/sh', ['-c', first!.command], {
+        cwd: scratch,
+        stdio: 'pipe',
+      })
+    ).toThrow()
+    expect(await match('sh ./verify.sh alpha; pwd')).toBeUndefined()
+  }
+)

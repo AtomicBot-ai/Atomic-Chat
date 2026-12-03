@@ -67,19 +67,19 @@ export function TurnErrorCard({
 
   const { action } = summary
   const actionLabel =
-    action.type === 'open-engine-settings'
+    action?.type === 'open-engine-settings'
       ? `Open ${action.engineLabel} settings`
-      : action.type === 'shorten-history'
+      : action?.type === 'shorten-history'
         ? t('chat:turnRecovery.shortenHistory')
-        : action.type === 'compact-history'
+        : action?.type === 'compact-history'
           ? t('chat:turnRecovery.compactAndRetry')
-          : action.type === 'increase-context'
+          : action?.type === 'increase-context'
             ? t('chat:turnRecovery.increaseContext')
             : t('chat:turnRecovery.retry')
   const ActionIcon =
-    action.type === 'shorten-history' ||
-    action.type === 'compact-history' ||
-    action.type === 'retry'
+    action?.type === 'shorten-history' ||
+    action?.type === 'compact-history' ||
+    action?.type === 'retry'
       ? IconRefresh
       : IconAlertCircle
 
@@ -121,15 +121,17 @@ export function TurnErrorCard({
             </pre>
           </details>
         )}
-        <Button
-          variant="outline"
-          size="sm"
-          className="mt-3"
-          onClick={() => runAction(action)}
-        >
-          <ActionIcon aria-hidden="true" className="size-4" />
-          {actionLabel}
-        </Button>
+        {action && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-3"
+            onClick={() => runAction(action)}
+          >
+            <ActionIcon aria-hidden="true" className="size-4" />
+            {actionLabel}
+          </Button>
+        )}
       </div>
     </div>
   )

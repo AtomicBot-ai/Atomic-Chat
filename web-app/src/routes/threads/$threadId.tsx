@@ -1,19 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createFileRoute, useParams, useSearch, useNavigate } from '@tanstack/react-router'
+import { Navigate, createFileRoute, useParams, useSearch, useNavigate } from '@tanstack/react-router'
 import { cn, getModelDisplayName } from '@/lib/utils'
-import {
-  agentContextWindow,
-  agentProviderBlockReason,
-  isAgentLocalProvider,
-} from '@/lib/agent-provider'
-import {
-  buildAgentReasoningRequest,
-  canDisableReasoning,
-} from '@/lib/reasoning-effort'
-import { ensureRemoteProviderReady } from '@/utils/ensureRemoteProviderReady'
 import { selectThreadModelIfNone } from '@/utils/switchModel'
 
-import HeaderPage from '@/containers/HeaderPage'
+import ConversationHeader from '@/components/ConversationHeader'
 import HeaderContextSize from '@/containers/HeaderContextSize'
 import { useThreads } from '@/hooks/useThreads'
 import ChatInput from '@/containers/ChatInput'
@@ -44,10 +34,7 @@ import { generateId } from 'ai'
 import type { UIMessage } from '@ai-sdk/react'
 import { useChatSessions } from '@/stores/chat-session-store'
 import { useThreadReadStatus } from '@/stores/thread-read-store'
-import {
-  convertThreadMessagesToUIMessages,
-  extractContentPartsFromUIMessage,
-} from '@/lib/messages'
+import { convertThreadMessagesToUIMessages } from '@/lib/messages'
 import { newUserThreadContent } from '@/lib/completion'
 import { rebuildEditedContent, rebuildEditedParts } from '@/lib/message-edit'
 import {
@@ -57,8 +44,6 @@ import {
   ttftSnapshot,
 } from '@/lib/ttft-timing'
 import {
-  agentOutcome,
-  agentResponseShape,
   attachmentTelemetry,
   beginChatTurn,
   captureChatRequest,
@@ -68,18 +53,10 @@ import {
   observeChatTurn,
   responseShapeFromMessage,
   type AttachmentTelemetry,
-  type ChatEngine,
   type ChatOutcome,
   type ChatTurnSource,
 } from '@/lib/chat-telemetry'
-import { type RouteReason } from '@/lib/agent-route'
 import { classifyChatFailure, lengthBucket } from '@/lib/telemetry'
-import {
-  ThreadMessage,
-  MessageStatus,
-  ChatCompletionRole,
-  ContentType,
-} from '@janhq/core'
 import { toast } from 'sonner'
 import {
   Attachment,
@@ -157,49 +134,23 @@ import {
   blameSettingsRestart,
   clearSettingsRestart,
 } from '@/lib/settings-restart'
-import {
-  approveChatToolCall,
-  resolveMcpAutoApprove,
-} from '@/lib/mcp-approval'
+import { approveChatToolCall } from '@/lib/mcp-approval'
 import {
   offeredChatExecToolNames,
   runChatExecToolCall,
 } from '@/lib/chat-exec-tools'
 import { ExtensionTypeEnum, VectorDBExtension } from '@janhq/core'
 import { ExtensionManager } from '@/lib/extension'
-import { buildAgentRagRequest } from '@/lib/agent-rag-request'
-import { ensureEmbeddingsReady } from '@/lib/ensure-embeddings'
 import { Shimmer } from '@/components/ai-elements/shimmer'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { AgentWorkspaceLayout } from '@/containers/AgentWorkspaceLayout'
 import { useArtifactStore } from '@/stores/artifact-store'
-import { useAgentRun } from '@/hooks/useAgentRun'
-import { readAgentSkillName } from '@/lib/agent-skill-selection'
-import {
-  buildAgentUIMessage,
-  claimAgentRunPersistence,
-} from '@/lib/agent-run-message'
-import { resolveThreadExecutionRoute } from '@/lib/thread-execution-route'
 import {
   extractAgentAttachmentReferences,
   type AgentFileReference,
 } from '@/lib/agent-file-links'
-import {
-  cancelAgentTurn,
-  reseedAgentSession,
-  resolveAgentWorkspaceRoot,
-  runAgentTurn,
-} from '@/services/agent/tauri'
-import { buildAgentSessionSyncMessages } from '@/lib/agent-session-sync'
+import { resolveAgentWorkspaceRoot } from '@/services/agent/tauri'
 import { getSamplingParamsForThread } from '@/lib/samplingParams'
-import { useMCPServers } from '@/hooks/useMCPServers'
-import { settleMcpActivationsBeforeSend } from '@/lib/mcp-activation'
-import { findWebSearchServer, isWebSearchEnabled } from '@/lib/web-search'
-import type {
-  AgentAttachment as AgentIpcAttachment,
-  AgentEvent,
-  AgentRunState,
-} from '@/types/agent'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useReasoningAutoScroll } from '@/hooks/useReasoningAutoScroll'
 
@@ -223,77 +174,20 @@ type ThreadModel = {
 const autoRetriedTurns = new Set<string>()
 const fitGrowthTurns = new Set<string>()
 
-const agentAttachmentsFromMessage = (
-  message: ThreadMessage
-): {
-  text: string
-  files: InitialMessageFile[]
-  documents: Attachment[]
-  agentSkillName?: string
-} => {
-  const metadata = (message.metadata ?? {}) as Record<string, unknown>
-  const storedText = metadata.agent_input_text
-  const text =
-    typeof storedText === 'string'
-      ? storedText
-      : message.content
-          .filter((content) => content.type === ContentType.Text)
-          .map((content) => content.text?.value ?? '')
-          .join('')
-
-  const imageNames = Array.isArray(metadata.image_attachment_names)
-    ? metadata.image_attachment_names
-    : []
-  let imageIndex = 0
-  const files = message.content.flatMap((content) => {
-    if (content.type !== ContentType.Image || !content.image_url?.url) return []
-    const url = content.image_url.url
-    const mediaType = /^data:([^;,]+)[;,]/.exec(url)?.[1] ?? 'image/jpeg'
-    const storedName = imageNames[imageIndex]
-    const name =
-      typeof storedName === 'string' && storedName
-        ? storedName
-        : `image-${imageIndex + 1}`
-    imageIndex += 1
-    return [{ type: 'file', name, mediaType, url }]
-  })
-
-  const storedFiles = Array.isArray(metadata.file_attachments)
-    ? metadata.file_attachments
-    : []
-  const documents = storedFiles.flatMap((value) => {
-    if (
-      typeof value !== 'object' ||
-      value === null ||
-      typeof (value as { name?: unknown }).name !== 'string' ||
-      typeof (value as { path?: unknown }).path !== 'string'
-    ) {
-      return []
-    }
-    const file = value as {
-      name: string
-      path: string
-      mediaType?: string
-      size?: number
-      fileType?: string
-      kind?: string
-    }
-    return [
-      {
-        type:
-          file.kind === 'video' ? ('video' as const) : ('document' as const),
-        name: file.name,
-        path: file.path,
-        mimeType: file.mediaType,
-        size: file.size,
-        fileType: file.fileType,
-      },
-    ]
-  })
-
-  const agentSkillName = readAgentSkillName(metadata)
-
-  return { text, files, documents, agentSkillName }
+function canShortenHistory(
+  threadId: string,
+  messages: UIMessage[],
+  providerId: string | undefined
+) {
+  const transport = useChatSessions.getState().sessions[threadId]?.transport
+  if (!transport) return false
+  const compaction = compactsHistory(providerId)
+    ? readThreadCompaction(useThreads.getState().threads[threadId]?.metadata)
+    : undefined
+  return hasCompactableHistory(messages, [
+    appliedCompaction(messages, compaction)?.upToMessageId,
+    transport.getHistoryStart(),
+  ])
 }
 
 type SearchParams = {
@@ -302,13 +196,19 @@ type SearchParams = {
 
 // as route.threadsDetail
 export const Route = createFileRoute('/threads/$threadId')({
-  component: ThreadDetail,
+  component: ThreadRoute,
   validateSearch: (search: Record<string, unknown>): SearchParams => {
     return {
       threadModel: search.threadModel as ThreadModel | undefined,
     }
   },
 })
+
+function ThreadRoute() {
+  const { threadId } = Route.useParams()
+  const kind = useThreads(state => state.threads[threadId]?.metadata?.kind)
+  return kind === 'agent' ? <Navigate to="/agent/$threadId" params={{threadId}} replace /> : <ThreadDetail />
+}
 
 function ThreadDetail() {
   const { t } = useTranslation()
@@ -354,8 +254,6 @@ function ThreadDetail() {
   const selectedProvider = useModelProvider((state) => state.selectedProvider)
   const navigate = useNavigate()
   const getProviderByName = useModelProvider((state) => state.getProviderByName)
-  const agentRun = useAgentRun((state) => state.runs[threadId])
-  const persistedAgentRunsRef = useRef(new Set<string>())
   const chatMessagesRef = useRef<UIMessage[]>([])
 
   // Get system message from the thread's assigned assistant instructions.
@@ -456,8 +354,6 @@ function ThreadDetail() {
   const turnContextRef = useRef<{
     source: ChatTurnSource
     attachments: AttachmentTelemetry
-    engine?: ChatEngine
-    routeReason?: RouteReason
   }>({ source: 'chat', attachments: attachmentTelemetry([]) })
 
   /**
@@ -467,23 +363,18 @@ function ThreadDetail() {
    * app starts by itself passes `auto_retry`, on the request and its reply.
    */
   const captureRetryRequest = useCallback(
-    (
-      source: 'regenerate' | 'edit' | 'auto_retry',
-      routeReason?: RouteReason
-    ) => {
+    (source: 'regenerate' | 'edit' | 'auto_retry') => {
       turnContextRef.current = {
         ...turnContextRef.current,
         source,
-        engine: 'chat-transport',
-        routeReason: routeReason ?? turnContextRef.current.routeReason,
       }
       captureChatRequest({
         ...turnContextRef.current.attachments,
         turn_id: beginChatTurn(threadId),
         thread_id: threadId,
         source,
-        engine: turnContextRef.current.engine,
-        route_reason: turnContextRef.current.routeReason,
+        engine: 'chat-transport',
+        route_reason: 'default-chat',
         model_id: useModelProvider.getState().selectedModel?.id,
         provider: useModelProvider.getState().selectedProvider,
         turn_index: chatMessagesRef.current.length,
@@ -526,8 +417,8 @@ function ThreadDetail() {
         turn_id: currentChatTurn(threadId),
         thread_id: threadId,
         source,
-        engine: turnContextRef.current.engine,
-        route_reason: turnContextRef.current.routeReason,
+        engine: 'chat-transport',
+        route_reason: 'default-chat',
         outcome,
         error,
         model_id:
@@ -643,6 +534,11 @@ function ThreadDetail() {
             autoIncrease: readAutoIncreaseCtx(selectedModelState),
             compacted: hadAutoCompaction(
               autoCompactionKey(threadId, chatMessagesRef.current)
+            ),
+            hasOlderTurns: canShortenHistory(
+              threadId,
+              chatMessagesRef.current,
+              turnProvider
             ),
             compactionAbsent: contextRoutesAbsent(),
           })
@@ -972,439 +868,6 @@ function ThreadDetail() {
     return () => close()
   }, [threadId])
 
-  const persistAgentRun = useCallback(
-    (run: AgentRunState) => {
-      if (!claimAgentRunPersistence(persistedAgentRunsRef.current, run.runId)) {
-        return
-      }
-      const uiMessage = buildAgentUIMessage(run)
-      const assistantMessage: ThreadMessage = {
-        type: 'text',
-        role: ChatCompletionRole.Assistant,
-        content: extractContentPartsFromUIMessage(uiMessage),
-        id: uiMessage.id,
-        object: 'thread.message',
-        thread_id: threadId,
-        status:
-          run.status === 'cancelled'
-            ? MessageStatus.Stopped
-            : run.status === 'failed'
-              ? MessageStatus.Error
-              : MessageStatus.Ready,
-        created_at: Date.now(),
-        completed_at: Date.now(),
-        metadata: uiMessage.metadata as Record<string, unknown>,
-      }
-      addMessage(assistantMessage)
-      useChatSessions.getState().upsertMessage(threadId, uiMessage)
-    },
-    [addMessage, threadId]
-  )
-
-  const applyAgentEvent = useCallback(
-    (event: AgentEvent) => {
-      useAgentRun.getState().applyEvent(threadId, event)
-      const run = useAgentRun.getState().getRun(threadId)
-      if (event.type === 'turn_finished') {
-        persistAgentRun(run)
-        const shape = agentResponseShape(
-          run,
-          useAppState.getState().ragToolNames,
-          useAppState.getState().mcpToolNames
-        )
-        captureChatResponse({
-          ...shape,
-          ...turnContextRef.current.attachments,
-          turn_id: currentChatTurn(threadId),
-          thread_id: threadId,
-          source: turnContextRef.current.source,
-          engine: turnContextRef.current.engine,
-          route_reason: turnContextRef.current.routeReason,
-          outcome: agentOutcome(event.reason),
-          error: run.trace.error,
-          model_id: useModelProvider.getState().selectedModel?.id ?? null,
-          provider: useModelProvider.getState().selectedProvider ?? null,
-          turn_index: chatMessagesRef.current.length,
-        })
-        return
-      }
-      if (!run.runId) return
-      const uiMessage = buildAgentUIMessage(run)
-      useChatSessions.getState().upsertMessage(threadId, uiMessage)
-    },
-    [persistAgentRun, threadId]
-  )
-
-  // Tracks whether the durable Rust transcript is known to match this
-  // thread's history. `dirty` is per-thread (this component survives thread
-  // switches) and is set by history mutations; `synced` caches the last
-  // verified thread and is dropped whenever a turn bypasses the agent engine.
-  const agentSessionSyncedRef = useRef<string | null>(null)
-  const agentSessionDirtyRef = useRef<Set<string>>(new Set())
-  const syncAgentSessionIfNeeded = useCallback(
-    async (excludeTrailingUserMessage: boolean) => {
-      const force = agentSessionDirtyRef.current.has(threadId)
-      if (!force && agentSessionSyncedRef.current === threadId) return
-      const history = useMessages.getState().getMessages(threadId)
-      const lastAssistant = [...history]
-        .reverse()
-        .find((message) => message.role === 'assistant')
-      const lastAssistantFromAgent = Boolean(
-        (lastAssistant?.metadata as { agent_run?: unknown } | undefined)
-          ?.agent_run
-      )
-      // Legacy chat threads and fallback-engine turns leave history the agent
-      // session never saw; explicit mutations force a rebuild.
-      const needsSync = force || (history.length > 0 && !lastAssistantFromAgent)
-      if (needsSync) {
-        const messages = buildAgentSessionSyncMessages(history)
-        // On a regenerate the retained user message is re-sent as this turn's
-        // input and the loop pushes it itself — keeping it in the reseed list
-        // would duplicate the user turn in the transcript.
-        if (excludeTrailingUserMessage && messages.at(-1)?.role === 'user') {
-          messages.pop()
-        }
-        try {
-          await reseedAgentSession(threadId, messages)
-        } catch (error) {
-          // An older backend without the command: regenerate still works, the
-          // transcript just keeps its previous shape.
-          console.warn('[agent] session reseed skipped:', error)
-        }
-      }
-      agentSessionDirtyRef.current.delete(threadId)
-      agentSessionSyncedRef.current = threadId
-    },
-    [threadId]
-  )
-
-  const processAndRunAgent = useCallback(
-    async (
-      text: string,
-      files?: InitialMessageFile[],
-      documentsFromPayload?: Attachment[],
-      agentSkillName?: string,
-      persistUserMessage = true,
-      // Distinguishes a fresh send from a retry of the same prompt, so the
-      // funnel does not read regenerations as new conversations.
-      source: ChatTurnSource = 'agent',
-      routeReason: RouteReason = 'user-selected-agent'
-    ) => {
-      const agentProvider = getProviderByName(selectedProvider)
-      const blockReason = agentProviderBlockReason(agentProvider)
-      if (blockReason) {
-        toast.error(t('chat:agentErrors.providerUnavailableTitle'), {
-          description: t(
-            blockReason === 'missing-api-key'
-              ? 'chat:agentErrors.providerKeyMissing'
-              : 'chat:agentErrors.providerUnavailableDescription'
-          ),
-        })
-        return
-      }
-      const documentAttachments =
-        documentsFromPayload ??
-        getAttachments(attachmentsKey).filter(
-          (attachment) =>
-            attachment.type === 'document' || attachment.type === 'video'
-        )
-      if (files?.some((file) => file.mediaType.startsWith('audio/'))) {
-        toast.error(t('chat:agentErrors.audioUnsupported'))
-        return
-      }
-      if (
-        documentAttachments.some(
-          (attachment) => !attachment.path || !attachment.name
-        )
-      ) {
-        toast.error(t('chat:agentErrors.invalidAttachment'))
-        return
-      }
-      const mediaAttachments =
-        files?.map((file) => {
-          const base64 = file.url.split(',')[1] || ''
-          return createImageAttachment({
-            name: file.name,
-            mimeType: file.mediaType,
-            dataUrl: file.url,
-            base64,
-            size: Math.ceil((base64.length * 3) / 4),
-          })
-        }) ?? []
-      const combinedAttachments = [...mediaAttachments, ...documentAttachments]
-      // Documents already embedded into the vector index stay out of file
-      // staging — the model reaches them through the docs.* tools — while
-      // still appearing in combinedAttachments for chips and history.
-      const embeddedDocuments = documentAttachments.filter(
-        (attachment) =>
-          attachment.processed && attachment.injectionMode === 'embeddings'
-      )
-      const stagedDocuments = documentAttachments.filter(
-        (attachment) =>
-          !(attachment.processed && attachment.injectionMode === 'embeddings')
-      )
-      const ipcAttachments: AgentIpcAttachment[] = [
-        ...mediaAttachments.map((attachment) => ({
-          kind: 'image' as const,
-          name: attachment.name,
-          media_type: attachment.mimeType,
-          data_url: attachment.dataUrl,
-        })),
-        ...stagedDocuments.map((attachment) => ({
-          kind: 'file' as const,
-          name: attachment.name,
-          media_type: attachment.mimeType,
-          path: attachment.path,
-        })),
-      ]
-      const workspace = useAgentMode.getState().getWorkspace(threadId)
-      const workingDir = workspace.primaryRoot?.path
-      // Local engines must have the model actually loaded — the backend
-      // resolves a live session by id. Cloud models have no local session; the
-      // Local API Server proxy is started on demand below instead.
-      if (isAgentLocalProvider(selectedProvider)) {
-        if (!selectedModel) {
-          toast.error(t('chat:agentErrors.localModelRequired'))
-          return
-        }
-        const providerActiveModels = await serviceHub
-          .models()
-          .getActiveModels(selectedProvider)
-          .catch((): string[] => [])
-        if (!providerActiveModels.includes(selectedModel.id)) {
-          // Auto-start on the same path the chat transport uses instead of
-          // bouncing the send with a "load a model" toast.
-          try {
-            if (!agentProvider) throw new Error('provider not found')
-            await serviceHub.models().startModel(agentProvider, selectedModel.id)
-          } catch (error) {
-            console.error('Failed to start the local model for the agent', error)
-            toast.error(t('chat:agentErrors.localModelRequired'))
-            return
-          }
-        }
-      } else if (agentProvider) {
-        // Same readiness path the chat transport uses for remote providers:
-        // registers the provider with the backend and starts the proxy.
-        try {
-          await ensureRemoteProviderReady(agentProvider, serviceHub)
-        } catch (error) {
-          console.error(
-            'Failed to prepare the remote provider for agent mode',
-            error
-          )
-          toast.error(t('chat:agentErrors.localServerRequired'))
-          return
-        }
-      }
-      if (!selectedModel) {
-        toast.error(t('chat:agentErrors.localModelRequired'))
-        return
-      }
-      const currentRun = useAgentRun.getState().getRun(threadId)
-      if (
-        currentRun.status === 'running' ||
-        currentRun.status === 'awaiting_approval' ||
-        currentRun.status === 'awaiting_folder_access'
-      ) {
-        return
-      }
-
-      await useThreads.getState().awaitThreadPersistence(threadId)
-      await syncAgentSessionIfNeeded(!persistUserMessage)
-
-      // Document-index context: the sticky per-thread flag plus a per-send
-      // probe of the project's collection (over-inclusion is harmless — an
-      // empty or missing collection answers with empty results).
-      if (embeddedDocuments.length > 0) {
-        useThreads.getState().updateThread(threadId, {
-          metadata: { hasDocuments: true },
-        })
-      }
-      const threadMetadata = useThreads.getState().threads[threadId]?.metadata
-      const ragProjectId = threadMetadata?.project?.id
-      let projectHasFiles = false
-      if (ragProjectId) {
-        try {
-          const vectorDb = ExtensionManager.getInstance().get<VectorDBExtension>(
-            ExtensionTypeEnum.VectorDB
-          )
-          projectHasFiles =
-            ((await vectorDb?.listAttachmentsForProject?.(ragProjectId)) ?? [])
-              .length > 0
-        } catch {
-          projectHasFiles = false
-        }
-      }
-      const rag = buildAgentRagRequest({
-        threadId,
-        projectId: ragProjectId,
-        threadHasDocuments: Boolean(threadMetadata?.hasDocuments),
-        projectHasFiles,
-        embeddedAttachmentNames: embeddedDocuments.map(
-          (attachment) => attachment.name
-        ),
-      })
-      // The Rust tools only find a running embedding session; make sure one
-      // exists before the model's first docs.retrieve. Never throws.
-      if (rag) await ensureEmbeddingsReady()
-      if (persistUserMessage) {
-        const messageId =
-          useOptimisticUserMessage.getState().byThread[threadId]?.id ??
-          generateId()
-        const userMessage = newUserThreadContent(
-          threadId,
-          text,
-          combinedAttachments,
-          messageId
-        )
-        userMessage.metadata = {
-          ...(userMessage.metadata ?? {}),
-          agent_input_text: text,
-          ...(agentSkillName ? { agent_skill_name: agentSkillName } : {}),
-          image_attachment_names: mediaAttachments.map(
-            (attachment) => attachment.name
-          ),
-        }
-        addMessage(userMessage)
-        const userUiMessage = convertThreadMessagesToUIMessages([
-          userMessage,
-        ])[0]
-        const messages = [...chatMessagesRef.current, userUiMessage]
-        chatMessagesRef.current = messages
-        setChatMessages(messages)
-        useOptimisticUserMessage.getState().clear(threadId)
-        clearAttachmentsForThread(attachmentsKey)
-      }
-
-      const runId = generateId()
-      useAgentRun.getState().startRun(threadId, runId)
-      const agentAttachments = attachmentTelemetry(combinedAttachments)
-      turnContextRef.current = {
-        source,
-        attachments: agentAttachments,
-        engine: 'agent-ipc',
-        routeReason,
-      }
-      captureChatRequest({
-        ...agentAttachments,
-        turn_id: beginChatTurn(threadId),
-        thread_id: threadId,
-        source,
-        engine: 'agent-ipc',
-        route_reason: routeReason,
-        model_id: selectedModel.id,
-        provider: selectedProvider,
-        turn_index: chatMessagesRef.current.length,
-        prompt_len_bucket: lengthBucket(text.length),
-        is_agent_mode: true,
-        agent_skill: agentSkillName ?? null,
-      })
-
-      // The Agent backend has no chat-template parser of its own, so the
-      // thinking level is resolved here and shipped as a decision.
-      const { disableReasoning, reasoningBudget } = useGeneralSetting.getState()
-      const reasoning = buildAgentReasoningRequest(
-        reasoningBudget,
-        disableReasoning,
-        selectedModel.reasoning,
-        canDisableReasoning(selectedProvider, selectedModel.reasoning),
-        selectedProvider
-      )
-
-      // Assistant sampling, exactly as the chat transport resolves it; the
-      // backend applies it only when the user explicitly tuned it.
-      const sampling = getSamplingParamsForThread(threadId)
-      // The composer's globe drives the same web-search state for both
-      // engines: MCP server activation for the chat transport, this per-turn
-      // flag for the agent's built-in web tools. Require discovered search
-      // tools so a failed startup cannot promise web access. No server means
-      // no globe to turn it off with, so web access stays off — an existing
-      // chat setup without a search server never made web requests.
-      await settleMcpActivationsBeforeSend()
-      const webSearchServer = findWebSearchServer(
-        useMCPServers.getState().mcpServers
-      )
-      try {
-        await runAgentTurn(
-          {
-            run_id: runId,
-            session_id: threadId,
-            model_id: selectedModel.id,
-            provider: selectedProvider,
-            capabilities: selectedModel.capabilities ?? [],
-            context_window: agentContextWindow(selectedModel),
-            reasoning,
-            user_message: text,
-            selected_skill: agentSkillName,
-            attachments: ipcAttachments,
-            working_dir: workingDir,
-            external_roots: workspace.externalRoots.map((root) => ({
-              path: root.path,
-              can_edit: root.canEdit,
-            })),
-            auto_approve:
-              useAgentMode.getState().getApprovalMode(threadId) === 'skip',
-            assistant_instructions: systemMessage,
-            sampling: sampling.params,
-            sampling_overridden: sampling.overridden,
-            web_search: isWebSearchEnabled(
-              webSearchServer,
-              useAppState.getState().tools,
-              useToolAvailable.getState().getDisabledToolsForThread(threadId),
-              useToolAvailable.getState().getMutedServersForThread(threadId)
-            ),
-            mcp_enabled: true,
-            auto_approve_mcp: resolveMcpAutoApprove(threadId),
-            disabled_mcp_tools: useToolAvailable
-              .getState()
-              .getDisabledToolsForThread(threadId),
-            rag,
-          },
-          applyAgentEvent
-        )
-      } catch (error) {
-        if (persistedAgentRunsRef.current.has(runId)) return
-        applyAgentEvent({
-          type: 'step_error',
-          category: 'ipc',
-          message: String(error),
-        })
-        applyAgentEvent({
-          type: 'turn_finished',
-          reason: 'failed',
-          step_count: 0,
-        })
-        const message = String(error)
-        if (message.includes('AGENT_VISION_MODEL_REQUIRED')) {
-          toast.error(t('chat:agentErrors.visionModelRequired'))
-        } else if (message.includes('AGENT_LOCAL_SERVER_REQUIRED')) {
-          toast.error(t('chat:agentErrors.localServerRequired'))
-        } else if (message.includes('AGENT_PROVIDER_UNSUPPORTED')) {
-          toast.error(t('chat:agentErrors.providerUnavailableDescription'))
-        } else {
-          toast.error(t('chat:agentErrors.runFailed'))
-        }
-      }
-    },
-    [
-      addMessage,
-      applyAgentEvent,
-      attachmentsKey,
-      clearAttachmentsForThread,
-      getAttachments,
-      getProviderByName,
-      selectedModel,
-      selectedProvider,
-      serviceHub,
-      setChatMessages,
-      syncAgentSessionIfNeeded,
-      systemMessage,
-      t,
-      threadId,
-    ]
-  )
-
   // Consolidated function to process and send a message
   const processAndSendMessage = useCallback(
     async (
@@ -1424,29 +887,7 @@ function ThreadDetail() {
         getAttachments(attachmentsKey).filter(
           (a) => a.type === 'document' || a.type === 'video'
         )
-      const executionRoute = resolveThreadExecutionRoute(threadId, {
-        hasAudioAttachment: files?.some((file) =>
-          file.mediaType?.startsWith('audio/')
-        ),
-      })
-      if (executionRoute.route === 'agent-ipc') {
-        await processAndRunAgent(
-          text,
-          files,
-          documentsFromPayload,
-          agentSkillName,
-          true,
-          'agent',
-          executionRoute.reason
-        )
-        return
-      }
       ttftBegin()
-      // This turn bypasses the agent engine; its exchange must be reseeded
-      // into the durable transcript before the next agent turn.
-      if (agentSessionSyncedRef.current === threadId) {
-        agentSessionSyncedRef.current = null
-      }
       const persistReady = useThreads
         .getState()
         .awaitThreadPersistence(threadId)
@@ -1614,8 +1055,6 @@ function ThreadDetail() {
       turnContextRef.current = {
         source: 'chat',
         attachments: chatAttachments,
-        engine: 'chat-transport',
-        routeReason: executionRoute.reason,
       }
       const ragToolNames = useAppState.getState().ragToolNames
       const mcpToolNames = useAppState.getState().mcpToolNames
@@ -1623,7 +1062,7 @@ function ThreadDetail() {
       captureChatRequest({
         ...chatAttachments,
         engine: 'chat-transport',
-        route_reason: executionRoute.reason,
+        route_reason: 'default-chat',
         // Only the configured context length is known at send time; how full
         // the window actually was comes from real `usage` on the response.
         ...contextTelemetry(
@@ -1662,7 +1101,6 @@ function ThreadDetail() {
     },
     [
       sendMessage,
-      processAndRunAgent,
       threadId,
       thread,
       addMessage,
@@ -1733,16 +1171,6 @@ function ThreadDetail() {
       requestedMessageId?: string,
       retrySource: 'regenerate' | 'auto_retry' = 'regenerate'
     ) => {
-      // Mutating history under an active agent run would wipe the streaming
-      // UI and then bail on the run guard, losing messages for nothing.
-      const activeRun = useAgentRun.getState().getRun(threadId)
-      if (
-        activeRun.status === 'running' ||
-        activeRun.status === 'awaiting_approval' ||
-        activeRun.status === 'awaiting_folder_access'
-      ) {
-        return
-      }
       // A retry with no target replaces a failed turn left as the last
       // message, so retries do not pile failed turns up in the file (AC-07).
       const { messageId, discardId } = retryTarget({
@@ -1755,77 +1183,6 @@ function ThreadDetail() {
         searchThreadModel ?? useThreads.getState().threads[threadId]?.model
       )
       const currentLocalMessages = useMessages.getState().getMessages(threadId)
-      let isAgentThread =
-        resolveThreadExecutionRoute(threadId).route === 'agent-ipc'
-
-      if (isAgentThread) {
-        let userMessageIndex = messageId
-          ? currentLocalMessages.findIndex(
-              (message) => message.id === messageId
-            )
-          : currentLocalMessages.findLastIndex(
-              (message) => message.role === 'user'
-            )
-
-        if (
-          userMessageIndex >= 0 &&
-          currentLocalMessages[userMessageIndex].role === 'assistant'
-        ) {
-          userMessageIndex = currentLocalMessages
-            .slice(0, userMessageIndex)
-            .findLastIndex((message) => message.role === 'user')
-        }
-        if (
-          userMessageIndex < 0 ||
-          currentLocalMessages[userMessageIndex].role !== 'user'
-        ) {
-          return
-        }
-
-        const userMessage = currentLocalMessages[userMessageIndex]
-        // A turn that carried audio was served by the chat transport; the
-        // agent loop cannot replay it, so its regenerate stays there too.
-        const turnHasAudio = Boolean(
-          (userMessage.metadata as { input_audio?: unknown } | undefined)
-            ?.input_audio
-        )
-        if (turnHasAudio) {
-          isAgentThread = false
-        }
-        if (isAgentThread) {
-        const {
-          text,
-          files: agentFiles,
-          documents: agentDocuments,
-          agentSkillName,
-        } = agentAttachmentsFromMessage(userMessage)
-        const retainedMessages = currentLocalMessages.slice(
-          0,
-          userMessageIndex + 1
-        )
-
-        currentLocalMessages
-          .slice(userMessageIndex + 1)
-          .forEach((message) => deleteMessage(threadId, message.id))
-        // The durable agent transcript still holds the deleted turns.
-        agentSessionDirtyRef.current.add(threadId)
-
-        const retainedUiMessages =
-          convertThreadMessagesToUIMessages(retainedMessages)
-        chatMessagesRef.current = retainedUiMessages
-        setChatMessages(retainedUiMessages)
-        await processAndRunAgent(
-          text,
-          agentFiles,
-          agentDocuments,
-          agentSkillName,
-          false,
-          'regenerate'
-        )
-        return
-        }
-      }
-
       // If regenerating from a specific message, delete all messages after it
       if (messageId) {
         // Find the message in the current chat messages
@@ -1858,7 +1215,6 @@ function ThreadDetail() {
             messagesToDelete.forEach((msg) => {
               deleteMessage(threadId, msg.id)
             })
-            agentSessionDirtyRef.current.add(threadId)
           }
         }
       }
@@ -1872,7 +1228,6 @@ function ThreadDetail() {
     [
       captureRetryRequest,
       deleteMessage,
-      processAndRunAgent,
       regenerate,
       searchThreadModel,
       setChatMessages,
@@ -1883,14 +1238,6 @@ function ThreadDetail() {
   // Handle edit message - updates the message and regenerates from it
   const handleEditMessage = useCallback(
     async (messageId: string, newText: string) => {
-      const activeRun = useAgentRun.getState().getRun(threadId)
-      if (
-        activeRun.status === 'running' ||
-        activeRun.status === 'awaiting_approval' ||
-        activeRun.status === 'awaiting_folder_access'
-      ) {
-        return
-      }
       selectThreadModelIfNone(
         searchThreadModel ?? useThreads.getState().threads[threadId]?.model
       )
@@ -1902,25 +1249,11 @@ function ThreadDetail() {
       if (messageIndex === -1) return
 
       const originalMessage = currentLocalMessages[messageIndex]
-      const isAgentThread =
-        resolveThreadExecutionRoute(threadId).route === 'agent-ipc'
-
-      // Update the message content. Attachments are kept for every thread, not
-      // just Agent ones: images live only in `content`, so dropping them here
-      // destroys them permanently (audio and documents survive in `metadata`,
-      // which is preserved below).
       const updatedMessage = {
         ...originalMessage,
         content: rebuildEditedContent(originalMessage.content, newText),
-        metadata: isAgentThread
-          ? {
-              ...(originalMessage.metadata ?? {}),
-              agent_input_text: newText,
-            }
-          : originalMessage.metadata,
       }
       updateMessage(updatedMessage)
-      agentSessionDirtyRef.current.add(threadId)
 
       // Update chat messages for UI
       const updatedChatMessages = chatMessages.map((msg) => {
@@ -1936,11 +1269,6 @@ function ThreadDetail() {
 
       // Only regenerate if the edited message is from the user
       if (updatedMessage.role === 'assistant') return
-
-      if (isAgentThread) {
-        await handleRegenerate(messageId)
-        return
-      }
 
       // Delete all messages after this one and regenerate
       const messagesToDelete = currentLocalMessages.slice(messageIndex + 1)
@@ -1970,7 +1298,6 @@ function ThreadDetail() {
   const handleDeleteMessage = useCallback(
     (messageId: string) => {
       deleteMessage(threadId, messageId)
-      agentSessionDirtyRef.current.add(threadId)
 
       // Update chat messages for UI
       const updatedChatMessages = chatMessages.filter(
@@ -2287,15 +1614,9 @@ function ThreadDetail() {
       canEdit: true,
     })
   }, [serviceHub, threadId])
-  const isAgentRunning =
-    agentRun?.status === 'running' ||
-    agentRun?.status === 'awaiting_approval' ||
-    agentRun?.status === 'awaiting_folder_access'
   useEffect(() => {
     overflowRecoveryRef.current = false
-    // The Rust engine has its own context-recovery ladder; the frontend one
-    // only serves the chat transport.
-    if (!error || isAgentRunning || !isContextLimitError(error)) return
+    if (!error || !isContextLimitError(error)) return
     // The one overflow rule: only an engine that reloads in seconds grows by
     // itself, straight to its device maximum (a managed engine's context is
     // fixed when its container starts, design D9); every other local
@@ -2310,6 +1631,11 @@ function ThreadDetail() {
       autoIncrease: readAutoIncreaseCtx(selectedModel),
       compacted: hadAutoCompaction(
         autoCompactionKey(threadId, chatMessagesRef.current)
+      ),
+      hasOlderTurns: canShortenHistory(
+        threadId,
+        chatMessagesRef.current,
+        selectedProvider
       ),
       compactionAbsent: contextRoutesAbsent(),
     })
@@ -2423,9 +1749,8 @@ function ThreadDetail() {
   )
 
   useEffect(() => {
-    if (!error || isAgentRunning || !selectedModel) return
+    if (!error || !selectedModel) return
     if (!RECOVERABLE_LOCAL_PROVIDERS.has(selectedProvider)) return
-    if (resolveThreadExecutionRoute(threadId).route === 'agent-ipc') return
     if (!isEngineGoneError(error)) return
     const plan = planEngineRecovery({ messages: chatMessagesRef.current })
     if (!plan || autoRetriedTurns.has(plan.turnKey)) return
@@ -2454,41 +1779,20 @@ function ThreadDetail() {
     [searchThreadModel, thread]
   )
   const handleStop = useCallback(() => {
-    // Decide by live run state, not by routing: a chat-transport stream must
-    // survive a provider flip mid-generation.
-    if (!isAgentRunning || !agentRun?.runId) {
-      sessionData.toolAbort?.abort()
-      sessionData.toolAbort = null
-      sessionData.tools = []
-      // Stop also cancels an automatic retry waiting on the engine.
-      engineRecoveryAbortRef.current?.abort()
-      engineRecoveryAbortRef.current = null
-      setEngineRecovery(null)
-      setIsChatRequestActive(false)
-      // A stop while the history is compacted or the window grows ends that
-      // status at once; the request it waited on is aborted with it.
-      useAppState.getState().clearContextActivity(threadId)
-      stop()
-      return
-    }
-    if (agentRun.pendingApproval) {
-      useAgentRun
-        .getState()
-        .clearPendingApproval(threadId, agentRun.pendingApproval.approval_id)
-    }
-    void cancelAgentTurn(agentRun.runId).catch(() => {
-      toast.error(t('chat:agentErrors.cancelFailed'))
-    })
-  }, [
-    agentRun?.pendingApproval,
-    agentRun?.runId,
-    isAgentRunning,
-    sessionData,
-    stop,
-    t,
-    threadId,
-  ])
-  const requestActive = isAgentRunning || isChatRequestActive
+    sessionData.toolAbort?.abort()
+    sessionData.toolAbort = null
+    sessionData.tools = []
+    // Stop also cancels an automatic retry waiting on the engine.
+    engineRecoveryAbortRef.current?.abort()
+    engineRecoveryAbortRef.current = null
+    setEngineRecovery(null)
+    setIsChatRequestActive(false)
+    // A stop while the history is compacted or the window grows ends that
+    // status at once; the request it waited on is aborted with it.
+    useAppState.getState().clearContextActivity(threadId)
+    stop()
+  }, [sessionData, stop, threadId])
+  const requestActive = isChatRequestActive
   const inputStatus = requestActive ? CHAT_STATUS.SUBMITTED : status
   // A failed turn stored as the last message is what is left of a live error
   // after a relaunch: it shows as the same error card, retried in place (AC-07).
@@ -2558,33 +1862,40 @@ function ThreadDetail() {
   // Whether the error card can offer "Compact and retry": a local engine on a
   // core with compaction, with older history to summarize, that has not
   // failed to summarize it for this turn already.
+  const shorteningAvailable =
+    Boolean(shownError) &&
+    canShortenHistory(threadId, chatMessages, selectedProvider)
+  const measure =
+    useChatSessions.getState().sessions[threadId]?.transport?.lastContextMeasure
+  const atMeasuredMaximum =
+    measure !== undefined &&
+    measure.providerId === selectedProvider &&
+    measure.modelId === selectedModel?.id &&
+    measure.windowTokens !== undefined &&
+    measure.maxWindowTokens !== undefined &&
+    measure.windowTokens >= measure.maxWindowTokens
   const compactionAvailable =
+    shorteningAvailable &&
     compactsHistory(selectedProvider) &&
     compactionFailedTurn !== autoCompactionKey(threadId, chatMessages) &&
-    !contextRoutesAbsent() &&
-    hasCompactableHistory(historyToLatestUser(chatMessages), [
-      shownCompaction?.upToMessageId,
-      useChatSessions
-        .getState()
-        .sessions[threadId]?.transport?.getHistoryStart(),
-    ])
+    !contextRoutesAbsent()
 
   return (
     <AgentWorkspaceLayout
       threadId={threadId}
       workspace={agentWorkspace ?? { externalRoots: [] }}
       onAddExternal={() => void addExternalAgentRoot()}
-      refreshKey={agentRun?.finishedAtMs ?? 0}
+      refreshKey={0}
       isGenerating={requestActive}
     >
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
-        <HeaderPage>
+        <ConversationHeader mode="chat">
           <div className="flex items-center justify-end w-full pr-2">
             {/* The model is picked from the composer; the header keeps the
                 context gauge, which appears once the conversation has begun. */}
             {chatMessages.length > 0 && <HeaderContextSize />}
           </div>
-        </HeaderPage>
+        </ConversationHeader>
         <div className="flex flex-1 overflow-hidden">
           <div className="flex flex-1 flex-col h-full overflow-hidden min-w-0">
             {/* Messages Area */}
@@ -2689,7 +2000,6 @@ function ThreadDetail() {
                         </Shimmer>
                       ) : (
                         inputStatus === CHAT_STATUS.SUBMITTED &&
-                        !isAgentRunning &&
                         !hasActiveAssistantMessage && <PromptProgress />
                       )}
                     </div>
@@ -2701,7 +2011,10 @@ function ThreadDetail() {
                       <TurnErrorCard
                         error={shownError}
                         providerId={selectedProvider}
-                        contextGrowthBlocked={contextGrowthBlocked}
+                        contextGrowthBlocked={
+                          contextGrowthBlocked || atMeasuredMaximum
+                        }
+                        shorteningAvailable={shorteningAvailable}
                         compactionAvailable={compactionAvailable}
                         engineRecoveryFailed={engineRecovery === 'failed'}
                         settingsRestartModel={settingsRestartModel}

@@ -15,7 +15,7 @@ import { useServiceHub } from '@/hooks/useServiceHub'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import {
   isDownloadCancellationError,
-  markDownloadCancellationRequested,
+  cancelModelFileDownload,
   wasDownloadCancellationRequested,
 } from '@/lib/downloadCancellation'
 import { deleteLocalModel } from '@/lib/model-deletion'
@@ -152,10 +152,8 @@ export function useVoiceModel(): VoiceModelState {
   ])
 
   const cancelDownload = useCallback(() => {
-    markDownloadCancellationRequested(VOICE_MODEL_ID)
-    markResumableDownload(VOICE_MODEL_ID)
-    void serviceHub.models().abortDownload(VOICE_MODEL_ID)
-  }, [markResumableDownload, serviceHub])
+    cancelModelFileDownload(VOICE_MODEL_ID, serviceHub)
+  }, [serviceHub])
 
   const remove = useCallback(async () => {
     // Stop the server before deleting the files it has mmapped.

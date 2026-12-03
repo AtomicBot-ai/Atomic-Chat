@@ -6,6 +6,7 @@ import {
   makeCapabilities,
   makeFakeDiffusion,
   makeLoadedStatus,
+  makeJob,
   type FakeDiffusion,
 } from '@/lib/diffusion/__tests__/image-fixtures'
 import { seedServiceHub } from '@/test/service-hub'
@@ -133,6 +134,8 @@ describe('ImagePromptForm per workflow', () => {
       await userEvent.click(screen.getByTestId('image-generate'))
     })
     await waitFor(() => expect(fake.generate).toHaveBeenCalled())
+    // Finish the fixture job so its fallback poll ends before the service hub is torn down.
+    await act(async () => fake.emit({ type: 'job', job: makeJob({ state: 'completed' }) }))
     return fake.generate.mock.calls[0][0]
   }
 

@@ -5,28 +5,7 @@ import {
   isSubscriptionProvider,
 } from '@/utils/registerRemoteProvider'
 
-/**
- * Local engines the Rust agent can reach directly.
- *
- * `llamacpp` / `llamacpp-upstream` are driven over the native `/completion`
- * endpoint (GBNF-constrained); `mlx` over its session's OpenAI-compatible
- * `/v1/chat/completions`, mirroring what `ModelFactory.createMlxModel` does for
- * regular chat. None of them need the Local API Server.
- *
- * Every managed engine (`tensorrt-llm`, `vllm`; `isManagedProvider`) is driven
- * like `mlx`, over the session's OpenAI-compatible endpoint (the core's gateway
- * in front of the container); whether a given model can call tools is a
- * model-level check made before the run.
- *
- * `foundry-local` is driven over its session's OpenAI-compatible endpoint, the core's gateway in
- * front of the model's host process, like a managed engine; a variant that cannot call tools is
- * kept out by the model-level check (`agentModelBlockReason`). `litert-lm` (change
- * `add-litert-lm-runtime`) is driven the same way, its host's own OpenAI server behind the gateway,
- * and so is `geniex` (change `add-geniex-runtime`).
- *
- * `foundation-models` is deliberately absent: Apple's on-device runtime exposes
- * no endpoint the agent can drive.
- */
+/** Local providers available through the app-managed model endpoint. */
 export const AGENT_LOCAL_PROVIDERS = [
   'llamacpp',
   'llamacpp-upstream',
@@ -52,30 +31,7 @@ export function isAgentLocalProvider(
   )
 }
 
-/**
- * Whether Agent mode can run on this provider.
- *
- * Deliberately a *provider*-level question, not a model-level one:
- *
- *  - The `tools` capability is not required. It means "supports native OpenAI
- *    function calling", which the agent never uses — the tool contract is a
- *    text JSON array carried by the prompt (plus a JSON schema where the target
- *    accepts one). Gating on it would also block every model missing from the
- *    static `getModelCapabilities` table, including custom providers.
- *  - Whether a model is selected and loaded is checked at run time, so the
- *    sidebar toggle is not greyed out before the user has picked one.
- *  - Keyless loopback providers (Ollama, LM Studio) are allowed. They travel
- *    the same proxy path as cloud providers — `DataProvider` registers them on
- *    exactly the condition used here — and the proxy needs no upstream key for
- *    them.
- *
- * Cloud models route through the Local API Server proxy, which is started on
- * demand by `ensureRemoteProviderReady`; a stopped server is therefore not a
- * reason to block either. The backend still fails closed with
- * `AGENT_LOCAL_SERVER_REQUIRED` if the start does not take.
- *
- * Returns `null` when nothing blocks the run.
- */
+/** Check provider availability. The pi integration also checks model tool support. */
 export function agentProviderBlockReason(
   provider: ModelProvider | undefined | null
 ): AgentProviderBlockReason | null {
@@ -96,27 +52,4 @@ export function agentProviderBlockReason(
     return 'missing-api-key'
   }
   return null
-}
-
-export function isAgentCapableProvider(
-  provider: ModelProvider | undefined | null
-): boolean {
-  return agentProviderBlockReason(provider) === null
-}
-
-/**
- * Context window to report to the backend.
- *
- * Only meaningful for the OpenAI-compatible transports, which have no `/props`
- * equivalent to probe. `undefined` is fine — the backend falls back to its
- * configured conversation cap.
- */
-export function agentContextWindow(
-  model: Model | undefined | null
-): number | undefined {
-  const value = model?.settings?.ctx_len?.controller_props?.value
-  const parsed = typeof value === 'string' ? Number(value) : value
-  return typeof parsed === 'number' && Number.isFinite(parsed) && parsed > 0
-    ? Math.floor(parsed)
-    : undefined
 }

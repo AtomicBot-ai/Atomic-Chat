@@ -537,97 +537,95 @@ export const buildRemoteReasoningRequestFields = (
   },
 })
 
-/**
- * Reasoning intent for one Agent turn, resolved on this side so the Rust
- * backend never has to parse a chat template. Mirrored by
- * `AgentReasoningRequest` in `src-tauri/src/core/agent/types.rs`.
- */
-export type AgentReasoningRequest = {
-  /** `false` means: actively suppress the thinking phase for this turn. */
-  enabled: boolean
-  /** Resolved level, clamped to what this model declares. Absent when off. */
-  effort?: ReasoningEffortLevel
-  /**
-   * Thinking-token budget for the backend's budget sampler. Absent means no
-   * cap — either `max`, or a model driven by a native effort value instead.
-   */
-  budget_tokens?: number
-  /** Template-native effort value. Only ever one the template declared. */
-  effort_value?: string
-  /** Whether the model's chat template declares a thinking phase at all. */
-  supports_thinking: boolean
+/** Provider fields used by the model menu's Off position. */
+export function disabledReasoningRequestFields(
+  provider: string,
+  modelId: string,
+  reasoningControls?: ReasoningControls
+): Record<string, unknown> {
+  const reasoningOverride: Record<string, unknown> = {}
+  switch (provider) {
+    case 'llamacpp':
+    case 'llamacpp-upstream':
+    case 'atomic-prism':
+    case 'mlx': {
+      // Some templates (e.g. Hunyuan 3) have no `enable_thinking` and
+      // skip thinking only through their own effort value.
+      const offValue = reasoningControls?.offValue
+      reasoningOverride.chat_template_kwargs = {
+        enable_thinking: false,
+        ...(offValue ? { reasoning_effort: offValue } : {}),
+      }
+      if (offValue && provider === 'mlx') {
+        // mlx-vlm forwards only a top-level `reasoning_effort` to the
+        // template; its `chat_template_kwargs` reader ignores the key.
+        reasoningOverride.reasoning_effort = offValue
+      }
+      break
+    }
+    case 'anthropic':
+      reasoningOverride.thinking = { type: 'disabled' }
+      break
+    case 'openai':
+      reasoningOverride.reasoning_effort = 'minimal'
+      break
+    case 'chatgpt': {
+      const offValue = reasoningControls?.offValue
+      if (offValue) reasoningOverride.reasoning_effort = offValue
+      break
+    }
+    case 'xai':
+      reasoningOverride.reasoning_effort = 'low'
+      break
+    case 'google':
+    case 'gemini':
+      // One field only: Gemini 400s on `reasoning_effort` plus a
+      // `thinking_config`. `none` is accepted by 2.5 Flash / Flash-Lite
+      // alone; 2.5 Pro and Gemini 3 cannot stop thinking, and
+      // `minimal` is their lowest level.
+      reasoningOverride.reasoning_effort = /^gemini-2\.5-flash/.test(modelId)
+        ? 'none'
+        : 'minimal'
+      break
+    case 'moonshot':
+      // Moonshot (Kimi) accepts only high|low|medium|max|xhigh; rejects
+      // `minimal`. `low` is the closest analogue to "skip thinking".
+      reasoningOverride.reasoning_effort = 'low'
+      break
+    default:
+      // Unknown / user-added custom providers: do NOT inject
+      // `reasoning_effort` — strict OpenAI-compatible schemas
+      // (e.g. Moonshot, some self-hosted gateways) reject unknown
+      // variants like `minimal`. The chat_template_kwargs hint is
+      // safe: most servers ignore unknown keys.
+      reasoningOverride.chat_template_kwargs = {
+        enable_thinking: false,
+      }
+  }
+  return reasoningOverride
 }
 
-/**
- * The reasoning intent to send with an Agent turn.
- *
- * Unlike the chat transport, which dispatches per provider at request time, the
- * Agent backend gets one resolved decision and picks the wire shape its
- * transport understands. A model with no thinking phase is always `enabled:
- * false` — there is nothing to control, and the llama.cpp grammar must stay
- * array-only for it.
- */
-export const buildAgentReasoningRequest = (
-  level: ReasoningBudgetLevel,
-  disableReasoning: boolean,
-  modelControls?: ReasoningControls,
-  allowDisable = true,
-  provider?: string
-): AgentReasoningRequest => {
-  const controls = withCloudModelControls(provider, modelControls)
-  const inferredCloudThinking =
-    controls === undefined && isCloudReasoningProvider(provider)
-  const supportsThinking =
-    controls?.supportsThinking === true || inferredCloudThinking
-  const off: AgentReasoningRequest = {
-    enabled: false,
-    supports_thinking: supportsThinking,
+/** Resolve the composer's one effort control for the active model. */
+export function modelReasoningEffort(
+  provider: string | undefined,
+  model: Pick<Model, 'reasoning'> | null | undefined,
+  disabled: boolean,
+  budget: ReasoningBudgetLevel
+) {
+  const canDisable = canDisableReasoning(provider, model?.reasoning)
+  const levels = model ? reasoningLevelsForModel(provider, model.reasoning) : []
+  const enabled = !disabled || !canDisable
+  const requested =
+    !canDisable && (disabled || budget === 'off') ? levels[0] : budget
+  const level =
+    requested && requested !== 'off'
+      ? resolveReasoningLevel(requested, levels)
+      : undefined
+  return {
+    canDisable,
+    levels,
+    enabled,
+    level,
+    shownLevel: enabled ? level : undefined,
   }
-  if (!supportsThinking) return off
-  if (allowDisable && (disableReasoning || level === 'off')) return off
-
-  if (inferredCloudThinking) {
-    // Same start as the chat transport: a provider that cannot skip thinking
-    // runs at its weakest level while the preference says "off".
-    const effort = disableReasoning || level === 'off' ? 'low' : level
-    return {
-      enabled: true,
-      effort,
-      effort_value: cloudReasoningEffortValue(effort, provider!),
-      supports_thinking: true,
-    }
-  }
-
-  const available = availableReasoningLevels(controls)
-  const requestedLevel =
-    !allowDisable && (disableReasoning || level === 'off')
-      ? (available[0] ?? 'low')
-      : level === 'off'
-        ? 'low'
-        : level
-  const resolved = resolveReasoningLevel(
-    requestedLevel,
-    available
-  )
-  if (!resolved) return off
-
-  const request: AgentReasoningRequest = {
-    enabled: true,
-    effort: resolved,
-    supports_thinking: true,
-  }
-  if (usesNativeEffort(controls)) {
-    const value = modelEffortValue(resolved, controls.effortValues)
-    if (value) request.effort_value = value
-    return request
-  }
-  // Agent turns must leave room for the structured tool-call array. An
-  // uncapped local Max can spend the entire 16k completion on thought and then
-  // trigger another equally long repair pass. Max therefore uses the top
-  // finite xhigh budget in Agent mode; ordinary chat remains uncapped.
-  request.budget_tokens =
-    resolved === 'max'
-      ? REASONING_LEVEL_TOKENS.xhigh
-      : REASONING_LEVEL_TOKENS[resolved]
-  return request
 }

@@ -81,7 +81,7 @@
     "autoApproveTools": "Autoriser automatiquement les appels d’outils",
     "autoApproveToolsDesc": "Exécuter les appels d’outils et MCP sans demander de confirmation.",
     "desktopNotifications": "Notifications de bureau",
-    "desktopNotificationsDesc": "Envoyer une notification système lorsqu'une réponse, des images, une vidéo ou un téléchargement sont prêts.",
+    "desktopNotificationsDesc": "Recevoir une notification lorsqu’un outil attend votre réponse ou qu’un téléchargement, une réponse, une image ou une vidéo est prêt pendant votre absence.",
     "legacyChatEngine": "Utiliser l'ancien moteur de chat",
     "legacyChatEngineDesc": "Force l’ancien pipeline de chat pour chaque message et désactive complètement le mode agent. Échappatoire temporaire."
   },

@@ -1,5 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import {
+  cancelDownload,
+  cancelModelFileDownload,
+} from '@/lib/downloadCancellation'
+import { cancelArtifactDownload } from '@/lib/diffusion/models'
+import { useOnboardingStore } from '@/stores/onboarding-store'
+import { createMockServiceHub } from '@/test/service-hub'
 import { localStorageKey } from '@/constants/localStorage'
 import {
   useDownloadStore,
@@ -56,7 +63,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  localStorage.removeItem(localStorageKey.interruptedDownloads)
+  vi.unstubAllGlobals()
+  localStorage.clear()
 })
 
 /**
@@ -163,6 +171,63 @@ describe('interrupted downloads across a relaunch', () => {
     relaunch()
     expect(useDownloadStore.getState().downloads).toEqual({})
   })
+
+  it.each(['panel', 'card'] as const)(
+    'forgets active model and media downloads immediately from the %s, even before a stop event',
+    async (source) => {
+      const cancel = vi.fn(() => new Promise<void>(() => {}))
+      const hub = createMockServiceHub()
+      vi.spyOn(hub, 'models').mockReturnValue({
+        abortDownload: cancel,
+      } as unknown as ReturnType<typeof hub.models>)
+      vi.stubGlobal('core', {
+        extensionManager: { getByName: () => ({ cancelDownload: cancel }) },
+      })
+      const stop = persistInterruptedDownloads()
+      useDownloadStore.setState({
+        downloads: {
+          [MODEL]: row(MODEL, 0.1),
+          [CHECKPOINT]: row(CHECKPOINT, 0.4),
+        },
+        resumeParams: { [MODEL]: { modelPath: MODEL_URL } },
+      })
+      const beforeCancel = stored()!
+      const onboarding = useOnboardingStore.getState()
+      for (const [id, kind] of [
+        [MODEL, 'chat'],
+        [CHECKPOINT, 'image'],
+        ['other', 'video'],
+      ] as const) {
+        onboarding.enqueue({
+          key: id,
+          title: id,
+          taskId: id,
+          kind,
+          phase: 'running',
+        })
+      }
+      if (source === 'panel') {
+        for (const id of [MODEL, CHECKPOINT])
+          cancelDownload({ id, name: id }, hub)
+      } else {
+        cancelModelFileDownload(MODEL, hub)
+        void cancelArtifactDownload('z-image:q4_k_m')
+      }
+      expect(cancel).toHaveBeenCalledTimes(2)
+      useDownloadStore.getState().updateProgress(CHECKPOINT, 0.41, CHECKPOINT)
+      stop()
+      expect(stored()).toBeNull()
+      // Another window may still hold the list it read before the click.
+      localStorage.setItem(localStorageKey.interruptedDownloads, beforeCancel)
+      relaunch()
+      expect(useDownloadStore.getState().downloads).toEqual({})
+      await useOnboardingStore.persist.rehydrate()
+      expect(
+        useOnboardingStore.getState().jobs.map((job) => job.taskId)
+      ).toEqual(['other'])
+      useOnboardingStore.getState().dequeue('other')
+    }
+  )
 
   it('writes progress at most once a percent', () => {
     const stop = persistInterruptedDownloads()

@@ -121,6 +121,7 @@ pub struct Supervisor {
     generation: AtomicU64,
     launch_attempted: AtomicBool,
     ever_attached: AtomicBool,
+    exiting: tokio_util::sync::CancellationToken,
     start_timeout: Duration,
     /// The deadline of the probes an attachment makes (health, registration, heartbeat).
     probe_timeout: Duration,
@@ -141,6 +142,7 @@ impl Supervisor {
             generation: AtomicU64::new(0),
             launch_attempted: AtomicBool::new(false),
             ever_attached: AtomicBool::new(false),
+            exiting: tokio_util::sync::CancellationToken::new(),
             start_timeout: launch::START_TIMEOUT,
             probe_timeout: HEALTH_TIMEOUT,
         }
@@ -171,6 +173,9 @@ impl Supervisor {
     /// allows it and nobody owns it yet.
     pub async fn ensure_attached(&self, allow_launch: bool) -> Result<Arc<Attached>, CoreError> {
         let mut guard = self.attachment.lock().await;
+        if allow_launch && self.exiting.is_cancelled() {
+            return Err(Self::exiting_error());
+        }
         if let Some(attached) = guard.as_ref() {
             return Ok(Arc::clone(attached));
         }
@@ -246,6 +251,29 @@ impl Supervisor {
         error.is_timeout() && self.owner_still_running(attached)
     }
 
+    pub(super) fn begin_exit(&self) {
+        self.exiting.cancel();
+    }
+
+    fn exiting_error() -> CoreError {
+        CoreError::new("CORE_NOT_RUNNING", "Atomic Chat is shutting down.", None)
+    }
+
+    // Some model operations intentionally have no HTTP deadline. Release their read permits
+    // on app exit so the shutdown request can reach the core that owns the actual work.
+    async fn call_attached(
+        &self,
+        attached: &Attached,
+        method: &str,
+        path: &str,
+        body: Option<Value>,
+    ) -> Result<Value, CoreError> {
+        self.exiting
+            .run_until_cancelled(attached.client.call(method, path, body))
+            .await
+            .ok_or_else(Self::exiting_error)?
+    }
+
     /// One control call, with a single reattach if the core disappeared under
     /// us. Exactly one: a core that cannot be reached twice in a row is a
     /// failure the caller has to see, not something to keep retrying.
@@ -257,7 +285,7 @@ impl Supervisor {
         allow_launch: bool,
     ) -> Result<Value, CoreError> {
         let attached = self.ensure_attached(allow_launch).await?;
-        match attached.client.call(method, path, body.clone()).await {
+        match self.call_attached(&attached, method, path, body.clone()).await {
             Ok(value) => Ok(value),
             // Slow is not gone: the caller sees the timeout, the attachment stays.
             Err(e) if self.is_only_slow(&attached, &e) => Err(e),
@@ -270,7 +298,7 @@ impl Supervisor {
                 // read-only methods are safe to repeat automatically.
                 if method.eq_ignore_ascii_case("GET") || method.eq_ignore_ascii_case("HEAD") {
                     let retried = self.ensure_attached(allow_launch).await?;
-                    retried.client.call(method, path, body).await
+                    self.call_attached(&retried, method, path, body).await
                 } else {
                     Err(e)
                 }
@@ -849,6 +877,28 @@ mod tests {
 
         assert!(supervisor.invalidate(attached.generation).await);
         assert!(supervisor.current().await.is_none());
+    }
+
+    #[tokio::test]
+    async fn exit_releases_a_pending_model_call_and_preserves_the_shutdown_attachment() {
+        let core = FakeCore::start().await;
+        let dir = tempfile::tempdir().unwrap();
+        let supervisor = supervisor(&core, &dir, None);
+        let owner = supervisor.ensure_attached(true).await.unwrap();
+        core.set_slow(Duration::from_secs(60));
+
+        let mut load = Box::pin(supervisor.call("POST", "/models/test/one/load", None, true));
+        assert!(futures::poll!(&mut load).is_pending());
+        supervisor.begin_exit();
+        let result = tokio::time::timeout(Duration::from_secs(1), load)
+            .await
+            .unwrap();
+        assert_eq!(result.unwrap_err().code, "CORE_NOT_RUNNING");
+        let still_attached = supervisor.ensure_attached(false).await.unwrap();
+        assert!(Arc::ptr_eq(&owner, &still_attached));
+        supervisor.invalidate(owner.generation).await;
+        let reattach = supervisor.ensure_attached(true).await;
+        assert!(matches!(reattach, Err(e) if e.code == "CORE_NOT_RUNNING"));
     }
 
     #[tokio::test]

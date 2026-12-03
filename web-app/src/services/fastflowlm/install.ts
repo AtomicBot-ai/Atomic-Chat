@@ -1,3 +1,9 @@
+import {
+  allowDownloadRecovery,
+  dismissDownloadRecovery,
+  isDownloadRecoveryDismissed,
+  prepareDownloadCancellation,
+} from '@/lib/downloadRecovery'
 import { DownloadEvent, events } from '@janhq/core'
 import type { DownloadStage } from '@/hooks/useDownloadStore'
 import {
@@ -12,6 +18,7 @@ import {
 import type { FastFlowLmDefinition } from '@atomic-chat/core/contracts'
 import { listen } from '@tauri-apps/api/event'
 import {
+  cancelTransfer,
   downloadProxyConfig,
   emitTransferError,
   emitTransferSuccess,
@@ -79,6 +86,7 @@ export function fastFlowLmInstallJobs() {
 
 /** Resume knows the original variant through its journal, even if conf no longer lists it. */
 export async function resumeFastFlowLmDownload(taskId: string, token?: string) {
+  allowDownloadRecovery(taskId)
   const job = (await fastFlowLmInstallJobs()).find(
     (entry) => fastFlowLmDownloadId(entry.model_id) === taskId
   )
@@ -86,24 +94,44 @@ export async function resumeFastFlowLmDownload(taskId: string, token?: string) {
     throw new Error(
       'The saved FastFlowLM download plan was not found; partial files were kept.'
     )
-  await running.get(job.model_id)?.catch(() => {})
-  return installFastFlowLm(
+  if (isDownloadRecoveryDismissed(taskId)) return
+  return startInstall(
     { ...job.plan.descriptor, name: job.plan.name } as FastFlowLmDefinition,
     token
   )
 }
 
-const running = new Map<string, Promise<void>>()
+type InstallRun = { work: Promise<void>; stopped: AbortController }
+const running = new Map<string, InstallRun>()
 /** Native download and publication survive a panel unmount. Resume rereads the on-disk plan first. */
 export function installFastFlowLm(
   model: FastFlowLmDefinition,
   token?: string,
   onProgress?: (current: number, total: number) => void
 ): Promise<void> {
+  allowDownloadRecovery(fastFlowLmDownloadId(model.variant_id))
+  return startInstall(model, token, onProgress)
+}
+
+function startInstall(
+  model: FastFlowLmDefinition,
+  token?: string,
+  onProgress?: (current: number, total: number) => void
+): Promise<void> {
   const id = model.variant_id
-  const pending = running.get(id)
-  if (pending) return pending
   const taskId = fastFlowLmDownloadId(id)
+  const pending = running.get(taskId)
+  if (pending) {
+    if (!pending.stopped.signal.aborted) return pending.work
+    return pending.work
+      .catch(() => {})
+      .then(() => {
+        if (isDownloadRecoveryDismissed(taskId))
+          throw new Error('Download cancelled')
+        return startInstall(model, token, onProgress)
+      })
+  }
+  const stopped = new AbortController()
   const work = (async () => {
     const saved = (await fastFlowLmInstallJobs()).find(
       (job) => job.model_id === id && !isFastFlowLmInstallFinished(job)
@@ -128,6 +156,9 @@ export function installFastFlowLm(
       emitTransferProgress(taskId, 'Model', payload.transferred, payload.total)
     })
     try {
+      if (stopped.signal.aborted || isDownloadRecoveryDismissed(taskId)) {
+        throw new Error('Download cancelled')
+      }
       await invoke('atomic_fastflowlm_install_model', {
         modelId: id,
         plan,
@@ -142,11 +173,36 @@ export function installFastFlowLm(
       unlisten()
     }
   })()
-  running.set(id, work)
+  running.set(taskId, { work, stopped })
   void work
     .finally(() => {
-      if (running.get(id) === work) running.delete(id)
+      if (running.get(taskId)?.work === work) running.delete(taskId)
     })
     .catch(() => {})
   return work
+}
+
+export async function cancelFastFlowLmDownload(taskId: string, name = taskId) {
+  dismissDownloadRecovery(taskId)
+  const paused = prepareDownloadCancellation(taskId, name)
+  if (!paused || running.has(taskId)) await pauseFastFlowLmDownload(taskId)
+}
+
+export async function pauseFastFlowLmDownload(taskId: string) {
+  const run = running.get(taskId)
+  run?.stopped.abort()
+  // Native preflight can still be registering the token when Cancel is clicked.
+  do {
+    try {
+      await cancelTransfer(taskId)
+      return
+    } catch (error) {
+      if (!String(error).includes('No download task')) throw error
+    }
+    if (!run || running.get(taskId) !== run) return
+    await Promise.race([
+      run.work.catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, 100)),
+    ])
+  } while (running.get(taskId) === run)
 }

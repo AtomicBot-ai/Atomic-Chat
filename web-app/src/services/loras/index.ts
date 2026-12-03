@@ -4,11 +4,16 @@ import { followCoreDownload } from '@/services/engine-builds/install'
 export type LoraMode = 'chat' | 'image' | 'video'
 export interface Lora {
   sha256: string
-  repo: string
+  repo?: string
+  source?: 'local'
   file: string
   target: string
   size: number
   mode: LoraMode
+}
+export interface LoraImportModel {
+  mode: LoraMode
+  model: string
 }
 export interface LoraChoices {
   source?: string
@@ -35,6 +40,13 @@ function changed() {
   useLoraInventoryVersion.setState((s) => ({ version: s.version + 1 }))
 }
 export const loras = {
+  importModels: (format: 'gguf' | 'safetensors') =>
+    call<LoraImportModel[]>('GET', '/loras/import-models?format=' + format),
+  importFile: async (path: string, base: LoraImportModel) => {
+    const row = await call<Lora>('POST', '/loras/import', { path, ...base })
+    changed()
+    return row
+  },
   choices: (mode: LoraMode, model: string) =>
     call<LoraChoices>('GET', choicePath(mode, model)),
   select: (mode: LoraMode, model: string, adapterId: string | null) =>

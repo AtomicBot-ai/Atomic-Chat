@@ -1,3 +1,4 @@
+import { allowDownloadRecovery, dismissDownloadRecovery, isDownloadRecoveryDismissed, prepareDownloadCancellation } from '@/lib/downloadRecovery'
 import { DownloadEvent, events } from '@janhq/core'
 import {
   parseStrataDescriptor,
@@ -168,6 +169,7 @@ export function installStrata(
   token?: string,
   importFolder?: string
 ) {
+  allowDownloadRecovery(strataTaskId(descriptor.variant_id))
   return start(
     descriptor.variant_id,
     descriptor,
@@ -188,6 +190,7 @@ export function installStrata(
 }
 
 export async function resumeStrata(taskId: string, token?: string) {
+  allowDownloadRecovery(taskId)
   const existing = running.get(taskId)
   if (existing && !existing.cancelled) return existing.promise
   await existing?.promise.catch(() => {})
@@ -195,7 +198,12 @@ export async function resumeStrata(taskId: string, token?: string) {
     (row) => strataTaskId(row.model_id) === taskId
   )
   if (!job) throw new Error('The saved Strata plan is missing.')
-  if (job.state === 'ready') return
+  if (isDownloadRecoveryDismissed(taskId)) return
+  return resumeStrataJob(job, token)
+}
+
+export function resumeStrataJob(job: StrataJob, token?: string) {
+  if (job.state === 'ready') return Promise.resolve()
   return start(
     job.model_id,
     job.plan.descriptor,
@@ -207,7 +215,14 @@ export async function resumeStrata(taskId: string, token?: string) {
   )
 }
 
-export function cancelStrata(taskId: string) {
+export function cancelStrata(taskId: string, name = taskId) {
+  // Record the click before stopping: a restored job has no live transfer.
+  dismissDownloadRecovery(taskId)
+  prepareDownloadCancellation(taskId, name)
+  return pauseStrata(taskId)
+}
+
+export function pauseStrata(taskId: string) {
   const run = running.get(taskId)
   if (!run) return Promise.resolve()
   run.cancelled = true

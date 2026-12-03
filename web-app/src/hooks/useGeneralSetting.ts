@@ -3,8 +3,6 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import { localStorageKey } from '@/constants/localStorage'
 import { ExtensionManager } from '@/lib/extension'
 import { hadLegacyPerThreadAgentMode } from '@/lib/legacy-agent-mode'
-import { PlatformFeatures } from '@/lib/platform/const'
-import { PlatformFeature } from '@/lib/platform/types'
 /**
  * Thinking effort scale shared by the chat-input pill and Settings → General.
  * `max` means the model's own strongest effort value, or no thinking-token cap
@@ -38,11 +36,7 @@ type GeneralSettingState = {
    * installs keep whatever they already persisted (no migration on purpose).
    */
   preloadModelOnStartup: boolean
-  /**
-   * Escape hatch for the unified agent engine: route every turn through the
-   * legacy AI-SDK chat pipeline instead of the Rust agent loop. Off by
-   * default; planned for removal after two stable releases.
-   */
+  /** Retained in persisted profiles from the previous chat engine. */
   legacyChatEngine: boolean
   maxImageSizePx: number
   huggingfaceToken?: string
@@ -60,11 +54,7 @@ type GeneralSettingState = {
    */
   cloudGuideDone: boolean
   markCloudGuideDone: () => void
-  /**
-   * Global opt-in for the agent engine. Off = every turn runs on the chat
-   * pipeline. Toggled from the composer "+" menu; while on, an "Agent" chip
-   * sits in the composer toolbar until the user removes it.
-   */
+  /** Historical preference retained for profile compatibility. */
   agentModeEnabled: boolean
   setAgentModeEnabled: (value: boolean) => void
   setHuggingfaceToken: (token: string) => void
@@ -204,18 +194,3 @@ export const useGeneralSetting = create<GeneralSettingState>()(
     }
   )
 )
-
-/**
- * Whether turns route on Agent mode. The persisted `agentModeEnabled` is kept
- * as the user left it, but counts only while the platform feature is on — it
- * is hidden for now (ADR 2026-10-15-hide-agent-mode), and deleting state a
- * later release may need is what ADR 2026-09-14 warns against.
- */
-export function isAgentModeOn(
-  state: Pick<GeneralSettingState, 'agentModeEnabled'>
-): boolean {
-  return (
-    Boolean(PlatformFeatures[PlatformFeature.AGENT_MODE]) &&
-    state.agentModeEnabled
-  )
-}
