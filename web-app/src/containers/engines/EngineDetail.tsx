@@ -2539,7 +2539,9 @@ export function EngineDetail({
                                 providerSettingsWriteRef.current = providerSettingsWriteRef.current
                                   .catch(() => {})
                                   .then(() => serviceHub.providers().updateSettings(providerName, [changedSetting]))
-                                  .catch((error) => toast.error(String(error)))
+                                  .catch((error) => {
+                                    toast.error(String(error))
+                                  })
                                 return
                               }
 
