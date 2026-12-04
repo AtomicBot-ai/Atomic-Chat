@@ -176,13 +176,15 @@ function EngineModelsSummary({
               : t('providers:overview.noModels'),
         })}
       </p>
-      <Link
-        to={route.settings.providers}
-        params={{ providerName }}
-        className="shrink-0 font-medium text-foreground underline-offset-4 hover:underline"
-      >
-        {t('providers:overview.openEnginePage')}
-      </Link>
+      {providerName !== 'atomic-engine' && (
+        <Link
+          to={route.settings.providers}
+          params={{ providerName }}
+          className="shrink-0 font-medium text-foreground underline-offset-4 hover:underline"
+        >
+          {t('providers:overview.openEnginePage')}
+        </Link>
+      )}
     </div>
   )
 }
