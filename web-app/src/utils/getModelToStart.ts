@@ -18,6 +18,7 @@ const localProviderNames = [
   'litert-lm',
   'geniex',
   'strata',
+  'atomic-engine',
 ] as const
 
 export const getLastUsedModel = (): {
@@ -61,6 +62,22 @@ export const getModelToStart = (params: {
 
   // Use last used model if available
   const lastUsedModel = getLastUsedModel()
+  // A shared GGUF may also be installed on llama.cpp. Preserve an explicit Atomic Engine selection.
+  const atomicId =
+    selectedProvider === 'atomic-engine'
+      ? selectedModel?.id
+      : !selectedProvider && lastUsedModel?.provider === 'atomic-engine'
+        ? lastUsedModel.model
+        : undefined
+  if (atomicId) {
+    const provider = getProviderByName('atomic-engine')
+    return provider?.active !== false &&
+      provider?.models.some(
+        (model) => model.id === atomicId && isAnswerableModel(model)
+      )
+      ? { model: atomicId, provider }
+      : null
+  }
   if (lastUsedModel) {
     const provider = getProviderByName(lastUsedModel.provider)
     const lastModel = provider?.models.find((m) => m.id === lastUsedModel.model)

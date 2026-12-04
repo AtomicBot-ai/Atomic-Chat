@@ -127,9 +127,24 @@ export async function ensureModelForServer(
   const loadedModels = await modelsService.getActiveModels()
 
   if (modelOverride) {
-    const requestedProvider =
-      useModelProvider.getState().getProviderByName(modelOverride.provider)
-    const requestedIsLoaded = loadedModels.includes(modelOverride.model)
+    const requestedProvider = useModelProvider
+      .getState()
+      .getProviderByName(modelOverride.provider)
+    if (
+      modelOverride.provider === 'atomic-engine' &&
+      (!requestedProvider ||
+        requestedProvider.active === false ||
+        !requestedProvider.models.some(
+          (model) => model.id === modelOverride.model
+        ))
+    )
+      return { status: 'no_model_available' }
+    const requestedIsLoaded =
+      loadedModels.includes(modelOverride.model) &&
+      (modelOverride.provider !== 'atomic-engine' ||
+        (await modelsService.getActiveModels('atomic-engine')).includes(
+          modelOverride.model
+        ))
 
     if (requestedProvider && loadedModels.length > 0) {
       const modelsToStop = requestedIsLoaded

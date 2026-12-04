@@ -111,7 +111,7 @@ export function HubFilters({
     (key) => key !== 'likes' || showLikesSort
   )
   // Without a memory reading the checkbox could not filter anything.
-  const canFilterByFit = budgetBytes > 0
+  const canFilterByFit = budgetBytes > 0 && state.engine !== 'atomic-engine'
 
   const selectedFormat = state.formats[0] ?? 'gguf'
   const activeCount = [

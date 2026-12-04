@@ -20,6 +20,7 @@
     "folder": "Choisir un dossier de travail",
     "imageOnly": "Cet agent accepte les images en pièces jointes.",
     "strataContext": "Réglez le contexte du modèle Strata sur au moins {{minimum}} jetons, rechargez le modèle et réessayez.",
+    "atomicEngineContext": "Réglez le contexte du modèle Atomic Engine sur au moins {{minimum}} jetons, rechargez le modèle et réessayez.",
     "modelRequired": "Sélectionnez un modèle actif qui prend en charge les outils.",
     "unavailable": "L’agent pi intégré est indisponible.",
     "review": "Vérifiez cet appel d’outil.",

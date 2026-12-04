@@ -8,6 +8,7 @@ import { useModelProvider } from '@/hooks/useModelProvider'
 import type { ModelsService } from '@/services/models/types'
 import { seedServiceHub } from '@/test/service-hub'
 import { activeSettingsRestart } from '@/lib/settings-restart'
+import { fetchContextPlan } from '@/lib/context-plan'
 
 const stopModel = vi.fn()
 const startModel = vi.fn()
@@ -50,6 +51,11 @@ vi.mock('@/hooks/useTokensCount', () => ({
 vi.mock('@/utils/activeModelsSync', () => ({
   syncActiveModelsFromEngines: (...args: unknown[]) =>
     syncActiveModelsFromEngines(...args),
+}))
+
+vi.mock('@/lib/context-plan', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/lib/context-plan')>(),
+  fetchContextPlan: vi.fn().mockResolvedValue(undefined),
 }))
 
 const fitSetting = (value: boolean) => ({
@@ -135,7 +141,7 @@ describe('ContextSizeControl', () => {
   }
 
   it.each([
-    ['strata', 'context_length'], ['vllm', 'context_length'], ['sglang', 'context_length'],
+    ['strata', 'context_length'], ['atomic-engine', 'context_length'], ['vllm', 'context_length'], ['sglang', 'context_length'],
     ['tensorrt-llm', 'context_length'], ['fastflowlm', 'ctx_len'],
     ['geniex', 'ctx_len'], ['litert-lm', 'ctx_len'],
   ])('edits the %s engine without loading an idle model', async (id, key) => {
@@ -164,6 +170,16 @@ describe('ContextSizeControl', () => {
     expect(startModel).not.toHaveBeenCalled()
     expect(stopModel).not.toHaveBeenCalled()
     if (id === 'vllm') expect(screen.queryByRole('progressbar')).toBeNull()
+  })
+
+  it('displays the core recommendation for an idle Atomic Engine model in Auto', async () => {
+    vi.mocked(fetchContextPlan).mockResolvedValueOnce({
+      basis: 'gpu', recommendedCtx: 65536, maxCtx: 65536, trainedCtx: 131072,
+    })
+    selectEngine('atomic-engine', 'context_length', 0, 131072, 131072)
+    render(<ContextSizeControl />)
+    expect(await screen.findByRole('button', { name: 'Context usage: 0.3%' })).toBeInTheDocument()
+    expect(fetchContextPlan).toHaveBeenCalledWith('atomic-engine', 'test-model')
   })
 
   it.each(['vllm', 'sglang', 'tensorrt-llm'])('caps the %s slider at the exact checkpoint limit', async (id) => {

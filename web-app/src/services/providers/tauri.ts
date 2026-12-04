@@ -515,7 +515,9 @@ export class TauriProvidersService extends DefaultProvidersService {
                   ...(typeof model.contextLength === 'number'
                     ? { contextLength: model.contextLength }
                     : {}),
-                  ...(providerName === 'strata' ? { strata: model.strata } : {}),
+                  ...(providerName === 'strata'
+                    ? { strata: model.strata }
+                    : {}),
                   capabilities,
                   reasoning,
                   embedding: model.embedding, // Preserve embedding flag for filtering in UI
@@ -536,7 +538,9 @@ export class TauriProvidersService extends DefaultProvidersService {
                   provider: providerName,
                   // FLM launch settings belong to its engine schema, not the generic model defaults.
                   settings:
-                    providerName === 'fastflowlm' || providerName === 'strata'
+                    providerName === 'atomic-engine' ||
+                    providerName === 'fastflowlm' ||
+                    providerName === 'strata'
                       ? {}
                       : Object.values(modelSettings).reduce(
                           (acc, setting) => {

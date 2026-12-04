@@ -14,6 +14,7 @@ export const AGENT_LOCAL_PROVIDERS = [
   'foundry-local',
   'litert-lm',
   'geniex',
+  'atomic-engine',
 ] as const
 
 /** Why Agent mode is unavailable. `null` from the helpers below means it is. */

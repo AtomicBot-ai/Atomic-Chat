@@ -160,6 +160,7 @@ const SESSION_CACHED_PROVIDERS = [
   'geniex',
   'fastflowlm',
   'strata',
+  'atomic-engine',
 ] as const
 
 /** Those, and every managed engine (`isManagedProvider`). */

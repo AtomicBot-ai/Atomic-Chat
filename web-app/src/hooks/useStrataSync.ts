@@ -93,7 +93,11 @@ export function useStrataSync() {
         .listen<{
           engine?: string
         }>('atomic-core://engine:changed', (event) => {
-          if (event.payload?.engine !== 'strata') return
+          if (
+            event.payload?.engine !== 'strata' &&
+            event.payload?.engine !== 'atomic-engine'
+          )
+            return
           void refreshAppManagedProviders(() =>
             services.providers().getProviders()
           )

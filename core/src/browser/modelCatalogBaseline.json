@@ -3,6 +3,155 @@
   "schema_version": 1,
   "updated_at": "2026-11-06T09:05:18Z",
   "models": {
+    "chat:AtomicChat/Qwen4-35B-A3B-GGUF": {
+      "kind": "chat",
+      "definition": {
+        "model_name": "AtomicChat/Qwen4-35B-A3B-GGUF",
+        "title": "Qwen4 35B A3B",
+        "summary": "Multimodal Qwen4 mixture-of-experts model with an embedded multi-token prediction layer.",
+        "description_key": "hub:recVisionKnowledge",
+        "icon": "qwen",
+        "format": "gguf",
+        "categories": [
+          "general",
+          "vision"
+        ],
+        "order": -1,
+        "revision": "408521f14680309bbf5a4dc69dfecbdb156daa29"
+      },
+      "omit_revisions": [
+        "revision"
+      ],
+      "format": "gguf",
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        },
+        "atomic-engine": {
+          "files": [
+            "Qwen4-35B-A3B-AD-IQ2_XS.gguf",
+            "Qwen4-35B-A3B-AD-IQ3_S.gguf",
+            "Qwen4-35B-A3B-AD-Q4_K_M-Compact.gguf"
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "Qwen4-35B-A3B-AD-IQ2_XS.gguf",
+          "size": 24229947680,
+          "sha256": "25aeccd8ed49780348d9f926efc6c87090d09f29e73f61d256cbf6a2be580f52",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-AD-IQ2_XS",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "Qwen4-35B-A3B-AD-IQ3_S.gguf",
+          "size": 31088349472,
+          "sha256": "662ef4b8404f8c6246d0bc491f6810bfdc85e517ffa1f7da06a454a3cbed93fc",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-AD-IQ3_S",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "Qwen4-35B-A3B-AD-IQ4_XS.gguf",
+          "size": 35430220064,
+          "sha256": "d9215ed75d57d8026d11fdd832b273faa050149658faa5571b17944f46854759",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-AD-IQ4_XS",
+          "lazy_tensor_bytes": 12800286720
+        },
+        {
+          "path": "Qwen4-35B-A3B-AD-Q4_K_M-Compact.gguf",
+          "size": 36016656672,
+          "sha256": "26caec88e4c5435f0ba5c9faac93670b16fd5e7428f4372f8c597a1f4551a2e1",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-AD-Q4_K_M-Compact",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "Qwen4-35B-A3B-AD-Q4_K_M.gguf",
+          "size": 38576714016,
+          "sha256": "9afff24ac4f94c61e651919bf5344e4a846a501410580dde046f3ab27a5fd3e4",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-AD-Q4_K_M",
+          "lazy_tensor_bytes": 14080315392
+        },
+        {
+          "path": "Qwen4-35B-A3B-AD-Q5_K_M.gguf",
+          "size": 43652587808,
+          "sha256": "ca02d9d005a664aa796b5cabd14e87d782710d5f9c3f75c2ea21ef09ec770a07",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-AD-Q5_K_M",
+          "lazy_tensor_bytes": 15360344064
+        },
+        {
+          "path": "Qwen4-35B-A3B-AD-Q6_K.gguf",
+          "size": 54142177568,
+          "sha256": "19b44b986064b65b1f0a50d46d64d6d686b4ff83f2774e8061be3adaa1234b0c",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-AD-Q6_K",
+          "lazy_tensor_bytes": 21760487424
+        },
+        {
+          "path": "Qwen4-35B-A3B-BF16-00001-of-00003.gguf",
+          "size": 44729995392,
+          "sha256": "7bba5dd788720dabe3b0a7a2c691a121c78d159d1ebc4dd09cb8714a13714c93",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-BF16",
+          "lazy_tensor_bytes": 40960917504
+        },
+        {
+          "path": "Qwen4-35B-A3B-BF16-00002-of-00003.gguf",
+          "size": 44568844736,
+          "sha256": "d03d7575ddb133293b1904afa772c9f6d9691f4334548bff5bca04c5eb4d80e7",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-BF16"
+        },
+        {
+          "path": "Qwen4-35B-A3B-BF16-00003-of-00003.gguf",
+          "size": 23512147776,
+          "sha256": "2e75c92b2f04093fd274431d91b9d9a066efeaa7b3fac46935f50a8ab5203eeb",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-BF16"
+        },
+        {
+          "path": "Qwen4-35B-A3B-Q8_0-00001-of-00002.gguf",
+          "size": 38232744032,
+          "sha256": "d2723a46a39ce2bedd3f047a9e368bc7607b3be661f12cd1949eb43e5f24536d",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-Q8_0"
+        },
+        {
+          "path": "Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf",
+          "size": 21760487648,
+          "sha256": "f1ff5ab69df9530bbb40f7a534550e861a1d7acc10c3358c06c486273bf069c6",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-Q8_0",
+          "lazy_tensor_bytes": 21760487424
+        },
+        {
+          "path": "mmproj-Qwen4-35B-A3B-BF16.gguf",
+          "size": 902822048,
+          "sha256": "50f12922161be273b5c369663863f9e6f9d64023eaabc367905154fa5a8a7ae1",
+          "model_id": "mmproj-Qwen4-35B-A3B-BF16"
+        },
+        {
+          "path": "mmproj-Qwen4-35B-A3B-F16.gguf",
+          "size": 899283104,
+          "sha256": "2cbab98319622627295d8bc182e79e504e5417c868633119fe1c0037561f1855",
+          "model_id": "mmproj-Qwen4-35B-A3B-F16"
+        }
+      ],
+      "metadata": {
+        "author": "AtomicChat",
+        "downloads": 0,
+        "likes": 5,
+        "tags": [
+          "gguf",
+          "llama-cpp",
+          "image-text-to-text",
+          "base_model:Qwen/Qwen4-35B-A3B",
+          "base_model:quantized:Qwen/Qwen4-35B-A3B",
+          "license:apache-2.0",
+          "endpoints_compatible",
+          "region:us",
+          "imatrix",
+          "conversational"
+        ],
+        "pipeline_tag": "image-text-to-text",
+        "createdAt": "2026-12-04T06:14:07.000Z",
+        "lastModified": "2026-12-04T09:30:56.000Z",
+        "library_name": "gguf"
+      }
+    },
     "auxiliary:lora:phh/Qwen3-0.6B-TLDR-Lora": {
       "kind": "auxiliary",
       "format": "gguf",
@@ -27520,6 +27669,10 @@
       },
       "entries": [
         {
+          "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+          "variant": "default"
+        },
+        {
           "model": "chat:AtomicChat/Qwen3.8-27B-GGUF",
           "variant": "default"
         },
@@ -28654,6 +28807,17 @@
         {
           "model": "fastflowlm:qwen2.5vl-it-3b",
           "variant": "qwen2.5vl-it-3b-npu2"
+        }
+      ]
+    },
+    "atomic-engine-models": {
+      "header": {
+        "schema_version": 1
+      },
+      "entries": [
+        {
+          "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+          "variant": "atomic-engine"
         }
       ]
     }

@@ -83,6 +83,7 @@ const FAMILY_LOGO_RULES: Array<[RegExp, string]> = [
 // otherwise a black-on-transparent mark vanishes on dark backgrounds. See
 // ModelLogo's CSS-mask render path.
 const MONOCHROME_FAMILY_LOGOS: ReadonlySet<string> = new Set([
+  '/images/transparent-logo.png',
   '/images/model-provider/prism-ml.webp',
   '/svg/liquid.svg',
   '/svg/ibm.svg',

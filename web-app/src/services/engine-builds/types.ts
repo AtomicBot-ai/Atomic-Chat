@@ -19,6 +19,7 @@ export type EngineBuildId =
   | 'litert-lm'
   | 'geniex'
   | 'fastflowlm'
+  | 'atomic-engine'
   | 'strata'
 
 /**

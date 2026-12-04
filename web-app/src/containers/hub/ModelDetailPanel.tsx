@@ -88,6 +88,7 @@ function SourceLink({ model }: { model: CatalogModel }) {
 }
 
 export type ModelDetailPanelProps = {
+  atomicSelected?: boolean
   model: CatalogModel
   onStrataVariantChange?: (id: string) => void
   /** The row's display name: the pick's title, the Foundry name or the repo's. */
@@ -126,6 +127,7 @@ export type ModelDetailPanelProps = {
  * later and moving the rest.
  */
 export function ModelDetailPanel({
+  atomicSelected,
   onFindLoras,
   onFindDspark,
   model,
@@ -150,13 +152,19 @@ export function ModelDetailPanel({
     model.quants?.find((q) => q.model_id === selectedQuantId) ??
     listedDeviceQuant(model, budgetBytes)
   const resident = residentWeightBytes(model, quant)
+  const supportsLlamaAddons =
+    !atomicSelected &&
+    facts.format === 'gguf' &&
+    engines.includes('llamacpp-upstream')
   const hasWeightEstimates = model.quants?.some((q) => q.residentWeightBytes)
-  const selectedSize = hasWeightEstimates && quant
-    ? modelDownloadSizeText(model, quant)
-    : facts.sizeText
-  const fit = hasWeightEstimates && quant && budgetBytes > 0
-    ? quantFit(model, quant, budgetBytes)
-    : facts.fit
+  const selectedSize =
+    (atomicSelected || hasWeightEstimates) && quant
+      ? modelDownloadSizeText(model, quant)
+      : facts.sizeText
+  const fit =
+    hasWeightEstimates && quant && budgetBytes > 0
+      ? quantFit(model, quant, budgetBytes)
+      : facts.fit
   const foundry = foundryLocalOf(model)
   const liteRt = liteRtLmOf(model)
   const geniex = geniexOf(model)
@@ -278,30 +286,26 @@ export function ModelDetailPanel({
             className={liked ? 'fill-rose-400 text-rose-400' : undefined}
           />
         </Button>
-        {onFindDspark &&
-          facts.format === 'gguf' &&
-          engines.includes('llamacpp-upstream') && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="shrink-0 rounded-full"
-              onClick={() => onFindDspark(hubRepoId(model))}
-            >
-              {t('hub:drafters.find')}
-            </Button>
-          )}
-        {onFindLoras &&
-          facts.format === 'gguf' &&
-          engines.includes('llamacpp-upstream') && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="shrink-0 rounded-full"
-              onClick={() => onFindLoras(hubRepoId(model))}
-            >
-              {t('hub:loras.find')}
-            </Button>
-          )}
+        {onFindDspark && supportsLlamaAddons && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0 rounded-full"
+            onClick={() => onFindDspark(hubRepoId(model))}
+          >
+            {t('hub:drafters.find')}
+          </Button>
+        )}
+        {onFindLoras && supportsLlamaAddons && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0 rounded-full"
+            onClick={() => onFindLoras(hubRepoId(model))}
+          >
+            {t('hub:loras.find')}
+          </Button>
+        )}
         <SourceLink model={model} />
       </header>
       <dl className="model-expanded-facts grid gap-3 p-4 text-xs">
@@ -312,10 +316,12 @@ export function ModelDetailPanel({
           </div>
         ))}
       </dl>
-      {resident !== undefined && (
+      {!atomicSelected && resident !== undefined && (
         <p className="px-4 pb-3 text-xs text-muted-foreground">
           {t('hub:residentWeightsEstimate', {
-            size: (resident / 1024 ** 3).toLocaleString(i18n.language, { maximumFractionDigits: 1 }),
+            size: (resident / 1024 ** 3).toLocaleString(i18n.language, {
+              maximumFractionDigits: 1,
+            }),
           })}
         </p>
       )}
@@ -343,10 +349,12 @@ export function ModelDetailPanel({
           </p>
         ) : (
           <DownloadOptionsSelect
+            atomicAvailable={engines.includes('atomic-engine')}
+            atomicSelected={atomicSelected}
             model={model}
             budgetBytes={budgetBytes}
             onStrataVariantChange={onStrataVariantChange}
-            onQuantChange={hasWeightEstimates ? setSelectedQuantId : undefined}
+            onQuantChange={atomicSelected || hasWeightEstimates ? setSelectedQuantId : undefined}
           />
         )}
       </div>

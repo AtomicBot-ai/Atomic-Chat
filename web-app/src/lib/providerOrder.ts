@@ -16,6 +16,7 @@ import { getProviderTitle } from '@/lib/utils'
  * ("llama.cpp"), where the two read as one duplicated row.
  */
 const PROVIDER_PRIORITY: Record<string, number> = {
+  'atomic-engine': -1,
   'jan': 0,
   'llamacpp-upstream': 1,
   'mlx': 2,
@@ -30,7 +31,7 @@ const PROVIDER_PRIORITY: Record<string, number> = {
   // Qualcomm GenieX, registered by the core on Snapdragon X only (change add-geniex-runtime).
   'geniex': 8,
   'fastflowlm': 9,
-  strata: 10,
+  'strata': 10,
 }
 
 /**

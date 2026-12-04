@@ -793,6 +793,7 @@ type CachedLocalProvider =
   | 'litert-lm'
   | 'geniex'
   | 'fastflowlm'
+  | 'atomic-engine'
   | 'strata'
   | ManagedProviderId
 
@@ -803,6 +804,7 @@ function sessionEngineLabel(providerName: CachedLocalProvider): string {
   if (providerName === 'litert-lm') return 'LiteRT-LM '
   if (providerName === 'geniex') return 'GenieX '
   if (providerName === 'fastflowlm') return 'FastFlowLM '
+  if (providerName === 'atomic-engine') return 'Atomic Engine '
   if (providerName === 'strata') return 'Strata '
   const managed = managedEngine(providerName)
   return managed ? `${managed.label} ` : ''
@@ -1504,7 +1506,12 @@ export class ModelFactory {
 
     // Every managed engine (TensorRT-LLM, vLLM) is one more session behind the core's gateway.
     if (isManagedProvider(providerName)) {
-      return this.createManagedModel(providerName, modelId, provider, localInjected)
+      return this.createManagedModel(
+        providerName,
+        modelId,
+        provider,
+        localInjected
+      )
     }
 
     switch (providerName) {
@@ -1531,8 +1538,14 @@ export class ModelFactory {
         return this.createGeniexModel(modelId, provider, localInjected)
 
       case 'fastflowlm':
+      case 'atomic-engine':
       case 'strata':
-        return this.createNativeGatewayModel(providerName, modelId, provider, localInjected)
+        return this.createNativeGatewayModel(
+          providerName,
+          modelId,
+          provider,
+          localInjected
+        )
 
       case 'foundation-models':
         return this.createFoundationModelsModel(
@@ -1752,8 +1765,10 @@ export class ModelFactory {
     const shapeBody = async (body: Record<string, unknown>) =>
       managedRequestBody(body, {
         structuredOutput: asksForStructuredOutput(body)
-          ? await (structuredOutput ??=
-              ModelFactory.managedStructuredOutput(engineId, modelId))
+          ? await (structuredOutput ??= ModelFactory.managedStructuredOutput(
+              engineId,
+              modelId
+            ))
           : false,
       })
     const liveFetch = createHoldingFetch(
@@ -1945,7 +1960,7 @@ export class ModelFactory {
   }
 
   private static async createNativeGatewayModel(
-    providerName: 'fastflowlm' | 'strata',
+    providerName: 'fastflowlm' | 'atomic-engine' | 'strata',
     modelId: string,
     provider?: ProviderObject,
     parameters: Record<string, unknown> = {}

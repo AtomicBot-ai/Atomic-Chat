@@ -450,10 +450,12 @@ export function downloadQuantLabel(modelId: string): string {
  * panel, and AtomicChat's Qwen3.5-9B 6.0 GB (Q5_K_M) against 5.2 GB (Q4_K_M).
  */
 export function pickListedQuant(
-  model: Pick<CatalogModel, 'quants'>
+  model: Pick<CatalogModel, 'quants' | 'preferredQuantId'>
 ): ModelQuant | undefined {
   const quants = model.quants
   if (!quants?.length) return undefined
+  const preferredByEngine = quants.find((q) => q.model_id === model.preferredQuantId)
+  if (preferredByEngine) return preferredByEngine
   const preferred = quants.find((quant) =>
     DEFAULT_MODEL_QUANTIZATIONS.some((scheme) =>
       quant.model_id.toLowerCase().includes(scheme)

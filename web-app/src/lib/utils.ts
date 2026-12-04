@@ -78,6 +78,8 @@ export function getModelDisplayName(model: Model): string {
 
 export function getProviderLogo(provider: string) {
   switch (provider) {
+    case 'atomic-engine':
+      return '/images/transparent-logo.png'
     case 'jan':
       return '/images/model-provider/jan.png'
     // Both engines the app starts, plus the `llama-server` the user starts and
@@ -247,6 +249,8 @@ export const getProviderTitle = (provider: string) => {
       return 'Foundry Local'
     case 'litert-lm':
       return 'LiteRT-LM'
+    case 'atomic-engine':
+      return 'Atomic Engine'
     case 'strata':
       return 'Strata'
     case 'fastflowlm':

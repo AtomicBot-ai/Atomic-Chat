@@ -1,4 +1,15 @@
 {
+  "atomicEngine": {
+    "autoContext": "Auto",
+    "manualContext": "Taille de contexte manuelle",
+    "contextDescription": "En mode Auto, le contexte est adapté à la mémoire de l’appareil, à partir de 16 K tokens et dans la limite du modèle et du moteur. Les changements prennent effet au prochain chargement.",
+    "pending": "En attente d’une version d’Atomic Engine",
+    "install": "Installer Atomic Engine",
+    "update": "Mettre à jour Atomic Engine",
+    "run": "Lancer avec Atomic Engine",
+    "quantRequired": "Téléchargez cette quantification pour l’utiliser avec Atomic Engine.",
+    "quantUnsupported": "La version installée d’Atomic Engine ne prend pas en charge cette quantification."
+  },
   "residentWeightsEstimate": "Lorsque llama.cpp lit la table des plongements à la demande, les autres poids occupent environ {{size}} Gio. Le contexte et les tampons d’exécution nécessitent de la mémoire supplémentaire.",
   "loras": {
     "import": "Importer un adaptateur",

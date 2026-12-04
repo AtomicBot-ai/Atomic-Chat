@@ -232,6 +232,7 @@ export function ContextSizeControl({
     provider,
     selectedModel,
     strataMax,
+    recommendedContext,
     deviceLimit,
     contextSetting,
     draft: draftContext,
@@ -244,7 +245,7 @@ export function ContextSizeControl({
     fitEnabled,
     setFit,
   } = useModelContextLength()
-  const engine = engineContext(provider, selectedModel, strataMax)
+  const engine = engineContext(provider, selectedModel, strataMax, recommendedContext)
   // The window the core measured the session at comes first: it is the one
   // the engine serves, also where the setting says Auto.
   const capacity =

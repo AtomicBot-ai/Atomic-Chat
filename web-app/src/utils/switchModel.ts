@@ -280,6 +280,7 @@ const LOCAL_PROVIDERS = [
   'geniex',
   'fastflowlm',
   'strata',
+  'atomic-engine',
 ] as const
 
 /** Every local engine provider, the managed engines last. */

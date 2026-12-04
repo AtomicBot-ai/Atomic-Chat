@@ -17,6 +17,7 @@ describe('vendored engine lists', () => {
       'geniex',
       'fastflowlm',
       'strata',
+      'atomic-engine',
       'tensorrt-llm',
       'vllm',
       'sglang',

@@ -40,7 +40,7 @@ test('legacy extensions retain their names and Strata and FastFlowLM use the Ato
   const wrong = extensionPackages()
     .map((pkg) => pkg.name)
     .filter((name) => !name.startsWith('@janhq/') &&
-      !['@atomic-chat/fastflowlm-extension', '@atomic-chat/strata-extension'].includes(name))
+      !['@atomic-chat/fastflowlm-extension', '@atomic-chat/strata-extension', '@atomic-chat/atomic-engine-extension'].includes(name))
 
   assert.deepEqual(
     wrong,
@@ -225,5 +225,12 @@ test('Strata ships one extension for each desktop OS', () => {
   for (const platform of ['darwin', 'linux', 'win32']) {
     const packages = builtHere(platform).filter((pkg) => pkg.engine === 'strata')
     assert.deepEqual(packages.map((pkg) => pkg.name), ['@atomic-chat/strata-extension'])
+  }
+})
+
+test('Atomic Engine ships a distinct extension on all three desktop platforms', () => {
+  for (const platform of ['darwin', 'linux', 'win32']) {
+    const packages = builtHere(platform).filter(pkg => pkg.engine === 'atomic-engine')
+    assert.deepEqual(packages.map(pkg => pkg.name), ['@atomic-chat/atomic-engine-extension'])
   }
 })

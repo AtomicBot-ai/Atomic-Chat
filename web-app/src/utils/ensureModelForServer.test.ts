@@ -147,3 +147,33 @@ describe('the chat model the server already has', () => {
     expect(models.startModel).not.toHaveBeenCalled()
   })
 })
+
+it('loads the explicit Atomic Engine provider even when llama.cpp holds the same model ID', async () => {
+  const id = 'AtomicChat/Qwen4-35B-A3B-AD-Q4_K_M'
+  useModelProvider.setState({
+    providers: [
+      provider('llamacpp-upstream', [id]),
+      provider('atomic-engine', [id]),
+    ],
+  })
+  const service = {
+    ...engines({ 'llamacpp-upstream': [id] }),
+    stopModel: vi.fn(async () => {}),
+    startModel: vi.fn(async () => {}),
+  }
+  const modelOverride = { provider: 'atomic-engine', model: id }
+  await expect(
+    ensureModelForServer({ modelsService: service, modelOverride })
+  ).resolves.toMatchObject({ status: 'loaded', providerName: 'atomic-engine' })
+  expect(service.startModel).toHaveBeenCalledWith(
+    expect.objectContaining({ provider: 'atomic-engine' }),
+    id,
+    true
+  )
+  useModelProvider.setState({
+    providers: [provider('llamacpp-upstream', [id])],
+  })
+  await expect(
+    ensureModelForServer({ modelsService: service, modelOverride })
+  ).resolves.toEqual({ status: 'no_model_available' })
+})

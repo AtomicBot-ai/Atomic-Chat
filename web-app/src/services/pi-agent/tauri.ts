@@ -61,7 +61,8 @@ export function attachPi(
 export async function strataSessionWindow(
   baseUrl: string,
   apiKey: string | undefined,
-  model: string
+  model: string,
+  provider = 'strata'
 ) {
   const raw = await invoke<string>('get_local_http', {
     url: baseUrl + '/models',
@@ -72,7 +73,7 @@ export async function strataSessionWindow(
     data: { id: string; owned_by: string; context_length?: number }[]
   }
   const size = data.find(
-    (entry) => entry.id === model && entry.owned_by === 'strata'
+    (entry) => entry.id === model && entry.owned_by === provider
   )?.context_length
   return size && Number.isSafeInteger(size) && size > 0 ? size : undefined
 }

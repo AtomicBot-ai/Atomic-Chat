@@ -1,0 +1,35 @@
+[
+  {
+    "key": "context_length",
+    "title": "Context length",
+    "description": "Auto selects a context window for this device, starting at 16K tokens and capped by the model and engine build. Changes take effect on the next load.",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": 0,
+      "type": "number",
+      "min": 0,
+      "max": 2147483647
+    }
+  },
+  {
+    "key": "timeout",
+    "title": "Load timeout (seconds)",
+    "description": "Applies from the next model load. The selected model and build must support the value.",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": 1800,
+      "type": "number",
+      "min": 1,
+      "max": 86400
+    }
+  },
+  {
+    "key": "mtp",
+    "title": "Multi-token prediction",
+    "description": "Enabled by default for quantizations that support the embedded drafter. Changes take effect on the next load.",
+    "controllerType": "checkbox",
+    "controllerProps": {
+      "value": true
+    }
+  }
+]

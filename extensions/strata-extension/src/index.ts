@@ -1,9 +1,9 @@
+import { streamChat } from '../../shared/streamChat'
 import {
   AIEngine,
   getJanDataFolderPath,
   joinPath,
   type chatCompletion,
-  type chatCompletionChunk,
   type chatCompletionRequest,
   type modelInfo,
   type SessionInfo,
@@ -53,34 +53,6 @@ interface ReadyJob {
 
 const call = <T>(method: 'POST' | 'GET', path: string, body: unknown = null) =>
   invoke<T>('atomic_core_call', { method, path, body })
-
-async function* streamChat(
-  response: Response
-): AsyncIterable<chatCompletionChunk> {
-  if (!response.body) throw new Error('The Strata response has no stream.')
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  try {
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) return
-      const lines = (buffer + decoder.decode(value, { stream: true })).split(
-        '\n'
-      )
-      buffer = lines.pop() ?? ''
-      for (const line of lines) {
-        if (!line.startsWith('data:')) continue
-        const data = line.slice(5).trim()
-        if (data === '[DONE]') return
-        if (data) yield JSON.parse(data) as chatCompletionChunk
-      }
-    }
-  } finally {
-    await reader.cancel().catch(() => {})
-    reader.releaseLock()
-  }
-}
 
 export default class StrataExtension extends AIEngine {
   readonly provider = provider
