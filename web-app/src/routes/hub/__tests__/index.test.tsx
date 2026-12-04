@@ -9,6 +9,7 @@ import strataFixture from '@/services/strata/__tests__/fixtures/catalog.json'
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   cpuArch: '',
+  memoryMiB: 64 * 1024,
   mediaSupported: false,
   decisionSupported: false,
   embeddingSupported: false,
@@ -407,7 +408,7 @@ vi.mock('@/hooks/useHardware', () => ({
     }) => unknown
   ) =>
     selector({
-      hardwareData: { total_memory: 64 * 1024, gpus: [], cpu: { arch: mocks.cpuArch } },
+      hardwareData: { total_memory: mocks.memoryMiB, gpus: [], cpu: { arch: mocks.cpuArch } },
     }),
 }))
 
@@ -540,6 +541,7 @@ describe('/hub route', () => {
     mocks.voiceSupported = false
     mocks.audioSupported = false
     mocks.cpuArch = ''
+    mocks.memoryMiB = 64 * 1024
     mocks.sources = []
     mocks.fetchStrataCatalog.mockReset().mockResolvedValue([])
     mocks.checkStrataModel.mockReset().mockResolvedValue({ verdict: 'ok' })
@@ -1061,6 +1063,28 @@ describe('/hub route', () => {
     expect(mocks.requestedPickFormats).not.toContain('mlx')
     expect(screen.getByText('Qwen3.5 4B')).toBeInTheDocument()
     expect(screen.queryByText('Qwen3.5 4B (MLX)')).not.toBeInTheDocument()
+  })
+
+  it('keeps a pinned staff pick first when its weights exceed the memory budget', () => {
+    mocks.memoryMiB = 8 * 1024
+    const pinned = 'AtomicChat/Qwen4-35B-A3B-GGUF'
+    const regular = 'test/large-GGUF'
+    const weights = (repo: string) =>
+      model(repo, {
+        quants: [{ model_id: repo, path: 'q4.gguf', file_size: '36.08 GB' }],
+      })
+    mocks.staffPicks = [
+      { pick: { model_name: pinned, title: 'Qwen4 35B A3B', order: -1 }, model: weights(pinned) },
+      ...mocks.staffPicks,
+      { pick: { model_name: regular, title: 'Large model', order: 0 }, model: weights(regular) },
+    ]
+
+    render(<HubPage />)
+
+    const rows = screen.getAllByRole('row', { name: /Qwen|Gemma|Large model/ })
+    expect(rows[0]).toHaveTextContent('Qwen4 35B A3B')
+    expect(screen.getByText('Qwen3.5 4B')).toBeInTheDocument()
+    expect(screen.queryByText('Large model')).not.toBeInTheDocument()
   })
 
   it('swaps to the MLX picks when the filter is narrowed to MLX alone', () => {

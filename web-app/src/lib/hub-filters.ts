@@ -334,6 +334,8 @@ export type ApplyHubFiltersOptions = {
   budgetBytes?: number
   /** Allows callers without reliable size data to bypass the fit filter. */
   applyFitFilter?: boolean
+  /** Pinned staff picks remain visible with their actual memory-fit indicator. */
+  keepOverBudget?: (model: CatalogModel) => boolean
 }
 
 /** Full pipeline: format, uncensored and optional fit filters, then sort. */
@@ -351,7 +353,10 @@ export function applyHubFilters(
   }
 
   if (applyFitFilter && state.onlyFitting && budgetBytes > 0) {
-    result = result.filter((model) => modelFitsBudget(model, budgetBytes))
+    result = result.filter(
+      (model) =>
+        options.keepOverBudget?.(model) || modelFitsBudget(model, budgetBytes)
+    )
   }
 
   return sortModels(result, state.sort)

@@ -1345,7 +1345,8 @@ function ChatHub({
     if (!isSearchMode) {
       const filtered = applyHubFilters(staffPickModels, filters, {
         budgetBytes,
-        applyFitFilter: true,
+        keepOverBudget: (model) =>
+          (pickByRepo.get(model.model_name)?.order ?? 0) < 0,
       })
       const picks: HubListItem[] = filtered.map((model) => ({
         model,
