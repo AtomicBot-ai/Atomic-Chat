@@ -1,4 +1,5 @@
 {
+  "residentWeightsEstimate": "Quando o llama.cpp lê a tabela de embeddings sob demanda, os demais pesos ocupam cerca de {{size}} GiB. O contexto e os buffers de execução precisam de memória adicional.",
   "sortNewest": "Mais Recentes",
   "sortMostDownloaded": "Mais Baixados",
   "newChat": "Nova conversa",

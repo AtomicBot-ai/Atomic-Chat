@@ -1,4 +1,5 @@
 {
+  "residentWeightsEstimate": "llama.cpp 按需讀取嵌入表時，其餘權重約佔 {{size}} GiB。上下文和執行時緩衝區還需要額外記憶體。",
   "sortNewest": "最新",
   "sortMostDownloaded": "最多下載",
   "newChat": "新對話",

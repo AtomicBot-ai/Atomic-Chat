@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
 import { MlxModelDownloadAction } from '@/containers/MlxModelDownloadAction'
 import { ModelDownloadAction } from '@/containers/ModelDownloadAction'
@@ -20,7 +20,8 @@ import {
   estimateFit,
   parseFileSizeToBytes,
   pickDownloadQuant,
-  quantLabel,
+  downloadQuantLabel,
+  quantFit,
 } from '@/lib/model-card'
 import { getMlxTotalFileSize, getTotalDownloadFileSize } from '@/lib/models'
 import { cn } from '@/lib/utils'
@@ -29,6 +30,7 @@ import type { CatalogModel } from '@/services/models/types'
 export type DownloadOptionsSelectProps = {
   model: CatalogModel
   onStrataVariantChange?: (id: string) => void
+  onQuantChange?: (id: string | undefined) => void
   /** Memory budget in bytes; 0 hides the fit indicators. */
   budgetBytes: number
 }
@@ -45,6 +47,7 @@ export type DownloadOptionsSelectProps = {
 export function DownloadOptionsSelect({
   model,
   onStrataVariantChange,
+  onQuantChange,
   budgetBytes,
 }: DownloadOptionsSelectProps) {
   const { t } = useTranslation()
@@ -103,6 +106,9 @@ export function DownloadOptionsSelect({
     model.quants?.find((quant) => quant.model_id === selectedId) ??
     installedQuant ??
     defaultQuant
+  useEffect(() => {
+    onQuantChange?.(selected?.model_id)
+  }, [onQuantChange, selected?.model_id])
 
   const fitKnown = budgetBytes > 0
 
@@ -172,10 +178,7 @@ export function DownloadOptionsSelect({
   if (!model.quants?.length || !selected) return null
 
   const selectedSize = getTotalDownloadFileSize(model, selected)
-  const selectedFit = estimateFit(
-    parseFileSizeToBytes(selectedSize),
-    budgetBytes
-  )
+  const selectedFit = quantFit(model, selected, budgetBytes)
 
   return (
     <section
@@ -201,7 +204,7 @@ export function DownloadOptionsSelect({
             />
           )}
           <span className="shrink-0 rounded-[5px] bg-secondary px-[7px] py-0.5 font-mono text-[11px] font-semibold text-muted-foreground">
-            {quantLabel(selected.model_id)}
+            {downloadQuantLabel(selected.model_id)}
           </span>
           {selectedSize && (
             <span className="truncate text-xs text-muted-foreground">
@@ -240,7 +243,7 @@ export function DownloadOptionsSelect({
         <ul className="mt-3 border-t border-border pt-2">
           {sortedQuants.map((quant) => {
             const sizeText = getTotalDownloadFileSize(model, quant)
-            const fit = estimateFit(parseFileSizeToBytes(sizeText), budgetBytes)
+            const fit = quantFit(model, quant, budgetBytes)
             return (
               <li key={quant.model_id}>
                 <button
@@ -265,7 +268,7 @@ export function DownloadOptionsSelect({
                     />
                   )}
                   <span className="rounded-[5px] bg-secondary px-[7px] py-0.5 font-mono text-[11px] font-semibold text-muted-foreground">
-                    {quantLabel(quant.model_id)}
+                    {downloadQuantLabel(quant.model_id)}
                   </span>
                   {sizeText && (
                     <span className="ml-auto whitespace-nowrap text-xs text-muted-foreground">

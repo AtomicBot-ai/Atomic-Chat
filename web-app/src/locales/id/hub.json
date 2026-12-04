@@ -1,4 +1,5 @@
 {
+  "residentWeightsEstimate": "Jika llama.cpp membaca tabel embedding sesuai kebutuhan, bobot lainnya menggunakan sekitar {{size}} GiB. Konteks dan buffer saat eksekusi memerlukan memori tambahan.",
   "sortNewest": "Terbaru",
   "sortMostDownloaded": "Paling Banyak Diunduh",
   "newChat": "Chat baru",

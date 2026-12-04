@@ -3,7 +3,13 @@ export type AtomicCatalogRecord = Record<string, unknown>
 export interface AtomicCatalogEntry {
   kind: string
   metadata?: AtomicCatalogRecord
-  files?: Array<{ path: string; size: number; sha256?: string; model_id?: string }>
+  files?: Array<{
+    path: string
+    size: number
+    sha256?: string
+    model_id?: string
+    lazy_tensor_bytes?: number
+  }>
   format: string
   variants: Record<string, AtomicCatalogRecord>
   definition: AtomicCatalogRecord

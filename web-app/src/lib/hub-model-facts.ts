@@ -7,7 +7,7 @@
  */
 
 import { modelEngineIds, type HubEngineId } from '@/lib/hub-model-engines'
-import { modelDownloadSizeText } from '@/lib/hub-filters'
+import { listedDeviceQuant, modelDownloadSizeText } from '@/lib/hub-filters'
 import { estimateWeightBytes } from '@/lib/managed-engine/hub-feed'
 import { isManagedProvider } from '@/lib/managed-engines'
 import {
@@ -17,6 +17,7 @@ import {
   formatParamCount,
   modelFormat,
   parseFileSizeToBytes,
+  quantFit,
   type Capability,
   type HardwareFit,
   type ModelFormat,
@@ -111,6 +112,7 @@ export function hubModelFacts(
 
   let sizeBytes: number | undefined
   let sizeText: string | undefined
+  const quant = !model.is_mlx ? listedDeviceQuant(model, options.budgetBytes) : undefined
   if (model.strata) {
     sizeBytes = model.strata.requirements.download_bytes
     sizeText = formatBytes(sizeBytes)
@@ -128,7 +130,7 @@ export function hubModelFacts(
     sizeBytes = files.length > 0 ? files.reduce((sum, file) => sum + file.size, 0) : undefined
     sizeText = sizeBytes ? formatBytes(sizeBytes) : undefined
   } else if (!foundry && !liteRt) {
-    sizeText = modelDownloadSizeText(model)
+    sizeText = modelDownloadSizeText(model, quant)
     sizeBytes = parseFileSizeToBytes(sizeText)
   }
 
@@ -140,10 +142,12 @@ export function hubModelFacts(
     !!model.strata ||
     !!model.fastflowlm ||
     !!model.is_fastflowlm
-  const fit =
-    !verdictInCard && sizeBytes && options.budgetBytes > 0
-      ? estimateFit(sizeBytes, options.budgetBytes)
-      : undefined
+  let fit: HardwareFit | undefined
+  if (!verdictInCard && sizeBytes && options.budgetBytes > 0) {
+    fit = quant
+      ? quantFit(model, quant, options.budgetBytes)
+      : estimateFit(sizeBytes, options.budgetBytes)
+  }
 
   return {
     params: formatParamCount(managedParams) ?? deriveParams(model),

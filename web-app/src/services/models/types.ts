@@ -19,6 +19,8 @@ export interface ModelQuant {
   model_id: string
   path: string
   file_size: string
+  /** GGUF bytes across all shards, excluding verified tensors read on demand. */
+  residentWeightBytes?: number
 }
 
 export interface MMProjModel {

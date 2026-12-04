@@ -1,4 +1,5 @@
 {
+  "residentWeightsEstimate": "Pokud llama.cpp načítá tabulku embeddingů podle potřeby, ostatní váhy zabírají přibližně {{size}} GiB. Kontext a pracovní buffery vyžadují další paměť.",
   "sortNewest": "Nejnovější",
   "sortMostDownloaded": "Nejstahovanější",
   "newChat": "Nový chat",

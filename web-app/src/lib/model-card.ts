@@ -1,5 +1,5 @@
 import { DEFAULT_MODEL_QUANTIZATIONS } from '@/constants/models'
-import { getTotalDownloadFileSize } from '@/lib/models'
+import { getPreferredMmprojModel, getTotalDownloadFileSize } from '@/lib/models'
 import type { CatalogModel, ModelQuant } from '@/services/models/types'
 import type { StaffPickCategory } from '@/services/staff-picks-registry'
 
@@ -24,7 +24,7 @@ export const HARDWARE_FIT: Record<
   },
   maybe: {
     label: 'Might fit',
-    tip: 'Within the last GB of VRAM headroom, so loading can fail if other apps are using GPU memory.',
+    tip: 'Performance depends on the engine, context length and available memory.',
   },
   no: {
     label: 'Won’t fit',
@@ -410,6 +410,35 @@ export function estimateFit(
   return 'no'
 }
 
+/** Includes the selected projector. Context, runtime buffers and the OS need additional memory. */
+export function residentWeightBytes(
+  model: CatalogModel,
+  quant?: ModelQuant
+): number | undefined {
+  if (!quant?.residentWeightBytes) return undefined
+  const projector = getPreferredMmprojModel(model)
+  const projectorBytes = projector ? parseFileSizeToBytes(projector.file_size) : 0
+  return projectorBytes === undefined ? undefined : quant.residentWeightBytes + projectorBytes
+}
+
+export function quantFit(
+  model: CatalogModel,
+  quant: ModelQuant,
+  budgetBytes: number
+): HardwareFit {
+  const downloadBytes = parseFileSizeToBytes(getTotalDownloadFileSize(model, quant))
+  const full = estimateFit(downloadBytes, budgetBytes)
+  if (full !== 'no') return full
+  const resident = residentWeightBytes(model, quant)
+  // Paging depends on the engine, context and OS cache. A disk-backed run is a possibility.
+  return resident !== undefined && resident <= budgetBytes ? 'maybe' : 'no'
+}
+
+/** The AD recipe can distinguish two variants with the same base quantization. */
+export function downloadQuantLabel(modelId: string): string {
+  return modelId.match(/-AD-((?:I?Q\d)[\w-]*)$/i)?.[0].slice(1) ?? quantLabel(modelId)
+}
+
 /**
  * The quant a repo is quoted by before this device has a say: the house default
  * (`iq4_xs` / `q4_k_m`) whenever the repo ships it, else the median quant.
@@ -457,7 +486,7 @@ export function pickDownloadQuant(
 
   const bytesOf = (quant: ModelQuant) =>
     parseFileSizeToBytes(getTotalDownloadFileSize(model, quant))
-  if (estimateFit(bytesOf(candidate), budgetBytes) !== 'no') return candidate
+  if (quantFit(model, candidate, budgetBytes) !== 'no') return candidate
 
   const sized = quants
     .map((quant) => ({ quant, bytes: bytesOf(quant) }))
@@ -467,6 +496,6 @@ export function pickDownloadQuant(
     )
     .sort((left, right) => left.bytes - right.bytes)
 
-  const fitting = sized.filter((entry) => entry.bytes <= budgetBytes)
+  const fitting = sized.filter(({ quant }) => quantFit(model, quant, budgetBytes) !== 'no')
   return (fitting.at(-1) ?? sized[0])?.quant ?? candidate
 }

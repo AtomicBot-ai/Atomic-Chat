@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ChevronDown, Heart } from 'lucide-react'
 import { IconDownload, IconHeart } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
@@ -9,7 +9,7 @@ import { PendingValue } from '@/containers/hub/PendingValue'
 import { HuggingFaceRepoLink } from './HuggingFaceRepoLink'
 import { FitBadge } from '@/containers/hub/FitBadge'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { HUB_FORMAT_LABELS } from '@/lib/hub-filters'
+import { HUB_FORMAT_LABELS, listedDeviceQuant, modelDownloadSizeText } from '@/lib/hub-filters'
 import { hubEngineLabel, type HubEngineId } from '@/lib/hub-model-engines'
 import { hubRepoId, type HubModelFacts } from '@/lib/hub-model-facts'
 import { foundryLocalOf } from '@/lib/foundry-local/hub'
@@ -17,7 +17,7 @@ import { liteRtLmOf } from '@/lib/litert-lm/hub'
 import { geniexOf } from '@/lib/geniex/hub'
 import type { UnservedCheckpoint } from '@/lib/managed-engine/hub-state'
 import { hubKey, type ManagedEngine } from '@/lib/managed-engines'
-import { formatDownloads, formatTimeAgo } from '@/lib/model-card'
+import { formatDownloads, formatTimeAgo, quantFit, residentWeightBytes } from '@/lib/model-card'
 import { cn } from '@/lib/utils'
 import type { CatalogModel } from '@/services/models/types'
 
@@ -145,6 +145,18 @@ export function ModelDetailPanel({
   className,
 }: ModelDetailPanelProps) {
   const { t, i18n } = useTranslation()
+  const [selectedQuantId, setSelectedQuantId] = useState<string>()
+  const quant =
+    model.quants?.find((q) => q.model_id === selectedQuantId) ??
+    listedDeviceQuant(model, budgetBytes)
+  const resident = residentWeightBytes(model, quant)
+  const hasWeightEstimates = model.quants?.some((q) => q.residentWeightBytes)
+  const selectedSize = hasWeightEstimates && quant
+    ? modelDownloadSizeText(model, quant)
+    : facts.sizeText
+  const fit = hasWeightEstimates && quant && budgetBytes > 0
+    ? quantFit(model, quant, budgetBytes)
+    : facts.fit
   const foundry = foundryLocalOf(model)
   const liteRt = liteRtLmOf(model)
   const geniex = geniexOf(model)
@@ -181,12 +193,12 @@ export function ModelDetailPanel({
     ],
     [
       t('hub:table.column.downloadSize'),
-      facts.sizeText ?? (cardLoading ? pending('w-14') : unknown),
+      selectedSize ?? (cardLoading ? pending('w-14') : unknown),
     ],
     [
       t('hub:table.column.thisDevice'),
-      facts.fit ? (
-        <FitBadge fit={facts.fit} className="px-1.5 py-0.5 text-[10px]" />
+      fit ? (
+        <FitBadge fit={fit} className="px-1.5 py-0.5 text-[10px]" />
       ) : model.is_managed ||
         foundry ||
         liteRt ||
@@ -300,6 +312,13 @@ export function ModelDetailPanel({
           </div>
         ))}
       </dl>
+      {resident !== undefined && (
+        <p className="px-4 pb-3 text-xs text-muted-foreground">
+          {t('hub:residentWeightsEstimate', {
+            size: (resident / 1024 ** 3).toLocaleString(i18n.language, { maximumFractionDigits: 1 }),
+          })}
+        </p>
+      )}
       <div className="p-4 pt-0">
         {cardLoading ? (
           // The download options' own frame, so the card does not grow when they land.
@@ -327,6 +346,7 @@ export function ModelDetailPanel({
             model={model}
             budgetBytes={budgetBytes}
             onStrataVariantChange={onStrataVariantChange}
+            onQuantChange={hasWeightEstimates ? setSelectedQuantId : undefined}
           />
         )}
       </div>

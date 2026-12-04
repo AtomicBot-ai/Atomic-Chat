@@ -1,4 +1,5 @@
 {
+  "residentWeightsEstimate": "With llama.cpp reading the embedding table on demand, the remaining weights are about {{size}} GiB. Context and runtime buffers need additional memory.",
   "loras": {
     "import": "Import adapter",
     "local": "Local file",

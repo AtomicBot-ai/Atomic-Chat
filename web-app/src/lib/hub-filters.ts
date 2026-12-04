@@ -12,7 +12,9 @@ import {
   estimateFit,
   modelFormat,
   parseFileSizeToBytes,
+  pickDownloadQuant,
   pickListedQuant,
+  quantFit,
   type ModelFormat,
 } from '@/lib/model-card'
 import { getMlxTotalFileSize, getTotalDownloadFileSize } from '@/lib/models'
@@ -227,11 +229,19 @@ function safeLocalStorage(): Storage | null {
  * else the median) plus its mmproj companion.
  */
 export function modelDownloadSizeText(
-  model: CatalogModel
+  model: CatalogModel,
+  quant = pickListedQuant(model)
 ): string | undefined {
   return model.is_mlx
     ? getMlxTotalFileSize(model)
-    : getTotalDownloadFileSize(model, pickListedQuant(model))
+    : getTotalDownloadFileSize(model, quant)
+}
+
+/** A curated on-demand file plan can offer a smaller runnable quant on this device. */
+export function listedDeviceQuant(model: CatalogModel, budgetBytes: number) {
+  return model.quants?.some((q) => q.residentWeightBytes)
+    ? pickDownloadQuant(model, budgetBytes)
+    : pickListedQuant(model)
 }
 
 /**
@@ -243,6 +253,8 @@ export function modelFitsBudget(
   budgetBytes: number
 ): boolean {
   if (!budgetBytes) return true
+  const quant = listedDeviceQuant(model, budgetBytes)
+  if (!model.is_mlx && quant) return quantFit(model, quant, budgetBytes) !== 'no'
   const sizeBytes = parseFileSizeToBytes(modelDownloadSizeText(model))
   return estimateFit(sizeBytes, budgetBytes) !== 'no'
 }

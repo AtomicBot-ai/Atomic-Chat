@@ -1,4 +1,5 @@
 {
+  "residentWeightsEstimate": "Gdy llama.cpp odczytuje tablicę osadzeń na żądanie, pozostałe wagi zajmują około {{size}} GiB. Kontekst i bufory robocze wymagają dodatkowej pamięci.",
   "sortNewest": "Najnowsze",
   "sortMostDownloaded": "Najczęściej pobierane",
   "newChat": "Nowy czat",

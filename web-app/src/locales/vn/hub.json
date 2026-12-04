@@ -1,4 +1,5 @@
 {
+  "residentWeightsEstimate": "Khi llama.cpp đọc bảng embedding theo nhu cầu, các trọng số còn lại chiếm khoảng {{size}} GiB. Ngữ cảnh và bộ đệm khi chạy cần thêm bộ nhớ.",
   "sortNewest": "Mới nhất",
   "sortMostDownloaded": "Tải nhiều nhất",
   "newChat": "Cuộc trò chuyện mới",

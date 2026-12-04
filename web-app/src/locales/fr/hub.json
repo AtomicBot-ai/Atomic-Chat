@@ -1,4 +1,5 @@
 {
+  "residentWeightsEstimate": "Lorsque llama.cpp lit la table des plongements à la demande, les autres poids occupent environ {{size}} Gio. Le contexte et les tampons d’exécution nécessitent de la mémoire supplémentaire.",
   "loras": {
     "import": "Importer un adaptateur",
     "local": "Fichier local",

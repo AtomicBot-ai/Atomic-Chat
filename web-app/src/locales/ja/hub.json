@@ -1,4 +1,5 @@
 {
+  "residentWeightsEstimate": "llama.cpp が埋め込みテーブルを必要に応じて読み込む場合、残りの重みは約 {{size}} GiB です。コンテキストと作業バッファには別途メモリが必要です。",
   "sortNewest": "新着順",
   "sortMostDownloaded": "ダウンロード数順",
   "newChat": "新しいチャット",

@@ -12,7 +12,10 @@ import {
   type AtomicModelCatalog,
 } from '@janhq/core'
 
-export function hfRepoToCatalogModel(repo: HuggingFaceRepo): CatalogModel {
+export function hfRepoToCatalogModel(
+  repo: HuggingFaceRepo,
+  lazyBytesByPath?: ReadonlyMap<string, number>
+): CatalogModel {
   // Format file size helper
   const formatFileSize = (size?: number) => {
     if (!size) return 'Unknown size'
@@ -52,10 +55,17 @@ export function hfRepoToCatalogModel(repo: HuggingFaceRepo): CatalogModel {
       0
     )
 
+    const lazyBytes = shards.reduce(
+      (sum, file) => sum + (lazyBytesByPath?.get(file.rfilename) ?? 0),
+      0
+    )
     return {
       model_id: `${repo.author}/${sanitizeModelId(modelId)}`,
       path: `https://huggingface.co/${repo.modelId}/resolve/${repo.sha}/${first.rfilename}`,
       file_size: formatFileSize(totalSize),
+      ...(lazyBytes > 0 && lazyBytes < totalSize
+        ? { residentWeightBytes: totalSize - lazyBytes }
+        : {}),
     }
   })
 
@@ -116,19 +126,32 @@ function managedChatModel(
 ): CatalogModel {
   const definition = entry.definition
   const repo = definition.model_name as string
+  const lazyBytesByPath = new Map<string, number>()
+  for (const file of entry.files ?? []) {
+    const bytes = file.lazy_tensor_bytes
+    if (
+      file.sha256 &&
+      typeof bytes === 'number' &&
+      Number.isSafeInteger(bytes) &&
+      bytes > 0 && bytes < file.size
+    ) {
+      lazyBytesByPath.set(file.path, bytes)
+    }
+  }
   const model = hfRepoToCatalogModel({
     ...entry.metadata,
     id: repo,
     modelId: repo,
     sha: definition.revision,
     author: entry.metadata?.author ?? repo.split('/')[0],
+    last_modified: entry.metadata?.lastModified,
     tags: entry.metadata?.tags ?? [],
     siblings: entry.files?.map((file) => ({
       rfilename: file.path,
       size: file.size,
       ...(file.sha256 ? { lfs: { size: file.size, sha256: file.sha256 } } : {}),
     })),
-  } as HuggingFaceRepo)
+  } as HuggingFaceRepo, lazyBytesByPath)
   // Keep external quant IDs from the previously bundled discovery catalog.
   for (const quant of [
     ...(model.quants ?? []),

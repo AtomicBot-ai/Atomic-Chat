@@ -199,6 +199,25 @@ describe('DownloadOptionsSelect', () => {
     expect(screen.getByText('download Qwen3.5-4B-Q2_K')).toBeInTheDocument()
   })
 
+  it('switches fit and download warnings with the selected disk-backed quant', async () => {
+    const user = userEvent.setup()
+    const model = ggufModel()
+    model.quants = [
+      { model_id: 'q-AD-Q4_K_M-Compact', file_size: '34 GB', path: 'q4.gguf', residentWeightBytes: 20 * GB },
+      { model_id: 'q-AD-Q6_K', file_size: '50 GB', path: 'q6.gguf', residentWeightBytes: 32 * GB },
+    ]
+    const onQuantChange = vi.fn()
+    render(<DownloadOptionsSelect model={model} budgetBytes={24 * GB} onQuantChange={onQuantChange} />)
+
+    expect(screen.getByText('Might fit')).toBeInTheDocument()
+    expect(screen.getByText('download q-AD-Q4_K_M-Compact')).toHaveAttribute('data-warn-too-large', 'false')
+    await user.click(screen.getByRole('button', { expanded: false }))
+    await user.click(screen.getByText('AD-Q6_K'))
+    expect(screen.getByText('Won’t fit')).toBeInTheDocument()
+    expect(screen.getByText('download q-AD-Q6_K')).toHaveAttribute('data-warn-too-large', 'true')
+    expect(onQuantChange).toHaveBeenLastCalledWith('q-AD-Q6_K')
+  })
+
   it('lists every quant with its size once expanded', async () => {
     const user = userEvent.setup()
     const model = ggufModel()
