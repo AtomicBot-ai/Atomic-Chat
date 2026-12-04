@@ -20,6 +20,7 @@
     "folder": "Choose workspace",
     "imageOnly": "This agent accepts image attachments.",
     "strataContext": "Set the Strata model’s context length to at least {{minimum}} tokens, reload it, and try again.",
+    "atomicEngineContext": "Set the Atomic Engine model’s context length to at least {{minimum}} tokens, reload it, and try again.",
     "modelRequired": "Select a running model that supports tools.",
     "unavailable": "The embedded pi agent is unavailable.",
     "review": "Review this tool call.",

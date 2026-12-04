@@ -720,17 +720,23 @@ export async function sendAgent(
     const server = useLocalApiServer.getState()
     const baseUrl = `http://127.0.0.1:${server.serverPort}/${server.apiPrefix.replace(/^\/+|\/+$/g, '')}`
     const contextWindow =
-      target.provider === 'strata'
-        ? await strataSessionWindow(baseUrl, server.apiKey, target.model)
+      target.provider === 'strata' || target.provider === 'atomic-engine'
+        ? await strataSessionWindow(
+            baseUrl,
+            server.apiKey,
+            target.model,
+            target.provider
+          )
         : ((await requireAgentContextWindow(pi, t, target)) ??
           getModelContextLength(target.model, target.provider) ??
           pi.minContextLength!)
     if (
       contextWindow === undefined ||
-      (target.provider === 'strata' && contextWindow < pi.minContextLength!)
+      ((target.provider === 'strata' || target.provider === 'atomic-engine') &&
+        contextWindow < pi.minContextLength!)
     )
       throw new Error(
-        t('chat:pi.strataContext', { minimum: pi.minContextLength })
+        t(target.provider === 'atomic-engine' ? 'chat:pi.atomicEngineContext' : 'chat:pi.strataContext', { minimum: pi.minContextLength })
       )
     signal.throwIfAborted()
     const projectId = thread.metadata?.project?.id

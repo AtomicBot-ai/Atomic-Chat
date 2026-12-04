@@ -52,6 +52,7 @@ import { toast } from 'sonner'
 export const ModelDownloadAction = ({
   variant,
   model,
+  downloadOnly,
   asButton = false,
   deletable = false,
   warnTooLarge = false,
@@ -60,6 +61,7 @@ export const ModelDownloadAction = ({
   model: CatalogModel
   // Render the idle state as a labelled primary "Download" button (Hub v12
   // variant rows) instead of the compact icon used elsewhere (SetupScreen).
+  downloadOnly?: boolean
   asButton?: boolean
   // Offer a trash button next to "New chat" once the variant is on disk. Opt-in
   // so the onboarding screens keep a single, unambiguous action.
@@ -233,7 +235,7 @@ export const ModelDownloadAction = ({
   ])
 
   const hubFile = useMemo(() => parseHubFileUrl(variant.path), [variant.path])
-  const verdict = useCompatibilityVerdict(variant.path)
+  const verdict = useCompatibilityVerdict(downloadOnly ? undefined : variant.path)
   const [setupOpen, setSetupOpen] = useState(false)
   const [setupStarting, setSetupStarting] = useState(false)
   // Where a Bonsai setup is before its model download has a row of its own.
@@ -356,7 +358,7 @@ export const ModelDownloadAction = ({
     // leaves the ordinary download, and the load gate still reads the header.
     let judged = verdict
     const service = serviceHub.modelSetup()
-    if (judged === undefined && hubFile && service.isSupported()) {
+    if (!downloadOnly && judged === undefined && hubFile && service.isSupported()) {
       judged = await service
         .checkCompatibility({ ...hubFile, provider: 'llamacpp-upstream' })
         .catch(() => null)
@@ -380,6 +382,7 @@ export const ModelDownloadAction = ({
     else void handleDownloadModel()
   }, [
     verdict,
+    downloadOnly,
     serviceHub,
     hubFile,
     variant.path,
@@ -555,6 +558,7 @@ export const ModelDownloadAction = ({
     )
   }
 
+  if (isDownloaded && downloadOnly) return null
   if (isDownloaded && installed) {
     return (
       <div className="flex shrink-0 items-center gap-1">

@@ -173,7 +173,8 @@ export const useModelProvider = create<ModelProviderState>()(
               const existingModel = models.find((m) => m.id === model.id)
               const mergedCapabilities = [
                 ...(model.capabilities || []),
-                ...(provider.provider === 'strata'
+                ...(provider.provider === 'strata' ||
+                provider.provider === 'atomic-engine'
                   ? []
                   : (existingModel?.capabilities || []).filter(
                       (cap) => !(model.capabilities || []).includes(cap)

@@ -193,7 +193,7 @@ describe('the audio engine row', () => {
 describe('opening the page for one engine (the model picker’s gear)', () => {
   beforeEach(() => {
     useModelProvider.setState({
-      providers: [engine('llamacpp-upstream'), engine('llamacpp')],
+      providers: [engine('llamacpp-upstream'), engine('llamacpp'), engine('atomic-engine')],
     })
     act(() => useEngineVersionsStore.setState({ engines: {}, error: null }))
   })
@@ -201,18 +201,18 @@ describe('opening the page for one engine (the model picker’s gear)', () => {
   const settingsOf = (provider: string) =>
     within(screen.getByTestId(`engine-row-${provider}`)).queryByRole('region')
 
-  it('unfolds that engine’s row and scrolls to it, leaving the others folded', () => {
+  it.each(['llamacpp-upstream', 'atomic-engine'])('unfolds the %s row and scrolls to it, leaving the others folded', (id) => {
     const original = Element.prototype.scrollIntoView
     const scrollIntoView = vi.fn()
     Element.prototype.scrollIntoView = scrollIntoView
     try {
-      render(<InferenceEnginesOverview openEngine="llamacpp-upstream" />)
+      render(<InferenceEnginesOverview openEngine={id} />)
 
-      expect(settingsOf('llamacpp-upstream')).not.toBeNull()
+      expect(settingsOf(id)).not.toBeNull()
       expect(settingsOf('llamacpp')).toBeNull()
       expect(scrollIntoView).toHaveBeenCalledTimes(1)
       expect(scrollIntoView.mock.contexts[0]).toBe(
-        screen.getByTestId('engine-row-llamacpp-upstream')
+        screen.getByTestId(`engine-row-${id}`)
       )
     } finally {
       Element.prototype.scrollIntoView = original

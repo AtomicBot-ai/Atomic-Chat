@@ -56,6 +56,8 @@ import {
 } from '@/hooks/useEngineBuildSwitch'
 import { InstallOtherBuild } from '@/containers/engines/InstallOtherBuild'
 import type { EngineId } from '@/services/engines/types'
+import { AtomicContextControl } from '@/containers/engines/AtomicContextControl'
+import { AtomicEngineAction } from '@/containers/engines/AtomicEngineAction'
 import { StrataEnginePanel, StrataGpuSetting } from '@/containers/engines/StrataEnginePanel'
 import { InstalledEngineBuilds } from '@/containers/engines/InstalledEngineBuilds'
 import Capabilities from '@/containers/Capabilities'
@@ -1997,6 +1999,12 @@ export function EngineDetail({
             )}
             {/* GenieX: the SDK and the devices its library found come before its settings and models. */}
             {providerName === 'geniex' && <GeniexEnginePanel />}
+            {providerName === 'atomic-engine' && (
+              <>
+                <AtomicEngineAction />
+                <InstalledEngineBuilds engine="atomic-engine" />
+              </>
+            )}
             {providerName === 'strata' && <StrataEnginePanel />}
             {providerName === 'fastflowlm' && (
               <>
@@ -2159,6 +2167,11 @@ export function EngineDetail({
                   const isLlamacppDflashToggle =
                     setting.key === 'dflash' &&
                     provider?.provider === 'llamacpp-upstream'
+
+                  const SettingControl =
+                    providerName === 'atomic-engine' && setting.key === 'context_length'
+                      ? AtomicContextControl
+                      : DynamicControllerSetting
 
                   // Use the DynamicController component
                   const actionComponent = (
@@ -2357,7 +2370,7 @@ export function EngineDetail({
                           )}
                         </div>
                       ) : (
-                        <DynamicControllerSetting
+                        <SettingControl
                           controllerType={setting.controller_type}
                           controllerProps={setting.controller_props}
                           className={cn(
@@ -2519,6 +2532,15 @@ export function EngineDetail({
                                 return
                               }
 
+                              if (providerName === 'atomic-engine') {
+                                const changedSetting = newSettings[settingIndex]
+                                providerSettingsWriteRef.current = providerSettingsWriteRef.current
+                                  .catch(() => {})
+                                  .then(() => serviceHub.providers().updateSettings(providerName, [changedSetting]))
+                                  .catch((error) => toast.error(String(error)))
+                                return
+                              }
+
                               serviceHub
                                 .providers()
                                 .updateSettings(
@@ -2565,9 +2587,13 @@ export function EngineDetail({
                         <>
                           <RenderMarkdown
                             className="![>p]:text-muted-foreground select-none"
-                            content={providerName === 'strata' && setting.key === 'context_length'
-                              ? t('hub:strata.contextDescription')
-                              : setting.description}
+                            content={
+                              setting.key === 'context_length' && providerName === 'atomic-engine'
+                                ? t('hub:atomicEngine.contextDescription')
+                                : providerName === 'strata' && setting.key === 'context_length'
+                                  ? t('hub:strata.contextDescription')
+                                  : setting.description
+                            }
                             components={{
                               // Make links open in a new tab, with the
                               // product brand colour #1F7CFF.
@@ -2897,6 +2923,7 @@ export function EngineDetail({
                               provider.provider === 'litert-lm' ||
                               provider.provider === 'geniex' ||
                               provider.provider === 'fastflowlm' ||
+                              provider.provider === 'atomic-engine' ||
                               provider.provider === 'strata') &&
                             !hasDownloadedModels && (
                               <Button
@@ -2908,8 +2935,9 @@ export function EngineDetail({
                                     to: route.hub.index,
                                     search: {
                                       engine:
-                                        hubEngine(provider.provider)?.format ??
-                                        'gguf',
+                                        provider.provider === 'atomic-engine'
+                                          ? 'atomic-engine'
+                                          : (hubEngine(provider.provider)?.format ?? 'gguf'),
                                     },
                                   })
                                 }

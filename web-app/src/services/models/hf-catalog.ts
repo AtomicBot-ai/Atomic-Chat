@@ -8,6 +8,7 @@ import {
 } from '@/lib/models'
 import type { CatalogModel, HuggingFaceRepo } from './types'
 import {
+  atomicModelCatalogBaseline,
   atomicModelCatalogSnapshot,
   type AtomicModelCatalog,
 } from '@janhq/core'
@@ -171,6 +172,33 @@ export function unifiedChatModels(catalog: AtomicModelCatalog): CatalogModel[] {
   return Object.values(catalog.models)
     .filter((entry) => entry.kind === 'chat')
     .map(managedChatModel)
+}
+
+let bundled: AtomicModelCatalog | undefined
+const atomicCards = new WeakMap<AtomicModelCatalog, Map<string, CatalogModel>>()
+
+/** Project only the exact weight files selected by the engine's collection. */
+export function atomicEngineCards(catalog = atomicModelCatalogSnapshot()) {
+  const cached = atomicCards.get(catalog)
+  if (cached) return cached
+  const name = 'atomic-engine-models'
+  const baseline = () => (bundled ??= atomicModelCatalogBaseline())
+  const source = catalog.collections[name] ? catalog : baseline()
+  const cards = new Map<string, CatalogModel>()
+  for (const ref of source.collections[name]?.entries ?? []) {
+    // Older catalogs referred to the whole GGUF card. Use the bundled selection for that card.
+    const legacy = ref.variant === 'default'
+    const entry = (legacy ? baseline() : source).models[ref.model]
+    const paths = entry?.variants[legacy ? 'atomic-engine' : ref.variant]?.files
+    if (!Array.isArray(paths)) continue
+    const files = paths.flatMap((path) => entry.files?.filter((file) => file.path === path) ?? [])
+    if (!files.length) continue
+    const model = managedChatModel({ ...entry, files })
+    model.preferredQuantId = files[0].model_id
+    cards.set(model.model_name.toLowerCase(), model)
+  }
+  atomicCards.set(catalog, cards)
+  return cards
 }
 
 /** Managed cards use their explicit pin without narrowing the independent discovery catalog. */

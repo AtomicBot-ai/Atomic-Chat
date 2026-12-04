@@ -113,7 +113,7 @@ export function projectAtomicModelCollection(
       throw new Error(`Unknown catalog model ${String(id)}`)
     const entry = catalog.models[id]
     const expectedKind =
-      name === 'recommended' || name === 'staff-picks'
+      name === 'recommended' || name === 'staff-picks' || name === 'atomic-engine-models'
         ? 'chat'
         : name === 'atomic-prism-models'
           ? 'prism'
@@ -137,11 +137,12 @@ export function projectAtomicModelCollection(
     return data
   }
   if (name !== 'recommended') {
-    if (!fields[name] || !Array.isArray(collection.entries))
+    const field = name === 'atomic-engine-models' ? 'models' : fields[name]
+    if (!field || !Array.isArray(collection.entries))
       throw new Error(`Invalid model collection ${name}`)
     return {
       ...collection.header,
-      [fields[name]]: collection.entries.map((ref) => model(ref.model, ref.variant)),
+      [field]: collection.entries.map((ref) => model(ref.model, ref.variant)),
     }
   }
   const recommendations = (entries: AtomicCatalogRecord[]) =>

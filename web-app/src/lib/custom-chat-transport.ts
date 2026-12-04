@@ -199,6 +199,7 @@ const LOCAL_INFERENCE_PROVIDERS = new Set<string>([
   'litert-lm',
   'geniex',
   'strata',
+  'atomic-engine',
 ])
 
 const isLocalInferenceProvider = (provider: string): boolean =>

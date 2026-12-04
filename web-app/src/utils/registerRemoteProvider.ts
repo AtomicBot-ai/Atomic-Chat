@@ -36,6 +36,7 @@ export const LOCAL_PROVIDER_NAMES = [
   'geniex',
   'fastflowlm',
   'strata',
+  'atomic-engine',
   // The managed engines (Linux, Windows): the core runs them in a container behind its session
   // gateway. `isLocalProvider` also asks the registry (`lib/managed-engines.ts`).
   'vllm',

@@ -145,3 +145,44 @@ describe('getModelToStart', () => {
     expect(result?.model).toBe('model-b')
   })
 })
+
+it('preserves an explicit Atomic Engine selection for a GGUF shared with llama.cpp', () => {
+  const id = 'AtomicChat/Qwen4-35B-A3B-AD-Q4_K_M'
+  const llama = makeProvider('llamacpp-upstream', [id])
+  const atomic = makeProvider('atomic-engine', [id])
+  localStorage.setItem(
+    localStorageKey.lastUsedModel,
+    JSON.stringify({ provider: llama.provider, model: id })
+  )
+  const selection = {
+    selectedModel: { id } as never,
+    selectedProvider: 'atomic-engine',
+  }
+  expect(
+    getModelToStart({
+      ...selection,
+      getProviderByName: lookup([llama, atomic]),
+    })
+  ).toEqual({ model: id, provider: atomic })
+  expect(
+    getModelToStart({ ...selection, getProviderByName: lookup([llama]) })
+  ).toBeNull()
+})
+
+it('restores a last-used Atomic Engine session and respects a subsequently disabled provider', () => {
+  const id = 'AtomicChat/Qwen4-35B-A3B-AD-Q4_K_M'
+  const active = makeProvider('atomic-engine', [id])
+  localStorage.setItem(
+    localStorageKey.lastUsedModel,
+    JSON.stringify({ provider: active.provider, model: id })
+  )
+  expect(getModelToStart({ getProviderByName: lookup([active]) })).toEqual({
+    model: id,
+    provider: active,
+  })
+  expect(
+    getModelToStart({
+      getProviderByName: lookup([makeProvider('atomic-engine', [id], false)]),
+    })
+  ).toBeNull()
+})

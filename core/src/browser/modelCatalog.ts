@@ -55,6 +55,8 @@ function stateFor(url: string): CatalogState {
   return state
 }
 
+let parsedBaseline: AtomicModelCatalog | undefined
+
 /** A complete bundled snapshot, never an independently maintained collection. */
 export function atomicModelCatalogBaseline(): AtomicModelCatalog {
   return parseAtomicModelCatalog(baseline)
@@ -64,7 +66,7 @@ export function atomicModelCatalogBaseline(): AtomicModelCatalog {
 export function atomicModelCatalogSnapshot(
   options: Pick<AtomicCatalogLoadOptions, 'url'> = {}
 ): AtomicModelCatalog {
-  return stateFor(options.url ?? configuredSource).current ?? atomicModelCatalogBaseline()
+  return stateFor(options.url ?? configuredSource).current ?? (parsedBaseline ??= atomicModelCatalogBaseline())
 }
 
 /** One pending read per source; stale complete snapshots remain valid fallbacks. */

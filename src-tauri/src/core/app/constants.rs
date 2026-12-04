@@ -22,6 +22,7 @@ pub const JAN_DATA_SUBDIRS: &[&str] = &[
     "fastflowlm",
     "geniex",
     "strata",
+    "atomic-engine",
     "openclaw",
     "models",
     "db",

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
 import { MlxModelDownloadAction } from '@/containers/MlxModelDownloadAction'
+import { AtomicEngineAction } from '@/containers/engines/AtomicEngineAction'
 import { ModelDownloadAction } from '@/containers/ModelDownloadAction'
 import { FitBadge } from '@/containers/hub/FitBadge'
 import { ManagedDownloadOptions } from '@/containers/hub/ManagedDownloadOptions'
@@ -25,9 +26,12 @@ import {
 } from '@/lib/model-card'
 import { getMlxTotalFileSize, getTotalDownloadFileSize } from '@/lib/models'
 import { cn } from '@/lib/utils'
+import { isAtomicEngineFile } from '@/lib/hub-model-engines'
 import type { CatalogModel } from '@/services/models/types'
 
 export type DownloadOptionsSelectProps = {
+  atomicAvailable?: boolean
+  atomicSelected?: boolean
   model: CatalogModel
   onStrataVariantChange?: (id: string) => void
   onQuantChange?: (id: string | undefined) => void
@@ -45,6 +49,8 @@ export type DownloadOptionsSelectProps = {
  * do TensorRT-LLM checkpoints, with the core's verdict in place of the fit.
  */
 export function DownloadOptionsSelect({
+  atomicAvailable,
+  atomicSelected,
   model,
   onStrataVariantChange,
   onQuantChange,
@@ -198,10 +204,7 @@ export function DownloadOptionsSelect({
           className="flex min-w-[8rem] flex-1 items-center gap-2 rounded-md bg-muted/40 px-2 py-2 text-left hover:bg-muted/60"
         >
           {fitKnown && (
-            <FitBadge
-              fit={selectedFit}
-              className="px-1.5 py-0.5 text-[10px]"
-            />
+            <FitBadge fit={selectedFit} className="px-1.5 py-0.5 text-[10px]" />
           )}
           <span className="shrink-0 rounded-[5px] bg-secondary px-[7px] py-0.5 font-mono text-[11px] font-semibold text-muted-foreground">
             {downloadQuantLabel(selected.model_id)}
@@ -229,12 +232,20 @@ export function DownloadOptionsSelect({
             An installed quant never warns — its button is "New chat".
             One group, so a "Requires PrismML" badge wraps with its button. */}
         <div className="flex shrink-0 items-center gap-3">
+          {atomicAvailable && isAtomicEngineFile(model, selected.path) && (
+            <AtomicEngineAction
+              key={selected.path}
+              modelIds={quantModelIds(model, selected.model_id)}
+              primary={atomicSelected}
+            />
+          )}
           <ModelDownloadAction
+            downloadOnly={atomicSelected}
             variant={selected}
             model={model}
             asButton
             deletable
-            warnTooLarge={selectedFit === 'no'}
+            warnTooLarge={fitKnown && selectedFit === 'no'}
           />
         </div>
       </div>
@@ -262,10 +273,7 @@ export function DownloadOptionsSelect({
                   )}
                 >
                   {fitKnown && (
-                    <FitBadge
-                      fit={fit}
-                      className="px-1.5 py-0.5 text-[10px]"
-                    />
+                    <FitBadge fit={fit} className="px-1.5 py-0.5 text-[10px]" />
                   )}
                   <span className="rounded-[5px] bg-secondary px-[7px] py-0.5 font-mono text-[11px] font-semibold text-muted-foreground">
                     {downloadQuantLabel(quant.model_id)}

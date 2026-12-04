@@ -1,4 +1,15 @@
 {
+  "atomicEngine": {
+    "autoContext": "Auto",
+    "manualContext": "Manual context length",
+    "contextDescription": "Auto selects a context window for this device, starting at 16K tokens and capped by the model and engine build. Changes take effect on the next load.",
+    "pending": "Awaiting an Atomic Engine release",
+    "install": "Install Atomic Engine",
+    "update": "Update Atomic Engine",
+    "run": "Run with Atomic Engine",
+    "quantRequired": "Download this quantization to run it with Atomic Engine.",
+    "quantUnsupported": "The installed Atomic Engine build does not support this quantization."
+  },
   "residentWeightsEstimate": "With llama.cpp reading the embedding table on demand, the remaining weights are about {{size}} GiB. Context and runtime buffers need additional memory.",
   "loras": {
     "import": "Import adapter",

@@ -96,6 +96,18 @@ describe('ModelDetailPanel', () => {
     expect(onFindLoras).toHaveBeenCalledWith('AtomicChat/Qwen3.8-27B-GGUF')
   })
 
+  it('hides draft adapters and LoRA patches on the Atomic Engine card', () => {
+    renderPanel(model(), {
+      atomicSelected: true,
+      engines: ['atomic-engine', 'llamacpp-upstream'],
+      onFindLoras: vi.fn(),
+      onFindDspark: vi.fn(),
+    })
+    expect(screen.queryByRole('button', { name: 'hub:loras.find' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'hub:drafters.find' })).toBeNull()
+    expect(screen.getByTestId('download-options')).toBeInTheDocument()
+  })
+
   it('heads the open row with the name, the repo and its numbers', () => {
     renderPanel(model({ last_modified: '2026-08-01T00:00:00Z' }))
 

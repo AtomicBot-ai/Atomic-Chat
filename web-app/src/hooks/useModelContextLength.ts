@@ -110,10 +110,14 @@ export function useModelContextLength() {
     setDraft(currentValue > 0 ? currentValue : 0)
     setMaxContext(fallbackMaxContext)
 
-    if (!selectedProvider || (!LOCAL_CONTEXT_PROVIDERS.has(selectedProvider) && selectedProvider !== 'strata') || !selectedModel) return
+    if (!selectedProvider || !selectedModel) return
+    const usesContextPlan =
+      LOCAL_CONTEXT_PROVIDERS.has(selectedProvider) ||
+      selectedProvider === 'atomic-engine'
+    if (!usesContextPlan && selectedProvider !== 'strata') return
 
     let cancelled = false
-    const planned = LOCAL_CONTEXT_PROVIDERS.has(selectedProvider)
+    const planned = usesContextPlan
       ? fetchContextPlan(selectedProvider, selectedModel.id)
       : Promise.resolve(undefined)
     const resolveMaxContext = async () => {
@@ -257,6 +261,10 @@ export function useModelContextLength() {
     selectedModel,
     contextSetting,
     strataMax: selectedModel && strataLimit?.model === selectedModel ? strataLimit.max : undefined,
+    recommendedContext:
+      selectedModel && deviceContext?.key === `${selectedProvider}::${selectedModel.id}`
+        ? deviceContext.plan?.recommendedCtx
+        : undefined,
     /**
      * The largest window this device holds for the model, from the core's
      * context plan, and the training maximum when the device holds less;

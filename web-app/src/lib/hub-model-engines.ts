@@ -6,6 +6,8 @@
  * verdict (fit, the core's managed and Foundry checks), never the file format's.
  */
 
+import { atomicEngineCards } from '@/services/models/hf-catalog'
+import { parseHubFileUrl } from '@/lib/model-setup'
 import { getProviderTitle } from '@/lib/utils'
 import { isManagedProvider } from '@/lib/managed-engines'
 import { modelFormat, type ModelFormat } from '@/lib/model-card'
@@ -23,6 +25,7 @@ export const HUB_ENGINES = [
   { id: 'litert-lm', format: 'litert-lm' },
   { id: 'geniex', format: 'geniex' },
   { id: 'fastflowlm', format: 'fastflowlm' },
+  { id: 'atomic-engine', format: 'gguf' },
   { id: 'strata', format: 'strata' },
 ] as const satisfies readonly { id: string; format: ModelFormat }[]
 
@@ -34,6 +37,23 @@ export const hubEngine = (id: unknown): HubEngine | undefined =>
 
 /** The engine's name as the rest of the app shows it (`getProviderTitle`). */
 export const hubEngineLabel = (id: HubEngineId): string => getProviderTitle(id)
+
+export function atomicEngineCard(model: CatalogModel) {
+  const repo = model.model_name.includes('/')
+    ? model.model_name
+    : model.developer + '/' + model.model_name
+  return atomicEngineCards().get(repo.toLowerCase())
+}
+
+export function isAtomicEngineFile(model: CatalogModel, url: string) {
+  const card = atomicEngineCard(model)
+  const source = parseHubFileUrl(url)
+  return (
+    !!source &&
+    card?.model_name.toLowerCase() === source.repo.toLowerCase() &&
+    !!card.quants?.some((q) => parseHubFileUrl(q.path)?.file === source.file)
+  )
+}
 
 /** Bonsai's packing only PrismML's llama.cpp runs, although the files are GGUF. */
 const PRISM_NAME = /prism[- ]?ml|bonsai/i
@@ -74,7 +94,9 @@ export function modelEngineIds(
     model.library_name?.toLowerCase() === 'gguf' ||
     /gguf/i.test(model.model_name)
   ) {
-    return ['llamacpp-upstream', 'llamacpp']
+    return atomicEngineCard(model)
+      ? ['llamacpp-upstream', 'llamacpp', 'atomic-engine']
+      : ['llamacpp-upstream', 'llamacpp']
   }
   return []
 }

@@ -77,7 +77,7 @@ fn models(request: &StartRequest) -> Result<Value, String> {
     if !request.thinking_level_map.is_empty() {
         model["thinkingLevelMap"] = json!(request.thinking_level_map);
     }
-    if request.provider == "strata" {
+    if matches!(request.provider.as_str(), "strata" | "atomic-engine") {
         model["compat"] = json!({"supportsDeveloperRole": false, "maxTokensField": "max_tokens"});
     } else if request.local_model {
         model["compat"] = json!({"supportsDeveloperRole": false, "maxTokensField": "max_tokens",

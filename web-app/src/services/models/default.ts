@@ -131,6 +131,7 @@ const localProviders = (): string[] => [
   'geniex',
   'fastflowlm',
   'strata',
+  'atomic-engine',
   ...managedEngines().map((engine) => engine.id),
 ]
 type LocalProviderName = string
@@ -1021,7 +1022,10 @@ export class DefaultModelsService implements ModelsService {
     // FastFlowLM and Strata use their provider schemas for launch settings. The
     // generic text-model settings can override defaults or add unsupported fields.
     const settings =
-      provider.provider !== 'fastflowlm' && provider.provider !== 'strata' && modelConfig?.settings
+      provider.provider !== 'fastflowlm' &&
+      provider.provider !== 'strata' &&
+      provider.provider !== 'atomic-engine' &&
+      modelConfig?.settings
         ? Object.fromEntries(
             Object.entries(modelConfig.settings)
               .filter(

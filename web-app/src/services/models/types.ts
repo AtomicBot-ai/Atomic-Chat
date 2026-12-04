@@ -45,6 +45,7 @@ export interface CatalogModel {
   downloads: number
   likes?: number
   num_quants?: number
+  preferredQuantId?: string
   quants?: ModelQuant[]
   mmproj_models?: MMProjModel[]
   num_mmproj?: number

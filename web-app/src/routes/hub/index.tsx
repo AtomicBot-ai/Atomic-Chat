@@ -78,6 +78,9 @@ import {
 import {
   collectInstalledModels,
   filterInstalledBySearch,
+  findInstalledLocalModel,
+  LLAMACPP_PROVIDERS,
+  quantModelIds,
   withStaffPicks,
 } from '@/lib/hub-installed'
 import { isAnyDecisionHostSupported } from '@/lib/decision/platform'
@@ -99,6 +102,7 @@ import {
 } from '@/lib/managed-engine/hub-feed'
 import { hubRepoId } from '@/lib/hub-model-facts'
 import { modelEngineIds } from '@/lib/hub-model-engines'
+import { atomicEngineCards } from '@/services/models/hf-catalog'
 import { extractModelName } from '@/lib/models'
 import { PlatformFeatures } from '@/lib/platform/const'
 import { PlatformFeature } from '@/lib/platform/types'
@@ -130,8 +134,8 @@ type SearchParams = {
   source?: string
   target?: string
   repo?: string
-  /** The format to open on (a provider page's "find a model"), applied once on entry. */
-  engine?: ModelFormat
+  /** Format or the curated Atomic Engine filter requested by a provider page. */
+  engine?: ModelFormat | 'atomic-engine'
   q?: string
   /**
    * Repo id of the open row; in the Images and Video categories, the id of
@@ -208,7 +212,7 @@ export const Route = createFileRoute(route.hub.index as any)({
     source: typeof search.source === 'string' ? search.source : undefined,
     target: typeof search.target === 'string' ? search.target : undefined,
     repo: typeof search.repo === 'string' ? search.repo : undefined,
-    engine: parseHubEngine(search.engine),
+    engine: search.engine === 'atomic-engine' ? search.engine : parseHubEngine(search.engine),
     q: typeof search.q === 'string' ? search.q : undefined,
     model: typeof search.model === 'string' ? search.model : undefined,
     category: isHubCategory(search.category) ? search.category : undefined,
@@ -826,7 +830,11 @@ function ChatHub({
   // (yet — the provider list may still be loading) reads as GGUF meanwhile.
   useEffect(() => {
     if (!engineSearchParam) return
-    updateFilters({ ...storedFilters, formats: [engineSearchParam] })
+    updateFilters(
+      engineSearchParam === 'atomic-engine'
+        ? { ...storedFilters, formats: ['gguf'], engine: 'atomic-engine' }
+        : { ...storedFilters, formats: [engineSearchParam] }
+    )
     void navigate({
       to: route.hub.index,
       search: (prev: SearchParams) => ({ ...prev, engine: undefined }),
@@ -928,7 +936,9 @@ function ChatHub({
     debouncedSearchValue.trim()
   )
   // Formats whose list is their own: nothing is asked of Hugging Face under them.
+  const atomicSelected = filters.engine === 'atomic-engine'
   const ownListFormat =
+    atomicSelected ||
     prismFormat ||
     foundryFormat ||
     liteRtFormat ||
@@ -1199,6 +1209,26 @@ function ChatHub({
 
   const listItems = useMemo<HubListItem[]>(() => {
     if (managedPanel) return []
+    if (atomicSelected) {
+      const cards = filterInstalledBySearch(
+        [...atomicEngineCards().values()],
+        debouncedSearchValue
+      )
+      const installed = showOnlyDownloaded
+        ? cards.filter((model) =>
+            model.quants?.some((q) =>
+              findInstalledLocalModel(
+                providers,
+                quantModelIds(model, q.model_id),
+                ['atomic-engine', ...LLAMACPP_PROVIDERS]
+              )
+            )
+          )
+        : cards
+      return applyHubFilters(installed, filters, { applyFitFilter: false }).map(
+        (model) => ({ model, pick: pickByRepo.get(model.model_name) })
+      )
+    }
     if (showOnlyDownloaded) {
       // The format and fit filters describe what to look for in the catalog;
       // applied here they would hide models the user already has on disk.
@@ -1497,10 +1527,13 @@ function ChatHub({
     managedCurated.models,
     managedCurated.loading,
     managedContext,
+    managedSelected,
     managedExactRepo,
     isSearchMode,
     showOnlyDownloaded,
     installedResults,
+    atomicSelected,
+    providers,
     staffPickModels,
     pickByRepo,
     catalogResults,
@@ -1853,7 +1886,12 @@ function ChatHub({
         modelEngineIds(item.model, tableFormat).includes(engine)
       )
     }
-    if (selectedItem) {
+    if (
+      !atomicSelected &&
+      selectedItem &&
+      (!engine ||
+        modelEngineIds(selectedItem.model, tableFormat).includes(engine))
+    ) {
       const index = rows.findIndex(
         (item) => item.model.model_name === selectedItem.model.model_name
       )
@@ -1864,7 +1902,15 @@ function ChatHub({
       }
     }
     return rows
-  }, [listItems, onlyLiked, liked, filters.engine, tableFormat, selectedItem])
+  }, [
+    listItems,
+    onlyLiked,
+    liked,
+    filters.engine,
+    tableFormat,
+    selectedItem,
+    atomicSelected,
+  ])
 
   const showLinkedCard = !!selectedItem && !!linkedRepo
   const isEmpty = tableItems.length === 0
@@ -1874,22 +1920,23 @@ function ChatHub({
     managedFormat && !isSearchMode && (managedCurated.loading || feed.loading)
   const showSkeleton =
     isEmpty &&
+    !atomicSelected &&
     (strataFormat
       ? strata.loading
       : fastFlowLmFormat
         ? fastFlowLm.loading
-      : prismFormat
-        ? prismFamilies.loading
-        : foundryFormat
-          ? foundryLocal.loading
-          : liteRtFormat
-            ? liteRtLm.loading
-            : geniexFormat
-              ? geniex.loading
-              : (loading && !isSearchMode) ||
-                hfSearching ||
-                uncensoredLoading ||
-                managedLoading)
+        : prismFormat
+          ? prismFamilies.loading
+          : foundryFormat
+            ? foundryLocal.loading
+            : liteRtFormat
+              ? liteRtLm.loading
+              : geniexFormat
+                ? geniex.loading
+                : (loading && !isSearchMode) ||
+                  hfSearching ||
+                  uncensoredLoading ||
+                  managedLoading)
 
   return (
     <div className="grid h-svh w-full min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]">
@@ -1989,6 +2036,7 @@ function ChatHub({
                 onlyLiked
                   ? t('hub:noLikedModels')
                   : !isSearchMode &&
+                      !atomicSelected &&
                       filters.onlyFitting &&
                       !managedFormat &&
                       !foundryFormat &&
@@ -2017,8 +2065,9 @@ function ChatHub({
               selected={selectedItem?.model.model_name ?? selectedRepo}
               revealSelected={showLinkedCard}
               onSelect={selectModel}
-              budgetBytes={budgetBytes}
+              budgetBytes={atomicSelected ? 0 : budgetBytes}
               format={tableFormat}
+              atomicSelected={atomicSelected}
               availableEngines={availableEngineIds}
               onVisibleRowsChange={reportVisibleRows}
               onEndVisibleChange={reportEndVisible}

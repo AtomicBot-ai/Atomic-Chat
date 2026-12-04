@@ -471,6 +471,20 @@ describe('ModelDownloadAction', () => {
       expect(mocks.pullModelWithMetadata).not.toHaveBeenCalled()
     })
 
+    it('downloads shared Atomic Engine weights without applying a llama.cpp verdict', async () => {
+      const repo = 'AtomicChat/Qwen4-35B-A3B-GGUF'
+      const id = 'AtomicChat/Qwen4-35B-A3B-AD-IQ2_XS'
+      const path = 'https://huggingface.co/' + repo + '/resolve/main/Qwen4-35B-A3B-AD-IQ2_XS.gguf'
+      rowVerdict = verdict('unsupported')
+      render(<ModelDownloadAction asButton downloadOnly variant={{ model_id: id, path }}
+        model={{ ...bonsaiModel, model_name: repo, developer: 'AtomicChat' }} />)
+      fireEvent.click(downloadButton())
+      await waitFor(() => expect(mocks.pullModelWithMetadata).toHaveBeenCalledWith(
+        id, path, undefined, '', true, false))
+      expect(mocks.checkCompatibility).not.toHaveBeenCalled()
+      expect(screen.queryByTestId('model-setup-sheet')).toBeNull()
+    })
+
     it('downloads as before when any llama.cpp runs the file', async () => {
       render(
         <ModelDownloadAction variant={bonsai} model={bonsaiModel} asButton />

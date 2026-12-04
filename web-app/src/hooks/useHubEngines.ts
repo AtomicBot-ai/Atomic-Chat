@@ -14,13 +14,17 @@ export function useHubEngines(
   const hasTurboQuant = useModelProvider((state) =>
     state.providers.some((provider) => provider.provider === 'llamacpp')
   )
+  const hasAtomic = useModelProvider((state) =>
+    state.providers.some((p) => p.provider === 'atomic-engine')
+  )
   const formats = availableFormats.join(',')
   return useMemo(() => {
     const offered = formats.split(',')
     return HUB_ENGINES.filter(
       (engine) =>
         offered.includes(engine.format) &&
+        (engine.id !== 'atomic-engine' || hasAtomic) &&
         (engine.id !== 'llamacpp' || hasTurboQuant)
     )
-  }, [formats, hasTurboQuant])
+  }, [formats, hasTurboQuant, hasAtomic])
 }

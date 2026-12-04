@@ -89,6 +89,7 @@ export type LocalModelTableProps = {
   /** The format the Hub lists: a managed checkpoint reads as it. */
   format?: ModelFormat
   /** The engines this machine offers; a row names only these. */
+  atomicSelected?: boolean
   availableEngines: ReadonlySet<HubEngineId>
   /** The model ids of the rows on screen, in list order, whenever they change. */
   onVisibleRowsChange?: (modelIds: string[]) => void
@@ -165,6 +166,7 @@ export function LocalModelTable({
   onSelect,
   budgetBytes,
   format,
+  atomicSelected,
   availableEngines,
   onVisibleRowsChange,
   onEndVisibleChange,
@@ -218,7 +220,7 @@ export function LocalModelTable({
       const listed = hubModelFacts(model, {
         format: item.format ?? format,
         budgetBytes,
-        categories: item.pick?.categories,
+        categories: atomicSelected ? [] : item.pick?.categories,
       })
       const repo = hubRepoId(item.model)
       const needsParams = needsHubParams(item.model, listed)
@@ -269,6 +271,7 @@ export function LocalModelTable({
     hubParams,
     selectedQuants,
     installedStrata,
+    atomicSelected,
   ])
 
   // The rows on screen are measured again only when the rows themselves change
@@ -418,6 +421,7 @@ export function LocalModelTable({
                         className="border-t border-border bg-secondary/10"
                       >
                         <ModelDetailPanel
+                          atomicSelected={atomicSelected}
                           onFindLoras={onFindLoras}
                           onFindDspark={onFindDspark}
                           model={row.model}

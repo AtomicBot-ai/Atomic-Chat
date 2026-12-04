@@ -4,13 +4,22 @@ import { isManagedProvider } from '@/lib/managed-engines'
 export function engineContext(
   provider?: ModelProvider,
   model?: Model | null,
-  strataMax?: number
+  strataMax?: number,
+  recommendedContext?: number
 ) {
   if (!provider || !model) return
   const id = provider.provider
   const managed = isManagedProvider(id)
-  const key = managed || id === 'strata' ? 'context_length' : 'ctx_len'
-  if (!managed && !['strata', 'fastflowlm', 'geniex', 'litert-lm'].includes(id))
+  const key =
+    managed || id === 'strata' || id === 'atomic-engine'
+      ? 'context_length'
+      : 'ctx_len'
+  if (
+    !managed &&
+    !['atomic-engine', 'strata', 'fastflowlm', 'geniex', 'litert-lm'].includes(
+      id
+    )
+  )
     return
   const setting = provider.settings.find((item) => item.key === key)
   if (!setting) return
@@ -67,6 +76,7 @@ export function engineContext(
   // The compact Strata CUDA profile and managed engines choose Auto at load.
   if (!configured && (managed || model.strata?.family === 'qwen36'))
     capacity = undefined
+  if (id === 'atomic-engine' && !configured) capacity = recommendedContext
   if (capacity && id === 'fastflowlm') {
     capacity = Math.min(max, 2 ** Math.ceil(Math.log2(Math.max(512, capacity))))
   }
