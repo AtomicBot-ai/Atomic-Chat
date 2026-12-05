@@ -308,6 +308,9 @@ export function ModelDetailPanel({
         )}
         <SourceLink model={model} />
       </header>
+      {atomicSelected && model.description && (
+        <p className="px-4 pt-3 text-sm text-muted-foreground">{model.description}</p>
+      )}
       <dl className="model-expanded-facts grid gap-3 p-4 text-xs">
         {items.map(([label, value]) => (
           <div key={label} className="min-w-0">

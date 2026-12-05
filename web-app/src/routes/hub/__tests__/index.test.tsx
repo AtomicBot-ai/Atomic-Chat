@@ -1041,6 +1041,14 @@ describe('/hub route', () => {
     expect(screen.queryByText('Qwen3.5 4B')).not.toBeInTheDocument()
   })
 
+  it('opens the documented Inkling card through the engine filter without a feed result', () => {
+    const repo = 'unsloth/Inkling-2-Mini-GGUF'
+    mocks.search = { engine: 'atomic-engine', model: repo }
+    render(<HubPage />)
+    expect(screen.getByTestId('detail-panel')).toHaveTextContent(repo)
+    expect(screen.getByTestId('detail-panel')).toHaveAttribute('data-quants', '1')
+  })
+
   it('forgets the engine on a new launch, like the format', () => {
     mocks.staffPicks = [
       ...mocks.staffPicks,

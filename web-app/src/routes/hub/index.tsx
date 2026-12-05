@@ -102,7 +102,7 @@ import {
 } from '@/lib/managed-engine/hub-feed'
 import { hubRepoId } from '@/lib/hub-model-facts'
 import { modelEngineIds } from '@/lib/hub-model-engines'
-import { atomicEngineCards } from '@/services/models/hf-catalog'
+import { atomicEngineDiscoveryCards } from '@/services/models/hf-catalog'
 import { extractModelName } from '@/lib/models'
 import { PlatformFeatures } from '@/lib/platform/const'
 import { PlatformFeature } from '@/lib/platform/types'
@@ -1211,7 +1211,7 @@ function ChatHub({
     if (managedPanel) return []
     if (atomicSelected) {
       const cards = filterInstalledBySearch(
-        [...atomicEngineCards().values()],
+        [...atomicEngineDiscoveryCards().values()],
         debouncedSearchValue
       )
       const installed = showOnlyDownloaded

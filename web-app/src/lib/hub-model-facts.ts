@@ -43,6 +43,7 @@ export function hubModelName(model: CatalogModel, pick?: StaffPick): string {
     model.fastflowlm?.name ||
     (model.is_fastflowlm ? model.description : undefined) ||
     pick?.title ||
+    model.displayName ||
     extractModelName(model.model_name) ||
     model.model_name
   )
