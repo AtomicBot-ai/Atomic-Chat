@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { CatalogModel } from '@/services/models/types'
 import { atomicModelCatalogBaseline } from '@janhq/core'
-import { atomicEngineCards } from '@/services/models/hf-catalog'
+import { atomicEngineCards, atomicEngineDiscoveryCards } from '@/services/models/hf-catalog'
 import { pickDownloadQuant } from '../model-card'
 import {
   atomicEngineCard,
@@ -74,4 +74,31 @@ it('respects removal from the remote collection and narrows a legacy whole-card 
     },
   }
   expect(atomicEngineCards(empty).size).toBe(0)
+})
+
+it('lists documented weights in the filter and offers the native action only for qualified Qwen4 files', () => {
+  const discovery = atomicEngineDiscoveryCards()
+  const catalog = structuredClone(atomicModelCatalogBaseline())
+  const entries = catalog.collections['atomic-engine-discovery'].entries!
+  expect(entries.length).toBeGreaterThan(0)
+  for (const { model } of entries) {
+    const repo = model.slice('chat:'.length)
+    const card = discovery.get(repo.toLowerCase())!
+    expect(card.description).toBe(catalog.models[model].definition.summary)
+    expect(modelEngineIds(card)).toContain('atomic-engine')
+    expect(card.quants?.length).toBeGreaterThan(0)
+    for (const quant of card.quants!) expect(isAtomicEngineFile(card, quant.path)).toBe(false)
+  }
+  expect(discovery.size).toBe(entries.length + 2)
+  const edited = discovery.get('atomicchat/qwen4-35b-a3b-uncensored-gguf')!
+  expect(edited.quants?.map((q) => q.model_id)).toEqual(
+    ['IQ2_XS', 'IQ3_S'].map((suffix) => 'AtomicChat/Qwen4-35B-A3B-Uncensored-AD-' + suffix)
+  )
+  for (const q of edited.quants!) expect(isAtomicEngineFile(edited, q.path)).toBe(true)
+  expect(isAtomicEngineFile(edited, edited.quants![0].path.replace('IQ2_XS', 'IQ2_XXS'))).toBe(false)
+  const qwen = discovery.get('atomicchat/qwen4-35b-a3b-gguf')!
+  const other = discovery.get('unsloth/inkling-2-mini-gguf')!
+  expect(isAtomicEngineFile(other, qwen.quants![0].path)).toBe(false)
+  delete catalog.collections['atomic-engine-discovery']
+  expect([...atomicEngineDiscoveryCards(catalog).keys()]).toEqual([...atomicEngineCards(catalog).keys()])
 })

@@ -390,6 +390,6 @@ export function filterInstalledBySearch(
   const query = searchValue.trim().toLowerCase()
   if (query.length === 0) return [...models]
   return models.filter((model) =>
-    `${model.model_name} ${model.developer ?? ''}`.toLowerCase().includes(query)
+    `${model.model_name} ${model.developer ?? ''} ${model.displayName ?? ''}`.toLowerCase().includes(query)
   )
 }

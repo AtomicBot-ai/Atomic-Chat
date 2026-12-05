@@ -14,3 +14,5 @@ The Hub's **Run with Atomic Engine** action opens the engine's expanded settings
 The engine settings card shows the active window in Auto mode and the device recommendation before loading. Manual context and embedded drafter preferences take effect on the next load. Supported quantizations enable the embedded drafter by default.
 
 Owner: team.
+
+The engine filter includes GGUF repositories documented for the native worker. Discovery cards carry pinned downloads and model-specific verification notes. The separate release-qualified collection controls the launch action for Qwen4 and Qwen4 Uncensored. The r3 manifest pins Uncensored AD-IQ2_XS and AD-IQ3_S on Metal and CUDA.

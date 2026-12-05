@@ -189,15 +189,39 @@ export function atomicEngineCards(catalog = atomicModelCatalogSnapshot()) {
     // Older catalogs referred to the whole GGUF card. Use the bundled selection for that card.
     const legacy = ref.variant === 'default'
     const entry = (legacy ? baseline() : source).models[ref.model]
-    const paths = entry?.variants[legacy ? 'atomic-engine' : ref.variant]?.files
+    const variant = entry?.variants[legacy ? 'atomic-engine' : ref.variant]
+    const paths = variant?.files
     if (!Array.isArray(paths)) continue
     const files = paths.flatMap((path) => entry.files?.filter((file) => file.path === path) ?? [])
     if (!files.length) continue
     const model = managedChatModel({ ...entry, files })
+    const summary = variant.summary ?? entry.definition.summary
+    if (typeof summary === 'string') model.description = summary
     model.preferredQuantId = files[0].model_id
     cards.set(model.model_name.toLowerCase(), model)
   }
   atomicCards.set(catalog, cards)
+  return cards
+}
+
+const discoveryCards = new WeakMap<AtomicModelCatalog, Map<string, CatalogModel>>()
+
+/** The Hub lists documented engine models alongside the release-qualified launch cards. */
+export function atomicEngineDiscoveryCards(catalog = atomicModelCatalogSnapshot()) {
+  const cached = discoveryCards.get(catalog)
+  if (cached) return cached
+  const cards = new Map(atomicEngineCards(catalog))
+  for (const { model, variant } of catalog.collections['atomic-engine-discovery']?.entries ?? []) {
+    const entry = catalog.models[model]
+    if (entry?.kind !== 'chat' || entry.format !== 'gguf' || variant !== 'default') continue
+    const card = managedChatModel(entry)
+    const repo = card.model_name.toLowerCase()
+    if (cards.has(repo) || !card.quants?.length) continue
+    if (typeof entry.definition.title === 'string') card.displayName = entry.definition.title
+    if (typeof entry.definition.summary === 'string') card.description = entry.definition.summary
+    cards.set(repo, card)
+  }
+  discoveryCards.set(catalog, cards)
   return cards
 }
 

@@ -6,7 +6,7 @@
  * verdict (fit, the core's managed and Foundry checks), never the file format's.
  */
 
-import { atomicEngineCards } from '@/services/models/hf-catalog'
+import { atomicEngineCards, atomicEngineDiscoveryCards } from '@/services/models/hf-catalog'
 import { parseHubFileUrl } from '@/lib/model-setup'
 import { getProviderTitle } from '@/lib/utils'
 import { isManagedProvider } from '@/lib/managed-engines'
@@ -38,16 +38,19 @@ export const hubEngine = (id: unknown): HubEngine | undefined =>
 /** The engine's name as the rest of the app shows it (`getProviderTitle`). */
 export const hubEngineLabel = (id: HubEngineId): string => getProviderTitle(id)
 
-export function atomicEngineCard(model: CatalogModel) {
-  const repo = model.model_name.includes('/')
+function modelRepo(model: CatalogModel) {
+  return model.model_name.includes('/')
     ? model.model_name
     : model.developer + '/' + model.model_name
-  return atomicEngineCards().get(repo.toLowerCase())
+}
+
+export function atomicEngineCard(model: CatalogModel) {
+  return atomicEngineDiscoveryCards().get(modelRepo(model).toLowerCase())
 }
 
 export function isAtomicEngineFile(model: CatalogModel, url: string) {
-  const card = atomicEngineCard(model)
   const source = parseHubFileUrl(url)
+  const card = atomicEngineCards().get(modelRepo(model).toLowerCase())
   return (
     !!source &&
     card?.model_name.toLowerCase() === source.repo.toLowerCase() &&

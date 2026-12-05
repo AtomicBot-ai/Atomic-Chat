@@ -108,12 +108,13 @@ export function projectAtomicModelCollection(
   const collection = catalog.collections[name]
   if (!collection || !record(collection.header) || collection.header.schema_version !== 1)
     throw new Error(`Missing or unsupported model collection ${name}`)
+  const atomic = name === 'atomic-engine-models' || name === 'atomic-engine-discovery'
   const model = (id: unknown, variant?: unknown): AtomicCatalogRecord => {
     if (typeof id !== 'string' || !catalog.models[id])
       throw new Error(`Unknown catalog model ${String(id)}`)
     const entry = catalog.models[id]
     const expectedKind =
-      name === 'recommended' || name === 'staff-picks' || name === 'atomic-engine-models'
+      name === 'recommended' || name === 'staff-picks' || atomic
         ? 'chat'
         : name === 'atomic-prism-models'
           ? 'prism'
@@ -137,7 +138,7 @@ export function projectAtomicModelCollection(
     return data
   }
   if (name !== 'recommended') {
-    const field = name === 'atomic-engine-models' ? 'models' : fields[name]
+    const field = atomic ? 'models' : fields[name]
     if (!field || !Array.isArray(collection.entries))
       throw new Error(`Invalid model collection ${name}`)
     return {

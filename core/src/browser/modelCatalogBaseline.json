@@ -1,7 +1,7 @@
 {
   "$schema": "./schema.catalog.json",
   "schema_version": 1,
-  "updated_at": "2026-11-06T09:05:18Z",
+  "updated_at": "2026-12-05T20:25:00Z",
   "models": {
     "chat:AtomicChat/Qwen4-35B-A3B-GGUF": {
       "kind": "chat",
@@ -32,7 +32,8 @@
             "Qwen4-35B-A3B-AD-IQ2_XS.gguf",
             "Qwen4-35B-A3B-AD-IQ3_S.gguf",
             "Qwen4-35B-A3B-AD-Q4_K_M-Compact.gguf"
-          ]
+          ],
+          "summary": "Text generation with embedded MTP on Apple Silicon Metal and NVIDIA CUDA 13. The Hub launch action supports the three AtomicChat GGUF variants listed here."
         }
       },
       "files": [
@@ -27658,6 +27659,473 @@
           "selection": "all-required-files"
         }
       }
+    },
+    "chat:unsloth/Qwen3.6-35B-A3B-MTP-GGUF": {
+      "kind": "chat",
+      "format": "gguf",
+      "definition": {
+        "model_name": "unsloth/Qwen3.6-35B-A3B-MTP-GGUF",
+        "title": "Qwen3.6-35B-A3B",
+        "summary": "Qwen’s 35B mixture-of-experts model with 3B active parameters. Measured on M5 Ultra with UD-Q2_K_XL.",
+        "revision": "5bc3e238d916f48a861bac2f8a1990a0e9b7e98d"
+      },
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        }
+      },
+      "files": [
+        {
+          "path": "Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf",
+          "size": 12574128416,
+          "sha256": "ed7cda7e38985b4fcff76475865135039641d2bfbac3c169df15ca770f37fb0c"
+        }
+      ]
+    },
+    "chat:unsloth/LFM2.5-24B-A2B-GGUF": {
+      "kind": "chat",
+      "format": "gguf",
+      "definition": {
+        "model_name": "unsloth/LFM2.5-24B-A2B-GGUF",
+        "title": "LFM2.5-24B-A2B",
+        "summary": "Liquid AI’s 24B model combines short convolutions and attention. Measured on M5 Ultra with UD-Q3_K_XL.",
+        "revision": "aacc77834f6aa568c93b4dbd6d295059736be98c"
+      },
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        }
+      },
+      "files": [
+        {
+          "path": "LFM2.5-24B-A2B-UD-Q3_K_XL.gguf",
+          "size": 10947100928,
+          "sha256": "d54834c785c7e265f1cb7375e47aa6f55a0b7cfab75816254c4d2e0c82fd5efc"
+        }
+      ]
+    },
+    "chat:unsloth/Inkling-2-Mini-GGUF": {
+      "kind": "chat",
+      "format": "gguf",
+      "definition": {
+        "model_name": "unsloth/Inkling-2-Mini-GGUF",
+        "title": "Inkling 2 Mini",
+        "summary": "Thinking Machines’ multimodal model. Real-weight decoding was measured on M5 Ultra with UD-Q3_K_XL.",
+        "revision": "ea0c79b2ecd73669e774c8519b79bfabfddbc027"
+      },
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        }
+      },
+      "files": [
+        {
+          "path": "Mainline_Support/Inkling-2-Mini-UD-Q3_K_XL.gguf",
+          "size": 13631779296,
+          "sha256": "e2d03e8c92ac21cff0e3309b95f40dfd27d1825184f0d2bc09db249797273639"
+        }
+      ]
+    },
+    "chat:neuralll/GLM-5.3-Flash-GSQ-RCO-3.0bit-Q4Kattn-GGUF": {
+      "kind": "chat",
+      "format": "gguf",
+      "definition": {
+        "model_name": "neuralll/GLM-5.3-Flash-GSQ-RCO-3.0bit-Q4Kattn-GGUF",
+        "title": "GLM 5.3 Flash",
+        "summary": "GLM text model with sparse attention. Experimental Metal integration with full-weight Mac validation pending.",
+        "revision": "7feedfeb5ee924bfbe0064c63b124728b443ddc0"
+      },
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        }
+      },
+      "files": [
+        {
+          "path": "GLM-5.3-Flash-GSQ-RCO-3.0bit-q4kattn.gguf",
+          "size": 113585695168,
+          "sha256": "5f03b74ffe7513479795ca60a0fd8c40cbb3101769672b2c91b3df01138d9f6d"
+        }
+      ]
+    },
+    "chat:unsloth/DeepSeek-V4-Flash-0731-GGUF": {
+      "kind": "chat",
+      "format": "gguf",
+      "definition": {
+        "model_name": "unsloth/DeepSeek-V4-Flash-0731-GGUF",
+        "title": "DeepSeek V4 Flash",
+        "summary": "DeepSeek text model with compressed attention. Experimental Metal integration with full-weight Mac validation pending.",
+        "revision": "fbbb5b93fb787c21338159b0af3318bb3f4d9768"
+      },
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        }
+      },
+      "files": [
+        {
+          "path": "UD-IQ2_XXS/DeepSeek-V4-Flash-0731-UD-IQ2_XXS-00001-of-00003.gguf",
+          "size": 5257664,
+          "sha256": "c58c9d62eac7b62e9578b52613f425e48313d7212ab8d1d76caed8ea8de26595"
+        },
+        {
+          "path": "UD-IQ2_XXS/DeepSeek-V4-Flash-0731-UD-IQ2_XXS-00002-of-00003.gguf",
+          "size": 49890588800,
+          "sha256": "65a113df6d4469f16db6882b6919e153c464c3c78c833f5e1b41a33803cdbd52"
+        },
+        {
+          "path": "UD-IQ2_XXS/DeepSeek-V4-Flash-0731-UD-IQ2_XXS-00003-of-00003.gguf",
+          "size": 40964890464,
+          "sha256": "a69102ddfaf4a84426e11fdb66716654f4260dc3a1de3ade9fd50e006b8691d3"
+        }
+      ]
+    },
+    "chat:mudler/Ornith-1.5-35B-A3B-APEX-MTP-GGUF": {
+      "kind": "chat",
+      "format": "gguf",
+      "definition": {
+        "model_name": "mudler/Ornith-1.5-35B-A3B-APEX-MTP-GGUF",
+        "title": "Ornith 1.5 35B-A3B",
+        "summary": "Ornith AI’s 35B hybrid model with embedded MTP. Experimental Metal integration with full-weight Mac validation pending.",
+        "revision": "4c326713c52d13fdb40983a2a09a46cca8e88739"
+      },
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        }
+      },
+      "files": [
+        {
+          "path": "Ornith-1.5-35B-A3B-APEX-MTP-I-Compact.gguf",
+          "size": 17437861408,
+          "sha256": "67e6cdff678e67180d3cd4eef55277277563319057de287b8855c4d1fbff4165"
+        }
+      ]
+    },
+    "chat:unsloth/gemma-4-26B-A4B-it-GGUF": {
+      "kind": "chat",
+      "format": "gguf",
+      "definition": {
+        "model_name": "unsloth/gemma-4-26B-A4B-it-GGUF",
+        "title": "Gemma 4 26B-A4B",
+        "summary": "Google’s 26B mixture-of-experts model with image input. Experimental Metal integration with full-weight Mac validation pending.",
+        "revision": "c099eb48e663fd284577b04978a94ffccb261841"
+      },
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        }
+      },
+      "files": [
+        {
+          "path": "gemma-4-26B-A4B-it-UD-Q3_K_M.gguf",
+          "size": 12728497888,
+          "sha256": "811882f6df81c8ea204a5d382f196d6bd601245091786912d4c70df41cdfa052"
+        }
+      ]
+    },
+    "chat:peculiar-ragdoll/Tiel-Coder-35B-A3B-GGUF-MTP": {
+      "kind": "chat",
+      "format": "gguf",
+      "definition": {
+        "model_name": "peculiar-ragdoll/Tiel-Coder-35B-A3B-GGUF-MTP",
+        "title": "Tiel Coder 35B-A3B",
+        "summary": "A coding-oriented quantization of Ornith 1.5. Experimental Metal integration with full-weight Mac validation pending.",
+        "revision": "bbe9e566f39e4fc9652ac66b71968289a03c520a"
+      },
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        }
+      },
+      "files": [
+        {
+          "path": "Tiel-Coder-35B-A3B-MTP-UD-Q3_K_XL.gguf",
+          "size": 17234935648,
+          "sha256": "46b8fbeba6e888c9a101e49cc717baa9bb8dfa0d203ec7b3185288159543ec14"
+        }
+      ]
+    },
+    "chat:openbmb/MiniCPM-V-4.7-35B-A3B-gguf": {
+      "kind": "chat",
+      "format": "gguf",
+      "definition": {
+        "model_name": "openbmb/MiniCPM-V-4.7-35B-A3B-gguf",
+        "title": "MiniCPM-V 4.7 35B-A3B",
+        "summary": "OpenBMB’s 35B vision-language model. Experimental Metal integration with full-weight Mac validation pending.",
+        "revision": "77f6d8cb08b2b115ce27d2e2ac1359e126921689"
+      },
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        }
+      },
+      "files": [
+        {
+          "path": "MiniCPM-V-4_7-35B-A3B-Q4_K_M.gguf",
+          "size": 21166255040,
+          "sha256": "c729ae6c7bb16dd5b362cdb925c7fb09d744c95601f62b0f45ce51efb55bfe95"
+        }
+      ]
+    },
+    "chat:unsloth/flint-GGUF": {
+      "kind": "chat",
+      "format": "gguf",
+      "definition": {
+        "model_name": "unsloth/flint-GGUF",
+        "title": "Flint 40B-A2.5B",
+        "summary": "Recursive’s 40B model for coding agents. The model guide reports NVIDIA results.",
+        "revision": "20468edfc38ab43d6914cc88b08cbecb05d0fc62"
+      },
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        }
+      },
+      "files": [
+        {
+          "path": "flint-UD-Q3_K_XL.gguf",
+          "size": 18494977472,
+          "sha256": "91b8d85ab6ff7fb095d9a972f9afa6f3fa2b9acb642867a079f3e013ea3c350c"
+        }
+      ]
+    },
+    "chat:maternion/Clover-35B-A3B-Preview-GGUF": {
+      "kind": "chat",
+      "format": "gguf",
+      "definition": {
+        "model_name": "maternion/Clover-35B-A3B-Preview-GGUF",
+        "title": "Clover-35B-A3B-Preview",
+        "summary": "DiffuSpace’s text model trained from Qwen3.6 for block generation. The model guide reports NVIDIA results.",
+        "revision": "2077d69015d943d8a82fa80bf39b36cf080cd520"
+      },
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        }
+      },
+      "files": [
+        {
+          "path": "Diffuspace-Clover-35B-A3B-Preview-Q3_K_M.gguf",
+          "size": 16767725024,
+          "sha256": "0111b1c86fe647064e2bb3606da63d80f991d8ff56cdb994134a1632439e15a2"
+        }
+      ]
+    },
+    "chat:bartowski/GrootTeam_Groot-19B-A3B-261023-GGUF": {
+      "kind": "chat",
+      "format": "gguf",
+      "definition": {
+        "model_name": "bartowski/GrootTeam_Groot-19B-A3B-261023-GGUF",
+        "title": "Groot 19B-A3B 261023",
+        "summary": "A 19B mixture-of-experts model with embedded MTP. Q4_K_M text generation was tested on NVIDIA.",
+        "revision": "0025df0d03fb385344394f4e5afd73ce47da0680"
+      },
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        }
+      },
+      "files": [
+        {
+          "path": "GrootTeam_Groot-19B-A3B-261023-Q4_K_M.gguf",
+          "size": 12484339584,
+          "sha256": "c941e12a231b40b8fb9f6ad7f6601878d72db39c2c62aefb185fbe5c7d0c2e29"
+        }
+      ]
+    },
+    "chat:Hob-forge/Kolibri-1-GGUF": {
+      "kind": "chat",
+      "format": "gguf",
+      "definition": {
+        "model_name": "Hob-forge/Kolibri-1-GGUF",
+        "title": "Kolibri 1",
+        "summary": "Aleph Alpha’s German and English model. The model guide reports NVIDIA results.",
+        "revision": "40eaa5cf6cfca3afaf8b8832bac962652edb0bde"
+      },
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        }
+      },
+      "files": [
+        {
+          "path": "Kolibri-1-Q2_K.gguf",
+          "size": 28634017760,
+          "sha256": "de2fac5230621125f0309046175a17f8cc554ee2fc2a199c0e6528f2e4aadd79"
+        }
+      ]
+    },
+    "chat:unsloth/Ornith-1.5-122B-GGUF": {
+      "kind": "chat",
+      "format": "gguf",
+      "definition": {
+        "model_name": "unsloth/Ornith-1.5-122B-GGUF",
+        "title": "Ornith 1.5 122B",
+        "summary": "Ornith AI’s larger 122B model with 14B active parameters. The engine reads the split GGUF weights.",
+        "revision": "3842d003341507c216295c6f28dfcd30349925c6"
+      },
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        }
+      },
+      "files": [
+        {
+          "path": "UD-Q3_K_XL/Ornith-1.5-122B-UD-Q3_K_XL-00001-of-00003.gguf",
+          "size": 10942929,
+          "sha256": "d8a23c487741fdac7026e10013fa8e320502cf01048a2333b2db8ba2a9f74fe5"
+        },
+        {
+          "path": "UD-Q3_K_XL/Ornith-1.5-122B-UD-Q3_K_XL-00002-of-00003.gguf",
+          "size": 49791670080,
+          "sha256": "95f76e67ffc49e2b0b4a4dfe5c42269b4b275ecf9e3696f599f3eeac92180323"
+        },
+        {
+          "path": "UD-Q3_K_XL/Ornith-1.5-122B-UD-Q3_K_XL-00003-of-00003.gguf",
+          "size": 9958641536,
+          "sha256": "1c4b52bbb1d45a21b5b7927429a5c80f264c688f2d14ed50ba0b6da0260d4028"
+        }
+      ]
+    },
+    "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF": {
+      "kind": "chat",
+      "definition": {
+        "model_name": "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+        "title": "Qwen4 35B A3B Uncensored",
+        "summary": "Experimental Qwen4 35B A3B with edited weights.",
+        "icon": "qwen",
+        "format": "gguf",
+        "categories": [
+          "general",
+          "vision"
+        ],
+        "order": -1,
+        "revision": "7093e13efd2af1b1f07f020e6f8b34f5226e11b5"
+      },
+      "omit_revisions": [
+        "revision"
+      ],
+      "format": "gguf",
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        },
+        "atomic-engine": {
+          "files": [
+            "Qwen4-35B-A3B-Uncensored-AD-IQ2_XS.gguf",
+            "Qwen4-35B-A3B-Uncensored-AD-IQ3_S.gguf"
+          ],
+          "summary": "Qwen4 35B A3B with edited weights. Atomic Engine r3 supports text chat with the AD-IQ2_XS and AD-IQ3_S files."
+        }
+      },
+      "files": [
+        {
+          "path": "Qwen4-35B-A3B-Uncensored-AD-IQ2_XS.gguf",
+          "size": 24229947680,
+          "sha256": "ba60e8649bc513ef28d8da0b2bd9ed647cfc1dc841cf50ccd442f483f8ea6e54",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-Uncensored-AD-IQ2_XS",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS.gguf",
+          "size": 23139428640,
+          "sha256": "9ace77da00c20fcd78bb4b3cb5e7d5d71b5c97566e5dbaf878fcdc6108301b1b",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "Qwen4-35B-A3B-Uncensored-AD-IQ3_S.gguf",
+          "size": 31088349472,
+          "sha256": "1c18a64d3ed618692cd98a254294b570e67575808a6ccba82ec774bde3cb96b5",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-Uncensored-AD-IQ3_S",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "Qwen4-35B-A3B-Uncensored-AD-IQ4_XS.gguf",
+          "size": 35430220064,
+          "sha256": "b67d10ea4ec58280bf634092cd95f41dd3ae76c2cafde725998525240286f30b",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-Uncensored-AD-IQ4_XS",
+          "lazy_tensor_bytes": 12800286720
+        },
+        {
+          "path": "Qwen4-35B-A3B-Uncensored-AD-Q4_K_M.gguf",
+          "size": 38576714016,
+          "sha256": "3081f7e216cc65e1d07073a7df90917a175cc1d36a00b6f2aac5676d2d3ec683",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-Uncensored-AD-Q4_K_M",
+          "lazy_tensor_bytes": 14080315392
+        },
+        {
+          "path": "Qwen4-35B-A3B-Uncensored-AD-Q5_K_M.gguf",
+          "size": 43652587808,
+          "sha256": "670b00a7c5c21cba17dbc4c19433ef99078ee30d9a67d9a31389e79e512d5e63",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-Uncensored-AD-Q5_K_M",
+          "lazy_tensor_bytes": 15360344064
+        },
+        {
+          "path": "Qwen4-35B-A3B-Uncensored-AD-Q6_K-00001-of-00002.gguf",
+          "size": 44791266816,
+          "sha256": "0de606d6c622fb7ebc0b4e74eb2c399a9906a186cf9937c1cdd440a0b19d5a25",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-Uncensored-AD-Q6_K",
+          "lazy_tensor_bytes": 21760487424
+        },
+        {
+          "path": "Qwen4-35B-A3B-Uncensored-AD-Q6_K-00002-of-00002.gguf",
+          "size": 9350910976,
+          "sha256": "b0506541f9047ddbf5ab21ee180814ddbe436e052317e28b19ec96930757e5de",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-Uncensored-AD-Q6_K"
+        },
+        {
+          "path": "Qwen4-35B-A3B-Uncensored-Q8_0-00001-of-00002.gguf",
+          "size": 44911526656,
+          "sha256": "bd743b3b5e435820f241c6e7cfe049d4e0af2f297e3051c02c1ffb7fa442def3",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-Uncensored-Q8_0",
+          "lazy_tensor_bytes": 21760487424
+        },
+        {
+          "path": "Qwen4-35B-A3B-Uncensored-Q8_0-00002-of-00002.gguf",
+          "size": 15081705184,
+          "sha256": "09fdad04ff92f07e5acac8cdf9824e214c79d14ec5c2467419ee0df0cc12cfb8",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-Uncensored-Q8_0"
+        },
+        {
+          "path": "mmproj-Qwen4-35B-A3B-BF16.gguf",
+          "size": 902822048,
+          "sha256": "50f12922161be273b5c369663863f9e6f9d64023eaabc367905154fa5a8a7ae1",
+          "model_id": "mmproj-Qwen4-35B-A3B-BF16"
+        },
+        {
+          "path": "mmproj-Qwen4-35B-A3B-F16.gguf",
+          "size": 899283104,
+          "sha256": "2cbab98319622627295d8bc182e79e504e5417c868633119fe1c0037561f1855",
+          "model_id": "mmproj-Qwen4-35B-A3B-F16"
+        }
+      ],
+      "metadata": {
+        "author": "AtomicChat",
+        "downloads": 0,
+        "likes": 200,
+        "tags": [
+          "gguf",
+          "llama.cpp",
+          "qwen4",
+          "uncensored",
+          "abliteration",
+          "imatrix",
+          "atomic-chat",
+          "image-text-to-text",
+          "base_model:Qwen/Qwen4-35B-A3B",
+          "base_model:quantized:Qwen/Qwen4-35B-A3B",
+          "license:apache-2.0",
+          "endpoints_compatible",
+          "region:us",
+          "conversational"
+        ],
+        "pipeline_tag": "image-text-to-text",
+        "createdAt": "2026-12-04T06:23:33.000Z",
+        "lastModified": "2026-12-04T21:53:27.000Z",
+        "library_name": "gguf"
+      }
     }
   },
   "collections": {
@@ -28818,6 +29286,73 @@
         {
           "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
           "variant": "atomic-engine"
+        },
+        {
+          "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+          "variant": "atomic-engine"
+        }
+      ]
+    },
+    "atomic-engine-discovery": {
+      "header": {
+        "schema_version": 1
+      },
+      "entries": [
+        {
+          "model": "chat:unsloth/Qwen3.6-35B-A3B-MTP-GGUF",
+          "variant": "default"
+        },
+        {
+          "model": "chat:unsloth/LFM2.5-24B-A2B-GGUF",
+          "variant": "default"
+        },
+        {
+          "model": "chat:unsloth/Inkling-2-Mini-GGUF",
+          "variant": "default"
+        },
+        {
+          "model": "chat:neuralll/GLM-5.3-Flash-GSQ-RCO-3.0bit-Q4Kattn-GGUF",
+          "variant": "default"
+        },
+        {
+          "model": "chat:unsloth/DeepSeek-V4-Flash-0731-GGUF",
+          "variant": "default"
+        },
+        {
+          "model": "chat:mudler/Ornith-1.5-35B-A3B-APEX-MTP-GGUF",
+          "variant": "default"
+        },
+        {
+          "model": "chat:unsloth/gemma-4-26B-A4B-it-GGUF",
+          "variant": "default"
+        },
+        {
+          "model": "chat:peculiar-ragdoll/Tiel-Coder-35B-A3B-GGUF-MTP",
+          "variant": "default"
+        },
+        {
+          "model": "chat:openbmb/MiniCPM-V-4.7-35B-A3B-gguf",
+          "variant": "default"
+        },
+        {
+          "model": "chat:unsloth/flint-GGUF",
+          "variant": "default"
+        },
+        {
+          "model": "chat:maternion/Clover-35B-A3B-Preview-GGUF",
+          "variant": "default"
+        },
+        {
+          "model": "chat:bartowski/GrootTeam_Groot-19B-A3B-261023-GGUF",
+          "variant": "default"
+        },
+        {
+          "model": "chat:Hob-forge/Kolibri-1-GGUF",
+          "variant": "default"
+        },
+        {
+          "model": "chat:unsloth/Ornith-1.5-122B-GGUF",
+          "variant": "default"
         }
       ]
     }

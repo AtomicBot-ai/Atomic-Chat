@@ -37,6 +37,7 @@ export interface SafetensorsFile {
 }
 
 export interface CatalogModel {
+  displayName?: string
   revision?: string
   model_name: string
   description: string
