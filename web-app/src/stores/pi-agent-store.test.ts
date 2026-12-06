@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { queuedCapture } from '@/lib/telemetry-queue'
 import { usePrompt } from '@/hooks/usePrompt'
 import {
   agentAction,
@@ -10,6 +11,7 @@ import {
 import { attachPi, callPi, startPi } from '@/services/pi-agent/tauri'
 import { ensureServedModelRunning } from '@/utils/servedModel'
 
+vi.mock('@/lib/telemetry-queue', () => ({ queuedCapture: vi.fn() }))
 vi.mock('@/services/pi-agent/tauri', () => ({
   callPi: vi.fn(),
   startPi: vi.fn(),
@@ -268,4 +270,23 @@ it('restores a pre-measurement task’s saved window before an offline attach re
     tokens: null,
   })
   expect(startPi).not.toHaveBeenCalled()
+})
+
+it('counts only acknowledged submissions and classifies a rejected prompt without its content', async () => {
+  vi.mocked(callPi).mockImplementation(async (_id, method) => {
+    if (method === 'prompt') throw new Error('private prompt details')
+    return { commands: [], thinkingLevel: 'off' }
+  })
+  await sendAgent('task', 'private message', undefined, (key) => key)
+  expect(queuedCapture).toHaveBeenCalledWith(
+    'atomic_agent_send_failed',
+    expect.objectContaining({ failure_stage: 'submission' })
+  )
+  expect(queuedCapture).not.toHaveBeenCalledWith(
+    'atomic_agent_message_sent',
+    expect.anything()
+  )
+  expect(JSON.stringify(vi.mocked(queuedCapture).mock.calls)).not.toContain(
+    'private'
+  )
 })

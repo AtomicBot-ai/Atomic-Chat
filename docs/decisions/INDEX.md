@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-552 records, 2026-05-19 → 2026-12-04.
+553 records, 2026-05-19 → 2026-12-06.
 
 ---
 
@@ -347,7 +347,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-07-15** — [Aggregate Local API Server request telemetry into three-minute summaries (ATO-297)](2026-07-15-aggregate-local-api-server-request-telemetry-into-three-minute.md)
 - **2026-06-09** — [Make the Local API Server "Invalid host header" rejection actionable + fix Trusted Hosts field copy (ATO-118, scope I+II)](2026-06-09-make-the-local-api-server-invalid-host-header-rejection.md)
 
-## Telemetry, crash reporting & error handling (18)
+## Telemetry, crash reporting & error handling (19)
+
+- **2026-12-06** — [Measure built-in Pi agent usage](2026-12-06-measure-pi-agent-usage.md)
 
 - **2026-11-04** — [Explain a failed turn in words and keep the diagnostics behind Details](2026-11-04-explain-a-failed-turn-and-keep-diagnostics-behind-details.md) — one `TurnErrorCard`; raw text in a collapsed Details; a turn cut off by a settings-change restart says so.
 - **2026-11-04** — [Classify loopback chat failures by transport kind, and report what the engine says on load](2026-11-04-classify-loopback-failures-by-transport-kind.md) — `[transport:<kind>]` from Rust, `engine_unreachable` / `engine_exited`, no fake `success`, load diag fields; `telemetry_schema` 4.

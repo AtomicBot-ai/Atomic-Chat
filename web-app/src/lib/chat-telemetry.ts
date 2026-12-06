@@ -52,6 +52,7 @@ export type ChatTurnSource =
 export type ChatEngine = 'agent-ipc' | 'chat-transport'
 
 export type ChatOutcome =
+  | 'unobserved' // Pi completed without an observed terminal assistant message.
   | 'success'
   | 'error'
   | 'aborted'
@@ -322,7 +323,8 @@ export function attachmentTelemetry(
     attachment_count: list.length,
     attachment_kinds: uniqueSorted(list.map((a) => a.type)),
     attachment_exts: uniqueSorted(list.map(extensionOf)),
-    attachment_size_bucket: list.length > 0 ? sizeBucket(totalBytes) : 'unknown',
+    attachment_size_bucket:
+      list.length > 0 ? sizeBucket(totalBytes) : 'unknown',
     parse_modes: uniqueSorted(list.map((a) => a.parseMode)),
     injection_modes: uniqueSorted(list.map((a) => a.injectionMode)),
     chunk_count_total: list.reduce((sum, a) => sum + (a.chunkCount ?? 0), 0),
@@ -468,7 +470,7 @@ function compact(props: Record<string, unknown>): Record<string, unknown> {
  */
 export type ChatBlockReason = 'no_model'
 
-const blockThrottle = new Map<ChatBlockReason, number>()
+const blockThrottle = new Map<string, number>()
 const BLOCK_THROTTLE_MS = 60_000
 
 /**
@@ -490,9 +492,11 @@ export function captureChatSendBlocked(props: {
 }): void {
   try {
     const now = Date.now()
-    const last = blockThrottle.get(props.reason)
+    const throttleKey =
+      props.reason + (props.is_agent_mode ? ':agent' : ':chat')
+    const last = blockThrottle.get(throttleKey)
     if (last !== undefined && now - last < BLOCK_THROTTLE_MS) return
-    blockThrottle.set(props.reason, now)
+    blockThrottle.set(throttleKey, now)
 
     const { reason, ...rest } = props
     queuedCapture(
@@ -575,10 +579,14 @@ export function captureChatRequest(props: ChatRequestProps): void {
     queuedCapture(
       'chat_request_sent',
       compact({
+        is_agent_mode: props.source === 'agent',
         ...props,
         attempt_id: record.attemptId,
         model_id: normalizeModelId(props.model_id),
-        has_attachments: (props.attachment_count ?? 0) > 0,
+        has_attachments:
+          props.source === 'agent' && props.attachment_count === undefined
+            ? undefined
+            : (props.attachment_count ?? 0) > 0,
         backend: loadBackendFromProvider(props.provider),
         // Joins the request to the `model_load` that put this model in
         // memory; null for cloud models and before any load this session.
@@ -599,6 +607,7 @@ export type ChatResponseProps = {
   outcome: ChatOutcome
   finish_reason?: string | null
   error?: unknown
+  classified_error_kind?: ChatFailureKind
   model_id?: string | null
   provider?: string | null
   turn_index?: number
@@ -640,10 +649,10 @@ export type ChatResponseProps = {
  */
 export function captureChatResponse(props: ChatResponseProps): void {
   try {
-    const { error, ...rest } = props
+    const { error, classified_error_kind, ...rest } = props
     const errorKind: ChatFailureKind | undefined =
       props.outcome === 'error'
-        ? classifyChatFailure(error, props.provider)
+        ? (classified_error_kind ?? classifyChatFailure(error, props.provider))
         : undefined
 
     if (!finalizeChatTurnOnce(props.turn_id)) return
@@ -654,6 +663,7 @@ export function captureChatResponse(props: ChatResponseProps): void {
     queuedCapture(
       'chat_response_received',
       compact({
+        is_agent_mode: props.source === 'agent',
         ...rest,
         ...(failed ? failureTiming(record, rest, Date.now()) : {}),
         attempt_id: record?.attemptId ?? null,

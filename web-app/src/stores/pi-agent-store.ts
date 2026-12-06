@@ -1,3 +1,10 @@
+import {
+  capturePiMessage,
+  capturePiFailure,
+  finishPiRun,
+  observePiEvent,
+} from '@/lib/pi/telemetry'
+import { queuedCapture } from '@/lib/telemetry-queue'
 import i18n from '@/i18n/setup'
 import { isPageOnScreen } from '@/lib/navigation'
 import { notifyUnlessWatching } from '@/lib/notifications'
@@ -176,7 +183,8 @@ export async function reconnectAgent(id: string) {
     current(id).context?.tokens == null ? sessionFile : undefined
   )
   if (!attached) {
-    if (generation.get(id) === serial)
+    if (generation.get(id) === serial) {
+      finishPiRun(id, 'unobserved')
       update(id, {
         streaming: false,
         starting: false,
@@ -184,6 +192,7 @@ export async function reconnectAgent(id: string) {
         dialogs: [],
         status: undefined,
       })
+    }
     return
   }
   const [state, commands] = await Promise.all([
@@ -191,6 +200,7 @@ export async function reconnectAgent(id: string) {
     callPi<{ commands: { name: string }[] }>(id, 'get_commands'),
   ])
   if (generation.get(id) !== serial) return
+  if (state.isStreaming === false) finishPiRun(id, 'unobserved')
   update(id, {
     streaming: state.isStreaming,
     commands: [
@@ -373,6 +383,8 @@ export async function answerPi(
     value = 'Deny'
     remember = false
   }
+  const automatic = !current(id).dialogs.find((item) => item.id === dialog.id)
+    ?.awaitingInput
   try {
     await replyPi(
       id,
@@ -383,6 +395,20 @@ export async function answerPi(
           ? { confirmed: value === 'Allow' }
           : { value }
     )
+    if (rule)
+      queuedCapture('atomic_agent_approval_resolved', {
+        thread_id: id,
+        is_agent_mode: true,
+        is_connector: Boolean(rule.connector),
+        decision:
+          value === 'Allow' || value === 'Allow scope'
+            ? 'allow'
+            : value === 'Deny'
+              ? 'deny'
+              : 'cancel',
+        remembered: remember,
+        automatic,
+      })
   } catch (reason) {
     if (!String(reason).includes('Unknown pi UI request')) throw reason
     remember = false
@@ -433,6 +459,11 @@ export async function compactAgent(id: string, t: Translate) {
   const serial = generation.get(id)
   update(id, { status: 'compaction_start', error: undefined })
   try {
+    queuedCapture('atomic_agent_action_requested', {
+      thread_id: id,
+      is_agent_mode: true,
+      agent_action: 'compact',
+    })
     await callPi(id, 'compact')
     if (serial !== undefined) await refreshAgentContext(id, serial)
   } catch (reason) {
@@ -447,6 +478,12 @@ export async function compactAgent(id: string, t: Translate) {
 function receive(id: string, serial: number, event: PiEvent) {
   if (generation.get(id) !== serial) return
   const view = current(id)
+  observePiEvent(
+    id,
+    event,
+    view.sessionModel ?? useThreads.getState().threads[id]?.model,
+    view.pendingPrompt
+  )
   switch (event.type) {
     case 'atomic_context_window': {
       if (!event.contextWindow || !event.modelId) break
@@ -623,6 +660,8 @@ export async function sendAgent(
   if (!agent || current(id).starting) return
   const preparation = new AbortController()
   const signal = preparation.signal
+  const submittedAt = Date.now()
+  let stage: 'preparation' | 'submission' = 'preparation'
   try {
     const images = (files ?? []).map((file) => {
       const match = /^data:(image\/[\w.+-]+);base64,(.+)$/.exec(file.url)
@@ -630,6 +669,7 @@ export async function sendAgent(
       return { type: 'image', mimeType: match[1], data: match[2] }
     })
     if (current(id).streaming) {
+      stage = 'submission'
       const item = {
         id: crypto.randomUUID(),
         text,
@@ -664,6 +704,12 @@ export async function sendAgent(
                 streamingBehavior: delivery === 'steer' ? 'steer' : 'followUp',
               }),
             }
+          )
+          capturePiMessage(
+            id,
+            streaming ? delivery : 'prompt',
+            text,
+            images.length
           )
           if (
             result?.disposition === 'handled' ||
@@ -736,7 +782,12 @@ export async function sendAgent(
         contextWindow < pi.minContextLength!)
     )
       throw new Error(
-        t(target.provider === 'atomic-engine' ? 'chat:pi.atomicEngineContext' : 'chat:pi.strataContext', { minimum: pi.minContextLength })
+        t(
+          target.provider === 'atomic-engine'
+            ? 'chat:pi.atomicEngineContext'
+            : 'chat:pi.strataContext',
+          { minimum: pi.minContextLength }
+        )
       )
     signal.throwIfAborted()
     const projectId = thread.metadata?.project?.id
@@ -838,10 +889,23 @@ export async function sendAgent(
       update(id, { starting: false, pendingPrompt: undefined })
       return
     }
+    queuedCapture('atomic_agent_session_ready', {
+      thread_id: id,
+      is_agent_mode: true,
+      resumed_session: Boolean(agent.sessionFile),
+      preparation_ms: Math.max(0, Date.now() - submittedAt),
+      context_window: contextWindow,
+      thinking_level: effort.level,
+      connector_tool_count: connectors.length,
+      approval_mode: useAgentMode.getState().getApprovalMode(id),
+      has_project: Boolean(projectId),
+    })
+    stage = 'submission'
     const response = await callPi<{ disposition: string }>(id, 'prompt', {
       message: text,
       images,
     })
+    capturePiMessage(id, 'prompt', text, images.length)
     update(id, {
       starting: false,
       ...(response.disposition === 'handled' && { pendingPrompt: undefined }),
@@ -849,6 +913,7 @@ export async function sendAgent(
     if (response.disposition === 'handled') scheduleSave(id, serial)
   } catch (reason) {
     if (signal.aborted) return
+    capturePiFailure(stage, reason, id)
     if (!usePrompt.getState().getDraft(id))
       usePrompt.getState().setDraft(id, text)
     update(id, { pendingPrompt: undefined })
@@ -863,6 +928,12 @@ export async function agentAction(
   fields: Record<string, unknown> = {}
 ) {
   const preparation = preparations.get(id)
+  if (['abort', 'clear_queue', 'abort_retry'].includes(command))
+    queuedCapture('atomic_agent_action_requested', {
+      thread_id: id,
+      is_agent_mode: true,
+      agent_action: command,
+    })
   if (command === 'abort' && preparation) {
     preparation.abort()
     preparations.delete(id)

@@ -1,3 +1,5 @@
+import { usePiScreenView } from '@/hooks/usePiScreenView'
+import { capturePiFailure } from '@/lib/pi/telemetry'
 import { useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import ChatInput from '@/containers/ChatInput'
@@ -28,6 +30,7 @@ export function TaskComposer({
   containerClassName?: string
 }) {
   const composer = taskDraftKey(project?.id)
+  usePiScreenView(project ? 'project' : 'home', composer)
   useTools()
   const navigate = useNavigate()
   const { t } = useTranslation()
@@ -94,6 +97,7 @@ export function TaskComposer({
         params: { threadId: thread.id },
       })
     } catch (e) {
+      capturePiFailure('task_creation', e)
       usePrompt.getState().setDraft(composer, text)
       setError(String(e))
     } finally {

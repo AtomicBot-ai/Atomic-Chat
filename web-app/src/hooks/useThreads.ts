@@ -394,6 +394,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
           thread_id: createdThread.id,
           model_id: normalizeModelId(model.id),
           provider: model.provider,
+          is_agent_mode: metadata?.kind === 'agent',
           has_assistant: Boolean(assistant),
           has_project: Boolean(projectMetadata),
         })

@@ -1,3 +1,4 @@
+import { usePiScreenView } from '@/hooks/usePiScreenView'
 import { Fragment, useEffect, useMemo } from 'react'
 import { createFileRoute, Navigate, redirect } from '@tanstack/react-router'
 import { currentDesktopPlatform } from '@/constants/integrations'
@@ -100,6 +101,7 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
     environment?.folders[0]
   const agent = thread?.metadata?.agent
   const exists = Boolean(agent)
+  usePiScreenView('thread', exists ? id : undefined)
   const folderPath = environment ? secureFolder?.path : agent?.cwd || undefined
   const folderCanEdit = secureFolder?.canEdit ?? true
   useEffect(() => {

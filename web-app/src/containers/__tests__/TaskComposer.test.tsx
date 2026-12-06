@@ -1,3 +1,5 @@
+import { StrictMode } from 'react'
+import { queuedCapture } from '@/lib/telemetry-queue'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TaskWorkspacePicker } from '../TaskWorkspacePicker'
@@ -15,6 +17,7 @@ const { navigate, dialog, create, persist, policy } = vi.hoisted(() => ({
   persist: vi.fn(),
   policy: vi.fn<() => SecureEnvironment | undefined>(),
 }))
+vi.mock('@/lib/telemetry-queue', () => ({ queuedCapture: vi.fn() }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@/hooks/useServiceHub', () => ({
   useServiceHub: () => ({ dialog: () => ({ open: dialog }) }),
@@ -86,6 +89,34 @@ beforeEach(() => {
 })
 
 describe('creating a task', () => {
+  it('counts each displayed agent surface once across Strict Mode and rerenders', () => {
+    const { rerender } = render(
+      <StrictMode>
+        <TaskComposer />
+      </StrictMode>
+    )
+    rerender(
+      <StrictMode>
+        <TaskComposer />
+      </StrictMode>
+    )
+    rerender(
+      <StrictMode>
+        <TaskComposer project={project} />
+      </StrictMode>
+    )
+    expect(vi.mocked(queuedCapture).mock.calls).toEqual([
+      [
+        'atomic_agent_screen_viewed',
+        { agent_surface: 'home', is_agent_mode: true },
+      ],
+      [
+        'atomic_agent_screen_viewed',
+        { agent_surface: 'project', is_agent_mode: true },
+      ],
+    ])
+  })
+
   it('persists the chat project and its assistant before opening the task', async () => {
     let saved!: () => void
     persist.mockReturnValue(
