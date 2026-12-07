@@ -401,27 +401,14 @@ export function useModelOptions({
     const onDisk = (option: Omit<DownloadOption, 'position' | 'source'>) =>
       option.matchIds.some((id) => inLibrary.has(id))
     const taken = new Set<string>()
-    const rows: Omit<DownloadOption, 'position' | 'source'>[] = []
-
-    const tierHasUncensoredSlot = recommendedItems.some(
-      ({ rec }) =>
-        rec.fromTier && isUncensoredModel({ model_name: rec.modelName })
-    )
-    let uncensored: (typeof rows)[number] | undefined
-    // Current tiers have two standard models and an Uncensored choice. Use
-    // their pinned alternatives when a file is missing, installed or too large.
-    for (const { rec, model } of recommendedItems) {
-      if (!model) continue
-      const edited = isUncensoredModel(model)
-      if (edited && (uncensored || !isAtomicChatRepo(model))) continue
-      if (
-        !edited &&
-        (rows.length >= RECOMMENDED_ROWS ||
-          (!tierHasUncensoredSlot && !rec.fromTier && rows.length > 0))
-      )
-        continue
+    type Row = Omit<DownloadOption, 'position' | 'source'>
+    const pinnedOption = ({
+      rec,
+      model,
+    }: (typeof recommendedItems)[number]) => {
       const name = rec.modelName.toLowerCase()
-      if (taken.has(name)) continue
+      if (!model || taken.has(name)) return null
+      if (isUncensoredModel(model) && !isAtomicChatRepo(model)) return null
       taken.add(name)
       const option = downloadOption(model, {
         title: prettyModelName(model.model_name),
@@ -429,18 +416,60 @@ export function useModelOptions({
         iconSrc: modelFamilyLogoSrc(rec.modelName),
         quant: rec.quant,
         mmprojQuant: rec.mmprojQuant,
-        bestFit: !edited && rows.length === 0,
+        bestFit: false,
         recommendation: true,
         profile,
       })
-      if (!option || onDisk(option)) continue
+      return option && !onDisk(option) ? option : null
+    }
+
+    const tier = recommendedItems.filter(({ rec }) => rec.fromTier)
+    if (tier.length >= RECOMMENDED_ROWS) {
+      const slots = tier.slice(0, RECOMMENDED_ROWS).map(pinnedOption)
+      if (slots.includes(null)) {
+        const backups = recommendedItems
+          .filter(({ rec }) => !rec.fromTier)
+          .map(pinnedOption)
+          .filter((row): row is Row => row !== null)
+        // Keep the tier's Uncensored alternative available on smaller devices.
+        const last = slots.length - 1
+        if (
+          !slots[last] &&
+          isUncensoredModel({ model_name: tier[last].rec.modelName })
+        ) {
+          const index = backups.findIndex((row) =>
+            isUncensoredModel(row.catalog)
+          )
+          if (index >= 0) slots[last] = backups.splice(index, 1)[0]
+        }
+        for (let i = 0; i < slots.length; i++)
+          slots[i] ??= backups.shift() ?? null
+      }
+      return slots
+        .filter((row): row is Row => row !== null)
+        .map((row, position) => ({
+          ...row,
+          source: 'recommended' as const,
+          position,
+          bestFit: position === 0,
+        }))
+    }
+
+    const rows: Row[] = []
+    let uncensored: Row | undefined
+    for (const item of recommendedItems) {
+      if (!item.model) continue
+      const edited = isUncensoredModel(item.model)
+      if (edited ? uncensored : !item.rec.fromTier && rows.length > 0) continue
+      const option = pinnedOption(item)
+      if (!option) continue
       if (edited) uncensored = option
-      else rows.push(option)
+      else rows.push({ ...option, bestFit: rows.length === 0 })
     }
 
     const picks: Omit<DownloadOption, 'position' | 'source'>[] = []
     // Older manifests only curated a lead and relied on Hub picks for the rest.
-    for (const { pick, model } of tierHasUncensoredSlot ? [] : staffPickItems) {
+    for (const { pick, model } of staffPickItems) {
       const name = pick.model_name.toLowerCase()
       if (!model || taken.has(name)) continue
       taken.add(name)

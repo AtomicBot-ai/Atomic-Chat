@@ -225,7 +225,9 @@ describe('model step options, as the old setup screen proved them', () => {
         ])
         if (profile.tier === 'unified_24') {
           const qwen = recommended[1]
-          expect(qwen.catalog.model_name).toBe('AtomicChat/Qwen4-35B-A3B-GGUF')
+          expect(qwen.catalog.model_name).toBe(
+            'AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF'
+          )
           expect(qwen.fit).toBe('warn')
           expect(qwen.sizeBytes).toBeGreaterThan(24 * 0.85 * 1024 ** 3)
           expect(qwen.residentBytes).toBeLessThan(24 * 0.85 * 1024 ** 3)
@@ -235,7 +237,12 @@ describe('model step options, as the old setup screen proved them', () => {
   })
 
   it.each([
-    [16, false, 'Qwen4-35B-A3B-GGUF', 'Qwen4-35B-A3B-Uncensored-GGUF'],
+    [
+      16,
+      false,
+      'Qwen4-35B-A3B-Uncensored-GGUF',
+      'Inkling-2-Mini-Uncensored-GGUF',
+    ],
     [8, false, 'Qwen3.5-4B-GGUF', 'LFM3-1.7B-Uncensored-GGUF'],
     [16, true, 'Qwen3.5-4B-GGUF', 'LFM3-1.7B-Uncensored-GGUF'],
     [0, false, 'Qwen3.5-4B-GGUF', 'LFM3-1.7B-Uncensored-GGUF'],
@@ -262,14 +269,15 @@ describe('model step options, as the old setup screen proved them', () => {
         'AtomicChat/' + edited,
       ])
       if (alternative.startsWith('Qwen4')) {
-        for (const row of recommended.slice(1)) {
-          expect(row.variant?.model_id).toMatch(/-IQ2_XS$/)
-          expect(row.mmprojPath).toMatch(/-F16\.gguf$/i)
-          expect(row.sizeBytes! / 1024 ** 3).toBeCloseTo(23.4, 1)
-          expect(row.residentBytes! / 1024 ** 3).toBeCloseTo(12.7, 1)
-          expect(row.usesSystemRam).toBe(true)
-          expect(row.fit).toBe('warn')
-        }
+        const row = recommended[1]
+        expect(row.variant?.model_id).toMatch(/-IQ2_XS$/)
+        expect(row.mmprojPath).toMatch(/-F16\.gguf$/i)
+        expect(row.sizeBytes! / 1024 ** 3).toBeCloseTo(23.4, 1)
+        expect(row.residentBytes! / 1024 ** 3).toBeCloseTo(12.7, 1)
+        expect(row.usesSystemRam).toBe(true)
+        expect(row.fit).toBe('warn')
+        expect(recommended[2].variant?.model_id).toMatch(/-IQ2_S$/)
+        expect(recommended[2].mmprojPath).toMatch(/-F16\.gguf$/i)
       }
     }
   )

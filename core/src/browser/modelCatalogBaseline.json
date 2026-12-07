@@ -1,7 +1,7 @@
 {
   "$schema": "./schema.catalog.json",
   "schema_version": 1,
-  "updated_at": "2026-12-07T13:20:23Z",
+  "updated_at": "2026-12-07T15:03:57Z",
   "models": {
     "chat:AtomicChat/Qwen4-35B-A3B-GGUF": {
       "kind": "chat",
@@ -35562,6 +35562,27 @@
         },
         "F16": {
           "quant": "F16"
+        },
+        "IQ2_S": {
+          "quant": "IQ2_S"
+        },
+        "IQ2_M": {
+          "quant": "IQ2_M"
+        },
+        "IQ3_S": {
+          "quant": "IQ3_S"
+        },
+        "IQ4_XS": {
+          "quant": "IQ4_XS"
+        },
+        "Q5_K": {
+          "quant": "Q5_K"
+        },
+        "Q6_K": {
+          "quant": "Q6_K"
+        },
+        "Q8_0": {
+          "quant": "Q8_0"
         }
       },
       "files": [
@@ -37792,13 +37813,9 @@
       "header": {
         "$schema": "./schema.staff-picks.json",
         "schema_version": 1,
-        "updated_at": "2026-12-07T10:58:36Z"
+        "updated_at": "2026-12-07T15:03:57Z"
       },
       "entries": [
-        {
-          "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
-          "variant": "default"
-        },
         {
           "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
           "variant": "default"
@@ -37817,10 +37834,6 @@
         },
         {
           "model": "chat:AtomicChat/Qwen3.8-Flash-Next-GGUF",
-          "variant": "default"
-        },
-        {
-          "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
           "variant": "default"
         },
         {
@@ -38473,7 +38486,7 @@
       "header": {
         "$schema": "./schema.json",
         "schema_version": 1,
-        "updated_at": "2026-12-07T13:20:23Z"
+        "updated_at": "2026-12-07T15:03:57Z"
       },
       "recommendations": [
         {
@@ -38482,13 +38495,13 @@
           "variant": "Q4_K_M"
         },
         {
-          "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+          "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
           "description_key": "hub:recVisionKnowledge",
           "variant": "IQ2_XS",
           "projector_variant": "F16"
         },
         {
-          "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+          "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
           "description_key": "hub:recVisionKnowledge",
           "variant": "IQ4_XS",
           "projector_variant": "F16"
@@ -38507,12 +38520,6 @@
           "model": "chat:LiquidAI/LFM2.5-1.2B-Instruct-GGUF",
           "description_key": "hub:recEverydayUse",
           "variant": "Q4_K_M"
-        },
-        {
-          "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
-          "description_key": "hub:recVisionKnowledge",
-          "variant": "IQ2_XS",
-          "projector_variant": "F16"
         },
         {
           "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
@@ -38602,67 +38609,65 @@
             "variant": "Q6_K"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "IQ2_XS",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ2_XS",
+            "variant": "IQ2_S",
             "projector_variant": "F16"
           }
         ],
         "vram_12": [
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "IQ2_XS",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "IQ2_M",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ2_XS",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/LFM3-1.7B-Uncensored-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q4_K_M"
           }
         ],
         "vram_16": [
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "IQ2_S",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "IQ2_XS",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ2_XS",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/LFM3-1.7B-Uncensored-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q4_K_M"
           }
         ],
         "vram_24": [
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "IQ3_S",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "IQ2_XS",
             "projector_variant": "F16"
@@ -38675,82 +38680,78 @@
         ],
         "vram_32": [
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ3_S",
-            "projector_variant": "F16"
-          },
-          {
-            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ4_XS",
-            "projector_variant": "F16"
-          },
-          {
             "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "IQ3_S",
             "projector_variant": "F16"
-          }
-        ],
-        "vram_48": [
+          },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "IQ4_XS",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q6_K"
+          }
+        ],
+        "vram_48": [
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ4_XS",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q5_K",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ4_XS",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q6_K"
           }
         ],
         "vram_64": [
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "Q4_K_M",
-            "projector_variant": "F16"
-          },
-          {
-            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "Q6_K",
-            "projector_variant": "F16"
-          },
-          {
             "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q4_K_M",
             "projector_variant": "F16"
-          }
-        ],
-        "vram_64_plus": [
+          },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q6_K",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q6_K"
+          }
+        ],
+        "vram_64_plus": [
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "Q6_K",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q8_0",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "Q6_K",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q6_K"
           }
         ],
         "unified_8": [
@@ -38772,15 +38773,9 @@
         ],
         "unified_16": [
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "IQ2_S",
-            "projector_variant": "F16"
-          },
-          {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ2_XS",
             "projector_variant": "F16"
           },
           {
@@ -38788,17 +38783,22 @@
             "description_key": "hub:recVisionKnowledge",
             "variant": "IQ2_XS",
             "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/LFM3-1.7B-Uncensored-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q4_K_M"
           }
         ],
         "unified_24": [
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "IQ3_S",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "IQ2_XS",
             "projector_variant": "F16"
@@ -38811,82 +38811,78 @@
         ],
         "unified_32": [
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ3_S",
-            "projector_variant": "F16"
-          },
-          {
-            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ4_XS",
-            "projector_variant": "F16"
-          },
-          {
             "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "IQ3_S",
             "projector_variant": "F16"
-          }
-        ],
-        "unified_48": [
+          },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "IQ4_XS",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q6_K"
+          }
+        ],
+        "unified_48": [
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ4_XS",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q5_K",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ4_XS",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q6_K"
           }
         ],
         "unified_64": [
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "Q4_K_M",
-            "projector_variant": "F16"
-          },
-          {
-            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "Q6_K",
-            "projector_variant": "F16"
-          },
-          {
             "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q4_K_M",
             "projector_variant": "F16"
-          }
-        ],
-        "unified_64_plus": [
+          },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q6_K",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q6_K"
+          }
+        ],
+        "unified_64_plus": [
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "Q6_K",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q8_0",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "Q6_K",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q6_K"
           }
         ],
         "vram_128": [
@@ -38896,13 +38892,13 @@
             "variant": "IQ4_XS"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q8_0",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q8_0",
             "projector_variant": "F16"
@@ -38915,13 +38911,13 @@
             "variant": "Q4_K_M"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q8_0",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q8_0",
             "projector_variant": "F16"
@@ -38934,13 +38930,13 @@
             "variant": "IQ4_XS"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q8_0",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q8_0",
             "projector_variant": "F16"
@@ -38953,13 +38949,13 @@
             "variant": "Q4_K_M"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q8_0",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q8_0",
             "projector_variant": "F16"
