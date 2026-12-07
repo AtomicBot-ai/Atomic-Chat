@@ -20,7 +20,7 @@ export const HARDWARE_FIT: Record<
 > = {
   ok: {
     label: 'Good fit',
-    tip: 'Full offload likely possible on your system.',
+    tip: 'The estimated weights leave room for context and runtime buffers.',
   },
   maybe: {
     label: 'Might fit',
@@ -28,7 +28,7 @@ export const HARDWARE_FIT: Record<
   },
   no: {
     label: 'Won’t fit',
-    tip: 'Exceeds combined VRAM and system RAM budget.',
+    tip: 'The estimated weights exceed this device’s memory budget.',
   },
 }
 
@@ -426,12 +426,10 @@ export function quantFit(
   quant: ModelQuant,
   budgetBytes: number
 ): HardwareFit {
-  const downloadBytes = parseFileSizeToBytes(getTotalDownloadFileSize(model, quant))
-  const full = estimateFit(downloadBytes, budgetBytes)
-  if (full !== 'no') return full
-  const resident = residentWeightBytes(model, quant)
-  // Paging depends on the engine, context and OS cache. A disk-backed run is a possibility.
-  return resident !== undefined && resident <= budgetBytes ? 'maybe' : 'no'
+  const weights = quant.residentWeightBytes
+    ? residentWeightBytes(model, quant)
+    : parseFileSizeToBytes(getTotalDownloadFileSize(model, quant))
+  return estimateFit(weights, budgetBytes)
 }
 
 /** The AD recipe can distinguish two variants with the same base quantization. */

@@ -37,6 +37,50 @@ it('uses pinned on-demand tensor sizes across shards without reducing the downlo
   expect(downloadQuantLabel('atomic/q-AD-Q4_K_M-Compact')).toBe('AD-Q4_K_M-Compact')
 })
 
+it('grades the Qwen4 download options on a 24 GiB device with the default vision projector', () => {
+  const catalog = atomicModelCatalogBaseline()
+  const id = 'chat:AtomicChat/Qwen4-35B-A3B-GGUF'
+  const [model] = unifiedChatModels({
+    ...catalog,
+    models: { [id]: catalog.models[id] },
+  })
+  const fit = (recipe: string) => {
+    const quant = model.quants!.find(
+      (q) => downloadQuantLabel(q.model_id) === recipe
+    )!
+    return quantFit(model, quant, 24 * 1024 ** 3)
+  }
+  expect(fit('AD-IQ1-Quality')).toBe('ok')
+  expect(fit('AD-IQ1-Quality-v4')).toBe('ok')
+  expect(fit('AD-IQ2-PLE4-Mixed-v1')).toBe('ok')
+  expect(fit('AD-IQ2_XXS')).toBe('ok')
+  expect(fit('AD-IQ2_XS')).toBe('ok')
+  expect(fit('AD-IQ2-Quality-v3')).toBe('maybe')
+  expect(fit('AD-IQ3_S')).toBe('maybe')
+  expect(fit('AD-Q4_K_M')).toBe('maybe')
+  expect(fit('AD-Q4_K_M-v2')).toBe('no')
+})
+
+it('recovers missing measurements from the bundle only for identical pinned files', () => {
+  const catalog = atomicModelCatalogBaseline()
+  const id = 'chat:AtomicChat/Qwen4-35B-A3B-GGUF'
+  const entry = catalog.models[id]
+  const file = entry.files!.find((f) =>
+    f.path.endsWith('-AD-IQ1-Quality.gguf')
+  )!
+  const recover = (sha256: string, size: number) => {
+    const cached = { ...file, sha256, size, lazy_tensor_bytes: undefined }
+    const [model] = unifiedChatModels({
+      ...catalog,
+      models: { [id]: { ...entry, files: [cached] } },
+    })
+    return model.quants![0].lazyTensorBytes
+  }
+  expect(recover(file.sha256!, file.size)).toBe(5_760_129_024)
+  expect(recover('0'.repeat(64), file.size)).toBeUndefined()
+  expect(recover(file.sha256!, file.size + 1)).toBeUndefined()
+})
+
 it('keeps discovery and the managed recommendation for one repository at independent commits', () => {
   const entry = Object.values(atomicModelCatalogBaseline().models).find(
     (entry) => entry.kind === 'chat'

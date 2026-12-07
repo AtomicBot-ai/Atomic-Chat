@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { queuedCapture } from '@/lib/telemetry-queue'
+import { heldModels, resetModelLifecycleForTests } from '@/lib/model-lifecycle'
 import { usePrompt } from '@/hooks/usePrompt'
 import {
   agentAction,
@@ -9,8 +10,18 @@ import {
   usePiStore,
 } from './pi-agent-store'
 import { attachPi, callPi, startPi } from '@/services/pi-agent/tauri'
+import { getSamplingParamsForThread } from '@/lib/samplingParams'
 import { ensureServedModelRunning } from '@/utils/servedModel'
 
+const { getActiveModels, pendingSwitch, captureStreamError, served } =
+  vi.hoisted(() => ({
+    getActiveModels: vi.fn(),
+    served: vi.fn(),
+    pendingSwitch: vi.fn(),
+    captureStreamError: vi.fn(),
+  }))
+vi.mock('@/utils/switchModel', () => ({ pendingModelSwitch: pendingSwitch }))
+vi.mock('@/lib/sentry', () => ({ captureHandledError: captureStreamError }))
 vi.mock('@/lib/telemetry-queue', () => ({ queuedCapture: vi.fn() }))
 vi.mock('@/services/pi-agent/tauri', () => ({
   callPi: vi.fn(),
@@ -26,6 +37,7 @@ const { threads } = vi.hoisted(() => ({
 }))
 vi.mock('@/hooks/useServiceHub', () => ({
   getServiceHub: () => ({
+    models: () => ({ getActiveModels }),
     messages: () => ({
       fetchMessages: async () => [],
       createMessage: async () => {},
@@ -45,13 +57,13 @@ vi.mock('@/hooks/useThreads', () => ({
   },
 }))
 vi.mock('@/utils/servedModel', () => ({
-  servedModel: () => ({ provider: 'strata', model: 'test' }),
+  servedModel: served,
   ensureServedModelRunning: vi.fn(),
 }))
 vi.mock('@/hooks/useModelProvider', () => ({
   useModelProvider: {
     getState: () => ({
-      getProviderByName: () => ({ models: [{ id: 'test' }] }),
+      getProviderByName: () => ({ models: [{ id: 'test' }, { id: 'next' }] }),
     }),
   },
 }))
@@ -62,7 +74,7 @@ vi.mock('@/lib/pi/integrations', () => ({
 }))
 vi.mock('@/lib/samplingParams', () => ({
   resolveAssistantForThread: () => undefined,
-  getSamplingParamsForThread: () => ({}),
+  getSamplingParamsForThread: vi.fn(),
 }))
 vi.mock('@/hooks/useAppState', () => ({
   useAppState: { getState: () => ({ serverStatus: 'running' }) },
@@ -71,6 +83,13 @@ vi.mock('@/lib/model-sampling', () => ({ modelSamplingParams: () => ({}) }))
 
 beforeEach(() => {
   vi.resetAllMocks()
+  resetModelLifecycleForTests()
+  served.mockReturnValue({ provider: 'strata', model: 'test' })
+  getActiveModels.mockResolvedValue(['test'])
+  vi.mocked(getSamplingParamsForThread).mockReturnValue({
+    params: {},
+    overridden: false,
+  })
   threads.task.metadata = { agent: { cwd: '/work' } }
   usePiStore.setState({ threads: { task: emptyView } })
   usePrompt.getState().clearDraft('task')
@@ -78,7 +97,11 @@ beforeEach(() => {
     sessionFile: 'session',
     model: 'test',
   })
-  vi.mocked(callPi).mockResolvedValue({ commands: [], thinkingLevel: 'off' })
+  vi.mocked(callPi).mockImplementation(async (_id, command) =>
+    command === 'get_entries'
+      ? { entries: [] }
+      : { commands: [], thinkingLevel: 'off' }
+  )
 })
 
 it.each(['loading', 'handshake'] as const)(
@@ -289,4 +312,164 @@ it('counts only acknowledged submissions and classifies a rejected prompt withou
   expect(JSON.stringify(vi.mocked(queuedCapture).mock.calls)).not.toContain(
     'private'
   )
+})
+
+it('passes an explicitly larger assistant output limit to Pi', async () => {
+  vi.mocked(getSamplingParamsForThread).mockReturnValue({
+    params: { max_output_tokens: 28000 },
+    overridden: true,
+  })
+  await sendAgent('task', 'start', undefined, (key) => key)
+  expect(vi.mocked(startPi).mock.calls[0][0].maxOutputTokens).toBe(28000)
+})
+
+it('waits for the picker load and refuses to prompt a missing engine session', async () => {
+  let loaded!: () => void
+  const loading = new Promise<void>((resolve) => {
+    loaded = resolve
+  })
+  pendingSwitch.mockReturnValueOnce(loading)
+  getActiveModels.mockResolvedValue([])
+  const submitting = sendAgent('task', 'continue', undefined, (key) => key)
+  await vi.waitFor(() => expect(pendingSwitch).toHaveBeenCalled())
+  expect(startPi).not.toHaveBeenCalled()
+  loaded()
+  await submitting
+  expect(getActiveModels).toHaveBeenCalledWith('strata')
+  expect(startPi).not.toHaveBeenCalled()
+  expect(usePiStore.getState().threads.task.error).toContain('modelNotReady')
+})
+
+it.each([
+  ['length', 'outputLimit'],
+  ['error', 'streamInterrupted'],
+])(
+  'keeps partial reasoning and records the %s stop without replaying the prompt',
+  async (stopReason, interruption) => {
+    await sendAgent('task', 'sensitive prompt', undefined, (key) => key)
+    const receive = vi.mocked(startPi).mock.calls[0][1]
+    const message = { role: 'assistant', timestamp: 2, content: [] }
+    receive({ type: 'message_start', message })
+    receive({
+      type: 'message_update',
+      assistantMessageEvent: {
+        type: 'thinking_delta',
+        contentIndex: 0,
+        delta: 'partial reasoning',
+      },
+    })
+    receive({
+      type: 'message_end',
+      message: {
+        ...message,
+        stopReason,
+        errorMessage:
+          stopReason === 'error'
+            ? 'Stream ended without finish_reason'
+            : undefined,
+        atomicLimits: { outputLimit: 16000, reasoningBudget: 4096 },
+        usage: { output: 123 },
+      },
+    })
+    const view = usePiStore.getState().threads.task
+    expect(view.messages.at(-1)?.parts).toEqual([
+      { type: 'reasoning', text: 'partial reasoning' },
+    ])
+    expect(threads.task.metadata?.piFailures?.at(-1)?.interruption).toBe(
+      interruption
+    )
+    expect(
+      vi.mocked(callPi).mock.calls.filter((call) => call[1] === 'prompt')
+    ).toHaveLength(1)
+    if (stopReason === 'error') {
+      expect(captureStreamError).toHaveBeenCalledWith(
+        expect.any(String),
+        'warning',
+        expect.objectContaining({ model_id: 'test', finish_reason: 'missing' }),
+        {
+          max_output_tokens: 16000,
+          reasoning_budget_tokens: 4096,
+          output_tokens: 123,
+        }
+      )
+      expect(JSON.stringify(captureStreamError.mock.calls)).not.toContain(
+        'sensitive prompt'
+      )
+    } else expect(captureStreamError).not.toHaveBeenCalled()
+  }
+)
+
+it.each(['length', 'error'])(
+  'shows a partial %s response without a failure notice during native continuation',
+  async (stopReason) => {
+    await sendAgent('task', 'start', undefined, (key) => key)
+    const receive = vi.mocked(startPi).mock.calls[0][1]
+    const message = {
+      role: 'assistant',
+      timestamp: 2,
+      content: [{ type: 'text', text: 'Partial answer' }],
+      stopReason,
+      ...(stopReason === 'error' && {
+        atomicStreamError: 'Stream ended without finish_reason',
+        errorMessage: 'Incomplete assistant response',
+      }),
+      atomicContinue: true,
+    }
+    receive({ type: 'message_end', message })
+    expect(usePiStore.getState().threads.task.failures).toEqual([])
+    expect(usePiStore.getState().threads.task.messages.at(-1)?.parts).toEqual([
+      { type: 'text', text: 'Partial answer' },
+    ])
+    expect(captureStreamError).toHaveBeenCalledTimes(
+      stopReason === 'error' ? 1 : 0
+    )
+    receive({
+      type: 'message_end',
+      message: { ...message, timestamp: 3, atomicContinue: false },
+    })
+    expect(usePiStore.getState().threads.task.failures).toMatchObject([
+      {
+        interruption:
+          stopReason === 'error' ? 'streamInterrupted' : 'outputLimit',
+      },
+    ])
+  }
+)
+
+it('protects the current turn through tool work and submits after the next model is ready', async () => {
+  const send = (text: string) =>
+    sendAgent('task', text, undefined, (key) => key)
+  await send('first')
+  const receive = vi.mocked(startPi).mock.calls[0][1]
+  receive({ type: 'agent_start' })
+  expect(heldModels()).toContainEqual({ provider: 'strata', modelId: 'test' })
+  let loaded!: () => void
+  const loading = new Promise<void>((resolve) => {
+    loaded = resolve
+  })
+  pendingSwitch.mockReturnValue(loading)
+  const second = send('second')
+  await vi.waitFor(() =>
+    expect(usePiStore.getState().threads.task.pendingPrompt?.text).toBe(
+      'second'
+    )
+  )
+  receive({ type: 'agent_settled' })
+  expect(heldModels()).toEqual([])
+  expect(
+    vi.mocked(callPi).mock.calls.some(([, kind]) => kind === 'steer')
+  ).toBe(false)
+  expect(startPi).toHaveBeenCalledTimes(1)
+  pendingSwitch.mockReturnValue(null)
+  served.mockReturnValue({ provider: 'strata', model: 'next' })
+  getActiveModels.mockResolvedValue(['next'])
+  loaded()
+  await second
+  expect(vi.mocked(startPi).mock.calls[1][0].model).toBe('next')
+  expect(
+    vi
+      .mocked(callPi)
+      .mock.calls.filter(([, kind]) => kind === 'prompt')
+      .map(([, , args]) => args?.message)
+  ).toEqual(['first', 'second'])
 })

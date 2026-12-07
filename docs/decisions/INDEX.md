@@ -9,12 +9,13 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-554 records, 2026-05-19 → 2026-12-07.
+557 records, 2026-05-19 → 2026-12-07.
 
 ---
 
 ## Load-bearing — read before touching platform / provider / agent code
 
+- **2026-12-07** — [Prefer compatible AtomicChat builds in engine discovery](2026-12-07-prefer-atomicchat-models-in-engine-discovery.md)
 - **2026-12-04** — [Add Atomic Engine as a local GGUF provider](2026-12-04-add-atomic-engine.md)
 - **2026-08-13** — [Mirror and sign upstream llama.cpp releases in atomic-chat-conf](2026-08-13-mirror-and-sign-upstream-llama-cpp-in-atomic-chat-conf.md)
 - **2026-08-13** — [Add Windows ROCm to the upstream backend matrix](2026-08-13-add-windows-rocm-to-the-upstream-backend-matrix.md)
@@ -97,8 +98,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-02** — [Add a `/v1/responses` translation shim to the local proxy so Codex CLI works on llama.cpp models](2026-06-02-add-a-v1-responses-translation-shim-to-the-local-proxy-so-codex.md)
 - **2026-06-01** — [Add a "Launch" page to install + configure external coding agents / assistants against the local OpenAI-compatible API](2026-06-01-add-a-launch-page-to-install-configure-external-coding-agents.md)
 
-## Agent mode — autonomous loop, tools, skills, workspace (57)
+## Agent mode — autonomous loop, tools, skills, workspace (58)
 
+- **2026-12-07** — [Bound individual Pi generations and preserve interrupted turns](2026-12-07-bound-pi-generations-and-preserve-interrupted-turns.md)
 - **2026-12-01** — [Deliver Pi clarifications and scope approvals to one task](2026-12-01-deliver-pi-clarifications-and-task-approvals.md)
 - **2026-11-27** — [Use the chat run settings for pi tasks](2026-11-27-use-chat-run-settings-for-pi-tasks.md)
 - **2026-11-27** — [Share projects between Chat and Agent](2026-11-27-share-projects-between-chat-and-agent.md)
@@ -254,6 +256,7 @@ decision is reversed, add a new one that says which record it supersedes.
 
 - **2026-12-07** — [Curate three onboarding downloads per hardware tier](2026-12-07-curate-three-onboarding-downloads-per-tier.md)
 
+- **2026-12-07** — [Grade GGUF download options by resident weight size](2026-12-07-grade-gguf-fit-by-resident-weights.md)
 - **2026-12-04** — [Estimate GGUF memory from the tensors llama.cpp keeps resident](2026-12-04-estimate-gguf-resident-weights.md)
 
 - **2026-11-11** — [Check the resolved Foundry model's runtime requirement before transfer](2026-11-11-check-foundry-model-runtime-before-transfer.md)

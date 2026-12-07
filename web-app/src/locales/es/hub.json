@@ -1,5 +1,6 @@
 {
-  "residentWeightsEstimate": "Cuando llama.cpp lee la tabla de embeddings bajo demanda, los demás pesos ocupan unos {{size}} GiB. El contexto y los búferes de ejecución requieren memoria adicional.",
+  "atomicEngineDownloadOnly": "En Atomic Engine, esta cuantización solo está disponible para su descarga.",
+  "residentWeightsEstimate": "{{engine}} puede leer del disco la tabla de embeddings de {{table}} GiB. Los demás pesos ocupan unos {{size}} GiB. El sistema, el contexto y los búferes requieren memoria adicional.",
   "sortNewest": "Más recientes",
   "sortMostDownloaded": "Más descargados",
   "newChat": "Nuevo chat",

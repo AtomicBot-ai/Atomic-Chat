@@ -24,7 +24,12 @@ it('reads Strata from the local catalog file without a production request', asyn
     JSON.stringify({
       ...baseline,
       models: { ...baseline.models, ...fixture.models },
-      collections: { ...baseline.collections, ...fixture.collections },
+      collections: {
+        ...baseline.collections,
+        'strata-cuda-models': { header: { schema_version: 1 }, entries: [] },
+        'strata-profile-models': { header: { schema_version: 1 }, entries: [] },
+        ...fixture.collections,
+      },
     })
   )
   const network = vi.fn(() => {

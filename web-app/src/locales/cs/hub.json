@@ -1,5 +1,6 @@
 {
-  "residentWeightsEstimate": "Pokud llama.cpp načítá tabulku embeddingů podle potřeby, ostatní váhy zabírají přibližně {{size}} GiB. Kontext a pracovní buffery vyžadují další paměť.",
+  "atomicEngineDownloadOnly": "V Atomic Engine je tato kvantizace dostupná pouze ke stažení.",
+  "residentWeightsEstimate": "{{engine}} může číst tabulku embeddingů o velikosti {{table}} GiB z disku. Ostatní váhy zabírají přibližně {{size}} GiB. Další paměť potřebuje systém, kontext a pracovní buffery.",
   "sortNewest": "Nejnovější",
   "sortMostDownloaded": "Nejstahovanější",
   "newChat": "Nový chat",

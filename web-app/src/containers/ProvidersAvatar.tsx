@@ -65,6 +65,7 @@ const ProvidersAvatar = ({
       className={cn(
         'object-contain rounded-full',
         provider.provider === 'edenai' && 'dark:invert',
+        provider.provider === 'strata' && 'scheme-light dark:scheme-dark',
         className
       )}
       style={{

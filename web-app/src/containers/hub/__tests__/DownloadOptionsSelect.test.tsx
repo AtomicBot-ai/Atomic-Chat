@@ -192,6 +192,18 @@ describe('DownloadOptionsSelect', () => {
     expect(screen.queryByText('Won’t fit')).not.toBeInTheDocument()
   })
 
+  it('labels discovery downloads when the selected weights have no Atomic Engine release', () => {
+    render(
+      <DownloadOptionsSelect
+        model={ggufModel()}
+        budgetBytes={16 * GB}
+        atomicSelected
+      />
+    )
+    expect(screen.getByText('hub:atomicEngineDownloadOnly')).toBeInTheDocument()
+    expect(screen.getByText('download Qwen3.5-4B-Q4_K_M')).toBeInTheDocument()
+  })
+
   it('steps down from a default the device cannot hold', () => {
     // Q4_K_M is the house default at 2.50 GB, out of reach on a 2 GB device.
     render(<DownloadOptionsSelect model={ggufModel()} budgetBytes={2 * GB} />)
@@ -203,18 +215,53 @@ describe('DownloadOptionsSelect', () => {
     const user = userEvent.setup()
     const model = ggufModel()
     model.quants = [
-      { model_id: 'q-AD-Q4_K_M-Compact', file_size: '34 GB', path: 'q4.gguf', residentWeightBytes: 20 * GB },
-      { model_id: 'q-AD-Q6_K', file_size: '50 GB', path: 'q6.gguf', residentWeightBytes: 32 * GB },
+      {
+        model_id: 'q-AD-Q4_K_M-Compact',
+        file_size: '34 GB',
+        path: 'q4.gguf',
+        residentWeightBytes: 20 * GB,
+      },
+      {
+        model_id: 'q-AD-IQ2_XS',
+        file_size: '23 GB',
+        path: 'q2.gguf',
+        residentWeightBytes: 12 * GB,
+      },
+      {
+        model_id: 'q-AD-Q6_K',
+        file_size: '50 GB',
+        path: 'q6.gguf',
+        residentWeightBytes: 32 * GB,
+      },
     ]
     const onQuantChange = vi.fn()
-    render(<DownloadOptionsSelect model={model} budgetBytes={24 * GB} onQuantChange={onQuantChange} />)
+    render(
+      <DownloadOptionsSelect
+        model={model}
+        budgetBytes={24 * GB}
+        onQuantChange={onQuantChange}
+      />
+    )
 
     expect(screen.getByText('Might fit')).toBeInTheDocument()
-    expect(screen.getByText('download q-AD-Q4_K_M-Compact')).toHaveAttribute('data-warn-too-large', 'false')
+    expect(screen.getByText('download q-AD-Q4_K_M-Compact')).toHaveAttribute(
+      'data-warn-too-large',
+      'false'
+    )
+    await user.click(screen.getByRole('button', { expanded: false }))
+    const iq2 = screen.getByRole('button', { name: /AD-IQ2_XS/ })
+    expect(iq2).toHaveTextContent('Good fit')
+    await user.click(iq2)
+    expect(screen.getByRole('button', { expanded: false })).toHaveTextContent(
+      'Good fit'
+    )
     await user.click(screen.getByRole('button', { expanded: false }))
     await user.click(screen.getByText('AD-Q6_K'))
     expect(screen.getByText('Won’t fit')).toBeInTheDocument()
-    expect(screen.getByText('download q-AD-Q6_K')).toHaveAttribute('data-warn-too-large', 'true')
+    expect(screen.getByText('download q-AD-Q6_K')).toHaveAttribute(
+      'data-warn-too-large',
+      'true'
+    )
     expect(onQuantChange).toHaveBeenLastCalledWith('q-AD-Q6_K')
   })
 

@@ -51,7 +51,11 @@ type Thread = {
       tokens: number | null
       contextWindow: number
     }
-    piFailures?: { afterUser: number; text: string }[]
+    piFailures?: {
+      afterUser: number
+      text: string
+      interruption?: 'outputLimit' | 'streamInterrupted'
+    }[]
     agentAssistantOverride?: boolean
     kind?: string
     agent?: { cwd: string; sessionFile?: string }

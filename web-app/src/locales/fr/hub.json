@@ -1,4 +1,5 @@
 {
+  "atomicEngineDownloadOnly": "Dans Atomic Engine, cette quantification est uniquement disponible au téléchargement.",
   "atomicEngine": {
     "autoContext": "Auto",
     "manualContext": "Taille de contexte manuelle",
@@ -10,7 +11,7 @@
     "quantRequired": "Téléchargez cette quantification pour l’utiliser avec Atomic Engine.",
     "quantUnsupported": "La version installée d’Atomic Engine ne prend pas en charge cette quantification."
   },
-  "residentWeightsEstimate": "Lorsque llama.cpp lit la table des plongements à la demande, les autres poids occupent environ {{size}} Gio. Le contexte et les tampons d’exécution nécessitent de la mémoire supplémentaire.",
+  "residentWeightsEstimate": "{{engine}} peut lire la table des plongements de {{table}} Gio depuis le disque. Les autres poids occupent environ {{size}} Gio. Prévoyez aussi de la mémoire pour le système, le contexte et les tampons.",
   "loras": {
     "import": "Importer un adaptateur",
     "local": "Fichier local",

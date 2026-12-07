@@ -1,5 +1,8 @@
 {
   "pi": {
+    "outputLimit": "La réponse a atteint sa limite de jetons.",
+    "streamInterrupted": "Le flux de réponse a été interrompu.",
+    "modelNotReady": "Le moteur local n’a aucune session active pour {{model}}.",
     "steer": "À la prochaine étape",
     "follow_up": "Après la réponse",
     "sendOptions": "Options d’envoi",

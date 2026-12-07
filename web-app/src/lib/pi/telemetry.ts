@@ -5,7 +5,8 @@ import {
   lengthBucket,
   type ChatOutcome,
 } from '@/lib/chat-telemetry'
-import { classifyChatFailure } from '@/lib/telemetry'
+import { captureHandledError } from '@/lib/sentry'
+import { classifyChatFailure, normalizeModelId } from '@/lib/telemetry'
 import { queuedCapture } from '@/lib/telemetry-queue'
 import type { PiEvent, PiMessage } from './protocol'
 import type { Delivery } from './queue'
@@ -44,6 +45,30 @@ export function capturePiFailure(
     error_kind: classifyChatFailure(error),
     thread_id: threadId ?? null,
   })
+}
+
+export function capturePiStreamInterruption(
+  message: PiMessage,
+  model?: ThreadModel
+) {
+  // Imported IDs can be full filesystem paths. Report only ordinary model identifiers.
+  const id = normalizeModelId(model?.id)
+  const slug = /^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)?$/
+  captureHandledError(
+    'Agent stream ended without finish_reason',
+    'warning',
+    {
+      feature: 'pi_stream',
+      provider: model && slug.test(model.provider) ? model.provider : undefined,
+      model_id: id && slug.test(id) ? id : undefined,
+      finish_reason: 'missing',
+    },
+    {
+      max_output_tokens: message.atomicLimits?.outputLimit,
+      reasoning_budget_tokens: message.atomicLimits?.reasoningBudget,
+      output_tokens: message.usage?.output || undefined,
+    }
+  )
 }
 
 type Run = {

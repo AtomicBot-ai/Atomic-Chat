@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::core::filesystem::atomic_write::atomic_replace;
-use crate::core::system::opencode_family::{output_cap, PROVIDER_ID};
+use crate::core::system::opencode_family::PROVIDER_ID;
 
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -16,6 +16,7 @@ pub struct StartRequest {
     pub api_key: Option<String>,
     pub model: String,
     pub context_window: u32,
+    pub max_output_tokens: Option<u32>,
     #[serde(default)]
     pub vision: bool,
     #[serde(default)]
@@ -69,9 +70,16 @@ fn models(request: &StartRequest) -> Result<Value, String> {
     if request.context_window < 32768 || request.model.trim().is_empty() {
         return Err("Agent requires a served model with at least 32768 context tokens".into());
     }
+    // Pi further clamps each request to the room left after the prompt and tools.
+    let default_output = if request.local_model { 16_384 } else { 8_192 };
+    let max_tokens = request
+        .max_output_tokens
+        .filter(|limit| *limit > 0)
+        .unwrap_or(default_output)
+        .min(request.context_window);
     let mut model = json!({
         "id": request.model, "reasoning": request.reasoning,
-        "contextWindow": request.context_window, "maxTokens": output_cap(request.context_window),
+        "contextWindow": request.context_window, "maxTokens": max_tokens,
         "input": if request.vision { vec!["text","image"] } else { vec!["text"] }
     });
     if !request.thinking_level_map.is_empty() {
@@ -229,7 +237,18 @@ mod tests {
         assert_eq!(provider["apiKey"], "$ATOMIC_PI_API_KEY");
         assert!(!value.to_string().contains("fixture"));
         assert_eq!(provider["models"][0]["input"], json!(["text", "image"]));
-        assert_eq!(provider["models"][0]["maxTokens"], 8192);
+        assert_eq!(provider["models"][0]["maxTokens"], 16_384);
+        let mut custom = request();
+        custom.max_output_tokens = Some(28_000);
+        assert_eq!(
+            models(&custom).unwrap()["providers"][PROVIDER_ID]["models"][0]["maxTokens"],
+            28_000
+        );
+        custom.max_output_tokens = Some(64_000);
+        assert_eq!(
+            models(&custom).unwrap()["providers"][PROVIDER_ID]["models"][0]["maxTokens"],
+            32_768
+        );
         let mut invalid = request();
         invalid.base_url = "https://example.com/v1".into();
         assert!(models(&invalid).is_err());

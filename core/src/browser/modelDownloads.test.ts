@@ -282,10 +282,25 @@ describe('unified catalog contract and fallback', () => {
     expect(audio).toHaveLength(4)
     expect(audio.some((model) => model.id === 'qwen3-tts-1.7b-customvoice')).toBe(true)
   })
-  it('projects every collection, validates references and keeps each source revision', () => {
+  it('projects the desktop collections, validates references and keeps each source revision', () => {
     const catalog = atomicModelCatalogBaseline()
     expect(parseAtomicModelCatalog(catalog)).toEqual(catalog)
-    for (const name of Object.keys(catalog.collections))
+    // The shared snapshot also contains collections for newer core readers.
+    for (const name of [
+      'recommended',
+      'staff-picks',
+      'audio',
+      'diffusion',
+      'embedding',
+      'decision',
+      'atomic-prism-models',
+      'litert-lm-models',
+      'geniex-models',
+      'foundry-local-models',
+      'fastflowlm-models',
+      'atomic-engine-models',
+      'atomic-engine-discovery',
+    ])
       expect(projectAtomicModelCollection(catalog, name).schema_version).toBe(1)
     const family = (
       projectAtomicModelCollection(catalog, 'diffusion').families as Array<{

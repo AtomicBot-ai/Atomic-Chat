@@ -1,4 +1,5 @@
 {
+  "atomicEngineDownloadOnly": "This quantization is available for download only in Atomic Engine.",
   "atomicEngine": {
     "autoContext": "Auto",
     "manualContext": "Manual context length",
@@ -10,7 +11,7 @@
     "quantRequired": "Download this quantization to run it with Atomic Engine.",
     "quantUnsupported": "The installed Atomic Engine build does not support this quantization."
   },
-  "residentWeightsEstimate": "With llama.cpp reading the embedding table on demand, the remaining weights are about {{size}} GiB. Context and runtime buffers need additional memory.",
+  "residentWeightsEstimate": "{{engine}} can read the {{table}} GiB embedding table from disk. The remaining weights use about {{size}} GiB. Allow additional memory for the OS, context and runtime buffers.",
   "loras": {
     "import": "Import adapter",
     "local": "Local file",

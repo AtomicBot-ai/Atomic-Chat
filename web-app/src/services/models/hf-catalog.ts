@@ -4,6 +4,7 @@ import {
   ggufShardGroupKey,
   groupGgufShards,
   isNonWeightGgufFile,
+  isAtomicChatRepo,
   findCatalogModelForRecommendedRepo,
 } from '@/lib/models'
 import type { CatalogModel, HuggingFaceRepo } from './types'
@@ -12,6 +13,33 @@ import {
   atomicModelCatalogSnapshot,
   type AtomicModelCatalog,
 } from '@janhq/core'
+
+let bundled: AtomicModelCatalog | undefined
+let bundledLazyTensors: Map<string, { size: number; bytes: number }> | undefined
+
+// Older catalog snapshots can still point to the exact file we measured.
+function bundledLazyBytes(sha256: string, size: number) {
+  if (!bundledLazyTensors) {
+    bundledLazyTensors = new Map()
+    const catalog = (bundled ??= atomicModelCatalogBaseline())
+    for (const entry of Object.values(catalog.models)) {
+      for (const file of entry.files ?? []) {
+        const bytes = file.lazy_tensor_bytes
+        if (
+          file.sha256 &&
+          typeof bytes === 'number' &&
+          Number.isSafeInteger(bytes) &&
+          bytes > 0 &&
+          bytes < file.size
+        ) {
+          bundledLazyTensors.set(file.sha256, { size: file.size, bytes })
+        }
+      }
+    }
+  }
+  const measured = bundledLazyTensors.get(sha256)
+  return measured?.size === size ? measured.bytes : 0
+}
 
 export function hfRepoToCatalogModel(
   repo: HuggingFaceRepo,
@@ -65,7 +93,10 @@ export function hfRepoToCatalogModel(
       path: `https://huggingface.co/${repo.modelId}/resolve/${repo.sha}/${first.rfilename}`,
       file_size: formatFileSize(totalSize),
       ...(lazyBytes > 0 && lazyBytes < totalSize
-        ? { residentWeightBytes: totalSize - lazyBytes }
+        ? {
+            residentWeightBytes: totalSize - lazyBytes,
+            lazyTensorBytes: lazyBytes,
+          }
         : {}),
     }
   })
@@ -129,9 +160,10 @@ function managedChatModel(
   const repo = definition.model_name as string
   const lazyBytesByPath = new Map<string, number>()
   for (const file of entry.files ?? []) {
-    const bytes = file.lazy_tensor_bytes
+    if (!file.sha256) continue
+    const bytes =
+      file.lazy_tensor_bytes ?? bundledLazyBytes(file.sha256, file.size)
     if (
-      file.sha256 &&
       typeof bytes === 'number' &&
       Number.isSafeInteger(bytes) &&
       bytes > 0 && bytes < file.size
@@ -174,7 +206,6 @@ export function unifiedChatModels(catalog: AtomicModelCatalog): CatalogModel[] {
     .map(managedChatModel)
 }
 
-let bundled: AtomicModelCatalog | undefined
 const atomicCards = new WeakMap<AtomicModelCatalog, Map<string, CatalogModel>>()
 
 /** Project only the exact weight files selected by the engine's collection. */
@@ -206,23 +237,36 @@ export function atomicEngineCards(catalog = atomicModelCatalogSnapshot()) {
 
 const discoveryCards = new WeakMap<AtomicModelCatalog, Map<string, CatalogModel>>()
 
-/** The Hub lists documented engine models alongside the release-qualified launch cards. */
+/** Use only the weights selected for the native worker, including verified AtomicChat alternatives. */
 export function atomicEngineDiscoveryCards(catalog = atomicModelCatalogSnapshot()) {
   const cached = discoveryCards.get(catalog)
   if (cached) return cached
   const cards = new Map(atomicEngineCards(catalog))
   for (const { model, variant } of catalog.collections['atomic-engine-discovery']?.entries ?? []) {
     const entry = catalog.models[model]
-    if (entry?.kind !== 'chat' || entry.format !== 'gguf' || variant !== 'default') continue
-    const card = managedChatModel(entry)
-    const repo = card.model_name.toLowerCase()
-    if (cards.has(repo) || !card.quants?.length) continue
+    if (entry?.kind !== 'chat' || entry.format !== 'gguf') continue
+    if (variant !== 'default' && variant !== 'atomic-engine-discovery') continue
+    const repo = String(entry.definition.model_name).toLowerCase()
+    if (cards.has(repo)) continue
+    const selection = entry.variants[variant]
+    let files = entry.files
+    if (variant !== 'default') {
+      const paths = selection?.files
+      if (!Array.isArray(paths)) continue
+      files = files?.filter((file) => paths.includes(file.path))
+    }
+    const card = managedChatModel({ ...entry, files })
+    if (!card.quants?.length) continue
     if (typeof entry.definition.title === 'string') card.displayName = entry.definition.title
-    if (typeof entry.definition.summary === 'string') card.description = entry.definition.summary
+    const summary = selection?.summary ?? entry.definition.summary
+    if (typeof summary === 'string') card.description = summary
     cards.set(repo, card)
   }
-  discoveryCards.set(catalog, cards)
-  return cards
+  const preferred = new Map([...cards].sort(([, a], [, b]) =>
+    Number(isAtomicChatRepo(b)) - Number(isAtomicChatRepo(a))
+  ))
+  discoveryCards.set(catalog, preferred)
+  return preferred
 }
 
 /** Managed cards use their explicit pin without narrowing the independent discovery catalog. */

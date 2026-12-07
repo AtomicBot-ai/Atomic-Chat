@@ -1,5 +1,6 @@
 {
-  "residentWeightsEstimate": "Khi llama.cpp đọc bảng embedding theo nhu cầu, các trọng số còn lại chiếm khoảng {{size}} GiB. Ngữ cảnh và bộ đệm khi chạy cần thêm bộ nhớ.",
+  "atomicEngineDownloadOnly": "Trong Atomic Engine, bản lượng tử hóa này chỉ có thể tải xuống.",
+  "residentWeightsEstimate": "{{engine}} có thể đọc bảng embedding {{table}} GiB từ ổ đĩa. Các trọng số còn lại chiếm khoảng {{size}} GiB. Hệ điều hành, ngữ cảnh và bộ đệm cần thêm bộ nhớ.",
   "sortNewest": "Mới nhất",
   "sortMostDownloaded": "Tải nhiều nhất",
   "newChat": "Cuộc trò chuyện mới",

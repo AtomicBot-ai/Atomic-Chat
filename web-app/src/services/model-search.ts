@@ -104,7 +104,7 @@ const ORG_BOOST: Record<string, number> = {
   'prince-canuma': IS_MACOS ? 1.5 : 0.7,
   apple: IS_MACOS ? 1.3 : 1.0,
   'Goekdeniz-Guelmez': IS_MACOS ? 1.2 : 0,
-  AtomicChat: 2.0,
+  AtomicChat: 10,
   TheBloke: 0.3,
   janhq: 0.5,
 }

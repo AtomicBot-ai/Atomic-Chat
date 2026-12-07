@@ -185,6 +185,9 @@ export function DownloadOptionsSelect({
 
   const selectedSize = getTotalDownloadFileSize(model, selected)
   const selectedFit = quantFit(model, selected, budgetBytes)
+  const atomicFile =
+    (atomicSelected || atomicAvailable) &&
+    isAtomicEngineFile(model, selected.path)
 
   return (
     <section
@@ -232,7 +235,7 @@ export function DownloadOptionsSelect({
             An installed quant never warns — its button is "New chat".
             One group, so a "Requires PrismML" badge wraps with its button. */}
         <div className="flex shrink-0 items-center gap-3">
-          {atomicAvailable && isAtomicEngineFile(model, selected.path) && (
+          {atomicAvailable && atomicFile && (
             <AtomicEngineAction
               key={selected.path}
               modelIds={quantModelIds(model, selected.model_id)}
@@ -250,6 +253,11 @@ export function DownloadOptionsSelect({
         </div>
       </div>
 
+      {atomicSelected && !atomicFile && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {t('hub:atomicEngineDownloadOnly')}
+        </p>
+      )}
       {expanded && (
         <ul className="mt-3 border-t border-border pt-2">
           {sortedQuants.map((quant) => {

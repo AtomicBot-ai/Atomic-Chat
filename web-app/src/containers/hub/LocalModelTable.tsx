@@ -230,6 +230,11 @@ export function LocalModelTable({
       const facts = needsParams
         ? { ...listed, params: hubParams[repo] ?? undefined }
         : listed
+      const engines = facts.engines.filter((id) => availableEngines.has(id))
+      if (atomicSelected && engines.includes('atomic-engine')) {
+        engines.splice(engines.indexOf('atomic-engine'), 1)
+        engines.unshift('atomic-engine')
+      }
       return {
         ...item,
         model,
@@ -238,7 +243,7 @@ export function LocalModelTable({
         formatLabel: item.unserved
           ? SAFETENSORS_FORMAT_LABEL
           : HUB_FORMAT_LABELS[facts.format],
-        engines: facts.engines.filter((id) => availableEngines.has(id)),
+        engines,
         // Until Hugging Face answers, rather than a "—" that turns into a number.
         paramsLoading: needsParams && !(repo in hubParams),
         cardLoading: awaitsCard(item),

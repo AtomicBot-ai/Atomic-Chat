@@ -103,7 +103,7 @@ import {
 import { hubRepoId } from '@/lib/hub-model-facts'
 import { modelEngineIds } from '@/lib/hub-model-engines'
 import { atomicEngineDiscoveryCards } from '@/services/models/hf-catalog'
-import { extractModelName } from '@/lib/models'
+import { extractModelName, isAtomicChatRepo } from '@/lib/models'
 import { PlatformFeatures } from '@/lib/platform/const'
 import { PlatformFeature } from '@/lib/platform/types'
 import { getModelSearchService } from '@/services/model-search'
@@ -1389,19 +1389,25 @@ function ChatHub({
         })
       }
 
-      // The feed is already in Hugging Face's order for this sort, so it is
-      // appended as a section rather than re-sorted into the picks. A repo
-      // the catalog knows is shown from the catalog, sizes included; one the
-      // user has scrolled to shows the card fetched for it; the rest stay
-      // lightweight until they come on screen.
+      // Include AtomicChat builds from the catalog even when they are absent
+      // from the first page of the global Hugging Face listing.
       const taken = new Set(
         staffPickModels.map((m) => m.model_name.toLowerCase())
       )
       const bySource = new Map(
         sources.map((m) => [m.model_name.toLowerCase(), m])
       )
-      const feedRows: HubListItem[] = []
-      for (const entry of feed.models) {
+      const catalogBuilds = sources.filter(
+        (model) =>
+          isAtomicChatRepo(model) &&
+          modelFormat(model) === picksFormat &&
+          (picksFormat === 'mlx'
+            ? model.safetensors_files?.length
+            : model.quants?.length)
+      )
+      const atomicModels: CatalogModel[] = []
+      const communityModels: CatalogModel[] = []
+      for (const entry of [...catalogBuilds, ...feed.models]) {
         const key = entry.model_name.toLowerCase()
         if (taken.has(key)) continue
         taken.add(key)
@@ -1417,12 +1423,17 @@ function ChatHub({
         ) {
           continue
         }
-        feedRows.push({
-          model,
-          fromHuggingFace: true,
-          section: t('hub:feedTitle'),
-        })
+        if (isAtomicChatRepo(model)) atomicModels.push(model)
+        else communityModels.push(model)
       }
+      const feedRows = [
+        ...sortModels(atomicModels, filters.sort),
+        ...communityModels,
+      ].map((model) => ({
+        model,
+        fromHuggingFace: true,
+        section: t('hub:feedTitle'),
+      }))
       return [...picks, ...feedRows]
     }
 
@@ -1534,6 +1545,7 @@ function ChatHub({
     installedResults,
     atomicSelected,
     providers,
+    picksFormat,
     staffPickModels,
     pickByRepo,
     catalogResults,
@@ -2065,7 +2077,7 @@ function ChatHub({
               selected={selectedItem?.model.model_name ?? selectedRepo}
               revealSelected={showLinkedCard}
               onSelect={selectModel}
-              budgetBytes={atomicSelected ? 0 : budgetBytes}
+              budgetBytes={budgetBytes}
               format={tableFormat}
               atomicSelected={atomicSelected}
               availableEngines={availableEngineIds}

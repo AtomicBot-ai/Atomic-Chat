@@ -21,6 +21,8 @@ export interface ModelQuant {
   file_size: string
   /** GGUF bytes across all shards, excluding verified tensors read on demand. */
   residentWeightBytes?: number
+  /** Verified on-demand GGUF tensor bytes across all shards. */
+  lazyTensorBytes?: number
 }
 
 export interface MMProjModel {

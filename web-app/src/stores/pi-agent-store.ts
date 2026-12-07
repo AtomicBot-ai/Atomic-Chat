@@ -1,5 +1,6 @@
 import {
   capturePiMessage,
+  capturePiStreamInterruption,
   capturePiFailure,
   finishPiRun,
   observePiEvent,
@@ -13,6 +14,8 @@ import {
   type Delivery,
   type QueuedPrompt,
 } from '@/lib/pi/queue'
+import { holdModel, type ModelHold } from '@/lib/model-lifecycle'
+import { pendingModelSwitch } from '@/utils/switchModel'
 import { piEffort } from '@/lib/pi/effort'
 import { toast } from 'sonner'
 import { create } from 'zustand'
@@ -62,6 +65,9 @@ import {
 } from '@/services/pi-agent/tauri'
 import {
   historyFromEntries,
+  keepPiPartial,
+  piInterruption,
+  type PiInterruption,
   piMessageTimestamp,
   reducePiEvent,
   type PiEvent,
@@ -79,7 +85,7 @@ type View = {
   starting: boolean
   error?: string
   dialogs: (Dialog & { awaitingInput?: boolean })[]
-  failures: { afterUser: number; text: string }[]
+  failures: NonNullable<NonNullable<Thread['metadata']>['piFailures']>
   queue: QueuedPrompt[]
   sessionModel?: ThreadModel
   commands: string[]
@@ -113,8 +119,23 @@ function update(id: string, change: Partial<View>) {
 const saves = new Map<string, Promise<void>>()
 const persisted = new Map<string, Map<string, string>>()
 const generation = new Map<string, number>()
+const modelHolds = new Map<string, ModelHold>()
+function releaseModel(id: string) {
+  modelHolds.get(id)?.release()
+  modelHolds.delete(id)
+}
+function holdSessionModel(id: string, model: ThreadModel) {
+  releaseModel(id)
+  // Pi explicitly signals settlement, including after a long tool or approval wait.
+  const hold = holdModel(model.provider, model.id, Infinity)
+  modelHolds.set(id, hold)
+}
 const preparations = new Map<string, AbortController>()
-export function recordPiError(id: string, reason: unknown) {
+export function recordPiError(
+  id: string,
+  reason: unknown,
+  interruption?: PiInterruption
+) {
   const view = current(id)
   const user = view.messages.findLast((message) => message.role === 'user')
   const timestamp = user ? piMessageTimestamp(user) : 0
@@ -127,7 +148,10 @@ export function recordPiError(id: string, reason: unknown) {
   const failures =
     last?.afterUser === afterUser && last.text === text
       ? previous
-      : [...previous, { afterUser, text }]
+      : [
+          ...previous,
+          { afterUser, text, ...(interruption && { interruption }) },
+        ]
   update(id, { error: text, failures, starting: false })
   if (failures !== view.failures)
     useThreads
@@ -161,7 +185,12 @@ export async function openAgentHistory(id: string) {
     update(id, {
       historyLoaded: true,
       messages: convertThreadMessagesToUIMessages(rows),
-      failures: metadata?.piFailures ?? current(id).failures,
+      failures: (metadata?.piFailures ?? current(id).failures).map((failure) =>
+        !failure.interruption &&
+        failure.text.includes('Stream ended without finish_reason')
+          ? { ...failure, interruption: 'streamInterrupted' }
+          : failure
+      ),
       context: metadata?.piContext,
       sessionModel: metadata?.piContext?.model,
     })
@@ -184,6 +213,7 @@ export async function reconnectAgent(id: string) {
   )
   if (!attached) {
     if (generation.get(id) === serial) {
+      releaseModel(id)
       finishPiRun(id, 'unobserved')
       update(id, {
         streaming: false,
@@ -200,7 +230,13 @@ export async function reconnectAgent(id: string) {
     callPi<{ commands: { name: string }[] }>(id, 'get_commands'),
   ])
   if (generation.get(id) !== serial) return
-  if (state.isStreaming === false) finishPiRun(id, 'unobserved')
+  const sessionModel = current(id).sessionModel
+  if (state.isStreaming && sessionModel) {
+    holdSessionModel(id, sessionModel)
+  } else if (!state.isStreaming) {
+    releaseModel(id)
+    finishPiRun(id, 'unobserved')
+  }
   update(id, {
     streaming: state.isStreaming,
     commands: [
@@ -214,7 +250,21 @@ async function saveHistory(id: string, serial: number) {
   if (generation.get(id) !== serial) return
   const { entries } = await callPi<{ entries: Entry[] }>(id, 'get_entries')
   if (generation.get(id) !== serial) return
-  const messages = historyFromEntries(entries)
+  const partials = new Set(
+    entries
+      .filter((entry) => entry.message && piInterruption(entry.message))
+      .map((entry) => entry.id)
+  )
+  const liveByTime = new Map(
+    current(id)
+      .messages.filter((message) => message.role === 'assistant')
+      .map((message) => [piMessageTimestamp(message), message])
+  )
+  const messages = historyFromEntries(entries).map((message) =>
+    partials.has(message.id)
+      ? keepPiPartial(message, liveByTime.get(piMessageTimestamp(message)))
+      : message
+  )
   const saved = persisted.get(id) ?? new Map<string, string>()
   persisted.set(id, saved)
   const svc = getServiceHub().messages()
@@ -516,10 +566,12 @@ function receive(id: string, serial: number, event: PiEvent) {
       update(id, { streaming: true, starting: false, error: undefined })
       break
     case 'agent_settled':
+      releaseModel(id)
       update(id, {
         streaming: false,
-        starting: false,
-        pendingPrompt: undefined,
+        ...(preparations.has(id)
+          ? {}
+          : { starting: false, pendingPrompt: undefined }),
         dialogs: [],
         status: undefined,
       })
@@ -528,6 +580,7 @@ function receive(id: string, serial: number, event: PiEvent) {
       void refreshAgentContext(id, serial).catch(() => {})
       break
     case 'exit':
+      releaseModel(id)
       generation.set(id, serial + 1)
       persistContext(id)
       if (view.streaming || view.starting)
@@ -625,13 +678,18 @@ function receive(id: string, serial: number, event: PiEvent) {
           ...(receivedPrompt && { pendingPrompt: undefined }),
         })
       }
-      if (
-        event.type === 'message_end' &&
-        typeof event.message === 'object' &&
-        event.message.stopReason !== 'aborted' &&
-        event.message.errorMessage
-      ) {
-        recordPiError(id, event.message.errorMessage)
+      if (event.type === 'message_end' && typeof event.message === 'object') {
+        const msg = event.message
+        const interruption = piInterruption(msg)
+        if (interruption) {
+          if (!msg.atomicContinue)
+            recordPiError(id, i18n.t('chat:pi.' + interruption), interruption)
+          if (interruption === 'streamInterrupted') {
+            capturePiStreamInterruption(msg, view.sessionModel)
+          }
+        } else if (msg.stopReason !== 'aborted' && msg.errorMessage) {
+          recordPiError(id, msg.errorMessage)
+        }
       }
     }
   }
@@ -657,10 +715,11 @@ export async function sendAgent(
 ) {
   const thread = useThreads.getState().threads[id]
   const agent = thread?.metadata?.agent
-  if (!agent || current(id).starting) return
+  if (!agent || current(id).starting || preparations.has(id)) return
   const preparation = new AbortController()
   const signal = preparation.signal
   const submittedAt = Date.now()
+  let preparationHold: ModelHold | undefined
   let stage: 'preparation' | 'submission' = 'preparation'
   try {
     const images = (files ?? []).map((file) => {
@@ -668,7 +727,8 @@ export async function sendAgent(
       if (!match) throw new Error(t('chat:pi.imageOnly'))
       return { type: 'image', mimeType: match[1], data: match[2] }
     })
-    if (current(id).streaming) {
+    const switchingAtSubmit = pendingModelSwitch()
+    if (current(id).streaming && !switchingAtSubmit) {
       stage = 'submission'
       const item = {
         id: crypto.randomUUID(),
@@ -726,7 +786,7 @@ export async function sendAgent(
       return
     }
     await openAgentHistory(id)
-    if (current(id).starting) return
+    if (current(id).starting || preparations.has(id)) return
     preparations.set(id, preparation)
     update(id, {
       starting: true,
@@ -735,6 +795,41 @@ export async function sendAgent(
     })
     await useThreads.getState().awaitThreadPersistence(id)
     signal.throwIfAborted()
+    if (switchingAtSubmit && current(id).streaming) {
+      // Keep this explicit submission out of the old session's steer queue.
+      await new Promise<void>((resolve) => {
+        const finish = () => {
+          unsubscribe()
+          signal.removeEventListener('abort', finish)
+          resolve()
+        }
+        const unsubscribe = usePiStore.subscribe(() => {
+          if (!current(id).streaming) finish()
+        })
+        signal.addEventListener('abort', finish, { once: true })
+      })
+      signal.throwIfAborted()
+    }
+    let switching = switchingAtSubmit ?? pendingModelSwitch()
+    while (switching) {
+      try {
+        await switching
+      } catch (error) {
+        if (!pendingModelSwitch() || pendingModelSwitch() === switching)
+          throw error
+      }
+      signal.throwIfAborted()
+      switching = pendingModelSwitch()
+    }
+    const { selectedModel, selectedProvider } = useModelProvider.getState()
+    const target =
+      servedModel() ??
+      (selectedModel && selectedProvider
+        ? { model: selectedModel.id, provider: selectedProvider }
+        : null)
+    if (!target) throw new Error(t('chat:pi.modelRequired'))
+    preparationHold = holdModel(target.provider, target.model, Infinity)
+    signal.addEventListener('abort', preparationHold.release, { once: true })
     if (useAppState.getState().serverStatus !== 'running') {
       try {
         await startLocalApiServer()
@@ -744,22 +839,26 @@ export async function sendAgent(
       useAppState.getState().setServerStatus('running')
     }
     signal.throwIfAborted()
-    let target = servedModel()
-    if (target) await ensureServedModelRunning()
-    else {
-      const { selectedModel, selectedProvider } = useModelProvider.getState()
-      if (selectedModel && selectedProvider) {
-        target = { model: selectedModel.id, provider: selectedProvider }
-        if (isLocalProvider(selectedProvider))
-          await loadServedModel(getServiceHub().models(), target)
-      }
+    if (isLocalProvider(target.provider)) {
+      const serving = servedModel()
+      if (
+        serving?.model === target.model &&
+        serving.provider === target.provider
+      )
+        await ensureServedModelRunning()
+      else await loadServedModel(getServiceHub().models(), target)
+      const active = await getServiceHub()
+        .models()
+        .getActiveModels(target.provider)
+      if (!active.includes(target.model))
+        throw new Error(t('chat:pi.modelNotReady', { model: target.model }))
     }
     signal.throwIfAborted()
     const provider = useModelProvider
       .getState()
-      .getProviderByName(target?.provider ?? '')
-    const model = provider?.models.find((m) => m.id === target?.model)
-    if (!target || !model || !piModelAvailable(provider, model))
+      .getProviderByName(target.provider)
+    const model = provider?.models.find((m) => m.id === target.model)
+    if (!model || !piModelAvailable(provider, model))
       throw new Error(t('chat:pi.modelRequired'))
     const pi = INTEGRATION_AGENTS.find((a) => a.id === 'pi')
     if (!pi) throw new Error(t('chat:pi.unavailable'))
@@ -796,12 +895,31 @@ export async function sendAgent(
       : undefined
     const assistant = resolveAssistantForThread(id, project?.assistantId)
     const localModel = isLocalProvider(target.provider)
+    const assistantSampling = getSamplingParamsForThread(
+      id,
+      project?.assistantId
+    )
+    const requestedOutput = assistantSampling.params?.max_output_tokens
+    const engineOutput =
+      model.settings?.max_output_tokens?.controller_props.value ??
+      provider?.settings?.find((setting) => setting.key === 'max_output_tokens')
+        ?.controller_props.value
+    const positiveLimit = (value: unknown) =>
+      typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+        ? Math.min(value, contextWindow)
+        : undefined
+    const engineLimit = positiveLimit(engineOutput)
+    const requestedLimit = positiveLimit(requestedOutput)
+    const maxOutputTokens =
+      engineLimit && requestedLimit
+        ? Math.min(engineLimit, requestedLimit)
+        : (engineLimit ?? requestedLimit)
     const params = localModel
       ? modelSamplingParams(
           target.provider,
           target.model,
           provider?.settings,
-          getSamplingParamsForThread(id, project?.assistantId)
+          assistantSampling
         )
       : {}
     const sampling = Object.fromEntries(
@@ -840,6 +958,7 @@ export async function sendAgent(
         apiKey: server.apiKey,
         model: target.model,
         contextWindow,
+        maxOutputTokens,
         reasoning: effort.supportsThinking,
         thinkingLevel: effort.level,
         thinkingLevelMap: effort.map,
@@ -900,6 +1019,7 @@ export async function sendAgent(
       approval_mode: useAgentMode.getState().getApprovalMode(id),
       has_project: Boolean(projectId),
     })
+    holdSessionModel(id, { id: target.model, provider: target.provider })
     stage = 'submission'
     const response = await callPi<{ disposition: string }>(id, 'prompt', {
       message: text,
@@ -910,15 +1030,20 @@ export async function sendAgent(
       starting: false,
       ...(response.disposition === 'handled' && { pendingPrompt: undefined }),
     })
-    if (response.disposition === 'handled') scheduleSave(id, serial)
+    if (response.disposition === 'handled') {
+      releaseModel(id)
+      scheduleSave(id, serial)
+    }
   } catch (reason) {
     if (signal.aborted) return
+    if (!current(id).streaming) releaseModel(id)
     capturePiFailure(stage, reason, id)
     if (!usePrompt.getState().getDraft(id))
       usePrompt.getState().setDraft(id, text)
     update(id, { pendingPrompt: undefined })
     recordPiError(id, reason)
   } finally {
+    preparationHold?.release()
     if (preparations.get(id) === preparation) preparations.delete(id)
   }
 }
@@ -941,7 +1066,7 @@ export async function agentAction(
     if (pending && !usePrompt.getState().getDraft(id))
       usePrompt.getState().setDraft(id, pending.text)
     update(id, { starting: false, pendingPrompt: undefined })
-    return
+    if (!current(id).streaming) return
   }
   try {
     if (command === 'clear_queue') {

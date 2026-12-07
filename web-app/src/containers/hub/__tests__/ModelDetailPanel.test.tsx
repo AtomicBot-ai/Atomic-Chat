@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { atomicEngineCards } from '@/services/models/hf-catalog'
 import { hubModelFacts } from '@/lib/hub-model-facts'
 import type { CatalogModel } from '@/services/models/types'
 
@@ -106,6 +107,25 @@ describe('ModelDetailPanel', () => {
     expect(screen.queryByRole('button', { name: 'hub:loras.find' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'hub:drafters.find' })).toBeNull()
     expect(screen.getByTestId('download-options')).toBeInTheDocument()
+  })
+
+  it('shows the disk-backed table and remaining weights of Atomic Q4 Compact on a 24 GiB Mac', () => {
+    const card = atomicEngineCards().get('atomicchat/qwen4-35b-a3b-gguf')!
+    const quant = card.quants!.find((q) =>
+      q.model_id.endsWith('AD-Q4_K_M-Compact')
+    )!
+    renderPanel(
+      { ...card, preferredQuantId: quant.model_id },
+      {
+        atomicSelected: true,
+        budgetBytes: 24 * GB,
+      }
+    )
+    expect(fact('hub:table.column.thisDevice')).toHaveTextContent('Might fit')
+    const note = screen.getByText(/^hub:residentWeightsEstimate/)
+    expect(note).toHaveTextContent('Atomic Engine')
+    expect(note).toHaveTextContent('"table":"10.7"')
+    expect(note).toHaveTextContent('"size":"22.8"')
   })
 
   it('heads the open row with the name, the repo and its numbers', () => {

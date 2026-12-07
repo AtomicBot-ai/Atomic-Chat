@@ -9,6 +9,7 @@ import strataFixture from '@/services/strata/__tests__/fixtures/catalog.json'
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   cpuArch: '',
+  memoryMiB: 64 * 1024,
   mediaSupported: false,
   decisionSupported: false,
   embeddingSupported: false,
@@ -407,7 +408,7 @@ vi.mock('@/hooks/useHardware', () => ({
     }) => unknown
   ) =>
     selector({
-      hardwareData: { total_memory: 64 * 1024, gpus: [], cpu: { arch: mocks.cpuArch } },
+      hardwareData: { total_memory: mocks.memoryMiB, gpus: [], cpu: { arch: mocks.cpuArch } },
     }),
 }))
 
@@ -477,6 +478,13 @@ const HubPage = () => {
   return <Component />
 }
 
+function setMockProviders(names: string[]) {
+  const state = useModelProvider.getState() as unknown as {
+    providers: Array<{ provider: string }>
+  }
+  state.providers = names.map((provider) => ({ provider, models: [] }))
+}
+
 function macStrataCatalog() {
   vi.stubGlobal('IS_TAURI', true)
   vi.stubGlobal('IS_MACOS', true)
@@ -539,6 +547,8 @@ describe('/hub route', () => {
     mocks.embeddingSupported = false
     mocks.voiceSupported = false
     mocks.audioSupported = false
+    setMockProviders([])
+    mocks.memoryMiB = 64 * 1024
     mocks.cpuArch = ''
     mocks.sources = []
     mocks.fetchStrataCatalog.mockReset().mockResolvedValue([])
@@ -724,6 +734,39 @@ describe('/hub route', () => {
       )
     )
     expect(mocks.listHuggingFaceFeed).toHaveBeenCalledTimes(2)
+  })
+
+  it('leads the Hugging Face section with matching AtomicChat builds across catalog and feed pages', async () => {
+    const atomic = model('AtomicChat/Qwen4-35B-A3B-GGUF', { downloads: 0 })
+    mocks.sources = [
+      model('AtomicChat/MLX-only', { is_mlx: true }),
+      model('AtomicChat/Projector-only', { quants: [], num_quants: 0 }),
+      atomic,
+    ]
+    mocks.listHuggingFaceFeed
+      .mockResolvedValueOnce({
+        models: [model('unsloth/Qwen4-35B-A3B-GGUF', { downloads: 1_000_000 })],
+        nextCursor: 'page-2',
+      })
+      .mockResolvedValueOnce({
+        models: [model('AtomicChat/Fresh-GGUF'), model('other/Third-GGUF')],
+        nextCursor: null,
+      })
+    render(<HubPage />)
+
+    await screen.findByText('Third-GGUF')
+    const heading = screen.getByRole('heading', { name: 'hub:feedTitle' })
+    const first = heading.closest('tr')!.nextElementSibling!
+    expect(first).toHaveTextContent('Qwen4-35B-A3B-GGUF')
+    expect(first).toHaveTextContent('AtomicChat')
+    const second = first.nextElementSibling!
+    expect(second).toHaveTextContent('Fresh-GGUF')
+    expect(second.nextElementSibling).toHaveTextContent('unsloth')
+    expect(second.nextElementSibling!.nextElementSibling).toHaveTextContent(
+      'Third-GGUF'
+    )
+    expect(screen.queryByText('MLX-only')).not.toBeInTheDocument()
+    expect(screen.queryByText('Projector-only')).not.toBeInTheDocument()
   })
 
   it('opens on staff picks with an empty query', () => {
@@ -1041,12 +1084,27 @@ describe('/hub route', () => {
     expect(screen.queryByText('Qwen3.5 4B')).not.toBeInTheDocument()
   })
 
+  it('shows pre-download memory estimates in the Atomic Engine list on a 24 GiB Mac', () => {
+    mocks.cpuArch = 'arm64'
+    setMockProviders(['llamacpp-upstream', 'atomic-engine'])
+    mocks.memoryMiB = 24 * 1024
+    mocks.search = { engine: 'atomic-engine' }
+    const { container } = render(<HubPage />)
+    const row = (repo: string) =>
+      container.querySelector(`[data-model-row="${repo}"]`)
+    expect(row('AtomicChat/Qwen4-35B-A3B-GGUF')).toHaveTextContent('Good fit')
+    expect(row('unsloth/Inkling-2-Mini-GGUF')).toHaveTextContent('Good fit')
+    expect(
+      row('unsloth/Inkling-2-Mini-GGUF')?.lastElementChild
+    ).toHaveTextContent('Atomic Engine')
+  })
+
   it('opens the documented Inkling card through the engine filter without a feed result', () => {
     const repo = 'unsloth/Inkling-2-Mini-GGUF'
     mocks.search = { engine: 'atomic-engine', model: repo }
     render(<HubPage />)
     expect(screen.getByTestId('detail-panel')).toHaveTextContent(repo)
-    expect(screen.getByTestId('detail-panel')).toHaveAttribute('data-quants', '1')
+    expect(screen.getByTestId('detail-panel')).toHaveAttribute('data-quants', '3')
   })
 
   it('forgets the engine on a new launch, like the format', () => {
@@ -1542,17 +1600,10 @@ describe('/hub route', () => {
       ],
       projectors: [],
     })
-    const providers = (names: string[]) => {
-      ;(
-        useModelProvider.getState() as unknown as {
-          providers: Array<{ provider: string }>
-        }
-      ).providers = names.map((provider) => ({ provider }))
-    }
 
     beforeEach(() => {
       useModelCompatibilityStore.setState({ families: null })
-      providers(['llamacpp-upstream', 'atomic-prism'])
+      setMockProviders(['llamacpp-upstream', 'atomic-prism'])
       mocks.prismFamilies.mockResolvedValue({
         rules_version: 1,
         families: [
@@ -1566,8 +1617,6 @@ describe('/hub route', () => {
         ],
       })
     })
-
-    afterEach(() => providers([]))
 
     it('lists the Bonsai families under their own heading, featured first, and nothing else', async () => {
       setHubFormat('atomic-prism')
@@ -1611,7 +1660,7 @@ describe('/hub route', () => {
     })
 
     it('is GGUF where PrismML is not offered', () => {
-      providers(['llamacpp-upstream'])
+      setMockProviders(['llamacpp-upstream'])
       setHubFormat('atomic-prism')
 
       render(<HubPage />)

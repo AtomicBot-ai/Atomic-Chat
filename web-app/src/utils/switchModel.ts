@@ -345,6 +345,10 @@ function setLastUsedModel(provider: string, model: string) {
 // `stopAllModels()`-es it away, producing the "turboquant switch briefly
 // launched an MLX server, dropped it, failed, then worked on retry" race.
 let activeSwitchPromise: Promise<void> | null = null
+/** Agent submissions join the same switch the model picker is showing. */
+export function pendingModelSwitch() {
+  return activeSwitchPromise
+}
 /**
  * The last switch the user declined because it would cut off running agents,
  * with the newest switch number asked for by then: a switch for the same

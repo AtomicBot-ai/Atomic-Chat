@@ -1,5 +1,6 @@
 {
-  "residentWeightsEstimate": "Jika llama.cpp membaca tabel embedding sesuai kebutuhan, bobot lainnya menggunakan sekitar {{size}} GiB. Konteks dan buffer saat eksekusi memerlukan memori tambahan.",
+  "atomicEngineDownloadOnly": "Di Atomic Engine, kuantisasi ini hanya tersedia untuk diunduh.",
+  "residentWeightsEstimate": "{{engine}} dapat membaca tabel embedding sebesar {{table}} GiB dari disk. Bobot lainnya menggunakan sekitar {{size}} GiB. Sistem operasi, konteks, dan buffer memerlukan memori tambahan.",
   "sortNewest": "Terbaru",
   "sortMostDownloaded": "Paling Banyak Diunduh",
   "newChat": "Chat baru",

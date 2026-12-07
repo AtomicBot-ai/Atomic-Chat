@@ -80,6 +80,8 @@ export function getProviderLogo(provider: string) {
   switch (provider) {
     case 'atomic-engine':
       return '/images/transparent-logo.png'
+    case 'strata':
+      return '/images/model-provider/strata.svg'
     case 'jan':
       return '/images/model-provider/jan.png'
     // Both engines the app starts, plus the `llama-server` the user starts and

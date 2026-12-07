@@ -10,6 +10,7 @@ export type PiStart = {
   apiKey: string
   model: string
   contextWindow: number
+  maxOutputTokens?: number
   reasoning: boolean
   vision: boolean
   provider: string

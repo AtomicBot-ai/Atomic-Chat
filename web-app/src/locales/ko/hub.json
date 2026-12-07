@@ -1,5 +1,6 @@
 {
-  "residentWeightsEstimate": "llama.cpp가 임베딩 테이블을 필요할 때 읽으면 나머지 가중치는 약 {{size}} GiB를 차지합니다. 컨텍스트와 작업 버퍼에는 추가 메모리가 필요합니다.",
+  "atomicEngineDownloadOnly": "Atomic Engine에서는 이 양자화 모델을 다운로드만 할 수 있습니다.",
+  "residentWeightsEstimate": "{{engine}}은 {{table}} GiB 임베딩 테이블을 디스크에서 읽을 수 있습니다. 나머지 가중치는 약 {{size}} GiB를 차지합니다. 운영 체제, 컨텍스트 및 작업 버퍼에 추가 메모리가 필요합니다.",
   "sortNewest": "최신순",
   "sortMostDownloaded": "다운로드순",
   "newChat": "새 채팅",

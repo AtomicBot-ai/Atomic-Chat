@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { readFile, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
+import type { AssistantMessage } from '@earendil-works/pi-ai'
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent'
 
 // Pi expands @, ~, file URLs, Windows shell drive paths and Unicode spaces
@@ -199,6 +200,8 @@ export default function atomicApproval(pi: ExtensionAPI) {
     ? JSON.parse(readFileSync(catalogPath, 'utf8'))
     : { skills: [], tools: [] }
   const tools = new Map(catalog.tools.map((tool) => [tool.alias, tool]))
+  let outputLimit: number | undefined
+  let reasoningBudget: number | undefined
   if (catalog.sampling || catalog.reasoningFields) {
     pi.on('before_provider_request', ({ payload }) => {
       if (!payload || typeof payload !== 'object' || Array.isArray(payload))
@@ -222,9 +225,131 @@ export default function atomicApproval(pi: ExtensionAPI) {
           }
         }
       }
+      const limit = body.max_tokens ?? body.max_completion_tokens
+      outputLimit = typeof limit === 'number' && limit > 0 ? limit : undefined
+      reasoningBudget = undefined
+      // Pi has already accounted for the prompt, tools and context safety margin.
+      // Bound numeric thinking controls only on transports that requested them.
+      const template = body.chat_template_kwargs as
+        | Record<string, unknown>
+        | undefined
+      for (const [object, key] of [
+        [body, 'reasoning_budget_tokens'],
+        [body, 'thinking_budget'],
+        [template, 'thinking_budget'],
+      ] as const) {
+        const budget = object?.[key]
+        if (object && typeof budget === 'number' && budget >= 0) {
+          const reserve =
+            outputLimit && Math.min(1024, Math.ceil(outputLimit / 4))
+          reasoningBudget =
+            outputLimit && reserve
+              ? Math.min(budget, outputLimit - reserve)
+              : budget
+          object[key] = reasoningBudget
+        }
+      }
       return body
     })
   }
+  // One extra generation per user-initiated run, including any tool turns.
+  let continuedOutput = false
+  let partialOutput: AssistantMessage | undefined
+  pi.on('agent_settled', () => {
+    continuedOutput = false
+    partialOutput = undefined
+  })
+  const continuationType = 'atomic-continue-output'
+  pi.on('context', ({ messages }) => {
+    const partial = partialOutput
+    partialOutput = undefined
+    const last = messages.at(-1)
+    if (
+      !partial ||
+      last?.role !== 'custom' ||
+      last.customType !== continuationType
+    )
+      return
+    // Pi can omit the interrupted message from its model context. Restore its
+    // assistant role for this request only. Its recorded stop reason stays intact.
+    const history = messages
+      .slice(0, -1)
+      .filter(
+        (message) =>
+          !(
+            message.role === 'assistant' &&
+            message.timestamp === partial.timestamp
+          )
+      )
+    const projected: AssistantMessage = { ...partial, stopReason: 'stop' }
+    if (
+      !partial.content.some((part) => part.type === 'text' && part.text.trim())
+    ) {
+      // The OpenAI-compatible serializer drops a reasoning-only assistant message.
+      projected.content = [
+        ...partial.content,
+        { type: 'text', text: '(Response paused during reasoning.)' },
+      ]
+    }
+    return { messages: [...history, projected, last] }
+  })
+  pi.on('agent_before_settle', (event) => {
+    if (!partialOutput) return
+    return {
+      entries: [
+        ...event.entries,
+        {
+          type: 'custom_message',
+          customType: continuationType,
+          content:
+            'Continue from the partial response. Give the user the answer or take the next necessary action. Avoid repeating earlier reasoning or completed actions.',
+          display: false,
+        },
+      ],
+      continue: true,
+    }
+  })
+  pi.on('message_end', ({ message }, ctx) => {
+    if (message.role !== 'assistant') return
+    const missingFinish =
+      message.stopReason === 'error' &&
+      message.errorMessage?.includes('Stream ended without finish_reason')
+    if (!missingFinish && message.stopReason !== 'length') return
+    if (
+      !continuedOutput &&
+      !ctx.hasPendingMessages() &&
+      message.content.every(
+        (part) => part.type === 'text' || part.type === 'thinking'
+      ) &&
+      message.content.some(
+        (part) =>
+          (part.type === 'text' && part.text.trim()) ||
+          (part.type === 'thinking' && part.thinking.trim())
+      )
+    ) {
+      continuedOutput = true
+      partialOutput = message
+      return {
+        message: {
+          ...message,
+          atomicContinue: true,
+          // Keep the original error for diagnostics. A distinct error message
+          // avoids Pi's string-based replay of the failed provider request.
+          ...(missingFinish && {
+            atomicStreamError: message.errorMessage,
+            errorMessage: 'Incomplete assistant response',
+            atomicLimits: { outputLimit, reasoningBudget },
+          }),
+        },
+      }
+    }
+    if (missingFinish) {
+      ctx.abort()
+      return {
+        message: { ...message, atomicLimits: { outputLimit, reasoningBudget } },
+      }
+    }
+  })
   pi.on('before_agent_start', (event) => ({
     systemPrompt:
       event.systemPrompt +

@@ -10,7 +10,11 @@ import { HuggingFaceRepoLink } from './HuggingFaceRepoLink'
 import { FitBadge } from '@/containers/hub/FitBadge'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { HUB_FORMAT_LABELS, listedDeviceQuant, modelDownloadSizeText } from '@/lib/hub-filters'
-import { hubEngineLabel, type HubEngineId } from '@/lib/hub-model-engines'
+import {
+  hubEngineLabel,
+  isAtomicEngineFile,
+  type HubEngineId,
+} from '@/lib/hub-model-engines'
 import { hubRepoId, type HubModelFacts } from '@/lib/hub-model-facts'
 import { foundryLocalOf } from '@/lib/foundry-local/hub'
 import { liteRtLmOf } from '@/lib/litert-lm/hub'
@@ -162,7 +166,7 @@ export function ModelDetailPanel({
       ? modelDownloadSizeText(model, quant)
       : facts.sizeText
   const fit =
-    hasWeightEstimates && quant && budgetBytes > 0
+    (atomicSelected || hasWeightEstimates) && quant && budgetBytes > 0
       ? quantFit(model, quant, budgetBytes)
       : facts.fit
   const foundry = foundryLocalOf(model)
@@ -309,7 +313,9 @@ export function ModelDetailPanel({
         <SourceLink model={model} />
       </header>
       {atomicSelected && model.description && (
-        <p className="px-4 pt-3 text-sm text-muted-foreground">{model.description}</p>
+        <p className="px-4 pt-3 text-sm text-muted-foreground">
+          {model.description}
+        </p>
       )}
       <dl className="model-expanded-facts grid gap-3 p-4 text-xs">
         {items.map(([label, value]) => (
@@ -319,9 +325,20 @@ export function ModelDetailPanel({
           </div>
         ))}
       </dl>
-      {!atomicSelected && resident !== undefined && (
+      {quant?.lazyTensorBytes !== undefined && resident !== undefined && (
         <p className="px-4 pb-3 text-xs text-muted-foreground">
           {t('hub:residentWeightsEstimate', {
+            engine: hubEngineLabel(
+              atomicSelected && isAtomicEngineFile(model, quant.path)
+                ? 'atomic-engine'
+                : 'llamacpp-upstream'
+            ),
+            table: (quant.lazyTensorBytes / 1024 ** 3).toLocaleString(
+              i18n.language,
+              {
+                maximumFractionDigits: 1,
+              }
+            ),
             size: (resident / 1024 ** 3).toLocaleString(i18n.language, {
               maximumFractionDigits: 1,
             }),
@@ -357,7 +374,11 @@ export function ModelDetailPanel({
             model={model}
             budgetBytes={budgetBytes}
             onStrataVariantChange={onStrataVariantChange}
-            onQuantChange={atomicSelected || hasWeightEstimates ? setSelectedQuantId : undefined}
+            onQuantChange={
+              atomicSelected || hasWeightEstimates
+                ? setSelectedQuantId
+                : undefined
+            }
           />
         )}
       </div>

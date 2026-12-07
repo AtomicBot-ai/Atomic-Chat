@@ -1,5 +1,6 @@
 {
-  "residentWeightsEstimate": "Quando o llama.cpp lê a tabela de embeddings sob demanda, os demais pesos ocupam cerca de {{size}} GiB. O contexto e os buffers de execução precisam de memória adicional.",
+  "atomicEngineDownloadOnly": "No Atomic Engine, esta quantização está disponível apenas para download.",
+  "residentWeightsEstimate": "{{engine}} pode ler do disco a tabela de embeddings de {{table}} GiB. Os demais pesos ocupam cerca de {{size}} GiB. Reserve memória adicional para o sistema, o contexto e os buffers.",
   "sortNewest": "Mais Recentes",
   "sortMostDownloaded": "Mais Baixados",
   "newChat": "Nova conversa",

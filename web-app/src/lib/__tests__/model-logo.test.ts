@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { BASELINE_DIFFUSION_CATALOG } from '@/services/diffusion-catalog-baseline'
 import { getBaselineDecisionCatalog } from '@/services/decision-catalog-registry'
 import { getBaselineEmbeddingCatalog } from '@/services/embedding-catalog-registry'
@@ -69,6 +71,54 @@ describe('iconKeyLogoSrc', () => {
 })
 
 describe('modelFamilyLogoSrc', () => {
+  it.each([
+    [
+      'AtomicChat/Inkling-2-Mini-Uncensored-GGUF',
+      '/images/model-provider/thinking-machines.webp',
+    ],
+    [
+      'AtomicChat/MiniCPM-V-4.7-35B-A3B-Uncensored-GGUF',
+      '/images/model-provider/openbmb.webp',
+    ],
+    [
+      'AtomicChat/Ripple-65B-Preview-GGUF',
+      '/images/model-provider/ricursive.webp',
+    ],
+    ['kwaivgi/kling-v3.0-std', '/svg/kling-color.svg'],
+  ])('shows the original publisher for %s', (model, expected) => {
+    expect(modelFamilyLogoSrc(model)).toBe(expected)
+  })
+
+  it('ships a matching family logo for every staff pick and hardware recommendation', () => {
+    const catalog = JSON.parse(
+      readFileSync(
+        resolve(
+          __dirname,
+          '../../../../core/src/browser/modelCatalogBaseline.json'
+        ),
+        'utf8'
+      )
+    )
+    const recommended = catalog.collections.recommended
+    const entries = [
+      ...catalog.collections['staff-picks'].entries,
+      ...recommended.recommendations,
+      ...recommended.low_spec_recommendations,
+      ...Object.values(recommended.tiers).flat(),
+    ]
+    for (const { model } of entries) {
+      const { model_name, title, icon } = catalog.models[model].definition
+      const src = modelFamilyLogoSrc(model_name)
+      expect(src, model_name).toBeTruthy()
+      if (icon) expect(iconKeyLogoSrc(icon), model_name).toBe(src)
+      if (title) expect(modelFamilyLogoSrc(title), title).toBe(src)
+      expect(
+        existsSync(resolve(__dirname, '../../../public', `.${src}`)),
+        model_name
+      ).toBe(true)
+    }
+  })
+
   it('matches a family regardless of the quantizing org', () => {
     expect(modelFamilyLogoSrc('someone/gemma-4-12b-it-GGUF')).toBe(
       '/svg/google-color.svg'

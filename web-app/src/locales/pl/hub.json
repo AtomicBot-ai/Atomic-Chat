@@ -1,5 +1,6 @@
 {
-  "residentWeightsEstimate": "Gdy llama.cpp odczytuje tablicę osadzeń na żądanie, pozostałe wagi zajmują około {{size}} GiB. Kontekst i bufory robocze wymagają dodatkowej pamięci.",
+  "atomicEngineDownloadOnly": "W Atomic Engine ten wariant kwantyzacji jest dostępny tylko do pobrania.",
+  "residentWeightsEstimate": "{{engine}} może odczytywać z dysku tabelę osadzeń o rozmiarze {{table}} GiB. Pozostałe wagi zajmują około {{size}} GiB. System, kontekst i bufory robocze wymagają dodatkowej pamięci.",
   "sortNewest": "Najnowsze",
   "sortMostDownloaded": "Najczęściej pobierane",
   "newChat": "Nowy czat",

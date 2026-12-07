@@ -1,5 +1,6 @@
 {
-  "residentWeightsEstimate": "llama.cpp 按需讀取嵌入表時，其餘權重約佔 {{size}} GiB。上下文和執行時緩衝區還需要額外記憶體。",
+  "atomicEngineDownloadOnly": "此量化版本目前在 Atomic Engine 中僅供下載。",
+  "residentWeightsEstimate": "{{engine}} 可以從磁碟讀取 {{table}} GiB 的嵌入表。其餘權重約佔 {{size}} GiB。作業系統、上下文和執行時緩衝區還需要額外記憶體。",
   "sortNewest": "最新",
   "sortMostDownloaded": "最多下載",
   "newChat": "新對話",

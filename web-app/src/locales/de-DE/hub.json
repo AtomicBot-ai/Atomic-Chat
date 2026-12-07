@@ -1,5 +1,6 @@
 {
-  "residentWeightsEstimate": "Wenn llama.cpp die Embedding-Tabelle bei Bedarf liest, belegen die übrigen Gewichte etwa {{size}} GiB. Kontext und Laufzeitpuffer benötigen zusätzlichen Speicher.",
+  "atomicEngineDownloadOnly": "Diese Quantisierung steht in Atomic Engine nur zum Herunterladen bereit.",
+  "residentWeightsEstimate": "{{engine}} kann die {{table}} GiB große Embedding-Tabelle von der Festplatte lesen. Die übrigen Gewichte belegen etwa {{size}} GiB. Betriebssystem, Kontext und Laufzeitpuffer benötigen zusätzlichen Speicher.",
   "sortNewest": "Neueste",
   "sortMostDownloaded": "Meist heruntergeladen",
   "newChat": "Neuer Chat",

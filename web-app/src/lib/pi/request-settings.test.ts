@@ -65,10 +65,41 @@ it('applies the assistant prompt and sampling to the provider payload while pres
     chat_template_kwargs: { enable_thinking: false, language: 'en' },
   })
   getThinkingLevel.mockReturnValue('medium')
+  expect(
+    hook('before_provider_request')({
+      payload: { ...payload, max_tokens: 800 },
+    })
+  ).toMatchObject({
+    reasoning_budget_tokens: 600,
+    max_tokens: 800,
+  })
   expect(hook('before_provider_request')({ payload })).toMatchObject({
     chat_template_kwargs: payload.chat_template_kwargs,
     reasoning_budget_tokens: 1024,
   })
+})
+
+it('leaves a stream interrupted inside a tool call for manual recovery', () => {
+  vi.stubEnv('ATOMIC_PI_INTEGRATIONS', '')
+  const on = vi.fn()
+  register({ on } as unknown as Parameters<typeof register>[0])
+  const hook = (name: string) =>
+    on.mock.calls.find(([event]) => event === name)![1]
+  const ctx = { hasPendingMessages: () => false, abort: vi.fn() }
+  const msg = {
+    role: 'assistant',
+    stopReason: 'error',
+    errorMessage: 'Stream ended without finish_reason',
+    content: [
+      { type: 'text', text: 'Writing changes' },
+      { type: 'toolCall', id: 'tool1', name: 'write' },
+    ],
+  }
+  expect(
+    hook('message_end')({ message: msg }, ctx).message.atomicContinue
+  ).toBeUndefined()
+  expect(ctx.abort).toHaveBeenCalledOnce()
+  expect(hook('agent_before_settle')({ entries: [] })).toBeUndefined()
 })
 
 it('requires approval to list a local folder in a restricted session', async () => {

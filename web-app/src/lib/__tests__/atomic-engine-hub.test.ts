@@ -81,10 +81,11 @@ it('lists documented weights in the filter and offers the native action only for
   const catalog = structuredClone(atomicModelCatalogBaseline())
   const entries = catalog.collections['atomic-engine-discovery'].entries!
   expect(entries.length).toBeGreaterThan(0)
-  for (const { model } of entries) {
+  for (const { model, variant } of entries) {
     const repo = model.slice('chat:'.length)
     const card = discovery.get(repo.toLowerCase())!
-    expect(card.description).toBe(catalog.models[model].definition.summary)
+    const entry = catalog.models[model]
+    expect(card.description).toBe(entry.variants[variant].summary ?? entry.definition.summary)
     expect(modelEngineIds(card)).toContain('atomic-engine')
     expect(card.quants?.length).toBeGreaterThan(0)
     for (const quant of card.quants!) expect(isAtomicEngineFile(card, quant.path)).toBe(false)
@@ -101,4 +102,24 @@ it('lists documented weights in the filter and offers the native action only for
   expect(isAtomicEngineFile(other, qwen.quants![0].path)).toBe(false)
   delete catalog.collections['atomic-engine-discovery']
   expect([...atomicEngineDiscoveryCards(catalog).keys()]).toEqual([...atomicEngineCards(catalog).keys()])
+})
+
+it('prefers the two AtomicChat Q8 builds and keeps other documented PolyStrata sizes', () => {
+  const catalog = structuredClone(atomicModelCatalogBaseline())
+  catalog.collections['atomic-engine-discovery'].entries!.reverse()
+  const cards = atomicEngineDiscoveryCards(catalog)
+  const owners = [...cards.values()].map((card) => card.model_name.startsWith('AtomicChat/'))
+  expect(owners.lastIndexOf(true)).toBeLessThan(owners.indexOf(false))
+  for (const repo of ['lfm2.5-24b-a2b-gguf', 'flint-gguf']) {
+    const own = cards.get('atomicchat/' + repo)!
+    expect(own.quants?.map((q) => q.path.split('/').pop())).toEqual([
+      expect.stringMatching(/-AD-Q8_0\.gguf$/),
+    ])
+    const unsloth = cards.get('unsloth/' + repo)!
+    expect(unsloth.quants?.some((q) => q.path.endsWith('-Q8_0.gguf'))).toBe(false)
+    expect(unsloth.quants?.some((q) => q.path.endsWith('-UD-Q3_K_XL.gguf'))).toBe(true)
+  }
+  expect(cards.get('unsloth/qwen3.6-35b-a3b-mtp-gguf')?.num_quants).toBe(3)
+  expect(cards.get('hob-forge/kolibri-1-gguf')?.num_quants).toBe(3)
+  expect(cards.get('unsloth/deepseek-v4-flash-0731-gguf')?.num_quants).toBe(1)
 })

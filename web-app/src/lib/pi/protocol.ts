@@ -16,7 +16,10 @@ export type PiMessage = {
   content: Block[] | string
   toolCallId?: string
   isError?: boolean
-  usage?: { totalTokens?: number }
+  usage?: { totalTokens?: number; output?: number }
+  atomicStreamError?: string
+  atomicContinue?: boolean
+  atomicLimits?: { outputLimit?: number; reasoningBudget?: number }
   stopReason?: string
   errorMessage?: string
 }
@@ -67,7 +70,37 @@ export function piMessageTimestamp(message: UIMessage) {
   return live ?? saved?.getTime() ?? Number.POSITIVE_INFINITY
 }
 
+export type PiInterruption = 'outputLimit' | 'streamInterrupted'
+export function piInterruption(message: PiMessage): PiInterruption | undefined {
+  if (message.role !== 'assistant') return
+  if (message.stopReason === 'length') return 'outputLimit'
+  if (
+    message.stopReason === 'error' &&
+    (message.atomicStreamError ?? message.errorMessage)?.includes(
+      'Stream ended without finish_reason'
+    )
+  )
+    return 'streamInterrupted'
+}
+
 type Part = UIMessage['parts'][number]
+
+/** An incomplete final snapshot can omit text already delivered by the stream. */
+export function keepPiPartial(final: UIMessage, live?: UIMessage): UIMessage {
+  if (!live) return final
+  const parts = [...final.parts]
+  for (const [index, item] of live.parts.entries()) {
+    if ((item.type !== 'reasoning' && item.type !== 'text') || !item.text)
+      continue
+    const saved = parts[index]
+    if (
+      !saved ||
+      (saved.type === item.type && item.text.startsWith(saved.text))
+    )
+      parts[index] = item
+  }
+  return { ...final, parts: parts.filter(Boolean) }
+}
 function part(block: Block): Part | undefined {
   if (block.type === 'text') return { type: 'text', text: block.text ?? '' }
   if (block.type === 'thinking')
@@ -213,7 +246,13 @@ export function reducePiEvent(
     const index = messages.findIndex((m) => m.id === id)
     return index < 0
       ? [...messages, next]
-      : messages.map((m, i) => (i === index ? next : m))
+      : messages.map((m, i) =>
+          i === index
+            ? piInterruption(msg)
+              ? keepPiPartial(next, m)
+              : next
+            : m
+        )
   }
   if (
     event.type === 'tool_execution_start' &&

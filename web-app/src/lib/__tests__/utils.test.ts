@@ -23,6 +23,7 @@ describe('getProviderLogo', () => {
       '/images/model-provider/anthropic.svg'
     )
     expect(getProviderLogo('openai')).toBe('/images/model-provider/openai.svg')
+    expect(getProviderLogo('strata')).toBe('/images/model-provider/strata.svg')
     expect(getProviderLogo('gemini')).toBe('/images/model-provider/gemini.svg')
     expect(getProviderLogo('edenai')).toBe(
       '/images/model-provider/edenai.svg'

@@ -158,7 +158,24 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
         role="alert"
         className="min-w-0 rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive wrap-anywhere"
       >
-        {failure.text}
+        {failure.interruption
+          ? t('chat:pi.' + failure.interruption)
+          : failure.text}
+        {failure.interruption &&
+          timestamp === Number.POSITIVE_INFINITY &&
+          start + index === view.failures.length - 1 &&
+          !view.streaming &&
+          !view.starting && (
+            <button
+              type="button"
+              className="ms-2 underline"
+              onClick={() =>
+                void sendAgent(id, t('common:continue'), undefined, t)
+              }
+            >
+              {t('common:continue')}
+            </button>
+          )}
       </div>
     ))
   }

@@ -25,6 +25,43 @@ async fn completion(request: Request<Body>) -> Result<Response<Body>, Infallible
             .as_array()
             .is_some_and(|tools| !tools.is_empty()));
     }
+    if let Some(model @ ("cut" | "cut-recover" | "limited" | "recover" | "empty")) =
+        chat["model"].as_str()
+    {
+        assert_eq!(chat["max_tokens"], 16384);
+        let continuation = chat["messages"].as_array().unwrap().last().unwrap()["content"]
+            .to_string()
+            .contains("Continue from the partial response");
+        if continuation {
+            assert!(
+                chat["messages"].to_string().contains("Partial reasoning"),
+                "the next request must receive the partial work"
+            );
+        }
+        let delta = if model == "empty" {
+            json!({})
+        } else {
+            json!({"reasoning_content":"Partial reasoning"})
+        };
+        let chunk =
+            json!({"id":"local","choices":[{"index":0,"delta":delta,"finish_reason":null}]});
+        let mut stream = format!("data: {chunk}\n\n");
+        let recovered = continuation && matches!(model, "recover" | "cut-recover");
+        if matches!(model, "limited" | "recover") || recovered {
+            let reason = if recovered { "stop" } else { "length" };
+            let delta = if recovered {
+                json!({"content":"Finished"})
+            } else {
+                json!({})
+            };
+            let end = json!({"choices":[{"index":0,"delta":delta,"finish_reason":reason}]});
+            stream.push_str(&format!("data: {end}\n\ndata: [DONE]\n\n"));
+        }
+        return Ok(Response::builder()
+            .header("content-type", "text/event-stream")
+            .body(Body::from(stream))
+            .unwrap());
+    }
     let finished = chat["messages"].as_array().unwrap().last().unwrap()["role"] == "tool";
     let (delta, reason) = if finished {
         (json!({"role":"assistant","content":"Finished"}), "stop")
@@ -196,5 +233,92 @@ async fn shipped_pi_replays_approval_and_resumes_after_model_change() {
     .expect("orphaned group stopped");
     resumed.stop().await;
     assert!(!dir.join("process.json").exists());
+    http.abort();
+}
+
+#[tokio::test]
+#[ignore = "requires the bundled Pi distribution and a loopback fixture server"]
+async fn shipped_pi_distinguishes_length_from_an_interrupted_reasoning_stream() {
+    let scratch = tempfile::tempdir().unwrap();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = Server::from_tcp(listener)
+        .unwrap()
+        .serve(make_service_fn(|_| async {
+            Ok::<_, Infallible>(service_fn(completion))
+        }));
+    let http = tokio::spawn(server);
+    let binary = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("resources/pi")
+        .join(if cfg!(windows) { "pi.exe" } else { "pi" });
+    for (model, expected) in [
+        ("limited", "length"),
+        ("recover", "length"),
+        ("cut", "error"),
+        ("cut-recover", "error"),
+        ("empty", "error"),
+    ] {
+        let req: StartRequest =
+            serde_json::from_value(json!({"threadId":model,"cwd":scratch.path(),
+            "baseUrl":format!("http://{address}/custom"),"model":model,"localModel":true,
+            "apiKey":"fixture","contextWindow":65536,"reasoning":true}))
+            .unwrap();
+        let (sink, mut events) = channel();
+        let session = process::launch(binary.clone(), scratch.path().join(model), req, sink, None)
+            .await
+            .unwrap();
+        session
+            .call(
+                json!({"type":"prompt","message":"Think"}),
+                Duration::from_secs(10),
+            )
+            .await
+            .unwrap();
+        let message = loop {
+            let event = next(&mut events, "message_end").await;
+            if event["message"]["role"] == "assistant" {
+                break event["message"].clone();
+            }
+        };
+        assert_eq!(message["stopReason"], expected, "{message}");
+        if expected == "error" {
+            assert_eq!(message["atomicLimits"]["outputLimit"], 16384);
+        }
+        next(&mut events, "agent_settled").await;
+        let history = session
+            .call(json!({"type":"get_entries"}), Duration::from_secs(10))
+            .await
+            .unwrap();
+        let replies: Vec<_> = history["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| &entry["message"])
+            .filter(|message| message["role"] == "assistant")
+            .collect();
+        if model == "empty" {
+            assert_eq!(replies.len(), 1);
+        } else {
+            assert_eq!(replies.len(), 2, "one bounded continuation for {model}: {history}");
+            assert_eq!(replies[0]["atomicContinue"], true);
+            assert!(replies[1].get("atomicContinue").is_none());
+            assert_eq!(
+                replies[1]["stopReason"],
+                if model.ends_with("recover") {
+                    "stop"
+                } else {
+                    expected
+                }
+            );
+        }
+        assert_eq!(replies[0]["stopReason"], expected);
+        assert_eq!(
+            replies[0]["content"]
+                .to_string()
+                .contains("Partial reasoning"),
+            model != "empty"
+        );
+        session.stop().await;
+    }
     http.abort();
 }

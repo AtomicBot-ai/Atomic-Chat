@@ -18,7 +18,7 @@ const FAMILY_LOGO_RULES: Array<[RegExp, string]> = [
   [/gpt-image|chatgpt-image|gpt-[\d.]+-image/i, '/svg/openai-mark.svg'],
   [/grok-imagine/i, '/images/model-provider/xai.svg'],
   [/seedream|seedance|dreamina/i, '/svg/bytedance-color.svg'],
-  [/kling|kwaivgi/i, '/svg/kling-color.svg'],
+  [/\bkling|kwaivgi/i, '/svg/kling-color.svg'],
   [/hailuo/i, '/svg/hailuo-color.svg'],
   [/\bimage-01\b|minimax-h\d/i, '/svg/minimax.svg'],
   [/runway|\bgen-4|\baleph-\d/i, '/svg/runway.svg'],
@@ -43,10 +43,15 @@ const FAMILY_LOGO_RULES: Array<[RegExp, string]> = [
   [/\bglm\b|chatglm/i, '/svg/zai.svg'],
   [/bonsai/i, '/images/model-provider/prism-ml.webp'],
   [/ornith/i, '/images/model-provider/ornith.webp'],
+  // Official publisher avatars from huggingface.co/{thinkingmachines,openbmb,ricursiveAI}.
+  [/\binkling\b/i, '/images/model-provider/thinking-machines.webp'],
+  [/\bminicpm/i, '/images/model-provider/openbmb.webp'],
+  [/\bripple\b/i, '/images/model-provider/ricursive.webp'],
+  [/\bnanbeige/i, '/images/model-provider/nanbeige.webp'],
   [/\bling\b/i, '/images/model-provider/ling.webp'],
   [/qwen|qwq/i, '/svg/qwen-color.svg'],
   [/(?<!o)llama/i, '/svg/meta-color.svg'],
-  [/\bmuse-(spark|glimmer|image)/i, '/svg/meta-color.svg'],
+  [/\bmuse[- ](spark|glimmer|image)/i, '/svg/meta-color.svg'],
   [
     /mi[sx]tral|magistral|ministral|codestral|devstral|voxtral/i,
     '/images/model-provider/mistral.svg',
@@ -64,7 +69,7 @@ const FAMILY_LOGO_RULES: Array<[RegExp, string]> = [
   [/seed-oss/i, '/svg/bytedance-color.svg'],
   [/laguna/i, '/svg/poolside-color.svg'],
   [/\brnj\b/i, '/svg/essentialai-color.svg'],
-  [/\bphi-?\d/i, '/svg/microsoft-color.svg'],
+  [/\bphi[- ]?\d/i, '/svg/microsoft-color.svg'],
   // Image and video checkpoints. Z-Image is from Tongyi-MAI, not the Qwen
   // model family, so it has its own mark rather than inheriting Qwen.
   [/\bz[- ]?image/i, '/svg/z-image.svg'],

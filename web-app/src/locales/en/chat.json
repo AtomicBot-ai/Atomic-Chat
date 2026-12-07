@@ -1,5 +1,8 @@
 {
   "pi": {
+    "outputLimit": "Response reached the output token limit.",
+    "streamInterrupted": "The response stream was interrupted.",
+    "modelNotReady": "The local engine has no running session for {{model}}.",
     "tokenCount": "{{count}} tokens",
     "allowSite": "Allow reads from this site in this task",
     "allowScript": "Allow this script in this task",

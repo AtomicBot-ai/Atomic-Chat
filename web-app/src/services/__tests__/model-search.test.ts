@@ -124,6 +124,25 @@ describe('ModelSearchService', () => {
     expect(bart).toBeLessThan(unsl)
   })
 
+  it('prioritizes the AtomicChat build over a more popular build of the same model', () => {
+    svc.setCatalog([
+      make({
+        model_name: 'unsloth/Example-GGUF',
+        developer: 'unsloth',
+        downloads: 50_000,
+      }),
+      make({
+        model_name: 'AtomicChat/Example-GGUF',
+        developer: 'AtomicChat',
+        downloads: 500,
+      }),
+    ])
+    svc.rebuild()
+
+    expect(svc.search('Example-GGUF')[0].developer).toBe('AtomicChat')
+    expect(svc.defaultRanking()[0].developer).toBe('AtomicChat')
+  })
+
   it('boosts MLX results on macOS for an MLX-flavoured query', () => {
     const hits = svc.search('mlx qwen')
     expect(hits[0].developer).toBe('mlx-community')
