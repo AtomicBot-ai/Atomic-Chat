@@ -7,6 +7,12 @@ import type {
 import { ModelCapabilities } from '@/types/models'
 import { isLocalProvider } from '@/utils/registerRemoteProvider'
 
+export function isAtomicChatRepo(
+  model: Pick<CatalogModel, 'model_name'>
+): boolean {
+  return model.model_name.toLowerCase().startsWith('atomicchat/')
+}
+
 export const defaultModel = (provider?: string) => {
   if (!provider || !Object.keys(models).includes(provider)) {
     return models.openai.models[0]

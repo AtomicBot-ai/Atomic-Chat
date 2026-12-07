@@ -316,7 +316,7 @@ export const UNCENSORED_TERMS = ['uncensored', 'abliterated'] as const
 const UNCENSORED_PATTERN = new RegExp(UNCENSORED_TERMS.join('|'), 'i')
 
 /** Judged on the repo id, the one place these builds reliably say so. */
-export function isUncensoredModel(model: CatalogModel): boolean {
+export function isUncensoredModel(model: Pick<CatalogModel, 'model_name'>): boolean {
   return UNCENSORED_PATTERN.test(model.model_name)
 }
 

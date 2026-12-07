@@ -59,7 +59,7 @@ function OptionIcon({ option }: { option: ModelOption }) {
 
 /**
  * "Choose your first model": what is already on this machine first, then
- * the offer for its tier and two curated picks it can run, then Hugging
+ * up to three downloads curated for its tier, then Hugging
  * Face's most downloaded chat models — every row with a line on what it is
  * good for. The list scrolls under a bar that names the choice; Continue
  * starts the download — it carries on through the next steps — or takes the
@@ -337,10 +337,14 @@ export function ModelStep({ next }: StepProps) {
           >
             {[
               t('onboarding:model.size', { size: option.sizeLabel }),
-              estimatedMemoryGb(option.sizeBytes) != null &&
+              estimatedMemoryGb(option.residentBytes ?? option.sizeBytes) !=
+                null &&
                 t('onboarding:model.aboutMemory', {
-                  size: estimatedMemoryGb(option.sizeBytes),
+                  size: estimatedMemoryGb(
+                    option.residentBytes ?? option.sizeBytes
+                  ),
                 }),
+              option.usesSystemRam && t('onboarding:model.cpuOffload'),
               option.fit === 'no' && t(fitLabelKey(option.fit)),
             ]
               .filter(Boolean)
@@ -403,7 +407,13 @@ export function ModelStep({ next }: StepProps) {
     </section>
   )
 
+  const vramMib =
+    options.profile?.memoryKind === 'vram'
+      ? (options.profile.dedicatedVramMib ?? options.profile.vramMib)
+      : 0
   const deviceLine = [
+    vramMib > 0 &&
+      t('onboarding:model.vram', { size: Number((vramMib / 1024).toFixed(1)) }),
     options.device.memoryGb != null &&
       t('onboarding:model.memory', { size: options.device.memoryGb }),
     options.device.freeGb != null &&

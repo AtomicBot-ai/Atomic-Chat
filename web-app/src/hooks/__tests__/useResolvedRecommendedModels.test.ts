@@ -134,6 +134,7 @@ describe('useResolvedRecommendedModels hardware tiers', () => {
       'AtomicChat/remount-model-GGUF',
       'AtomicChat/other-option-GGUF',
     ])
+    expect(result.current.map((i) => i.rec.fromTier)).toEqual([true, false])
   })
 
   it('falls back to the bundled ladder for a tier the manifest omits', () => {

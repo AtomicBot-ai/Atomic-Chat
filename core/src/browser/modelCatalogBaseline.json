@@ -1,7 +1,7 @@
 {
   "$schema": "./schema.catalog.json",
   "schema_version": 1,
-  "updated_at": "2026-12-05T20:25:00Z",
+  "updated_at": "2026-12-07T13:20:23Z",
   "models": {
     "chat:AtomicChat/Qwen4-35B-A3B-GGUF": {
       "kind": "chat",
@@ -16,8 +16,8 @@
           "general",
           "vision"
         ],
-        "order": -1,
-        "revision": "408521f14680309bbf5a4dc69dfecbdb156daa29"
+        "order": -2,
+        "revision": "ff74f23a1e0fba9f1c1e85a26db05fd56d7e9c55"
       },
       "omit_revisions": [
         "revision"
@@ -34,6 +34,27 @@
             "Qwen4-35B-A3B-AD-Q4_K_M-Compact.gguf"
           ],
           "summary": "Text generation with embedded MTP on Apple Silicon Metal and NVIDIA CUDA 13. The Hub launch action supports the three AtomicChat GGUF variants listed here."
+        },
+        "IQ2_XS": {
+          "quant": "IQ2_XS"
+        },
+        "F16": {
+          "quant": "F16"
+        },
+        "IQ3_S": {
+          "quant": "IQ3_S"
+        },
+        "IQ4_XS": {
+          "quant": "IQ4_XS"
+        },
+        "Q4_K_M": {
+          "quant": "Q4_K_M"
+        },
+        "Q6_K": {
+          "quant": "Q6_K"
+        },
+        "Q8_0": {
+          "quant": "Q8_0"
         }
       },
       "files": [
@@ -42,6 +63,20 @@
           "size": 24229947680,
           "sha256": "25aeccd8ed49780348d9f926efc6c87090d09f29e73f61d256cbf6a2be580f52",
           "model_id": "AtomicChat/Qwen4-35B-A3B-AD-IQ2_XS",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "Qwen4-35B-A3B-AD-IQ2_XXS-Text.gguf",
+          "size": 23135234336,
+          "sha256": "3bd30f96fe8485933eea7cab84501e148f6e7e982d062a3358c716c309d52480",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-AD-IQ2_XXS-Text",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "Qwen4-35B-A3B-AD-IQ2_XXS.gguf",
+          "size": 23139428640,
+          "sha256": "1c444512a11dd82bcc5d1f896b2c6a3ca1dce2eba80c7c3b4f4cb35dedc68c2a",
+          "model_id": "AtomicChat/Qwen4-35B-A3B-AD-IQ2_XXS",
           "lazy_tensor_bytes": 11520258048
         },
         {
@@ -129,12 +164,158 @@
           "size": 899283104,
           "sha256": "2cbab98319622627295d8bc182e79e504e5417c868633119fe1c0037561f1855",
           "model_id": "mmproj-Qwen4-35B-A3B-F16"
+        },
+        {
+          "path": "Qwen4-35B-A3B-AD-IQ1-Quality-v2.gguf",
+          "size": 21271187744,
+          "sha256": "005b4831f4eb3cfac988137978aaa7ada67124b1e6198cac2036996d8615e076",
+          "lazy_tensor_bytes": 5760129024
+        },
+        {
+          "path": "Qwen4-35B-A3B-AD-IQ1-Quality.gguf",
+          "size": 21271187744,
+          "sha256": "b4280dd15c96e190e1c18cf1ae44ddb9d8c94c2542f2d603516a4f91b4ec27f4",
+          "lazy_tensor_bytes": 5760129024
+        },
+        {
+          "path": "Qwen4-35B-A3B-AD-IQ2-Quality-v2.gguf",
+          "size": 23393335584,
+          "sha256": "aa44944b7a419025d74c374946d73fc3c386e645e11960d7e6ae07abb01c8183",
+          "lazy_tensor_bytes": 5760129024
+        },
+        {
+          "path": "Qwen4-35B-A3B-AD-IQ2-Quality.gguf",
+          "size": 23395432736,
+          "sha256": "40d827841887597c5cdb8e4f842561541671685945244756a3e8ab2b4e6f5f06",
+          "lazy_tensor_bytes": 5760129024
+        },
+        {
+          "path": "Qwen4-35B-A3B-AD-IQ4_XS-v2.gguf",
+          "size": 35428143392,
+          "sha256": "b6063d1bc0101304ba9167d992ad7f9317da6bf95a3a7ebc7cfb2451ad24ceb1",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "Qwen4-35B-A3B-AD-Q4-Quality.gguf",
+          "size": 36230934816,
+          "sha256": "f7b2efffe0e6e33266a730fa6363320f06aed3a1956bf73870849e8883d9430d",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "Qwen4-35B-A3B-AD-Q4_K_M-Compact-v2.gguf",
+          "size": 36015345952,
+          "sha256": "5ed727a35b56102981f9a641149f95eb9b157e88d959fa5e10b2c46711847e4b",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "Qwen4-35B-A3B-AD-Q4_K_M-v2.gguf",
+          "size": 38575968544,
+          "sha256": "33efeeea5a2053e0c886891d73798ecc06a473af5cb45e434fa131a381d16099",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "split-ple/AD-IQ1-PLE4-Mixed-v1/Qwen4-35B-A3B-AD-IQ1-PLE4-Mixed-v1-00001-of-00002.gguf",
+          "size": 9750634592,
+          "sha256": "3955d16b75aa364f8778d66445c8be48f73d6e22444c21a7dabd2a887a0ae603"
+        },
+        {
+          "path": "split-ple/AD-IQ1-PLE4-Mixed-v1/Qwen4-35B-A3B-AD-IQ1-PLE4-Mixed-v1-00002-of-00002.gguf",
+          "size": 11520258240,
+          "sha256": "91833b8dc44bf4fb8fea11e86a67025c8dafe12b38bdf29aa80350a3918097f3",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "split-ple/AD-IQ1-Quality-v3/Qwen4-35B-A3B-AD-IQ1-Quality-v3-00001-of-00002.gguf",
+          "size": 15511058720,
+          "sha256": "901d1020f92ca446a75c6d198b0e1e154bd26b78bc6a09cd866f03017efd3784"
+        },
+        {
+          "path": "split-ple/AD-IQ1-Quality-v3/Qwen4-35B-A3B-AD-IQ1-Quality-v3-00002-of-00002.gguf",
+          "size": 5760129216,
+          "sha256": "e7e7b2af14b9009b420b13f3818c7304644482188b6bd83efaf20ae4260998bb",
+          "lazy_tensor_bytes": 5760129024
+        },
+        {
+          "path": "split-ple/AD-IQ1-Quality-v4/Qwen4-35B-A3B-AD-IQ1-Quality-v4-00001-of-00002.gguf",
+          "size": 15511058720,
+          "sha256": "e93475732ddbd1dc5d9b41015eb38ea37ebaf49a6ee2cd835e57ca917b65f6c9"
+        },
+        {
+          "path": "split-ple/AD-IQ1-Quality-v4/Qwen4-35B-A3B-AD-IQ1-Quality-v4-00002-of-00002.gguf",
+          "size": 5760129216,
+          "sha256": "e7e7b2af14b9009b420b13f3818c7304644482188b6bd83efaf20ae4260998bb",
+          "lazy_tensor_bytes": 5760129024
+        },
+        {
+          "path": "split-ple/AD-IQ2-PLE4-Mixed-v1/Qwen4-35B-A3B-AD-IQ2-PLE4-Mixed-v1-00001-of-00002.gguf",
+          "size": 11870666848,
+          "sha256": "069079af4d06ee381a208b2933b7e126b7e3b837cafd3d76e5d7497d6d72b09f"
+        },
+        {
+          "path": "split-ple/AD-IQ2-PLE4-Mixed-v1/Qwen4-35B-A3B-AD-IQ2-PLE4-Mixed-v1-00002-of-00002.gguf",
+          "size": 11520258240,
+          "sha256": "91833b8dc44bf4fb8fea11e86a67025c8dafe12b38bdf29aa80350a3918097f3",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "split-ple/AD-IQ2-Quality-v3/Qwen4-35B-A3B-AD-IQ2-Quality-v3-00001-of-00002.gguf",
+          "size": 17633206560,
+          "sha256": "955a9699add91ca29c4aa5378ed8e93a227a1c6fe5c1aec07fa855df99d72678"
+        },
+        {
+          "path": "split-ple/AD-IQ2-Quality-v3/Qwen4-35B-A3B-AD-IQ2-Quality-v3-00002-of-00002.gguf",
+          "size": 5760129216,
+          "sha256": "e7e7b2af14b9009b420b13f3818c7304644482188b6bd83efaf20ae4260998bb",
+          "lazy_tensor_bytes": 5760129024
+        },
+        {
+          "path": "split-ple/AD-IQ2_XS/Qwen4-35B-A3B-AD-IQ2_XS-PLE-00001-of-00002.gguf",
+          "size": 12709689632,
+          "sha256": "aee3302719c1b15a98d1e4bceb8c24b7b5711a7a70d73dcf3fde92b4c900b2f0"
+        },
+        {
+          "path": "split-ple/AD-IQ2_XS/Qwen4-35B-A3B-AD-IQ2_XS-PLE-00002-of-00002.gguf",
+          "size": 11520258240,
+          "sha256": "864fccf96080ea16aad8d15b85bab4fdae8a193b28ff44f6907bf6b3f1f1fae2",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "split-ple/AD-Q4-Quality/Qwen4-35B-A3B-AD-Q4-Quality-00001-of-00002.gguf",
+          "size": 24710676768,
+          "sha256": "9c1d7ba55ef421149a99e66a1c55385ca8e2ecbbe6664c42f8a8da76f42133cb"
+        },
+        {
+          "path": "split-ple/AD-Q4-Quality/Qwen4-35B-A3B-AD-Q4-Quality-00002-of-00002.gguf",
+          "size": 11520258240,
+          "sha256": "87f93c3fa7af32de696c7d4442e76a193217ffc8ea75f7839930dc4180dc4a13",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "split-ple/AD-Q5-Quality/Qwen4-35B-A3B-AD-Q5-Quality-00001-of-00002.gguf",
+          "size": 31664685344,
+          "sha256": "4028501a2d35029393d586c0d9b44c6e756e2b38d7118d8d580e9c9bac9c680d"
+        },
+        {
+          "path": "split-ple/AD-Q5-Quality/Qwen4-35B-A3B-AD-Q5-Quality-00002-of-00002.gguf",
+          "size": 11520258240,
+          "sha256": "87f93c3fa7af32de696c7d4442e76a193217ffc8ea75f7839930dc4180dc4a13",
+          "lazy_tensor_bytes": 11520258048
+        },
+        {
+          "path": "split-ple/AD-Q6-Quality/Qwen4-35B-A3B-AD-Q6-Quality-00001-of-00002.gguf",
+          "size": 36820926752,
+          "sha256": "ddaa738dc7f9505bd535ebfe8a2168513f2e34411f7e7d08798732568ee2b80e"
+        },
+        {
+          "path": "split-ple/AD-Q6-Quality/Qwen4-35B-A3B-AD-Q6-Quality-00002-of-00002.gguf",
+          "size": 15360344256,
+          "sha256": "769699c9873ea2d0e349315ccf3e75024e302c54a57fb6d240a701634bf60c6a"
         }
       ],
       "metadata": {
         "author": "AtomicChat",
         "downloads": 0,
-        "likes": 5,
+        "likes": 6,
         "tags": [
           "gguf",
           "llama-cpp",
@@ -149,7 +330,7 @@
         ],
         "pipeline_tag": "image-text-to-text",
         "createdAt": "2026-12-04T06:14:07.000Z",
-        "lastModified": "2026-12-04T09:30:56.000Z",
+        "lastModified": "2026-12-04T11:04:21.000Z",
         "library_name": "gguf"
       }
     },
@@ -1019,6 +1200,9 @@
       "variants": {
         "default": {
           "selection": "all-required-files"
+        },
+        "IQ4_XS": {
+          "quant": "IQ4_XS"
         }
       },
       "files": [
@@ -19070,7 +19254,7 @@
         "featured": true,
         "default_packing": "pq2_0",
         "sampling": {
-          "temperature": 1.0,
+          "temperature": 1,
           "top_p": 0.95,
           "top_k": 20,
           "min_p": 0.05
@@ -19155,10 +19339,10 @@
         "revision": "5b2abb02362efbed46bbe204014b02837778b2c2",
         "default_packing": "pq2_0",
         "sampling": {
-          "temperature": 1.0,
+          "temperature": 1,
           "top_p": 0.95,
           "top_k": 20,
-          "min_p": 0.0
+          "min_p": 0
         },
         "default_ctx": 16384,
         "files": [
@@ -19262,10 +19446,10 @@
         "revision": "8d6557168168f91ea6697a4a49ed2ef622b53adb",
         "default_packing": "pq2_0",
         "sampling": {
-          "temperature": 1.0,
+          "temperature": 1,
           "top_p": 0.95,
           "top_k": 20,
-          "min_p": 0.0
+          "min_p": 0
         },
         "default_ctx": 32768,
         "files": [
@@ -19369,10 +19553,10 @@
         "revision": "683f7be2629342a50987627b40881e54761a2430",
         "default_packing": "pq2_0",
         "sampling": {
-          "temperature": 1.0,
+          "temperature": 1,
           "top_p": 0.95,
           "top_k": 20,
-          "min_p": 0.0
+          "min_p": 0
         },
         "default_ctx": 32768,
         "files": [
@@ -28001,7 +28185,7 @@
           "vision"
         ],
         "order": -1,
-        "revision": "7093e13efd2af1b1f07f020e6f8b34f5226e11b5"
+        "revision": "ba0c5c9d155d34392e68273e50d182deee651f1d"
       },
       "omit_revisions": [
         "revision"
@@ -28017,6 +28201,27 @@
             "Qwen4-35B-A3B-Uncensored-AD-IQ3_S.gguf"
           ],
           "summary": "Qwen4 35B A3B with edited weights. Atomic Engine r3 supports text chat with the AD-IQ2_XS and AD-IQ3_S files."
+        },
+        "IQ2_XS": {
+          "quant": "IQ2_XS"
+        },
+        "F16": {
+          "quant": "F16"
+        },
+        "IQ3_S": {
+          "quant": "IQ3_S"
+        },
+        "IQ4_XS": {
+          "quant": "IQ4_XS"
+        },
+        "Q4_K_M": {
+          "quant": "Q4_K_M"
+        },
+        "Q6_K": {
+          "quant": "Q6_K"
+        },
+        "Q8_0": {
+          "quant": "Q8_0"
         }
       },
       "files": [
@@ -28099,6 +28304,11 @@
           "size": 899283104,
           "sha256": "2cbab98319622627295d8bc182e79e504e5417c868633119fe1c0037561f1855",
           "model_id": "mmproj-Qwen4-35B-A3B-F16"
+        },
+        {
+          "path": "Qwen4-35B-A3B-Uncensored-LoRA.gguf",
+          "size": 107287392,
+          "sha256": "d9f44af775ba702c6f4ca89febedff25b2823865fab25c85a33622df9ffc9042"
         }
       ],
       "metadata": {
@@ -28126,6 +28336,616 @@
         "lastModified": "2026-12-04T21:53:27.000Z",
         "library_name": "gguf"
       }
+    },
+    "chat:AtomicChat/Inkling-2-Mini-GGUF": {
+      "kind": "chat",
+      "definition": {
+        "model_name": "AtomicChat/Inkling-2-Mini-GGUF",
+        "title": "Inkling 2 Mini",
+        "format": "gguf",
+        "categories": [
+          "general",
+          "vision",
+          "reasoning"
+        ],
+        "order": 386,
+        "revision": "c598e1f549dbd06b8a5bb3141ca82db88258cfc5"
+      },
+      "omit_revisions": [
+        "revision"
+      ],
+      "format": "gguf",
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        },
+        "IQ4_XS": {
+          "quant": "IQ4_XS"
+        },
+        "F16": {
+          "quant": "F16"
+        },
+        "IQ3_S": {
+          "quant": "IQ3_S"
+        },
+        "Q5_K": {
+          "quant": "Q5_K"
+        },
+        "IQ2_M": {
+          "quant": "IQ2_M"
+        },
+        "IQ2_S": {
+          "quant": "IQ2_S"
+        },
+        "Q6_K": {
+          "quant": "Q6_K"
+        },
+        "Q8_0": {
+          "quant": "Q8_0"
+        }
+      },
+      "files": [
+        {
+          "path": "BF16/Inkling-2-Mini-BF16-00001-of-00002.gguf",
+          "size": 45009715968,
+          "sha256": "5e9fb3f7be9d76d2af29d40d23578626d920213347bd88d184ab145c9532f9e2",
+          "model_id": "AtomicChat/BF16/Inkling-2-Mini-BF16"
+        },
+        {
+          "path": "BF16/Inkling-2-Mini-BF16-00002-of-00002.gguf",
+          "size": 7216793792,
+          "sha256": "b1b746e33d9a1f42f944c51c8fce248d033c00adc09a57c7901bb37de85c302d",
+          "model_id": "AtomicChat/BF16/Inkling-2-Mini-BF16"
+        },
+        {
+          "path": "Inkling-2-Mini-AD-IQ1_M.gguf",
+          "size": 7263669856,
+          "sha256": "53261931d91fa1547efa4288a7c596b8d4987db94252f08f316357cc67ea355f",
+          "model_id": "AtomicChat/Inkling-2-Mini-AD-IQ1_M"
+        },
+        {
+          "path": "Inkling-2-Mini-AD-IQ1_S.gguf",
+          "size": 6881463904,
+          "sha256": "4d3cab7e88016548136e13f7ec465db7fc49ab8cf9559a60f3daad1f3f15c9d5",
+          "model_id": "AtomicChat/Inkling-2-Mini-AD-IQ1_S"
+        },
+        {
+          "path": "Inkling-2-Mini-AD-IQ2_M.gguf",
+          "size": 8665091680,
+          "sha256": "7321d77bd62fb1b4ee620ec12e677a4b4b99668d083c1e6e350fd1c3376e29bf",
+          "model_id": "AtomicChat/Inkling-2-Mini-AD-IQ2_M"
+        },
+        {
+          "path": "Inkling-2-Mini-AD-IQ2_S.gguf",
+          "size": 11556882400,
+          "sha256": "5e3a34bb8fd537b16c525429216c65c7d987e75242055e8a5d8c0a8932989cd3",
+          "model_id": "AtomicChat/Inkling-2-Mini-AD-IQ2_S"
+        },
+        {
+          "path": "Inkling-2-Mini-AD-IQ2_XXS-Q2.gguf",
+          "size": 7900679776,
+          "sha256": "c24db415b264c8f0453988f7300f8a087340a5f3b2bf90a582b11f1528c45469",
+          "model_id": "AtomicChat/Inkling-2-Mini-AD-IQ2_XXS-Q2"
+        },
+        {
+          "path": "Inkling-2-Mini-AD-IQ2_XXS.gguf",
+          "size": 10425495136,
+          "sha256": "200bd7664a7574616ec5ef8407e43243e2b309ea639bbf755797437abbe9a0c1",
+          "model_id": "AtomicChat/Inkling-2-Mini-AD-IQ2_XXS"
+        },
+        {
+          "path": "Inkling-2-Mini-AD-IQ3_S.gguf",
+          "size": 13340510176,
+          "sha256": "1d4fd2839ee6094959f351c941ebf8ea7c7eccda5275e5d5f4dd068359ddc64e",
+          "model_id": "AtomicChat/Inkling-2-Mini-AD-IQ3_S"
+        },
+        {
+          "path": "Inkling-2-Mini-AD-IQ3_XXS.gguf",
+          "size": 12576098272,
+          "sha256": "4c0646204264788895b595704045a413f9ba13537aa8268b006428802bacaa9d",
+          "model_id": "AtomicChat/Inkling-2-Mini-AD-IQ3_XXS"
+        },
+        {
+          "path": "Inkling-2-Mini-AD-IQ4_XS.gguf",
+          "size": 14996735968,
+          "sha256": "dbedbc18d04fc667df5c17772f0091cf21c763c896f504c088f976f19bbe75c0",
+          "model_id": "AtomicChat/Inkling-2-Mini-AD-IQ4_XS"
+        },
+        {
+          "path": "Inkling-2-Mini-AD-Q4_K.gguf",
+          "size": 16525559776,
+          "sha256": "2bfc233e10925297cc79dffce5d9be4f2a2b43e499ea6a1bf03b9242867dce9e",
+          "model_id": "AtomicChat/Inkling-2-Mini-AD-Q4_K"
+        },
+        {
+          "path": "Inkling-2-Mini-AD-Q5_K.gguf",
+          "size": 19073599456,
+          "sha256": "d44f2a35ec34b7c989ffd92119d23e2c3ae002c83deb6a7d0f70882957ca3ac6",
+          "model_id": "AtomicChat/Inkling-2-Mini-AD-Q5_K"
+        },
+        {
+          "path": "Inkling-2-Mini-AD-Q6_K.gguf",
+          "size": 23787472864,
+          "sha256": "aebacd9044a55c69e4139f8a03f4ccac049f927bacc1c24c756ca39a761df9d0",
+          "model_id": "AtomicChat/Inkling-2-Mini-AD-Q6_K"
+        },
+        {
+          "path": "Inkling-2-Mini-Atomic-keep-down-tail.gguf",
+          "size": 10179575776,
+          "sha256": "63cf4dff43e98919483cc13a45b4583715959b435f5c641bbee1702befd58b5c",
+          "model_id": "AtomicChat/Inkling-2-Mini-Atomic-keep-down-tail"
+        },
+        {
+          "path": "Inkling-2-Mini-Atomic-outer-rebalance.gguf",
+          "size": 10197429472,
+          "sha256": "a0f0ceec36d86062c0db2457ad566a817ffe784cf3f4e37e070811612bf5857b",
+          "model_id": "AtomicChat/Inkling-2-Mini-Atomic-outer-rebalance"
+        },
+        {
+          "path": "Inkling-2-Mini-Atomic-reasoning-core.gguf",
+          "size": 10179538528,
+          "sha256": "d769d45c6b2b3a863aa362bef3b8ab324eff5777e9eb22de0b1e0f917a81dc17",
+          "model_id": "AtomicChat/Inkling-2-Mini-Atomic-reasoning-core"
+        },
+        {
+          "path": "Inkling-2-Mini-Atomic-reasoning-outer-rebalance.gguf",
+          "size": 10197429472,
+          "sha256": "3440c408c2f27c97bf8c10263003efd9a04a4d2ebbdaacd34c6616b3139d5334",
+          "model_id": "AtomicChat/Inkling-2-Mini-Atomic-reasoning-outer-rebalance"
+        },
+        {
+          "path": "Inkling-2-Mini-Q6_K.gguf",
+          "size": 23403247616,
+          "sha256": "3c2657ed35103b8b7313f4e3b02531f5a54601946d41648d3b0f0f23ca10b32a",
+          "model_id": "AtomicChat/Inkling-2-Mini-Q6_K"
+        },
+        {
+          "path": "Inkling-2-Mini-Q8_0.gguf",
+          "size": 27736934144,
+          "sha256": "11672c705f0de2805fc6f67b0f185fd8417b40363641b26eb2654ad1216b45f8",
+          "model_id": "AtomicChat/Inkling-2-Mini-Q8_0"
+        },
+        {
+          "path": "mmproj-Inkling-2-Mini-BF16.gguf",
+          "size": 641806048,
+          "sha256": "7dd7fd3a59b501efce2fadbeaee9baf22972e1c751066a374bb90b49923735d6",
+          "model_id": "mmproj-Inkling-2-Mini-BF16"
+        },
+        {
+          "path": "mmproj-Inkling-2-Mini-F16.gguf",
+          "size": 639348448,
+          "sha256": "5a72e0b6e2bef13c3f455f4edb85df0c752b92ff76ab46af879eae088163efe6",
+          "model_id": "mmproj-Inkling-2-Mini-F16"
+        },
+        {
+          "path": "mmproj-Inkling-2-Mini-Q8_0.gguf",
+          "size": 345911008,
+          "sha256": "f0c269cdbffdeb2d8bdabd9d859d1ea0874f58e7783913d7ce75028eb9425d97",
+          "model_id": "mmproj-Inkling-2-Mini-Q8_0"
+        }
+      ],
+      "metadata": {
+        "author": "AtomicChat",
+        "downloads": 287402,
+        "likes": 113,
+        "tags": [
+          "gguf",
+          "llama.cpp",
+          "inkling2",
+          "moe",
+          "image-text-to-text",
+          "base_model:thinkingmachines/Inkling-2-Mini",
+          "base_model:quantized:thinkingmachines/Inkling-2-Mini",
+          "license:apache-2.0",
+          "endpoints_compatible",
+          "region:us",
+          "imatrix",
+          "conversational"
+        ],
+        "pipeline_tag": "image-text-to-text",
+        "createdAt": "2026-11-20T20:42:21.000Z",
+        "lastModified": "2026-12-01T10:22:52.000Z"
+      }
+    },
+    "chat:AtomicChat/LFM2.5-24B-A2B-GGUF": {
+      "kind": "chat",
+      "definition": {
+        "model_name": "AtomicChat/LFM2.5-24B-A2B-GGUF",
+        "title": "LFM2.5 24B A2B",
+        "format": "gguf",
+        "categories": [
+          "general",
+          "multilingual"
+        ],
+        "order": -9,
+        "revision": "dd911ee0b09c48d3c71eaaaa3f2729e7481c3072",
+        "icon": "lfm"
+      },
+      "omit_revisions": [
+        "revision"
+      ],
+      "format": "gguf",
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        },
+        "Q4_K_M": {
+          "quant": "Q4_K_M"
+        },
+        "IQ4_XS": {
+          "quant": "IQ4_XS"
+        },
+        "atomic-engine-discovery": {
+          "files": [
+            "LFM2.5-24B-A2B-AD-Q8_0.gguf"
+          ],
+          "summary": "AtomicChat Q8_0. The tensor layout was checked against the native loader. Generation with these weights has not been measured."
+        }
+      },
+      "files": [
+        {
+          "path": "LFM2.5-24B-A2B-AD-IQ3_M.gguf",
+          "size": 12108660992,
+          "sha256": "ed955edabd170ad96420a3e860490ca107539f279e1f6b77120323bc848a3bc8",
+          "model_id": "AtomicChat/LFM2.5-24B-A2B-AD-IQ3_M"
+        },
+        {
+          "path": "LFM2.5-24B-A2B-AD-IQ3_XXS.gguf",
+          "size": 11124048128,
+          "sha256": "7f1dd73617286f6b8e718d9231a1799374645701c03f041834914d5bac9af699",
+          "model_id": "AtomicChat/LFM2.5-24B-A2B-AD-IQ3_XXS"
+        },
+        {
+          "path": "LFM2.5-24B-A2B-AD-IQ4_XS.gguf",
+          "size": 14496268544,
+          "sha256": "0ed0d4d453a96d6e64dad41b6df2c043665940309a96697bb4c570850697f67e",
+          "model_id": "AtomicChat/LFM2.5-24B-A2B-AD-IQ4_XS"
+        },
+        {
+          "path": "LFM2.5-24B-A2B-AD-Q4_K_M.gguf",
+          "size": 15359770880,
+          "sha256": "6cfa4cafd31b97cb008041fe9fc76f3d4c3793ec044cf996695fbff4d1d23140",
+          "model_id": "AtomicChat/LFM2.5-24B-A2B-AD-Q4_K_M"
+        },
+        {
+          "path": "LFM2.5-24B-A2B-AD-Q5_K_M.gguf",
+          "size": 17288102144,
+          "sha256": "42f3d588b46db4ecd3ce6a3965b28992454cb6dd82bf68022598655a37b37c84",
+          "model_id": "AtomicChat/LFM2.5-24B-A2B-AD-Q5_K_M"
+        },
+        {
+          "path": "LFM2.5-24B-A2B-AD-Q6_K.gguf",
+          "size": 20912374016,
+          "sha256": "911c3b16b4f0a18ddc88bd5787c75029c1c66f72842c112aed347d8c9402b6e7",
+          "model_id": "AtomicChat/LFM2.5-24B-A2B-AD-Q6_K"
+        },
+        {
+          "path": "LFM2.5-24B-A2B-AD-Q8_0.gguf",
+          "size": 25739493376,
+          "sha256": "ff6b3ebda3118a0ff148cc29b56f6c04939a1730e13ff474bbfe23a1e214cc21",
+          "model_id": "AtomicChat/LFM2.5-24B-A2B-AD-Q8_0"
+        },
+        {
+          "path": "LFM2.5-24B-A2B-BF16.gguf",
+          "size": 47962095616,
+          "sha256": "86f8c5c6e20cb23362164b5b75c504962c30988e9b29be3c975dbac5c41412b1",
+          "model_id": "AtomicChat/LFM2.5-24B-A2B-BF16"
+        }
+      ],
+      "metadata": {
+        "author": "AtomicChat",
+        "downloads": 12957,
+        "likes": 9,
+        "tags": [
+          "gguf",
+          "atomic-chat",
+          "liquid",
+          "lfm2.5",
+          "lfm2moe",
+          "moe",
+          "imatrix",
+          "llama.cpp",
+          "text-generation",
+          "en",
+          "ar",
+          "zh",
+          "fr",
+          "de",
+          "ja",
+          "ko",
+          "es",
+          "pt",
+          "it",
+          "base_model:LiquidAI/LFM2.5-24B-A2B",
+          "base_model:quantized:LiquidAI/LFM2.5-24B-A2B",
+          "license:other",
+          "endpoints_compatible",
+          "region:us",
+          "conversational"
+        ],
+        "pipeline_tag": "text-generation",
+        "createdAt": "2026-10-08T14:01:04.000Z",
+        "lastModified": "2026-10-28T08:49:27.000Z",
+        "library_name": "gguf"
+      }
+    },
+    "chat:AtomicChat/LFM3-1.7B-GGUF": {
+      "kind": "chat",
+      "definition": {
+        "model_name": "AtomicChat/LFM3-1.7B-GGUF",
+        "title": "LFM3 1.7B",
+        "format": "gguf",
+        "categories": [
+          "general",
+          "compact",
+          "multilingual"
+        ],
+        "order": -8,
+        "revision": "265bd3f609bd588c1c2c66851e36d4dd6557a063",
+        "icon": "lfm"
+      },
+      "omit_revisions": [
+        "revision"
+      ],
+      "format": "gguf",
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        },
+        "Q4_K_M": {
+          "quant": "Q4_K_M"
+        },
+        "IQ3_S": {
+          "quant": "IQ3_S"
+        },
+        "Q6_K": {
+          "quant": "Q6_K"
+        },
+        "Q8_0": {
+          "quant": "Q8_0"
+        }
+      },
+      "files": [
+        {
+          "path": "LFM3-1.7B-AD-IQ3_S.gguf",
+          "size": 921542016,
+          "sha256": "6eb1fe4e8b56e3d6313def6b30374f5ed42f5652cc53384ece99fef7877fe49f",
+          "model_id": "AtomicChat/LFM3-1.7B-AD-IQ3_S"
+        },
+        {
+          "path": "LFM3-1.7B-AD-IQ4_XS.gguf",
+          "size": 1092492672,
+          "sha256": "c7f58f1dab144c097c118d3080d6bac78e5616914c564de4d9990c3e7f07128e",
+          "model_id": "AtomicChat/LFM3-1.7B-AD-IQ4_XS"
+        },
+        {
+          "path": "LFM3-1.7B-AD-Q4_K_M.gguf",
+          "size": 1132207488,
+          "sha256": "8b0cdd0c294b11092cbb094caae0b792f48cc9b81bc7b382b0490a0e84bda342",
+          "model_id": "AtomicChat/LFM3-1.7B-AD-Q4_K_M"
+        },
+        {
+          "path": "LFM3-1.7B-AD-Q5_K_M.gguf",
+          "size": 1310481792,
+          "sha256": "321d5c78733dd41d892092fc74773db9be1e44a6ecf29c62c636f57e30ecf1ba",
+          "model_id": "AtomicChat/LFM3-1.7B-AD-Q5_K_M"
+        },
+        {
+          "path": "LFM3-1.7B-AD-Q6_K.gguf",
+          "size": 1587969408,
+          "sha256": "af5014da2e8f474fe208cc45ceef3ea16280126670604b7dbadc79be322c3760",
+          "model_id": "AtomicChat/LFM3-1.7B-AD-Q6_K"
+        },
+        {
+          "path": "LFM3-1.7B-Q8_0.gguf",
+          "size": 1846238336,
+          "sha256": "4dc04caea646076de9502b41b6c6db52203945374246d928d91e70ef5ec8fdcb",
+          "model_id": "AtomicChat/LFM3-1.7B-Q8_0"
+        }
+      ],
+      "metadata": {
+        "author": "AtomicChat",
+        "downloads": 16889,
+        "likes": 29,
+        "tags": [
+          "gguf",
+          "quantized",
+          "lfm3",
+          "text-generation",
+          "en",
+          "zh",
+          "de",
+          "fr",
+          "es",
+          "ja",
+          "ar",
+          "ko",
+          "base_model:LiquidAI/LFM3-1.7B",
+          "base_model:quantized:LiquidAI/LFM3-1.7B",
+          "license:other",
+          "endpoints_compatible",
+          "region:us",
+          "imatrix",
+          "conversational"
+        ],
+        "pipeline_tag": "text-generation",
+        "createdAt": "2026-10-27T16:53:21.000Z",
+        "lastModified": "2026-10-28T08:47:02.000Z",
+        "library_name": "gguf"
+      }
+    },
+    "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF": {
+      "kind": "chat",
+      "definition": {
+        "model_name": "AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
+        "title": "LFM2.5 24B A2B Uncensored",
+        "format": "gguf",
+        "categories": [
+          "general",
+          "multilingual"
+        ],
+        "order": -17,
+        "revision": "b0f357bb729bcf03269e7f138cd4d30060515dee",
+        "icon": "lfm"
+      },
+      "omit_revisions": [
+        "revision"
+      ],
+      "format": "gguf",
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        },
+        "Q6_K": {
+          "quant": "Q6_K"
+        },
+        "IQ4_XS": {
+          "quant": "IQ4_XS"
+        }
+      },
+      "files": [
+        {
+          "path": "LFM2.5-24B-A2B-Uncensored-AD-IQ3_M.gguf",
+          "size": 12108661472,
+          "sha256": "e602a819e1d7a5896f58d6fd31545599f2aa94f50354bef7f211805f5830ebe4",
+          "model_id": "AtomicChat/LFM2.5-24B-A2B-Uncensored-AD-IQ3_M"
+        },
+        {
+          "path": "LFM2.5-24B-A2B-Uncensored-AD-IQ4_XS.gguf",
+          "size": 14496269024,
+          "sha256": "ae13aa260e2435b554db00ec41e9c404dbfe318f650ed42b8c4d282546eeae48",
+          "model_id": "AtomicChat/LFM2.5-24B-A2B-Uncensored-AD-IQ4_XS"
+        },
+        {
+          "path": "LFM2.5-24B-A2B-Uncensored-AD-Q4_K_M.gguf",
+          "size": 15359771360,
+          "sha256": "17a5de7f9718d8f6133ef08579d35845dd69bb51f329204ead0fc0ee97a75a41",
+          "model_id": "AtomicChat/LFM2.5-24B-A2B-Uncensored-AD-Q4_K_M"
+        },
+        {
+          "path": "LFM2.5-24B-A2B-Uncensored-AD-Q5_K_M.gguf",
+          "size": 17288102624,
+          "sha256": "429d853bdeec55ab31226508b5a6c7eb7709596497035e3af302f862c6830287",
+          "model_id": "AtomicChat/LFM2.5-24B-A2B-Uncensored-AD-Q5_K_M"
+        },
+        {
+          "path": "LFM2.5-24B-A2B-Uncensored-AD-Q6_K.gguf",
+          "size": 20912374496,
+          "sha256": "2eea8a0f214304357f45527b2bbc757a810445e8cbb38d7664115ac426aa0711",
+          "model_id": "AtomicChat/LFM2.5-24B-A2B-Uncensored-AD-Q6_K"
+        },
+        {
+          "path": "LFM2.5-24B-A2B-Uncensored-AD-Q8_0.gguf",
+          "size": 25739494112,
+          "sha256": "852b43bc93dfc776f702c9ef0661c1e8cf92eb2d6914def912c51a2a9d45a4d1",
+          "model_id": "AtomicChat/LFM2.5-24B-A2B-Uncensored-AD-Q8_0"
+        }
+      ],
+      "metadata": {
+        "author": "AtomicChat",
+        "downloads": 1228638,
+        "likes": 93,
+        "tags": [
+          "gguf",
+          "atomic-chat",
+          "liquid",
+          "lfm2.5",
+          "lfm2moe",
+          "moe",
+          "imatrix",
+          "llama.cpp",
+          "lora",
+          "abliteration",
+          "refusal-direction",
+          "text-generation",
+          "en",
+          "ar",
+          "zh",
+          "fr",
+          "de",
+          "ja",
+          "ko",
+          "es",
+          "pt",
+          "it",
+          "base_model:LiquidAI/LFM2.5-24B-A2B",
+          "base_model:finetune:LiquidAI/LFM2.5-24B-A2B",
+          "license:other",
+          "endpoints_compatible",
+          "region:us",
+          "conversational"
+        ],
+        "pipeline_tag": "text-generation",
+        "createdAt": "2026-10-09T13:38:34.000Z",
+        "lastModified": "2026-10-28T09:59:33.000Z",
+        "library_name": "gguf"
+      }
+    },
+    "chat:AtomicChat/LFM3-1.7B-Uncensored-GGUF": {
+      "kind": "chat",
+      "definition": {
+        "model_name": "AtomicChat/LFM3-1.7B-Uncensored-GGUF",
+        "title": "LFM3 1.7B Uncensored",
+        "format": "gguf",
+        "categories": [
+          "general",
+          "compact"
+        ],
+        "order": -13,
+        "revision": "3ad712542eb9de349dbd28f2739b69c925cdec7d",
+        "icon": "lfm"
+      },
+      "omit_revisions": [
+        "revision"
+      ],
+      "format": "gguf",
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        },
+        "Q4_K_M": {
+          "quant": "Q4_K_M"
+        }
+      },
+      "files": [
+        {
+          "path": "LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf",
+          "size": 1132208000,
+          "sha256": "b22df65673b54ed326f18f74826d76f3b65dadc237ffd6306cd52be04544827d",
+          "model_id": "AtomicChat/LFM3-1.7B-Uncensored-AD-Q4_K_M"
+        },
+        {
+          "path": "LFM3-1.7B-Uncensored-AD-Q6_K.gguf",
+          "size": 1587969920,
+          "sha256": "4a7d91c094b9a0f8ed094093f3a0eb3cfeeb46b9bd491e33115689fc5d658b22",
+          "model_id": "AtomicChat/LFM3-1.7B-Uncensored-AD-Q6_K"
+        }
+      ],
+      "metadata": {
+        "author": "AtomicChat",
+        "downloads": 131673,
+        "likes": 366,
+        "tags": [
+          "gguf",
+          "quantized",
+          "lfm3",
+          "text-generation",
+          "en",
+          "zh",
+          "de",
+          "base_model:LiquidAI/LFM3-1.7B",
+          "base_model:quantized:LiquidAI/LFM3-1.7B",
+          "license:other",
+          "endpoints_compatible",
+          "region:us",
+          "imatrix",
+          "conversational"
+        ],
+        "pipeline_tag": "text-generation",
+        "createdAt": "2026-10-27T18:33:25.000Z",
+        "lastModified": "2026-10-28T08:47:07.000Z",
+        "library_name": "gguf"
+      }
     }
   },
   "collections": {
@@ -28133,7 +28953,7 @@
       "header": {
         "$schema": "./schema.staff-picks.json",
         "schema_version": 1,
-        "updated_at": "2026-08-19T18:55:00Z"
+        "updated_at": "2026-12-07T13:20:23Z"
       },
       "entries": [
         {
@@ -28467,6 +29287,10 @@
         {
           "model": "chat:mlx-community/Seed-OSS-36B-Instruct-4bit",
           "variant": "default"
+        },
+        {
+          "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+          "variant": "default"
         }
       ]
     },
@@ -28734,7 +29558,7 @@
       "header": {
         "$schema": "./schema.json",
         "schema_version": 1,
-        "updated_at": "2026-09-17T00:00:00Z"
+        "updated_at": "2026-12-07T13:20:23Z"
       },
       "recommendations": [
         {
@@ -28743,20 +29567,52 @@
           "variant": "Q4_K_M"
         },
         {
-          "model": "chat:AtomicChat/Qwen3.5-9B-GGUF",
+          "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+          "description_key": "hub:recVisionKnowledge",
+          "variant": "IQ2_XS",
+          "projector_variant": "F16"
+        },
+        {
+          "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+          "description_key": "hub:recVisionKnowledge",
+          "variant": "IQ4_XS",
+          "projector_variant": "F16"
+        },
+        {
+          "model": "chat:AtomicChat/LFM2.5-24B-A2B-GGUF",
           "description_key": "hub:recEverydayUse",
           "variant": "Q4_K_M"
         },
         {
-          "model": "chat:AtomicChat/gemma-4-E4B-it-GGUF",
+          "model": "chat:AtomicChat/LFM3-1.7B-GGUF",
+          "description_key": "hub:recEverydayUse",
+          "variant": "Q4_K_M"
+        },
+        {
+          "model": "chat:LiquidAI/LFM2.5-1.2B-Instruct-GGUF",
+          "description_key": "hub:recEverydayUse",
+          "variant": "Q4_K_M"
+        },
+        {
+          "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
           "description_key": "hub:recVisionKnowledge",
-          "variant": "Q4_K_M",
+          "variant": "IQ2_XS",
           "projector_variant": "F16"
+        },
+        {
+          "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
+          "description_key": "hub:recEverydayUse",
+          "variant": "IQ4_XS"
+        },
+        {
+          "model": "chat:AtomicChat/LFM3-1.7B-Uncensored-GGUF",
+          "description_key": "hub:recEverydayUse",
+          "variant": "Q4_K_M"
         }
       ],
       "low_spec_recommendations": [
         {
-          "model": "chat:LiquidAI/LFM2.5-2.6B-GGUF",
+          "model": "chat:AtomicChat/LFM3-1.7B-GGUF",
           "description_key": "hub:recEverydayUse",
           "variant": "Q4_K_M"
         },
@@ -28765,198 +29621,376 @@
           "description_key": "hub:recVisionKnowledge",
           "variant": "Q8_0",
           "projector_variant": "Q8_0"
+        },
+        {
+          "model": "chat:AtomicChat/LFM3-1.7B-Uncensored-GGUF",
+          "description_key": "hub:recEverydayUse",
+          "variant": "Q4_K_M"
         }
       ],
       "tiers": {
         "cpu_only": [
           {
+            "model": "chat:AtomicChat/LFM3-1.7B-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q4_K_M"
+          },
+          {
             "model": "chat:LiquidAI/LFM2.5-1.2B-Instruct-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q4_K_M"
+          },
+          {
+            "model": "chat:AtomicChat/LFM3-1.7B-Uncensored-GGUF",
             "description_key": "hub:recEverydayUse",
             "variant": "Q4_K_M"
           }
         ],
         "vram_2": [
           {
+            "model": "chat:AtomicChat/LFM3-1.7B-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "IQ3_S"
+          },
+          {
             "model": "chat:LiquidAI/LFM2.5-1.2B-Instruct-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q4_K_M"
+          },
+          {
+            "model": "chat:AtomicChat/LFM3-1.7B-Uncensored-GGUF",
             "description_key": "hub:recEverydayUse",
             "variant": "Q4_K_M"
           }
         ],
         "vram_4": [
           {
+            "model": "chat:AtomicChat/LFM3-1.7B-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q4_K_M"
+          },
+          {
             "model": "chat:LiquidAI/LFM2.5-2.6B-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q4_K_M"
+          },
+          {
+            "model": "chat:AtomicChat/LFM3-1.7B-Uncensored-GGUF",
             "description_key": "hub:recEverydayUse",
             "variant": "Q4_K_M"
           }
         ],
         "vram_8": [
           {
-            "model": "chat:AtomicChat/Qwen3.5-4B-GGUF",
+            "model": "chat:AtomicChat/LFM3-1.7B-GGUF",
             "description_key": "hub:recEverydayUse",
-            "variant": "Q4_K_M"
+            "variant": "Q6_K"
+          },
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ2_XS",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ2_XS",
+            "projector_variant": "F16"
           }
         ],
         "vram_12": [
           {
-            "model": "chat:AtomicChat/gemma-4-E4B-it-GGUF",
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
             "description_key": "hub:recVisionKnowledge",
-            "variant": "Q4_K_M",
+            "variant": "IQ2_XS",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ2_M",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ2_XS",
             "projector_variant": "F16"
           }
         ],
         "vram_16": [
           {
-            "model": "chat:unsloth/gemma-4-12B-it-qat-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
             "description_key": "hub:recVisionKnowledge",
-            "variant": "Q4_K_XL",
+            "variant": "IQ2_S",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ2_XS",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ2_XS",
             "projector_variant": "F16"
           }
         ],
         "vram_24": [
           {
-            "model": "chat:AtomicChat/Qwen3.6-27B-GGUF",
-            "description_key": "hub:recCoding",
-            "variant": "Q4_K_M"
+            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ3_S",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ2_XS",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "IQ4_XS"
           }
         ],
         "vram_32": [
           {
-            "model": "chat:AtomicChat/Qwen3.6-35B-A3B-GGUF",
-            "description_key": "hub:recMathReasoning",
-            "variant": "Q4_K_M"
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ3_S",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ4_XS",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ3_S",
+            "projector_variant": "F16"
           }
         ],
         "vram_48": [
           {
-            "model": "chat:AtomicChat/Qwen3.6-35B-A3B-GGUF",
-            "description_key": "hub:recMathReasoning",
-            "variant": "Q4_K_M"
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ4_XS",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "Q5_K",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ4_XS",
+            "projector_variant": "F16"
           }
         ],
         "vram_64": [
           {
-            "model": "chat:AtomicChat/Qwen3.6-35B-A3B-GGUF",
-            "description_key": "hub:recMathReasoning",
-            "variant": "Q6_K"
-          },
-          {
-            "model": "chat:AtomicChat/gemma-4-31B-it-GGUF",
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q4_K_M",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen3.6-27B-GGUF",
-            "description_key": "hub:recCoding",
-            "variant": "Q4_K_M"
-          }
-        ],
-        "vram_64_plus": [
-          {
-            "model": "chat:Qwen/Qwen3-Coder-Next-GGUF",
-            "description_key": "hub:recCoding",
-            "variant": "Q4_K_M"
-          },
-          {
-            "model": "chat:AtomicChat/gemma-4-31B-it-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q6_K",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen3.6-35B-A3B-GGUF",
-            "description_key": "hub:recMathReasoning",
-            "variant": "Q6_K"
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "Q4_K_M",
+            "projector_variant": "F16"
+          }
+        ],
+        "vram_64_plus": [
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "Q6_K",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "Q8_0",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "Q6_K",
+            "projector_variant": "F16"
           }
         ],
         "unified_8": [
           {
+            "model": "chat:AtomicChat/LFM3-1.7B-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q4_K_M"
+          },
+          {
             "model": "chat:LiquidAI/LFM2.5-2.6B-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "Q4_K_M"
+          },
+          {
+            "model": "chat:AtomicChat/LFM3-1.7B-Uncensored-GGUF",
             "description_key": "hub:recEverydayUse",
             "variant": "Q4_K_M"
           }
         ],
         "unified_16": [
           {
-            "model": "chat:unsloth/gemma-4-12B-it-qat-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
             "description_key": "hub:recVisionKnowledge",
-            "variant": "Q4_K_XL",
+            "variant": "IQ2_S",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ2_XS",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ2_XS",
             "projector_variant": "F16"
           }
         ],
         "unified_24": [
           {
-            "model": "chat:AtomicChat/Qwen3.6-27B-GGUF",
-            "description_key": "hub:recCoding",
-            "variant": "Q4_K_M"
+            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ3_S",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ2_XS",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
+            "description_key": "hub:recEverydayUse",
+            "variant": "IQ4_XS"
           }
         ],
         "unified_32": [
           {
-            "model": "chat:AtomicChat/Qwen3.6-35B-A3B-GGUF",
-            "description_key": "hub:recMathReasoning",
-            "variant": "Q4_K_M"
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ3_S",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ4_XS",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ3_S",
+            "projector_variant": "F16"
           }
         ],
         "unified_48": [
           {
-            "model": "chat:AtomicChat/Qwen3.6-35B-A3B-GGUF",
-            "description_key": "hub:recMathReasoning",
-            "variant": "Q4_K_M"
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ4_XS",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "Q5_K",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "IQ4_XS",
+            "projector_variant": "F16"
           }
         ],
         "unified_64": [
           {
-            "model": "chat:AtomicChat/Qwen3.6-35B-A3B-GGUF",
-            "description_key": "hub:recMathReasoning",
-            "variant": "Q6_K"
-          },
-          {
-            "model": "chat:AtomicChat/gemma-4-31B-it-GGUF",
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q4_K_M",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen3.6-27B-GGUF",
-            "description_key": "hub:recCoding",
-            "variant": "Q4_K_M"
-          }
-        ],
-        "unified_64_plus": [
-          {
-            "model": "chat:Qwen/Qwen3-Coder-Next-GGUF",
-            "description_key": "hub:recCoding",
-            "variant": "Q4_K_M"
-          },
-          {
-            "model": "chat:AtomicChat/gemma-4-31B-it-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q6_K",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Qwen3.6-35B-A3B-GGUF",
-            "description_key": "hub:recMathReasoning",
-            "variant": "Q6_K"
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "Q4_K_M",
+            "projector_variant": "F16"
           }
         ],
-        "vram_128": [
+        "unified_64_plus": [
           {
-            "model": "chat:unsloth/gpt-oss-120b-GGUF",
-            "description_key": "hub:recMathReasoning",
-            "variant": "Q8_0"
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "Q6_K",
+            "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/gemma-4-31B-it-GGUF",
+            "model": "chat:AtomicChat/Inkling-2-Mini-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q8_0",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:Qwen/Qwen3-Coder-Next-GGUF",
-            "description_key": "hub:recCoding",
-            "variant": "Q6_K"
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "Q6_K",
+            "projector_variant": "F16"
+          }
+        ],
+        "vram_128": [
+          {
+            "model": "chat:AtomicChat/Ling-3.0-flash-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "IQ4_XS"
+          },
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "Q8_0",
+            "projector_variant": "F16"
+          },
+          {
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "Q8_0",
+            "projector_variant": "F16"
           }
         ],
         "vram_128_plus": [
@@ -28966,33 +30000,35 @@
             "variant": "Q4_K_M"
           },
           {
-            "model": "chat:AtomicChat/gemma-4-31B-it-GGUF",
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q8_0",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:unsloth/gpt-oss-120b-GGUF",
-            "description_key": "hub:recMathReasoning",
-            "variant": "Q8_0"
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "Q8_0",
+            "projector_variant": "F16"
           }
         ],
         "unified_128": [
           {
-            "model": "chat:unsloth/gpt-oss-120b-GGUF",
+            "model": "chat:AtomicChat/Ling-3.0-flash-GGUF",
             "description_key": "hub:recMathReasoning",
-            "variant": "Q8_0"
+            "variant": "IQ4_XS"
           },
           {
-            "model": "chat:AtomicChat/gemma-4-31B-it-GGUF",
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q8_0",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:Qwen/Qwen3-Coder-Next-GGUF",
-            "description_key": "hub:recCoding",
-            "variant": "Q6_K"
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "Q8_0",
+            "projector_variant": "F16"
           }
         ],
         "unified_128_plus": [
@@ -29002,15 +30038,16 @@
             "variant": "Q4_K_M"
           },
           {
-            "model": "chat:AtomicChat/gemma-4-31B-it-GGUF",
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-GGUF",
             "description_key": "hub:recVisionKnowledge",
             "variant": "Q8_0",
             "projector_variant": "F16"
           },
           {
-            "model": "chat:unsloth/gpt-oss-120b-GGUF",
-            "description_key": "hub:recMathReasoning",
-            "variant": "Q8_0"
+            "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "description_key": "hub:recVisionKnowledge",
+            "variant": "Q8_0",
+            "projector_variant": "F16"
           }
         ]
       }

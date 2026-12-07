@@ -4,12 +4,20 @@
  * honours the user's settings, plain names, one offer, and picks dealt by fit
  * and publisher.
  */
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import {
+  projectAtomicModelCollection,
+  type AtomicModelCatalog,
+} from '@janhq/core'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useModelProvider } from '@/hooks/useModelProvider'
-import type { HardwareProfile } from '@/lib/hardware-tier'
+import { describeHardware, type HardwareProfile } from '@/lib/hardware-tier'
+import { unifiedChatModels } from '@/services/models/hf-catalog'
+import type { RegistryManifest } from '@/services/recommended-models-registry'
 import type { CatalogModel } from '@/services/models/types'
 
 const mocks = vi.hoisted(() => ({
@@ -91,6 +99,39 @@ const card: HardwareProfile = {
   hardCeiling: false,
 }
 
+const catalog: AtomicModelCatalog = JSON.parse(
+  readFileSync(
+    resolve(
+      __dirname,
+      '../../../../../core/src/browser/modelCatalogBaseline.json'
+    ),
+    'utf8'
+  )
+)
+const manifest = projectAtomicModelCollection(
+  catalog,
+  'recommended'
+) as unknown as RegistryManifest
+const cards = new Map(
+  unifiedChatModels(catalog).map((model) => [model.model_name, model])
+)
+
+function useCatalogTier(tier: keyof NonNullable<RegistryManifest['tiers']>) {
+  const configured = manifest.tiers![tier]!
+  const names = new Set(configured.map((r) => r.model_name))
+  const pool = manifest.recommendations.filter((r) => !names.has(r.model_name))
+  mocks.recommended = [...configured, ...pool].map((entry, index) => ({
+    rec: {
+      modelName: entry.model_name,
+      fromTier: index < configured.length,
+      quant: entry.quant,
+      mmprojQuant: entry.mmproj_quant,
+    },
+    model: cards.get(entry.model_name),
+  }))
+  return configured
+}
+
 async function options() {
   const hook = renderHook(() => useModelOptions())
   await waitFor(() => expect(hook.result.current.ready).toBe(true))
@@ -144,10 +185,7 @@ describe('model step options, as the old setup screen proved them', () => {
     expect(recommended[0].title).toBe('Qwen3.5 4B')
   })
 
-  it('offers one rung of the registry ladder, never the rest of it', async () => {
-    // The other rungs are what the recommender steps down through when the
-    // offer does not fit; shown as rows they were the comparison table the
-    // single offer replaced.
+  it('does not use the flat fallback pool as extra tier slots', async () => {
     mocks.recommended = [
       rung('AtomicChat/Qwen3.5-4B-GGUF', 2.5),
       rung('AtomicChat/Qwen3.5-9B-GGUF', 5.2),
@@ -157,6 +195,116 @@ describe('model step options, as the old setup screen proved them', () => {
 
     expect(recommended.map((row) => row.catalog.model_name)).toEqual([
       'AtomicChat/Qwen3.5-4B-GGUF',
+    ])
+  })
+
+  it('offers the three pinned downloads in order for every nominal desktop tier', async () => {
+    const profiles = {
+      windows: [0, 2, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192],
+      macos: [8, 16, 24, 32, 48, 64, 96, 128, 192],
+    }
+    for (const [os, capacities] of Object.entries(profiles)) {
+      for (const size of capacities) {
+        const profile = describeHardware({
+          os_type: os,
+          cpu: { arch: os === 'macos' ? 'arm64' : 'x86_64' },
+          total_memory: (os === 'macos' ? size : 32) * 1024,
+          gpus: os === 'windows' && size ? [{ total_memory: size * 1024 }] : [],
+        })!
+        mocks.profile = profile
+        const configured = useCatalogTier(profile.tier)
+        const { recommended } = await options()
+        expect(
+          recommended.map((row) => row.catalog.model_name),
+          profile.tier
+        ).toEqual(configured.map((entry) => entry.model_name))
+        expect(recommended.map((row) => row.bestFit)).toEqual([
+          true,
+          false,
+          false,
+        ])
+        if (profile.tier === 'unified_24') {
+          const qwen = recommended[1]
+          expect(qwen.catalog.model_name).toBe('AtomicChat/Qwen4-35B-A3B-GGUF')
+          expect(qwen.fit).toBe('warn')
+          expect(qwen.sizeBytes).toBeGreaterThan(24 * 0.85 * 1024 ** 3)
+          expect(qwen.residentBytes).toBeLessThan(24 * 0.85 * 1024 ** 3)
+        }
+      }
+    }
+  })
+
+  it.each([
+    [16, false, 'Qwen4-35B-A3B-GGUF', 'Qwen4-35B-A3B-Uncensored-GGUF'],
+    [8, false, 'Qwen3.5-4B-GGUF', 'LFM3-1.7B-Uncensored-GGUF'],
+    [16, true, 'Qwen3.5-4B-GGUF', 'LFM3-1.7B-Uncensored-GGUF'],
+    [0, false, 'Qwen3.5-4B-GGUF', 'LFM3-1.7B-Uncensored-GGUF'],
+  ] as const)(
+    'uses RAM for an 8 GiB GPU with %s GiB RAM (integrated=%s)',
+    async (ram, integrated, alternative, edited) => {
+      mocks.profile = describeHardware({
+        os_type: 'windows',
+        total_memory: ram * 1024,
+        gpus: [
+          {
+            total_memory: 8192,
+            vulkan_info: {
+              device_type: integrated ? 'IntegratedGpu' : 'DiscreteGpu',
+            },
+          },
+        ],
+      })
+      useCatalogTier('vram_8')
+      const { recommended } = await options()
+      expect(recommended.map((r) => r.catalog.model_name)).toEqual([
+        'AtomicChat/LFM3-1.7B-GGUF',
+        'AtomicChat/' + alternative,
+        'AtomicChat/' + edited,
+      ])
+      if (alternative.startsWith('Qwen4')) {
+        for (const row of recommended.slice(1)) {
+          expect(row.variant?.model_id).toMatch(/-IQ2_XS$/)
+          expect(row.mmprojPath).toMatch(/-F16\.gguf$/i)
+          expect(row.sizeBytes! / 1024 ** 3).toBeCloseTo(23.4, 1)
+          expect(row.residentBytes! / 1024 ** 3).toBeCloseTo(12.7, 1)
+          expect(row.usesSystemRam).toBe(true)
+          expect(row.fit).toBe('warn')
+        }
+      }
+    }
+  )
+
+  it('offers a lighter pinned Uncensored build when the tier download is already installed', async () => {
+    useCatalogTier('vram_8')
+    const original = (await options()).recommended[2]
+    act(() => {
+      useModelProvider.setState({
+        providers: [
+          {
+            provider: original.provider,
+            models: [{ id: original.taskId, name: original.title }],
+          },
+        ],
+      } as never)
+    })
+    const { recommended } = await options()
+    expect(recommended).toHaveLength(3)
+    expect(recommended[2].catalog.model_name).toBe(
+      'AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF'
+    )
+    expect(recommended.map((row) => row.taskId)).not.toContain(original.taskId)
+  })
+
+  it('uses the pinned fallback when hardware or the tier card is unavailable', async () => {
+    mocks.profile = null
+    useCatalogTier('vram_8')
+    mocks.recommended[0].model = null
+    mocks.picks = [pick('AtomicChat/Ornith-1.5-9B-GGUF', 3)]
+    const { recommended } = await options()
+    expect(recommended.map((row) => row.catalog.model_name)).toEqual([
+      'AtomicChat/Qwen3.5-4B-GGUF',
+      'LiquidAI/LFM2.5-1.2B-Instruct-GGUF',
+      'AtomicChat/LFM3-1.7B-Uncensored-GGUF',
     ])
   })
 
@@ -193,9 +341,7 @@ describe('model step options, as the old setup screen proved them', () => {
     ])
   })
 
-  it('lists what fits first and keeps a pick that only runs slower on a card', async () => {
-    // On Windows and Linux llama.cpp spills into system RAM: slower, but it
-    // runs, so the pick stays — after the ones that fit.
+  it('fills open recommendation slots without requiring spill into system RAM', async () => {
     mocks.picks = [
       pick('mistralai/Mistral-Small-24B-GGUF', 14, 'Mistral Small'),
       pick('meta-llama/Llama-3.1-8B-GGUF', 6, 'Llama 3.1 8B'),
@@ -207,7 +353,7 @@ describe('model step options, as the old setup screen proved them', () => {
     expect(recommended.map((row) => [row.title, row.fit])).toEqual([
       ['Qwen3.5 4B', 'ok'],
       ['Gemma 3 4B', 'ok'],
-      ['Mistral Small', 'warn'],
+      ['Llama 3.1 8B', 'warn'],
     ])
   })
 

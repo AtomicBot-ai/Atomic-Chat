@@ -22,11 +22,26 @@ import { useResolvedRecommendedModels } from '@/hooks/useResolvedRecommendedMode
 import { useStaffPicks } from '@/hooks/useStaffPicks'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { isAnswerableModel } from '@/lib/answerable-model'
-import { judgeMemoryFit, type HardwareProfile } from '@/lib/hardware-tier'
+import {
+  judgeMemoryFit,
+  memoryCeilingBytes,
+  offloadBudgetBytes,
+  type HardwareProfile,
+} from '@/lib/hardware-tier'
+import { isUncensoredModel } from '@/lib/hub-filters'
 import { iconKeyLogoSrc, modelFamilyLogoSrc } from '@/lib/model-logo'
 import { prettyModelName } from '@/lib/model-display-name'
-import { parseFileSizeToBytes } from '@/lib/model-card'
-import { getMlxTotalFileSize, getTotalDownloadFileSize } from '@/lib/models'
+import {
+  estimatedMemoryGb,
+  findPinnedQuant,
+  parseFileSizeToBytes,
+  residentWeightBytes,
+} from '@/lib/model-card'
+import {
+  getMlxTotalFileSize,
+  getTotalDownloadFileSize,
+  isAtomicChatRepo,
+} from '@/lib/models'
 import { ggufMatchIds, mlxMatchIds } from '@/lib/onboarding/jobs'
 import { mlxModelId } from '@/lib/onboarding/downloads'
 import {
@@ -64,6 +79,9 @@ export const HARDWARE_TIER_DEADLINE_MS = 20_000
 
 /** How many offers the screen shows: the best fit and two more. */
 const RECOMMENDED_ROWS = 3
+
+// The unclassified hardware tier is the nominal 8 GiB card.
+const FALLBACK_MEMORY_BYTES = 8 * 1024 ** 3
 
 /** How many Hugging Face models follow the offers. */
 const HUGGING_FACE_ROWS = 12
@@ -103,6 +121,8 @@ export type ModelOption =
       taskId: string
       sizeLabel: string | null
       sizeBytes: number | undefined
+      usesSystemRam?: boolean
+      residentBytes?: number
       fit: FitLevel | null
       bestFit: boolean
       /** Which list offers it: the device's offers or Hugging Face's. */
@@ -133,6 +153,7 @@ function downloadOption(
     mmprojQuant,
     bestFit,
     profile,
+    recommendation,
   }: {
     title: string
     detail: string
@@ -141,17 +162,48 @@ function downloadOption(
     mmprojQuant?: string
     bestFit: boolean
     profile: HardwareProfile | null
+    recommendation?: boolean
   }
 ): Omit<DownloadOption, 'position' | 'source'> | null {
   const isMlx = Boolean(catalog.is_mlx)
-  const variant = isMlx ? null : pickPreferredVariant(catalog, quant)
+  const variant = isMlx
+    ? null
+    : quant
+      ? (findPinnedQuant(catalog.quants, quant) ?? null)
+      : pickPreferredVariant(catalog)
   if (!isMlx && !variant) return null
-  const mmproj = isMlx ? undefined : pickMmprojModel(catalog, mmprojQuant)
+  const mmproj = isMlx
+    ? undefined
+    : mmprojQuant
+      ? findPinnedQuant(catalog.mmproj_models, mmprojQuant)
+      : pickMmprojModel(catalog)
+  if (!isMlx && mmprojQuant && !mmproj) return null
   const sizeLabel =
     (isMlx
       ? getMlxTotalFileSize(catalog)
       : getTotalDownloadFileSize(catalog, variant!, mmproj)) ?? null
   const sizeBytes = parseFileSizeToBytes(sizeLabel ?? undefined)
+  const residentBytes = residentWeightBytes(
+    catalog,
+    variant ?? undefined,
+    mmproj
+  )
+  const ceiling = memoryCeilingBytes(profile) || FALLBACK_MEMORY_BYTES
+  const memoryBytes = residentBytes ?? sizeBytes
+  const exceedsDevicePool = memoryBytes !== undefined && memoryBytes > ceiling
+  const requiredGb = estimatedMemoryGb(memoryBytes)
+  const usesSystemRam =
+    exceedsDevicePool &&
+    !isMlx &&
+    requiredGb !== null &&
+    requiredGb * 1024 ** 3 <= offloadBudgetBytes(profile)
+  if (exceedsDevicePool && !usesSystemRam && (recommendation || profile))
+    return null
+  const usesPaging =
+    residentBytes !== undefined &&
+    profile !== null &&
+    (sizeBytes ?? 0) > ceiling &&
+    residentBytes <= ceiling
   const taskId = isMlx ? mlxModelId(catalog) : variant!.model_id
   return {
     kind: 'download',
@@ -170,7 +222,9 @@ function downloadOption(
       : ggufMatchIds(catalog.developer, variant!.model_id),
     sizeLabel,
     sizeBytes,
-    fit: fitLevel(judgeMemoryFit(sizeBytes, profile)),
+    residentBytes,
+    usesSystemRam,
+    fit: usesPaging ? 'warn' : fitLevel(judgeMemoryFit(memoryBytes, profile)),
     bestFit,
   }
 }
@@ -178,8 +232,8 @@ function downloadOption(
 /**
  * Everything the model step offers, built from what the app already knows:
  * models in the library, models other apps left on disk, the recommendation
- * for this machine's tier and two of the Hub's curated picks after it, then
- * the most downloaded chat models of the Hugging Face catalog.
+ * for this machine's tier, with Hub picks filling any open slots, then
+ * fitting chat models from Hugging Face, starting with AtomicChat builds.
  *
  * `ready` stays false until the scan and the hardware tier answered (or the
  * {@link MODEL_INPUT_DEADLINE_MS} deadline passed). A tier that answers after
@@ -349,28 +403,44 @@ export function useModelOptions({
     const taken = new Set<string>()
     const rows: Omit<DownloadOption, 'position' | 'source'>[] = []
 
-    // The rung of the ladder this machine sits on leads, unless it is
-    // already here; then the next one does.
+    const tierHasUncensoredSlot = recommendedItems.some(
+      ({ rec }) =>
+        rec.fromTier && isUncensoredModel({ model_name: rec.modelName })
+    )
+    let uncensored: (typeof rows)[number] | undefined
+    // Current tiers have two standard models and an Uncensored choice. Use
+    // their pinned alternatives when a file is missing, installed or too large.
     for (const { rec, model } of recommendedItems) {
       if (!model) continue
+      const edited = isUncensoredModel(model)
+      if (edited && (uncensored || !isAtomicChatRepo(model))) continue
+      if (
+        !edited &&
+        (rows.length >= RECOMMENDED_ROWS ||
+          (!tierHasUncensoredSlot && !rec.fromTier && rows.length > 0))
+      )
+        continue
+      const name = rec.modelName.toLowerCase()
+      if (taken.has(name)) continue
+      taken.add(name)
       const option = downloadOption(model, {
         title: prettyModelName(model.model_name),
         detail: describe(model),
         iconSrc: modelFamilyLogoSrc(rec.modelName),
         quant: rec.quant,
         mmprojQuant: rec.mmprojQuant,
-        bestFit: true,
+        bestFit: !edited && rows.length === 0,
+        recommendation: true,
         profile,
       })
-      taken.add(rec.modelName.toLowerCase())
-      if (option && !onDisk(option)) {
-        rows.push(option)
-        break
-      }
+      if (!option || onDisk(option)) continue
+      if (edited) uncensored = option
+      else rows.push(option)
     }
 
     const picks: Omit<DownloadOption, 'position' | 'source'>[] = []
-    for (const { pick, model } of staffPickItems) {
+    // Older manifests only curated a lead and relied on Hub picks for the rest.
+    for (const { pick, model } of tierHasUncensoredSlot ? [] : staffPickItems) {
       const name = pick.model_name.toLowerCase()
       if (!model || taken.has(name)) continue
       taken.add(name)
@@ -381,30 +451,36 @@ export function useModelOptions({
         iconSrc:
           iconKeyLogoSrc(pick.icon) ?? modelFamilyLogoSrc(pick.model_name),
         bestFit: false,
+        recommendation: true,
         profile,
       })
-      if (option && !onDisk(option)) picks.push(option)
+      if (!option || onDisk(option) || option.usesSystemRam) continue
+      if (isUncensoredModel(model)) {
+        if (isAtomicChatRepo(model)) uncensored ??= option
+      } else picks.push(option)
     }
     const ordered = orderRowsByFit(picks, {
       levelOf: (row) => row.fit,
       keyOf: (row) => publisherKey(row.catalog.model_name),
       interleave: interleaveByPublisher,
-      previous: rows[0] ? publisherKey(rows[0].catalog.model_name) : undefined,
+      previous: rows.length
+        ? publisherKey(rows[rows.length - 1].catalog.model_name)
+        : undefined,
     })
-    // Only what this machine can run is offered after the lead.
-    for (const row of ordered) {
-      if (rows.length >= RECOMMENDED_ROWS) break
-      if (row.fit !== 'no') rows.push(row)
-    }
-    return rows.map((row, position) => ({
+    const shortlist = [...rows, ...ordered].slice(
+      0,
+      uncensored ? RECOMMENDED_ROWS - 1 : RECOMMENDED_ROWS
+    )
+    if (uncensored) shortlist.push(uncensored)
+    return shortlist.map((row, position) => ({
       ...row,
       source: 'recommended' as const,
       position,
     }))
   }, [recommendedItems, staffPickItems, library, profile, describe, tagline])
 
-  // After the offers, the catalog's most downloaded chat models this machine
-  // runs, one upload per model, none already offered or here.
+  // Rank before deduplication and the row cap so a fitting AtomicChat upload
+  // wins even when a community upload of the same model has more downloads.
   const huggingFace = useMemo<DownloadOption[]>(() => {
     const inLibrary = new Set(library.flatMap((option) => option.matchIds))
     const offered = new Set(
@@ -414,7 +490,7 @@ export function useModelOptions({
       recommended.map((option) => baseModelKey(option.catalog))
     )
     const rows: DownloadOption[] = []
-    const byDownloads = sources
+    const ranked = sources
       .filter(
         (model) =>
           !model.is_mlx &&
@@ -424,8 +500,12 @@ export function useModelOptions({
           !model.is_geniex &&
           isFirstRunChatRepo(model)
       )
-      .sort((a, b) => (b.downloads ?? 0) - (a.downloads ?? 0))
-    for (const model of byDownloads) {
+      .sort(
+        (a, b) =>
+          Number(isAtomicChatRepo(b)) - Number(isAtomicChatRepo(a)) ||
+          (b.downloads ?? 0) - (a.downloads ?? 0)
+      )
+    for (const model of ranked) {
       if (rows.length >= HUGGING_FACE_ROWS) break
       const base = baseModelKey(model)
       if (offered.has(model.model_name.toLowerCase()) || bases.has(base))
@@ -466,7 +546,9 @@ export function useModelOptions({
   const cpuName = useHardware((state) => state.hardwareData.cpu?.name)
   const device: DeviceSummary = {
     name: cpuName?.trim() || null,
-    memoryGb: profile ? Math.round(profile.systemRamMib / 1024) : null,
+    memoryGb: profile?.systemRamMib
+      ? Math.round(profile.systemRamMib / 1024)
+      : null,
     freeGb: gb(freeBytes),
   }
 

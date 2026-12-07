@@ -6,6 +6,7 @@ import {
   isHardwareTier,
   judgeMemoryFit,
   memoryCeilingBytes,
+  offloadBudgetBytes,
   stepDownTier,
   MACOS_LOAD_CEILING,
   type HardwareProfile,
@@ -350,5 +351,38 @@ describe('stepDownTier', () => {
     expect(stepDownTier('unified_24')).toBe('unified_16')
     expect(stepDownTier('unified_16')).toBe('unified_8')
     expect(stepDownTier('unified_8')).toBeNull()
+  })
+})
+
+describe('GGUF offload capacity', () => {
+  const dedicated = {
+    total_memory: 8 * GIB,
+    vulkan_info: { device_type: 'DiscreteGpu' },
+  }
+  const integrated = {
+    total_memory: 16 * GIB,
+    vulkan_info: { device_type: 'IntegratedGpu' },
+  }
+  const system = { total_memory: 16 * GIB, os_type: 'linux' }
+  const budget = (gpus: (typeof dedicated)[]) =>
+    offloadBudgetBytes(describeHardware({ ...system, gpus }))
+
+  it('only adds the largest dedicated card to system RAM', () => {
+    expect(budget([dedicated, dedicated, integrated])).toBe(budget([dedicated]))
+    expect(budget([dedicated]) / GIB_BYTES).toBeCloseTo(19.74)
+    expect(budget([integrated]) / GIB_BYTES).toBeCloseTo(13.87)
+    const amd = { ...dedicated, vendor: 'AMD', shared_memory: 8192 }
+    expect(budget([amd])).toBe(budget([integrated]))
+  })
+
+  it('keeps CPU and unified-memory hosts on a single pool', () => {
+    expect(offloadBudgetBytes(describeHardware({ ...system, gpus: [] }))).toBe(
+      0
+    )
+    expect(
+      offloadBudgetBytes(
+        describeHardware({ ...system, os_type: 'macos', gpus: [dedicated] })
+      )
+    ).toBe(0)
   })
 })

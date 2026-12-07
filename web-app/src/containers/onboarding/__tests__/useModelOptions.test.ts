@@ -308,6 +308,29 @@ describe('model step options', () => {
     )
   })
 
+  it('puts fitting AtomicChat builds first before choosing one upload per model and capping the list', async () => {
+    const tags = ['text-generation']
+    const community = Array.from({ length: 12 }, (_, i) =>
+      gguf(`unsloth/Model-${i}-GGUF`, 2, { tags, downloads: 1000 - i })
+    )
+    mocks.sources = [
+      ...community,
+      gguf('AtomicChat/Model-0-GGUF', 2, { tags, downloads: 0 }),
+      gguf('AtomicChat/Model-1-GGUF', 70, { tags, downloads: 200 }),
+      gguf('AtomicChat/New-GGUF', 2, { tags, downloads: 10 }),
+    ]
+    const { result } = renderHook(() => useModelOptions())
+    await waitFor(() => expect(result.current.ready).toBe(true))
+
+    expect(
+      result.current.huggingFace.map((row) => row.catalog.model_name)
+    ).toEqual([
+      'AtomicChat/New-GGUF',
+      'AtomicChat/Model-0-GGUF',
+      ...community.slice(1, 11).map((model) => model.model_name),
+    ])
+  })
+
   it('describes a Hugging Face upload of a curated model by its summary', async () => {
     mocks.picks = [
       {

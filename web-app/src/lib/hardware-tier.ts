@@ -1,9 +1,8 @@
 /**
  * Hardware tiering for the onboarding recommendation.
  *
- * Onboarding advertises ONE model, picked to be the fastest first answer this
- * machine can give — not the largest model that would fit. This module owns
- * that classification and the memory arithmetic behind it, and nothing else.
+ * Onboarding selects a shortlist by hardware tier and checks the memory
+ * required by each pinned download.
  *
  * Deliberately pure and unit-free of React so the branch order below — which is
  * the whole subtlety — can be tested directly. All memory figures are **MiB**,
@@ -167,6 +166,8 @@ export type HardwareProfile = {
   systemRamMib: number
   /** Largest single accelerator in MiB; 0 when none was enumerated. */
   vramMib: number
+  /** Set when part or all of the reported GPU capacity is shared with RAM. */
+  dedicatedVramMib?: number
   /**
    * True when overshooting {@link MACOS_LOAD_CEILING} fails the load outright
    * rather than merely slowing it down. macOS/Metal only — see the table above.
@@ -181,7 +182,12 @@ export type HardwareTierInput = {
   /** System RAM in MiB. On Apple Silicon this is the unified memory pool. */
   total_memory?: number
   /** Enumerated accelerators, VRAM in MiB. Always empty on macOS — see below. */
-  gpus?: Array<{ total_memory?: number }>
+  gpus?: Array<{
+    total_memory?: number
+    vendor?: string
+    shared_memory?: number
+    vulkan_info?: { device_type?: string } | null
+  }>
 }
 
 const MIB = 1024 * 1024
@@ -334,7 +340,15 @@ export function describeHardware(
 
   // 3. A real accelerator was enumerated (discrete or integrated).
   if (vram > 0) {
+    const dedicatedVramMib = maxVramMib(
+      hw.gpus?.filter(
+        (gpu) =>
+          gpu.vulkan_info?.device_type?.toLowerCase() !== 'integratedgpu' &&
+          !(gpu.vendor === 'AMD' && (gpu.shared_memory ?? 0) > 0)
+      )
+    )
     return {
+      ...(dedicatedVramMib < vram && { dedicatedVramMib }),
       tier: bucket(vram, VRAM_TIER_BOUNDS, 'vram_128_plus'),
       memoryKind: 'vram',
       budgetMib: vram,
@@ -421,4 +435,16 @@ export function memoryCeilingBytes(profile: HardwareProfile | null): number {
   if (!profile || profile.budgetMib <= 0) return 0
   const budget = profile.budgetMib * MIB
   return profile.hardCeiling ? budget * MACOS_LOAD_CEILING : budget
+}
+
+/** GGUF CPU/GPU offload. Match the native memory_budget reserve for each
+ * independent pool and use only the largest dedicated card on the machine. */
+export function offloadBudgetBytes(profile: HardwareProfile | null): number {
+  if (profile?.memoryKind !== 'vram' || profile.systemRamMib <= 0) return 0
+  const reserve = 2_288_490_189
+  const usable = (mib: number) => Math.max(0, mib * MIB - reserve)
+  return (
+    usable(profile.systemRamMib) +
+    usable(profile.dedicatedVramMib ?? profile.vramMib)
+  )
 }

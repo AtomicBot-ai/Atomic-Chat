@@ -413,10 +413,10 @@ export function estimateFit(
 /** Includes the selected projector. Context, runtime buffers and the OS need additional memory. */
 export function residentWeightBytes(
   model: CatalogModel,
-  quant?: ModelQuant
+  quant?: ModelQuant,
+  projector = getPreferredMmprojModel(model)
 ): number | undefined {
   if (!quant?.residentWeightBytes) return undefined
-  const projector = getPreferredMmprojModel(model)
   const projectorBytes = projector ? parseFileSizeToBytes(projector.file_size) : 0
   return projectorBytes === undefined ? undefined : quant.residentWeightBytes + projectorBytes
 }

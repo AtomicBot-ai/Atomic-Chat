@@ -3,7 +3,12 @@ import { RECOMMENDED_MODEL_FALLBACKS } from '@/constants/models'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { pinnedRecommendationModel } from '@/services/models/hf-catalog'
-import { findPinnedQuant, parseFileSizeToBytes } from '@/lib/model-card'
+import {
+  findPinnedQuant,
+  parseFileSizeToBytes,
+  residentWeightBytes,
+} from '@/lib/model-card'
+import { getTotalDownloadFileSize } from '@/lib/models'
 import { sanitizeModelId } from '@/lib/utils'
 import {
   filterRecommendationsForPlatform,
@@ -32,6 +37,7 @@ const currentOs: RecommendationPlatform = IS_MACOS
 //* Keep the camelCase shape that Hub and SetupScreen depend on.
 type LegacyRecommendation = {
   modelName: string
+  fromTier: boolean
   revision?: string
   descriptionKey: string
   /** Pinned quant, if the manifest names one. See `findPinnedQuant`. */
@@ -40,8 +46,12 @@ type LegacyRecommendation = {
   mmprojQuant?: string
 }
 
-const toLegacy = (rec: Recommendation): LegacyRecommendation => ({
+const toLegacy = (
+  rec: Recommendation,
+  fromTier: boolean
+): LegacyRecommendation => ({
   modelName: rec.model_name,
+  fromTier,
   ...(rec.revision ? { revision: rec.revision } : {}),
   descriptionKey: rec.description_key,
   ...(rec.quant ? { quant: rec.quant } : {}),
@@ -59,13 +69,9 @@ const modelKey = (repo: string, revision?: string) =>
 /**
  * Recommendations for this machine, **primary first**.
  *
- * Index 0 is the one model onboarding leads with — the rung of the ladder this
- * tier sits on. Everything after it is the "other options" pool: the manifest's
- * flat `recommendations` list, minus anything the tier already offered.
- *
- * Ordering is the contract, not a coincidence: the first screen renders
- * `items[0]` as the offer and the rest behind a disclosure, and
- * `recommended_model_shown.position` is this index.
+ * The selected tier's ordered entries come first. The flat recommendation
+ * pool follows, with duplicates removed. Onboarding uses the tier entries
+ * for its three slots and uses eligible pinned alternatives from the flat list.
  *
  * `profile` turns the measured ceiling into a gate rather than a caption: if
  * the rung's own model would not load on this machine (`judgeMemoryFit` says
@@ -108,8 +114,13 @@ export function useResolvedRecommendedModels(
         pinnedRecommendationModel(sources, lead.model_name, lead.revision) ??
         fetched[modelKey(lead.model_name, lead.revision)]
       if (!model || model.is_mlx) return undefined
-      return parseFileSizeToBytes(
-        findPinnedQuant(model.quants, lead.quant)?.file_size
+      const weights = findPinnedQuant(model.quants, lead.quant)
+      const projector = findPinnedQuant(model.mmproj_models, lead.mmproj_quant)
+      return (
+        residentWeightBytes(model, weights, projector) ??
+        parseFileSizeToBytes(
+          getTotalDownloadFileSize(model, weights, projector)
+        )
       )
     }
 
@@ -128,9 +139,12 @@ export function useResolvedRecommendedModels(
       currentOs
     )
     const seen = new Set(forTier.map((r) => r.model_name))
-    return [...forTier, ...rest.filter((r) => !seen.has(r.model_name))].map(
-      toLegacy
-    )
+    return [
+      ...forTier.map((rec) => toLegacy(rec, true)),
+      ...rest
+        .filter((rec) => !seen.has(rec.model_name))
+        .map((rec) => toLegacy(rec, false)),
+    ]
   }, [remoteRecommendations, tiers, tier, profile, sources, fetched])
 
   const items = useMemo(

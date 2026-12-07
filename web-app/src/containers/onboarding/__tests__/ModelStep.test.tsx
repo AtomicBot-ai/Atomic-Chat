@@ -209,6 +209,18 @@ describe('model step', () => {
     })
   })
 
+  it('shows dedicated VRAM, system RAM and a CPU offload note on the affected model', () => {
+    withOptions({ recommended: [download({ usesSystemRam: true })] })
+    mocks.options.profile = { memoryKind: 'vram', vramMib: 8192 }
+    render(<ModelStep next={next} handOff={handOff} />)
+    expect(
+      screen.getByText(/onboarding:model.vram 8 · onboarding:model.memory 16/)
+    ).toBeInTheDocument()
+    expect(screen.getByRole('radio')).toHaveTextContent(
+      'onboarding:model.cpuOffload'
+    )
+  })
+
   // The Windows probe takes up to 15 s: the event waits for the real tier,
   // and says how long it took.
   it('reports the screen once the hardware tier is final, with its real wait', () => {
