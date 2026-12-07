@@ -787,10 +787,17 @@ function ChatHub({
       cpuArch,
     ]
   )
-  const filters = useMemo(
-    () => normalizeHubFilters(storedFilters, availableFormats),
-    [storedFilters, availableFormats]
-  )
+  const hubEngines = useHubEngines(availableFormats)
+  const filters = useMemo(() => {
+    const normalized = normalizeHubFilters(storedFilters, availableFormats)
+    if (
+      normalized.engine === 'atomic-engine' &&
+      !hubEngines.some((engine) => engine.id === 'atomic-engine')
+    ) {
+      return { ...normalized, engine: undefined }
+    }
+    return normalized
+  }, [storedFilters, availableFormats, hubEngines])
   const showOnlyDownloaded = installedSearchParam === true
   const setShowOnlyDownloaded = useCallback(
     (checked: boolean) => {
@@ -1880,7 +1887,6 @@ function ChatHub({
   // screen even when they would hide it (a link can open any model), first.
   const onlyLiked = useModelLikes((state) => state.onlyLiked)
   const liked = useModelLikes((state) => state.liked)
-  const hubEngines = useHubEngines(availableFormats)
   const availableEngineIds = useMemo(
     () => new Set(hubEngines.map((engine) => engine.id)),
     [hubEngines]

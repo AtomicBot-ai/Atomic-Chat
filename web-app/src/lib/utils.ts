@@ -366,13 +366,13 @@ export const toGigabytes = (
   }
 }
 
-export const formatBytes = (bytes?: number): string => {
+export const formatBytes = (bytes?: number, base: 1000 | 1024 = 1024): string => {
   if (!bytes || bytes <= 0) return ''
   const units = ['B', 'KB', 'MB', 'GB']
   let i = 0
   let val = bytes
-  while (val >= 1024 && i < units.length - 1) {
-    val /= 1024
+  while (val >= base && i < units.length - 1) {
+    val /= base
     i++
   }
   return `${val.toFixed(i === 0 ? 0 : 1)} ${units[i]}`

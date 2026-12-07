@@ -61,7 +61,7 @@ export default class AtomicEngineExtension extends AIEngine {
           void this.coreSettings.mirror().catch(console.warn)
       }
     )
-    await this.refreshVisibility()
+    void this.refreshVisibility()
   }
   onUnload() {
     this.unlisten?.()
@@ -72,9 +72,17 @@ export default class AtomicEngineExtension extends AIEngine {
   visibilityKnown() {
     return this.known
   }
-  async refreshVisibility() {
+  private visibilityCheck?: Promise<boolean>
+  refreshVisibility() {
+    this.visibilityCheck ??= this.checkAvailability().finally(() => {
+      this.visibilityCheck = undefined
+    })
+    return this.visibilityCheck
+  }
+  private async checkAvailability() {
     try {
-      this.visible = (await check()).supported_host
+      const catalog = await this.core.engineBuildCatalog(provider)
+      this.visible = !!(catalog.active || catalog.host_backend_id)
       this.known = true
     } catch {
       this.visible = false

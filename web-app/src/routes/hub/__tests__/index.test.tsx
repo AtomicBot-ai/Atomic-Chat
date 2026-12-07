@@ -1058,6 +1058,13 @@ describe('/hub route', () => {
     ).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('ignores a link to the Atomic Engine filter when the host has no compatible engine', () => {
+    setMockProviders(['llamacpp-upstream'])
+    mocks.search = { engine: 'atomic-engine' }
+    render(<HubPage />)
+    expect(screen.getByText('Qwen3.5 4B')).toBeInTheDocument()
+  })
+
   it('narrows the list to the engine picked in the filters', () => {
     mocks.staffPicks = [
       ...mocks.staffPicks,
@@ -1076,6 +1083,7 @@ describe('/hub route', () => {
   })
 
   it('opens the pinned three-quant Qwen4 card when Atomic Engine is selected without a feed result', () => {
+    setMockProviders(['atomic-engine'])
     const repo = 'AtomicChat/Qwen4-35B-A3B-GGUF'
     mocks.search = { engine: 'atomic-engine', model: repo }
     render(<HubPage />)
@@ -1100,6 +1108,7 @@ describe('/hub route', () => {
   })
 
   it('opens the documented Inkling card through the engine filter without a feed result', () => {
+    setMockProviders(['atomic-engine'])
     const repo = 'unsloth/Inkling-2-Mini-GGUF'
     mocks.search = { engine: 'atomic-engine', model: repo }
     render(<HubPage />)

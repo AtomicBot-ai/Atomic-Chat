@@ -6,8 +6,35 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
 vi.mock('@janhq/core', () => ({ AIEngine: class {} }))
 
 describe('Atomic Engine', () => {
-  it('hides an unsupported host and uses the installed quant capabilities', async () => {
-    const engine = Object.create(AtomicEngine.prototype) as AtomicEngine
+  it.each([
+    { target: null, active: null, visible: false },
+    { target: 'linux-x86_64-cuda13', active: null, visible: true },
+    {
+      target: null,
+      active: { backend_id: 'macos-arm64-metal' },
+      visible: true,
+    },
+  ])(
+    'uses the install catalog for host visibility %j',
+    async ({ target, active, visible }) => {
+      const engine = new AtomicEngine('', 'atomic-engine')
+      vi.mocked(invoke).mockResolvedValue({
+        host_backend_id: target,
+        active,
+        installed: [{ active: false }],
+      })
+      expect(await engine.refreshVisibility()).toBe(visible)
+      expect(engine.isHidden()).toBe(!visible)
+      expect(invoke).toHaveBeenCalledWith('atomic_core_call', {
+        method: 'POST',
+        path: '/engine-builds/atomic-engine/catalog',
+        body: {},
+      })
+    }
+  )
+
+  it('uses the installed quant capabilities', async () => {
+    const engine = new AtomicEngine('', 'atomic-engine')
     const model = {
       id: 'qwen',
       name: 'Qwen4',
@@ -16,14 +43,10 @@ describe('Atomic Engine', () => {
       contextLength: 4096,
       capabilities: { vision: false, reasoning: true, tools: true },
     }
-    vi.mocked(invoke).mockResolvedValue({ supported_host: false, models: [] })
-    expect(await engine.refreshVisibility()).toBe(false)
-    expect(engine.isHidden()).toBe(true)
     vi.mocked(invoke).mockResolvedValue({
       supported_host: true,
       models: [model],
     })
-    expect(await engine.refreshVisibility()).toBe(true)
     expect(await engine.list()).toMatchObject([
       {
         id: 'qwen',

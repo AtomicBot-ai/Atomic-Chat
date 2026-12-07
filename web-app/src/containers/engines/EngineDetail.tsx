@@ -176,7 +176,17 @@ function EngineModelsSummary({
               : t('providers:overview.noModels'),
         })}
       </p>
-      {providerName !== 'atomic-engine' && (
+      {providerName === 'atomic-engine' ? (
+        <Button asChild size="sm" variant="outline">
+          <Link
+            to={route.hub.index}
+            search={{ engine: 'atomic-engine', q: '' }}
+          >
+            <IconSearch aria-hidden="true" />
+            {t('providers:findModel')}
+          </Link>
+        </Button>
+      ) : (
         <Link
           to={route.settings.providers}
           params={{ providerName }}

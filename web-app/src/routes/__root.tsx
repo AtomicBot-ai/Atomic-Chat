@@ -3,6 +3,7 @@ import { createRootRoute, Outlet, useRouterState } from '@tanstack/react-router'
 
 import DialogAppUpdater from '@/containers/dialogs/AppUpdater'
 import BackendUpdater from '@/containers/dialogs/BackendUpdater'
+import AtomicEngineInstallBanner from '@/containers/dialogs/AtomicEngineInstallBanner'
 import EngineUpdateBanner from '@/containers/dialogs/EngineUpdateBanner'
 import ModelLoadSnackbar from '@/containers/ModelLoadSnackbar'
 import SuboptimalBackendDialog from '@/containers/dialogs/SuboptimalBackendDialog'
@@ -137,6 +138,7 @@ const AppLayout = () => {
             the same flag as <BackendUpdater /> — an engine update is
             noise while onboarding is still picking the first one. */}
         {isSetupCompleted && <EngineUpdateBanner />}
+        {isSetupCompleted && <AtomicEngineInstallBanner />}
         {/* ATO-530: a load the user is waiting on, top-right — the opposite
             corner from the update banners above, so the two never meet. */}
         {isSetupCompleted && <ModelLoadSnackbar />}
