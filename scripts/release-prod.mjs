@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Publishes the newest draft (or pre-release) of Atomic Chat as the latest
 // release, then points the landing page's download manifest
-// (atomic-chat-conf app/latest.json) at that release's installers, then
+// (atomic-chat-conf app/latest.json) and the README at that release's installers, then
 // follows msstore.yml, which the publish starts: it uploads the Microsoft
 // Store installer and submits it to the Store.
 //
@@ -11,13 +11,14 @@
 //
 // Without --tag it picks the newest draft. The tag may omit the leading "v".
 // --tag on a release that is already published and latest skips publishing,
-// rewrites the manifest and starts msstore.yml again: the recovery path when
-// the manifest commit or the Store submission failed after the publish went
+// refreshes both download surfaces and starts msstore.yml again when a
+// download link update or the Store submission failed after the publish went
 // through, or when an earlier Store submission was still in certification.
 // --dry-run prints the manifest it would write and changes nothing.
 
 import { spawnSync } from 'node:child_process'
 import { createInterface } from 'node:readline/promises'
+import { pathToFileURL } from 'node:url'
 
 const APP_REPO = 'AtomicBot-ai/Atomic-Chat'
 const CONF_REPO = 'AtomicBot-ai/atomic-chat-conf'
@@ -156,7 +157,12 @@ function findInstallers(release) {
   }
   if (!uploaded.some((a) => a.name === UPDATER_MANIFEST))
     missing.push(UPDATER_MANIFEST)
-  return { downloads, missing }
+  if (missing.length > 0) {
+    fail(
+      `${release.tagName} is missing ${missing.join(', ')}; is its release build still running or did a platform fail?`
+    )
+  }
+  return downloads
 }
 
 function buildManifest(release, downloads) {
@@ -221,6 +227,60 @@ function writeManifest(manifest) {
         `Retry with: make release-prod ${manifest.version}`
     )
   }
+}
+
+export function updateReadmeDownloads(readme, downloads) {
+  for (const [platform, label] of Object.entries({
+    macos: 'macOS',
+    windows: 'Windows',
+    linux: 'Linux',
+  })) {
+    const badge = new RegExp(
+      `(<a\\s+href=")[^"]+(?=">\\s*<img\\b[^>]*\\salt="Download for ${label}")`,
+      'g'
+    )
+    if ([...readme.matchAll(badge)].length !== 1)
+      throw new Error(`expected one Download for ${label} badge in README.md`)
+    readme = readme.replace(badge, (_, prefix) => prefix + downloads[platform])
+  }
+  return readme
+}
+
+function syncReadme(manifest, dryRun) {
+  const path = `repos/${APP_REPO}/contents/README.md`
+  const response = gh(['api', `${path}?ref=main`])
+  if (!response.ok) throw new Error(response.stderr)
+  const existing = JSON.parse(response.stdout)
+  const readme = Buffer.from(existing.content, 'base64').toString('utf8')
+  const updated = updateReadmeDownloads(readme, manifest.downloads)
+  if (updated === readme) {
+    console.log(`README.md already links to ${manifest.tag}.`)
+    return
+  }
+  if (dryRun) {
+    console.log(`Dry run: would update README.md to link to ${manifest.tag}.`)
+    return
+  }
+  const latest = gh([
+    'api',
+    `repos/${APP_REPO}/releases/latest`,
+    '--jq',
+    '.tag_name',
+  ])
+  if (!latest.ok) throw new Error(latest.stderr)
+  if (latest.stdout.trim() !== manifest.tag)
+    throw new Error(`${manifest.tag} is no longer the latest release`)
+  const result = gh(
+    ['api', '-X', 'PUT', path, '--input', '-'],
+    JSON.stringify({
+      message: `docs: update README downloads to ${manifest.tag}`,
+      branch: 'main',
+      sha: existing.sha,
+      content: Buffer.from(updated).toString('base64'),
+    })
+  )
+  if (!result.ok) throw new Error(result.stderr)
+  console.log(`Updated README.md to link to ${manifest.tag}.`)
 }
 
 function listStoreRuns(tag, event) {
@@ -364,12 +424,7 @@ async function main() {
 
   let release = viewRelease(picked.tagName)
   let storeRun = { started: true }
-  const { downloads, missing } = findInstallers(release)
-  if (missing.length > 0) {
-    fail(
-      `${picked.tagName} is missing ${missing.join(', ')}; is its release build still running or did a platform fail?`
-    )
-  }
+  const downloads = findInstallers(release)
 
   if (needsPublish) {
     const kind = picked.isDraft ? 'draft' : 'pre-release'
@@ -381,7 +436,7 @@ async function main() {
       )
     if (args.dryRun) {
       console.log(
-        `\nDry run: would publish ${picked.tagName}, write ${MANIFEST_PATH} from its published asset URLs ` +
+        `\nDry run: would publish ${picked.tagName}, update ${MANIFEST_PATH} and README.md from its published asset URLs ` +
           `and follow ${STORE_WORKFLOW} (Microsoft Store upload and submission).`
       )
       return
@@ -412,13 +467,14 @@ async function main() {
     storeRun = { started: false, publishedAt }
   } else {
     console.log(
-      `${picked.tagName} is already the latest release; rewriting ${MANIFEST_PATH} and starting ${STORE_WORKFLOW} again.`
+      `${picked.tagName} is already the latest release; refreshing ${MANIFEST_PATH} and README.md and starting ${STORE_WORKFLOW} again.`
     )
   }
 
-  const manifest = buildManifest(release, findInstallers(release).downloads)
+  const manifest = buildManifest(release, findInstallers(release))
   if (args.dryRun) {
     console.log(JSON.stringify(manifest, null, 2))
+    syncReadme(manifest, true)
     console.log(
       `\nDry run: would start ${STORE_WORKFLOW} on ${picked.tagName} again (Microsoft Store upload and submission).`
     )
@@ -429,7 +485,15 @@ async function main() {
   console.log(
     `The landing page picks it up within ~5 minutes (raw.githubusercontent.com cache): ${MANIFEST_RAW_URL}`
   )
+  try {
+    syncReadme(manifest, false)
+  } catch (error) {
+    fail(
+      `could not update README.md: ${error.message}\nRetry with: make release-prod ${manifest.version}`
+    )
+  }
   await followStoreRun(picked.tagName, storeRun)
 }
 
-await main()
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  await main()

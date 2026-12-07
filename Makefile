@@ -428,6 +428,7 @@ test-hardening-contracts:
 		tests/registry-contracts.test.mjs \
 		tests/hardware-profiles.test.mjs \
 		tests/upstream-backend-resolver.test.mjs \
+		tests/release-prod.test.mjs \
 		tests/mlx-server-fetch.test.mjs \
 		tests/core-contracts.test.mjs \
 		tests/core-settings-schema.test.mjs \
@@ -966,7 +967,7 @@ else
 endif
 
 # Publish a draft release as latest, repoint the landing page's download
-# manifest (atomic-chat-conf app/latest.json) at its installers, and follow
+# manifest (atomic-chat-conf app/latest.json) and README at its installers, and follow
 # msstore.yml, which uploads the Microsoft Store installer and submits it to
 # the Store:
 #   make release-prod 2.1.3            publish v2.1.3
