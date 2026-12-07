@@ -1,0 +1,424 @@
+{
+  "pi": {
+    "tokenCount": "{{count}} tokens",
+    "allowSite": "Allow reads from this site in this task",
+    "allowScript": "Allow this script in this task",
+    "exited": "The agent stopped during this turn. Send a message to continue.",
+    "usagePending": "Waiting for token usage from the model.",
+    "sendOptions": "Send options",
+    "follow_up": "After the response",
+    "steer": "On the next step",
+    "inputRequired": "The agent needs your input",
+    "start": "What would you like to work on?",
+    "mode": "Conversation mode",
+    "chat": "Chat",
+    "agent": "Agent",
+    "new": "New Task",
+    "task": "Task",
+    "projectHistory": "Chats and tasks",
+    "projectEmpty": "No chats or tasks yet",
+    "folder": "Choose workspace",
+    "imageOnly": "This agent accepts image attachments.",
+    "strataContext": "Set the Strata model’s context length to at least {{minimum}} tokens, reload it, and try again.",
+    "atomicEngineContext": "Set the Atomic Engine model’s context length to at least {{minimum}} tokens, reload it, and try again.",
+    "modelRequired": "Select a running model that supports tools.",
+    "unavailable": "The embedded pi agent is unavailable.",
+    "review": "Review this tool call.",
+    "confirm": "Confirm",
+    "loading": "Opening task…",
+    "thinking": "Thinking",
+    "compact": "Compact context",
+    "clearQueue": "Clear queue",
+    "auto_retry_start": "Retrying the model request…",
+    "compaction_start": "Compacting context…",
+    "version": "Pi version",
+    "commands": "Commands"
+  },
+  "agentError": {
+    "budgetTitle": "The response ran too long",
+    "budgetBody": "The model used its output budget before completing the action. Try a lower reasoning level or ask for a smaller step.",
+    "authTitle": "Authentication failed",
+    "authBody": "Check this provider's API key, then try again.",
+    "timeoutTitle": "The model took too long",
+    "timeoutBody": "The request timed out before the action completed. Try again or use a smaller step.",
+    "loopTitle": "The agent stopped a repeated action",
+    "loopBody": "The same action was no longer making progress, so Atomic Chat stopped it instead of letting it loop. Try again or describe a different approach.",
+    "genericTitle": "The action could not be completed",
+    "genericBody": "The model stopped before it finished. Try again; if it repeats, switch models or make the request smaller.",
+    "retry": "Try again"
+  },
+  "welcome": "Hi, how are you?",
+  "description": "How can I help you today?",
+  "temporaryChat": "Temporary Chat",
+  "temporaryChatDescription": "Start a temporary conversation that won't be saved to your chat history.",
+  "status": {
+    "empty": "No Chats Found"
+  },
+  "sendMessage": "Send Message",
+  "replyGate": {
+    "sendHint": "Choose what to reply with",
+    "sendWith": "Send with {{model}}",
+    "startingTitle": "Starting {{name}}…",
+    "startingDescription": "Your message will be sent as soon as it's ready.",
+    "emptyTitle": "Pick a model to start chatting",
+    "emptyDescription": "Your message is saved. Pick a model and it will be sent.",
+    "downloadingTitle": "Your model is downloading",
+    "downloadingDescription": "Your message is saved and will be sent automatically as soon as the model finishes downloading and starts.",
+    "downloadingSection": "Downloading model",
+    "otherOptions": "Other ways to start chatting",
+    "gotIt": "Got it",
+    "backgroundStarted": "Model ready. Your chat started in the background.",
+    "backgroundFailed": "The queued message could not be sent. Open the chat and try again.",
+    "recommendedForDevice": "Best fit for your device",
+    "download": "Download",
+    "downloadSize": "Download {{size}}",
+    "downloadLabel": "Download {{name}}",
+    "findingRecommendation": "Finding the best fit for your device…",
+    "queuedNotice": "Your message will be sent once the model is ready.",
+    "startingNotice": "Starting",
+    "addFolder": "Add a folder with models",
+    "folderTitle": "Models on this computer",
+    "folderHint": "Pick a folder and they're added",
+    "folderScanning": "Looking…",
+    "folderEmpty": "No compatible models found in that folder."
+  },
+  "visionGate": {
+    "title": "{{model}} can't see images",
+    "titleNoModel": "This model can't see images",
+    "description": "The model you're chatting with is text-only, so images can't be attached. Download a model with vision and the app will switch to it.",
+    "sectionLabel": "Vision models for your device",
+    "visionCapable": "Vision",
+    "rowHint": "{{size}} · {{reason}}",
+    "installedHint": "Already on this device",
+    "download": "Download",
+    "downloadLabel": "Download {{name}}",
+    "downloading": "Downloading…",
+    "downloadingPercent": "Downloading… {{percent}}%",
+    "use": "Use",
+    "useLabel": "Use {{name}}",
+    "finding": "Finding vision models for your device…",
+    "empty": "None of the vision models we know fit this device. Browse Hugging Face for a smaller one.",
+    "huggingFaceTitle": "Any vision model from Hugging Face",
+    "huggingFaceHint": "Browse GGUF builds in Models",
+    "huggingFaceLabel": "Browse vision models on Hugging Face",
+    "browse": "Browse"
+  },
+  "newConversation": "New Conversation",
+  "clearHistory": "Clear History",
+  "activity": {
+    "actionErrors": "Actions with errors: {{failed}} of {{total}}",
+    "working": "Working...",
+    "completedActions": "Completed {{count}} actions",
+    "completedActions_one": "Completed {{count}} action",
+    "completedActions_other": "Completed {{count}} actions",
+    "reading": "Reading: {{count}}%",
+    "reasoned": "Reasoned",
+    "thinking": "Thinking...",
+    "thinkingFor": "Thinking for {{count}}s…",
+    "thoughtFor": "Thought for {{count}}s",
+    "loadingModel": "Loading model…"
+  },
+  "contextActivity": {
+    "expanding": "Adding context: {{from}} → {{to}}",
+    "expandingPending": "Adding context…",
+    "restarting": "Restarting the model…",
+    "compacting": "Compacting chat history…",
+    "reading": "Reading the conversation: {{done}} / {{total}} tokens"
+  },
+  "contextCompaction": {
+    "dividerTitle": "Earlier messages are summarized",
+    "dividerMessages_one": "{{count}} message",
+    "dividerMessages_other": "{{count}} messages",
+    "dividerTokens": "{{before}} → {{after}} tokens",
+    "showSummary": "Show summary",
+    "hideSummary": "Hide summary",
+    "compact": "Compact history",
+    "compactHint": "Summarize the older messages so the chat keeps fitting the model's context.",
+    "done_one": "Summarized {{count}} earlier message.",
+    "done_other": "Summarized {{count}} earlier messages.",
+    "failed": "The earlier messages could not be summarized.",
+    "failedTrimmed_one": "The earlier messages could not be summarized, so {{count}} older message was left out instead.",
+    "failedTrimmed_other": "The earlier messages could not be summarized, so {{count}} older messages were left out instead.",
+    "nothing": "There are no older messages to summarize yet."
+  },
+  "docCitation": {
+    "document": "Document",
+    "removedDocument": "Removed document",
+    "passage": "Passage {{passage}}",
+    "passageOf": "Passage {{passage}} of {{total}}",
+    "removedFromProject": "This document was removed from the project. The passage below is what the answer used.",
+    "removedFromChat": "This document was removed from the chat. The passage below is what the answer used.",
+    "open": "Open document",
+    "showInFolder": "Show in folder",
+    "openFailed": "Couldn't open {{name}}",
+    "openFailedDescription": "The file may have been moved or deleted.",
+    "chipLabel": "Source: {{name}}, passage {{passage}}"
+  },
+  "toolCall": {
+    "result": "{{count}} result",
+    "results": "{{count}} results",
+    "file": "file",
+    "action": "Action",
+    "locations": {
+      "home": "Home",
+      "desktop": "Desktop",
+      "documents": "Documents",
+      "downloads": "Downloads"
+    },
+    "onDesktop": "{{name}} on {{folder}}",
+    "inFolder": "{{name}} in {{folder}}",
+    "withContext": "{{label}}: {{context}}",
+    "fallback": {
+      "running": "{{title}} — working…",
+      "success": "{{title}} — completed",
+      "error": "{{title}} — failed",
+      "denied": "{{title}} — denied",
+      "skipped": "{{title}} — skipped repeated action"
+    },
+    "actions": {
+      "edit": {
+        "running": "Editing {{target}}…",
+        "success": "Edited {{target}}",
+        "error": "Could not edit {{target}}",
+        "denied": "Editing {{target}} was denied",
+        "skipped": "Skipped repeating the same edit"
+      },
+      "write": {
+        "running": "Creating {{target}}…",
+        "success": "Created {{target}}",
+        "error": "Could not create {{target}}",
+        "denied": "Creating {{target}} was denied",
+        "skipped": "Skipped repeating the same file change"
+      },
+      "read": {
+        "running": "Reading {{target}}…",
+        "success": "Read {{target}}",
+        "error": "Could not read {{target}}",
+        "denied": "Reading {{target}} was denied",
+        "skipped": "Skipped repeating the same file read"
+      },
+      "list": {
+        "running": "Looking through files…",
+        "success": "Looked through files",
+        "error": "Could not look through files",
+        "denied": "Looking through files was denied",
+        "skipped": "Skipped repeating the same file lookup"
+      },
+      "mkdir": {
+        "running": "Creating folder…",
+        "success": "Created folder",
+        "error": "Could not create folder",
+        "denied": "Creating folder was denied",
+        "skipped": "Skipped repeated folder creation"
+      },
+      "shell": {
+        "running": "Running a command…",
+        "success": "Ran a command",
+        "error": "Command failed",
+        "denied": "Command was denied",
+        "skipped": "Skipped repeating the same command"
+      },
+      "search": {
+        "running": "Searching the web…",
+        "success": "Searched the web",
+        "error": "Web search failed",
+        "denied": "Web search was denied",
+        "skipped": "Skipped repeating the same web search"
+      },
+      "fetch": {
+        "running": "Reading web page…",
+        "success": "Read web page",
+        "error": "Could not read web page",
+        "denied": "Reading web page was denied",
+        "skipped": "Skipped repeatedly reading the same page"
+      },
+      "script": {
+        "running": "Running a {{target}} script…",
+        "success": "Ran a {{target}} script",
+        "error": "{{target}} script failed",
+        "denied": "Running a {{target}} script was denied",
+        "skipped": "Skipped repeating the same script"
+      }
+    },
+    "exec": {
+      "openFolder": "Open folder",
+      "sandboxed": "Ran in the Windows sandbox",
+      "exitCode": "Exit code {{code}}",
+      "timedOut": "Timed out",
+      "cancelled": "Stopped"
+    }
+  },
+  "workspacePreview": {
+    "generating": "Preview will be available after generation finishes."
+  },
+  "agentMode": {
+    "menuItem": "Agent mode",
+    "agent": "Agent",
+    "turnOff": "Turn off Agent mode",
+    "providerUnavailable": "Agent mode needs a local model, or a cloud provider with an API key.",
+    "providerKeyMissing": "Add an API key for this provider in Settings to use Agent mode.",
+    "modelWithoutTools": "This model cannot call tools, so Agent mode is off for it and your messages go to chat. Pick a model with tool calling to use Agent mode."
+  },
+  "agentApprovals": {
+    "manualSelected": "Restricted",
+    "manual": "Restricted",
+    "manualDescription": "Always ask before tool calls edit files or use the internet",
+    "skipSelected": "Full access",
+    "skip": "Full access",
+    "skipDescription": "Runs every tool call without asking, including access to files and the internet.",
+    "menuTitle": "How should tool calls be approved?",
+    "skipConfirmTitle": "Enable Full access?",
+    "skipConfirmBody": "No approval prompts: tool calls can modify or delete files, run commands, and use the internet. Enable it only for a task you trust.",
+    "skipConfirmCancel": "Cancel",
+    "skipConfirmAccept": "I understand"
+  },
+  "agentApproval": {
+    "title": "Agent approval required",
+    "description": "{{tool}} is waiting for your decision.",
+    "tool": "Tool",
+    "reason": "Reason",
+    "preview": "Action preview",
+    "resources": "Affected resources",
+    "timeoutNotice": "If you do not respond, this request will be denied automatically after the backend timeout.",
+    "deny": "Deny",
+    "alwaysAllow": "Always allow this action",
+    "approveOnce": "Approve once",
+    "resolveFailed": "Failed to send the approval decision.",
+    "showDetails": "Show details",
+    "hideDetails": "Hide details",
+    "summary": {
+      "command": "This command may change files, network connections, processes, or system settings.",
+      "script": "This script may make changes on your computer.",
+      "deleteFiles": "This action may remove files or folders.",
+      "changeFiles": "This action may create or change files.",
+      "internet": "This action will access the internet.",
+      "repository": "This action may change the repository.",
+      "connectedTool": "A connected tool wants to perform an external action.",
+      "generic": "This action may change data or system state."
+    }
+  },
+  "agentFolderAccess": {
+    "title": "Allow folder access",
+    "description": "{{tool}} needs access to this folder.",
+    "canEditNotice": "Allow grants access for this run. Always Allow adds the folder to External with CAN EDIT access for this Agent thread.",
+    "deny": "Deny",
+    "allow": "Allow",
+    "alwaysAllow": "Always Allow",
+    "resolveFailed": "Failed to send the folder access decision."
+  },
+  "agentWorkspace": {
+    "workingDirectory": "Working directory",
+    "clearSelection": "Clear folder selection",
+    "choose": "Choose a folder",
+    "change": "Change agent workspace",
+    "default": "Default",
+    "defaultDescription": "Uses the agent-workspace folder inside the Atomic Chat data folder.",
+    "projectFiles": "Project Files",
+    "external": "External",
+    "canEdit": "CAN EDIT",
+    "viewOnly": "VIEW ONLY",
+    "addFolder": "Add external folder",
+    "folderOptions": "Folder options",
+    "allowEditing": "Can edit",
+    "makeViewOnly": "View only",
+    "removeFolder": "Remove from Agent"
+  },
+  "runSettings": {
+    "title": "Run settings",
+    "open": "Open run settings",
+    "close": "Close run settings",
+    "model": "Model",
+    "advancedSettings": "Advanced settings",
+    "advancedSettingsHint": "Load-time options. Changing them restarts a running model.",
+    "reset": "Reset",
+    "resetSampling": "Reset to defaults",
+    "resetSuccess": "Model settings reset",
+    "resetSuccessDescription": "Sampling settings were restored to their defaults.",
+    "resetModel": "Reset model settings to defaults"
+  },
+  "agentErrors": {
+    "audioUnsupported": "Agent mode does not support audio attachments.",
+    "invalidAttachment": "One or more files could not be attached. Choose local files and try again.",
+    "visionModelRequired": "Select a vision-capable model before sending images.",
+    "providerUnavailableTitle": "Agent mode is unavailable for this provider",
+    "providerUnavailableDescription": "Pick a local model, or a cloud provider with an API key.",
+    "unsupportedTools": "Agent mode does not support MCP, RAG, or browser tools yet.",
+    "runFailed": "The agent run failed to start.",
+    "cancelFailed": "The agent run could not be cancelled.",
+    "saveFailed": "The agent reply could not be saved.",
+    "localModelRequired": "Load this model before starting an agent run.",
+    "providerKeyMissing": "Add an API key for this provider in Settings and try again.",
+    "localServerRequired": "Agent mode on a cloud model needs the Local API Server. Start it in Settings and try again."
+  },
+  "agentTasks": {
+    "title": "Ideas for you",
+    "findLatestNews": {
+      "title": "Find the latest news",
+      "prompt": "Find the latest news and summarize the most important recent developments with links to the sources."
+    },
+    "inspectFolder": {
+      "title": "Organize my Desktop",
+      "prompt": "Sort through my Desktop files and folders. Do not delete, overwrite, replace, rename, or modify any files or folders."
+    },
+    "findLargeFiles": {
+      "title": "Find large files",
+      "prompt": "Find the largest files in my Downloads folder and suggest safe cleanup candidates. Do not delete anything."
+    }
+  },
+  "threadType": {
+    "chat": "Chat thread",
+    "agent": "Agent thread"
+  },
+  "composer": {
+    "attachFiles": "Attach files",
+    "supportedFiles": "Supported files",
+    "attachFailed": "Failed to attach files"
+  },
+  "attachmentPreview": {
+    "open": "Open",
+    "showInFolder": "Show in folder",
+    "openPreview": "Preview {{name}}",
+    "image": "Image",
+    "unsupported": "Preview is not available for this file type.",
+    "failed": "Could not preview this file.",
+    "missing": "This file is no longer at {{path}}.",
+    "unplayable": "This media format cannot be played here.",
+    "truncated": "Showing the first {{size}} of the file.",
+    "extracted": "Text extracted from the document. Open the file to see its original layout.",
+    "noText": "No text could be extracted from this document.",
+    "videoModelNote": "The model can't watch videos: it only sees the file name."
+  },
+  "turnRecovery": {
+    "engineRestarting": "The model engine stopped. Restarting and retrying…",
+    "engineGoneTitle": "The model engine stopped",
+    "engineGoneMessage": "The local model engine stopped before the answer finished. Retry to start it again and resend your message.",
+    "engineRestartFailed": "The model engine could not be restarted automatically. Retry to try again, or pick the model again in the composer.",
+    "shortenHistory": "Shorten history and retry",
+    "historyShortened_one": "Left out {{count}} older message so the conversation fits the context.",
+    "historyShortened_other": "Left out {{count}} older messages so the conversation fits the context.",
+    "historyCannotShorten": "There is no older history to leave out. Shorten your message or remove attachments, then try again.",
+    "contextNoMemory": "There is not enough free memory for a larger context.",
+    "contextReloadFailed": "The model did not load with a larger context, so it keeps its current size.",
+    "contextGrowthSpent": "The context already grew once for this message. Shorten the history to go on.",
+    "outputLimitReached": "This answer reached its maximum length and was cut off. Ask the model to continue to get the rest.",
+    "retry": "Retry",
+    "details": "Details",
+    "genericTitle": "Error generating response",
+    "genericMessage": "The model reported an error before the answer finished. Retry to send your message again; what it reported is under Details.",
+    "settingsRestartTitle": "The model restarted after a settings change",
+    "settingsRestartMessage": "Your settings change restarted {{model}} while it was answering. Retry to send your message again.",
+    "contextOverflowTitle": "Context window full",
+    "contextOverflowMessage": "This message — including search results and tool output — is longer than the model can process at once. Increase the context size, or reduce the amount of attached / retrieved content (e.g. fewer web-search results) and try again.",
+    "contextOverflowCurrentMessage": "This request exceeds the model’s context window. Shorten your message, remove attachments, or disable unused tools in this chat before trying again.",
+    "contextOverflowShortenMessage": "This message — including search results and tool output — is longer than the model can process at once. Shorten the history, or reduce the amount of attached / retrieved content (e.g. fewer web-search results) and try again.",
+    "increaseContext": "Increase Context Size",
+    "contextAtMax": "Model reached its maximum context, auto-expand stopped",
+    "compactAndRetry": "Compact and retry",
+    "contextOverflowCompactMessage": "This conversation no longer fits the model's context. Compact the history to summarize the older messages, then the model answers again."
+  },
+  "queuedSend": {
+    "modelChanged": "Your message wasn't sent: a different model was selected. It's still in the message box.",
+    "modelLost": "Your message wasn't sent: the model didn't start. It's still in the message box.",
+    "modelStopped": "Your message wasn't sent: the model was stopped. It's still in the message box."
+  }
+}

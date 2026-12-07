@@ -1,0 +1,24 @@
+{
+  "toolApproval": {
+    "title": "Tool Approval Required",
+    "description": "The assistant wants to use",
+    "securityNotice": "Malicious tools or conversation content could potentially trick the assistant into attempting harmful actions. Review each tool call carefully before approving.",
+    "deny": "Deny",
+    "allowOnce": "Allow Once",
+    "alwaysAllow": "Allow in thread",
+    "parameters": "Tool Parameters",
+    "permissionScope": "Permissions granted apply only to this conversation.",
+    "exec": {
+      "commandTitle": "Run this command?",
+      "scriptTitle": "Run this {{language}} script?",
+      "description": "The assistant wants to run it on your computer. Permissions granted apply only to this conversation.",
+      "unsandboxed": "Runs on your computer with your permissions, in this chat's folder. Review it before you allow it.",
+      "timeout": "Stops after {{seconds}} s.",
+      "secure": "Runs in the Windows sandbox of this secure project: it can reach only this chat's folder and the project's folders ({{folders}}); everything else on your computer is blocked.",
+      "secureNoFolders": "Runs in the Windows sandbox of this secure project: it can reach only this chat's folder; everything else on your computer is blocked.",
+      "secureFolderEditable": "{{path}} — can change",
+      "secureFolderReadOnly": "{{path}} — read only",
+      "secureOffline": "No internet access."
+    }
+  }
+}

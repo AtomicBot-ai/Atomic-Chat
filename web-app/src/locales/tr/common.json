@@ -1,0 +1,901 @@
+{
+  "assistants": "Asistanlar",
+  "hardware": "Donanım",
+  "mcp-servers": "MCP Sunucuları",
+  "connectors": "Bağlantılar",
+  "plugins": "Eklentiler",
+  "local_api_server": "Yerel API Sunucusu",
+  "remote_access": "Uzak Erişim",
+  "integrations": "Tümleştirmeler",
+  "experimental": "Deneysel",
+  "claude_code": "Claude Code",
+  "hermes_agent": "Hermes Agent",
+  "https_proxy": "HTTPS Vekili",
+  "remote_lan": "Uzaktan Erişim ve Yerel Ağ (LAN)",
+  "extensions": "Eklentiler",
+  "attachments": "Ekler",
+  "voice": "Ses",
+  "general": "Genel",
+  "settings": "Ayarlar",
+  "modelProviders": "Model Sağlayıcıları",
+  "manageProviders": "Sağlayıcıları yönet",
+  "hiddenProviders": "{{count}} devre dışı bırakıldı",
+  "hideProvider": "Sağlayıcını gizle",
+  "showProvider": "Sağlayıcıyı göster",
+  "interface": "Arayüz",
+  "privacy": "Gizlilik",
+  "keyboardShortcuts": "Kısayollar",
+  "newChat": "Yeni Sohbet",
+  "newTask": "Yeni Görev",
+  "newBadge": "Yeni",
+  "newAgentChat": "Yeni Ajan Sohbeti",
+  "chats": "Sohbetler",
+  "agentChats": "Ajan sohbetleri",
+  "searchChats": "Sohbetlerde ara",
+  "searchAgentChats": "Ajan sohbetlerinde ara",
+  "favorites": "Favoriler",
+  "recents": "Son Sohbetler",
+  "hub": "Hub",
+  "models": "Modeller",
+  "modelHub": "Model Merkezi",
+  "images": "Görseller",
+  "video": "Videolar",
+  "audios": "Sesler",
+  "media": "Medya",
+  "launch": "Tümleştirmeler",
+  "api": "API",
+  "skills": "Yetenekler",
+  "backToSkills": "Yeteneklere geri dön",
+  "cloud": "Bulut",
+  "agentSkill": {
+    "selected": "Yetenek: {{name}}",
+    "remove": "Seçili yeteneği kaldır",
+    "loading": "Yetenekler yükleniyor…",
+    "noMatches": "Eşleşen etkin yetenek yok"
+  },
+  "skillsEmpty": "Kurulu yetenek yok.",
+  "selectSkill": "Talimatlarını görmek için bir yetenek seçin.",
+  "enableSkill": "Yeteneği etkinleştir",
+  "skillEnabled": "Etkin",
+  "skillDisabled": "Devre dışı",
+  "bundled": "Pakete dahil",
+  "incompatible": "Uyumsuz",
+  "dangerous": "Hassas",
+  "scriptsCount": "{{count}} betik",
+  "scriptsCount_other": "{{count}} betik",
+  "refresh": "Yenile",
+  "createNewSkill": "Yeni oluştur",
+  "writeSkillInstructions": "Yetenek talimatlarını yazın",
+  "uploadASkill": "Bir yetenek yükleyin",
+  "uploadSkill": "Yeteneği yükle",
+  "uploadSkillDescription": "Bir yetenek tanımı yükleyin.",
+  "dropSkillToUpload": "Yüklemek için sürükleyip bırakın veya tıklayın",
+  "uploadingSkill": "Yetenek yükleniyor…",
+  "uploadOneSkill": "Tek seferde bir yetenek yükleyin",
+  "skillFiles": "Yetenek dosyaları",
+  "skillFileRequirements": "Dosya gereksinimleri",
+  "skillMarkdownRequirement": ".md dosyası, YAML biçiminde yetenek adı ve açıklığı içermelidir",
+  "skillArchiveRequirement": ".zip veya .skill dosyası bir SKILL.md dosyası içermelidir",
+  "createSkillDescription": "Ajan modu için yeniden kullanılabilir bir iş akışı oluşturun.",
+  "skillName": "Yetenek adı",
+  "skillNamePlaceholder": "haftalik-durum-raporu",
+  "description": "Açıklama",
+  "skillDescriptionPlaceholder": "Son çalışmalardan haftalık durum raporu üretin. Güncelleme ya da ilerleme özeti istendiğinde kullanın.",
+  "instructions": "Talimatlar",
+  "skillInstructionsPlaceholder": "Son çalışmalarımı üç bölümde özetleyin: başarılar, engeller ve sonraki adımlar. Tonu profesyonel ama sert değil…",
+  "skillActions": "Yetenek eylemleri",
+  "downloadSkill": "İndir",
+  "skillExported": "Yetenek dışa aktarıldı",
+  "tryInChat": "Sohbetde deneyin",
+  "editSkill": "Yeteneği düzenle",
+  "editSkillDescription": "Açıklamayı ve talimatları güncelleyin. Yetenek adı değiştirilemez.",
+  "uninstallSkill": "Kaldır",
+  "skillUnavailable": "Kullanılamıyor",
+  "skillError": "Yetenek hatası",
+  "skillInstructions": "Talimatlar",
+  "deleteSkill": "Yeteneği sil",
+  "deleteSkillDescription": "\"{{name}}\" özel yeteneğini silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+  "helpSupport": "Yardım ve Destek",
+  "helpUsImproveJan": "Atomic Bot'u Geliştirmemize Katkı Verin",
+  "unstarAll": "Tümünü Yıldızından Çık",
+  "unstar": "Yıldızı Kaldır",
+  "deleteAll": "Tümünü Sil",
+  "star": "Yıldız Ver",
+  "openInNewWindow": "Yeni pencerede aç",
+  "openInNewWindowFailed": "Bu sohbet yeni bir pencerede açılamadı",
+  "rename": "Yeniden adlandır",
+  "delete": "Sil",
+  "copied": "Kopyalandı!",
+  "dataFolder": "Veri Klasörü",
+  "others": "Diğer",
+  "language": "Dil",
+  "login": "Giriş Yap",
+  "loginWith": "{{provider}} ile Giriş Yap",
+  "loginFailed": "Giriş Yapılamadı",
+  "logout": "Çıkış Yap",
+  "loggingOut": "Çıkış yapılıyor...",
+  "loggedOut": "Başarıyla çıkış yapıldı",
+  "logoutFailed": "Çıkış Yapılamadı",
+  "profile": "Profil",
+  "reset": "Sıfırla",
+  "search": "Ara",
+  "searchThreads": "Sohbetlerde ara...",
+  "toNavigate": "gezinme için",
+  "toSelect": "seçmek için",
+  "toClose": "kapatmak için",
+  "clearRecent": "Temizle",
+  "name": "Ad",
+  "cancel": "İptal",
+  "create": "Oluştur",
+  "save": "Kaydet",
+  "edit": "Düzenle",
+  "copy": "Kopyala",
+  "back": "Geri",
+  "close": "Kapat",
+  "done": "Tamamlandı",
+  "next": "İleri",
+  "finish": "Bitir",
+  "skip": "Atla",
+  "allow": "İzin ver",
+  "deny": "Reddet",
+  "start": "Başlat",
+  "stop": "Durdur",
+  "preview": "Önizleme",
+  "compactWidth": "Dar Genişlik",
+  "fullWidth": "Tam Genişlik",
+  "dark": "Koyu",
+  "light": "Açık",
+  "system": "Sistem",
+  "auto": "Otomatik",
+  "english": "English",
+  "medium": "Orta",
+  "newThread": "Yeni Sohbet",
+  "noResultsFound": "Sonuç bulunamadı",
+  "noThreadsYet": "Henüz sohbet yok",
+  "noThreadsYetDesc": "Sohbet geçmişinizi burada görmek için yeni bir sohbet başlatın.",
+  "downloads": "İndirmeler",
+  "downloading": "İndiriliyor",
+  "cancelDownload": "İndirmeyi iptal et",
+  "pauseDownload": "İndirmeyi duraklat",
+  "resumeDownload": "İndirmeyi sürdür",
+  "downloadCancelled": "İndirme İptal Edildi",
+  "downloadComplete": "İndirme Tamamlandı",
+  "thinking": "Düşünüyor...",
+  "working": "Çalışıyor...",
+  "thought": "Düşünce",
+  "callingTool": "Araç çağrılıyor",
+  "completed": "Tamamlandı",
+  "image": "Görsel",
+  "vision": "Görüntüleme",
+  "embeddings": "Yerleştirme Vektörleri (Embedding)",
+  "tools": "Araçlar",
+  "webSearch": "Web Araması",
+  "reasoning": "Akıl Yürütme",
+  "webSearchToggleTooltip": "Web araması",
+  "webSearchToggleEnabled": "Web araması etkin",
+  "webSearchToggleDisabled": "Web araması devre dışı",
+  "webSearchToggleConnecting": "Web aramasına bağlanıyor…",
+  "webSearchToggleUnavailable": "Web araması kullanılamıyor. Yeniden denemek için tıklayın; yine başarısız olursa arama sağlayıcınızın bağlantısını ve MCP yapılandırmasını kontrol edin.",
+  "webSearchTemporarilyUnavailable": "Web araması geçici olarak kullanılamıyor. Tekrar deneyin.",
+  "webSearchStillConnecting": "Web aramasına hâlâ bağlanıyor, bu yüzden bu mesaj onsuz gönderildi.",
+  "reasoningToggleEnabled": "Akıl yürütme etkin",
+  "reasoningToggleDisabled": "Akıl yürütme devre dışı",
+  "reasoningEffort": {
+    "title": "Çaba",
+    "unavailable": "Bu modelde kullanılamıyor",
+    "ariaLabel": "Düşünme çabası: {{level}}",
+    "faster": "Daha hızlı",
+    "smarter": "Daha akıllı",
+    "off": "Kapalı",
+    "low": "Düşük",
+    "medium": "Orta",
+    "high": "Yüksek",
+    "xhigh": "Ekstra Yüksek",
+    "max": "En Yüksek"
+  },
+  "voiceInput": {
+    "start": "Sesli girmeyi başlat",
+    "stop": "Durdur ve ekle",
+    "stopStarting": "Sesli girişi durdur",
+    "cancel": "Kaydı At",
+    "listening": "Dinleniyor…",
+    "preparing": "Sesli giriş hazırlanıyor…",
+    "starting": "Ses modeli başlatılıyor…",
+    "transcribing": "Yazıya dönüştürülüyor…",
+    "placeholder": "Dinleniyor — konuşmaya başlayın",
+    "startingPlaceholder": "Ses modeli başlatılıyor — dinlemeye başladığında konuşun",
+    "stoppedBeforeReady": "Ses modeli hazır olmadan sesli giriş durduruldu. Hiçbir şey kaydedilmedi.",
+    "level": "Mikrofon seviyesi",
+    "elapsed": "Kayıt süresi",
+    "unavailableWhileStreaming": "Yanıt akışkendeyken sesli giriş kullanılamaz",
+    "keptOnCancel": "Kayıt durduruldu. Zaten eklenen metin korunuyor.",
+    "deviceFallback": "O mikrofon kullanılabilir değildi, bu yüzden sistem varsayılanı kullanılıyor.",
+    "errors": {
+      "permission": "Atomic Chat, mikrofonu kullanamıyor",
+      "noDevice": "Mikrofon bulunamadı",
+      "deviceBusy": "Mikrofon başka bir uygulama tarafından kullanılıyor",
+      "deviceDisconnected": "Mikrofonun bağlantısı kesildi",
+      "modelMissing": "Ses modeli henüz kurulu değil",
+      "engineFailed": "Ses modeli başlatılamadı",
+      "transcriptionFailed": "O cümle yazıya dönüştürülemedi",
+      "transcriptionUnsupported": "Bu llama.cpp derlemesi ses modelini çalıştıramıyor",
+      "transcriptionTimeout": "Ses modeli yanıtlamak için çok uzun süre aldı",
+      "internal": "Sesli girmede sorun oluştu"
+    },
+    "setup": {
+      "step": "{{current}}/{{total}} adım",
+      "back": "Geri",
+      "next": "İleri",
+      "done": "Tamamlandı",
+      "intro": {
+        "title": "Yazmak yerine konuşun",
+        "description": "Mesaj kutusuna dikte edin, sözleriniz siz konuşurken görünür.",
+        "bulletLive": "Her cümle biter bitmez metne dönüşür.",
+        "bulletLocal": "Bu bilgisayarda çalışır — ses hiç çıkmaz.",
+        "bulletAnywhere": "Sohbetde ve ajan modunda çalışır."
+      },
+      "permission": {
+        "title": "Mikrofon erişimine izin verin",
+        "description": "Mikrofon düğmesine basana kadar hiçbir şey kaydedilmez.",
+        "allow": "Mikrofona izin ver",
+        "requesting": "Yanıtınız bekleniyor…",
+        "allowed": "İzin verildi",
+        "denied": "Mikrofon erişine izin verilmedi",
+        "deniedHelp": "Gizlilik ayarlarınızda Atomic Chat için mikrofonu yeniden etkinleştirin.",
+        "openSystemSettings": "Sistem Ayarlarını Açın",
+        "checkAgain": "Yeniden kontrol et",
+        "restartNote": "macOS'te bunu değiştirdikten sonra Atomic Chat'i yeniden başlatmanız gerekebilir.",
+        "unsupported": "Bu sistem, mikrofon erişimini uygulama dışında yönetir.",
+        "rowTitle": "Mikrofon",
+        "rowDescription": "Konuşmanızı yazıya dökmek için gerekli.",
+        "deniedShort": "İzin verilmedi",
+        "unsupportedShort": "Sistem tarafından yönetiliyor",
+        "privacyNote": "Erişimi sistem gizlilik ayarlarından her zaman geri çebilirsiniz.",
+        "allowShort": "İzin ver"
+      },
+      "model": {
+        "title": "Ses modelini kurun",
+        "description": "Voxtral Mini, yerel olarak yazıya döker. Yalnızca bir kez indirilir.",
+        "meta": "{{size}} · llama.cpp · tek seferlik indirme",
+        "installed": "Kuruldu",
+        "progress": "{{percent}}% · {{current}} / {{total}} GB",
+        "failed": "Ses modeli indirilemedi",
+        "diskNote": "Yaklaşık {{gb}} GB boş disk alanı gerektirir.",
+        "tagline": "Gerçek zamanlı çok dilli yazıya dönüştürme",
+        "sizeGb": "{{size}} GB"
+      },
+      "doneBlocked": "Tamamlamak için mikrofona izin verin ve ses modelini kurun."
+    }
+  },
+  "proactive": "Özgüvenli Etkileşim (Proaktif)",
+  "selectAModel": "Model Seçin",
+  "changeModel": "Modeli değiştir",
+  "downloadModel": "Bir model indirin",
+  "noToolsAvailable": "Kullanılabilir araç yok",
+  "noModelsFoundFor": "\"{{searchValue}}\" için model bulunamadı",
+  "modelPicker": {
+    "downloadFromHuggingFace": "Hugging Face'ten indir",
+    "noRunnableModels": "Henüz çalıştırılabilir model yok.",
+    "providerSettings": "{{provider}} ayarları",
+    "downloadSize": "İndir: {{size}}"
+  },
+  "failedToLoadModels": "Modeller yüklenemedi",
+  "failedToLoadModelsTimeout": "Modeller yüklenemedi (zaman aşımı)",
+  "retry": "Yeniden dene",
+  "noModels": "Model bulunamadı",
+  "customAvatar": "Özel avatar",
+  "editAssistant": "Asistanı Düzenle",
+  "jan": "Atomic Bot",
+  "metadata": "Meta veri",
+  "regenerate": "Yeniden oluştur",
+  "threadImage": "Sohbet görseli",
+  "editMessage": "Mesajı düzenle",
+  "deleteMessage": "Mesajı sil",
+  "deleteThread": "Sohbeti sil",
+  "renameThread": "Sohbetin adını değiştir",
+  "threadTitle": "Sohbet Başlığı",
+  "deleteAllThreads": "Tüm Sohbetleri Sil",
+  "allThreadsUnfavorited": "Tüm sohbetlerin favorilerden çıkarıldı",
+  "deleteAllThreadsConfirm": "Tüm sohbetleri silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+  "addProvider": "Sağlayıcı Ekle",
+  "addOpenAIProvider": "OpenAI Sağlayıcısı Ekle",
+  "enterNameForProvider": "Sağlayıcınıza bir ad verin",
+  "providerAlreadyExists": "\"{{name}}\" adıyla zaten bir sağlayıcı var. Lütfen farklı bir ad seçin.",
+  "adjustFontSize": "Yazı Boyutunu Ayarla",
+  "changeLanguage": "Dili Değiştir",
+  "editTheme": "Temayı Düzenle",
+  "editCodeBlockStyle": "Kod Bloğu Stilini Düzenle",
+  "editServerHost": "Sunucu Adresini (Host) Düzenle",
+  "pickColorWindowBackground": "Pencere Arka Plan Rengini Seçin",
+  "pickColorAppMainView": "Uygulamanın Ana Görünüm Reğini Seçin",
+  "pickColorAppPrimary": "Uygulama Birincil Rengini Seçin",
+  "pickColorAppAccent": "Uygulama Vurgu Rengini Seçin",
+  "pickColorAppDestructive": "Uygulama Tehlikeli (Yıkıcı) İşlem Rengini Seçin",
+  "apiKeyRequired": "API anahtarı gereklidir",
+  "enterTrustedHosts": "Bu sunucunun adresi, örn. 192.168.1.100, my-host (veya * tümü için)",
+  "placeholder": {
+    "chatInput": "Bana her şeyi sorun..."
+  },
+  "confirm": "Onayla",
+  "ok": "Tamam",
+  "continue": "Devam et",
+  "loading": "Yükleniyor...",
+  "error": "Hata",
+  "success": "Başarılı",
+  "warning": "Uyarı",
+  "conversationNotAvailable": "Sohbet kullanılamıyor",
+  "conversationNotAvailableDescription": "Erişmeye çalıştığınız sohbet kullanılamıyor veya silinmiş.",
+  "temporaryChat": "Geçici Sohbet",
+  "temporaryChatTooltip": "Geçici sohbetler geçmişinizde görünmez",
+  "noResultsFoundDesc": "Aramanızla eşleşen sohbet bulunamadı. Farklı bir anahtar kelime deneyin.",
+  "searchModels": "Modellerde ara...",
+  "searchStyles": "Stillerde ara...",
+  "createAssistant": "Asistan Oluştur",
+  "enterApiKey": "API Anahtarını Girin",
+  "scrollToBottom": "En altına kaydır",
+  "generateAiResponse": "Yapay Zekâ Yanıtı (AI) Üretin",
+  "continueAiResponse": "Yapay Zekâ Yanıtıyla Devam Edin",
+  "addModel": {
+    "title": "Model Ekle",
+    "modelId": "Model Kimliği (ID)",
+    "enterModelId": "Model Kimliğini Girin",
+    "addModel": "Model Ekle",
+    "description": "Sağlayıcıya yeni bir model ekleyin",
+    "exploreModels": "Sağlayıcının model listesini görün"
+  },
+  "mcpServers": {
+    "editServer": "Sunucuyu Düzenle",
+    "addServer": "Sunucu Ekle",
+    "serverName": "Sunucu Adı",
+    "enterServerName": "Sunucu adını girin",
+    "command": "Komut",
+    "enterCommand": "Komutu girin",
+    "arguments": "Bağımsız Değişkenler (Argümanlar)",
+    "argument": "{{index}}. argüman",
+    "envVars": "Çevre Değişkenleri",
+    "key": "Anahtar",
+    "value": "Değer",
+    "save": "Kaydet"
+  },
+  "deleteServer": {
+    "title": "Sunucuyu Sil",
+    "delete": "Sil"
+  },
+  "editJson": {
+    "errorParse": "JSON ayrıştırılamadı",
+    "errorPaste": "JSON yapılamadı (yapıştırma başarısız)",
+    "errorFormat": "Geçersiz JSON biçimi",
+    "titleAll": "Tüm Sunucuların Yapılandırmasını Düzenle",
+    "placeholder": "JSON yapılandırmasını girin...",
+    "save": "Kaydet"
+  },
+  "editModel": {
+    "title": "Modeli Düzenle: {{modelId}}",
+    "description": "Aşağıdaki seçenekleri açıp kapatarak model yeteneklerini yapılandırın.",
+    "capabilities": "Yetenekler (Capabilities)",
+    "tools": "Araçlar",
+    "vision": "Görüntüleme (Vision)",
+    "embeddings": "Yerleştirme Vektörleri (Embedding)",
+    "notAvailable": "Henüz kullanılamıyor"
+  },
+  "outOfContextError": {
+    "truncateInput": "Girdiyi Kes",
+    "title": "Bağlam (context) hatası",
+    "description": "Bu sohbet, yapay zekânın bellek sınırına yaklaşıyor; sanki dolan bir beyaz tahta gibi. Bellek penceresini (bağlam boyutu denir) genişletebilir ki daha fazla şey hatırlasın, ama bu bilgisayarınızın belleğini daha çok kullanabilir. Girdiyi de kesabiliriz: yeni mesajlara yer açmak için sohbet geçmişinin bir kısmını unutur.",
+    "increaseContextSizeDescription": "Bağlam boyutunu artırmak ister misiniz?",
+    "increaseContextSize": "Bağlam Boyutunu Artır"
+  },
+  "toolApproval": {
+    "title": "Araç İzni İstemi",
+    "description": "Asistan, <strong>{{toolName}}</strong> aracını kullanmak istiyor",
+    "securityNotice": "Yalnızca güvendiğiniz araçlara izin verin. Araçlar sisteminize ve verilerinize erişebilir.",
+    "deny": "Reddet",
+    "allowOnce": "Bir Kez İzin Ver",
+    "alwaysAllow": "Her Zaman İzin Ver"
+  },
+  "deleteModel": {
+    "title": "Modeli Sil: {{modelId}}",
+    "description": "Bu modeli silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+    "managedShared": "Bu model, GPU motorlarının paylaşılan deposundadır ({{engines}}): silmek onu motor önbellekleriyle birlikte hepsinden kaldırır.",
+    "success": "{{modelId}} modeli kalıcı olarak silindi.",
+    "successFreed": "{{modelId}} modeli kalıcı olarak silindi; {{size}} yer açıldı.",
+    "cancel": "İptal",
+    "delete": "Sil"
+  },
+  "deleteProvider": {
+    "title": "Sağlayıcını Sil",
+    "description": "Bu sağlayıcıyı ve tüm modellerini silin. Bu işlem geri alınamaz.",
+    "success": "{{provider}} sağlayıcısı kalıcı olarak silindi.",
+    "confirmTitle": "Sağlayıcıyı Sil: {{provider}}",
+    "confirmDescription": "Bu sağlayıcıyı silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+    "cancel": "İptal",
+    "delete": "Sil"
+  },
+  "modelSettings": {
+    "title": "Model Ayarları - {{modelId}}",
+    "description": "Performansı ve davranışı iyileştirmek için model ayarlarını yapılandırın."
+  },
+  "dialogs": {
+    "changeDataFolder": {
+      "title": "Veri Klasörünün Konumunu Değiştirin",
+      "description": "Veri klasörünün konumunu değiştirmek istediğinizden emin misiniz? Tüm verileriniz yeni konuma taşınacak ve uygulama yeniden başlatılacak.",
+      "currentLocation": "Mevcut Konum:",
+      "newLocation": "Yeni Konum:",
+      "cancel": "İptal",
+      "changeLocation": "Konumu Değiştir"
+    },
+    "deleteAllThreads": {
+      "title": "Tüm Sohbetleri Sil",
+      "description": "Tüm sohbetler silinecek. Bu işlem geri alınamaz."
+    },
+    "deleteAllAgentThreads": {
+      "title": "Tüm Ajan Sohbetlerini Sil",
+      "description": "Tüm ajan sohbetleri silinecek. Bu işlem geri alınamaz."
+    },
+    "deleteAllThreadsInProject": {
+      "title": "Tüm Sohbetleri Sil",
+      "description": "\"{{projectName}}\" içindeki {{count}} sohbet silinecek. Bu işlem geri alınamaz."
+    },
+    "deleteThread": {
+      "description": "Bu sohbeti silmek istediğinizden emin misiniz? Bu işlem geri alınamaz."
+    },
+    "messageMetadata": {
+      "title": "Mesaj Meta Verisi"
+    }
+  },
+  "projects": {
+    "title": "Projeler",
+    "new": "Yeni Proje",
+    "addProject": "Proje Ekle",
+    "addToProject": "Projeye ekle",
+    "removeFromProject": "Projeden çıkar",
+    "createNewProject": "Yeni Proje Oluştur",
+    "viewProject": "Projeyi Görüntüle",
+    "editProject": "Projeyi Düzenle",
+    "deleteProject": "Projeyi Sil",
+    "projectName": "Proje Adı",
+    "enterProjectName": "Proje adını girin...",
+    "noProjectsAvailable": "Kullanılabilir proje yok",
+    "noProjectsYet": "Henüz Proje Yok",
+    "noProjectsYetDesc": "Proje Ekle düğmesine tıklayarak yeni bir proje başlatın.",
+    "projectNotFound": "Proje Bulunamadı",
+    "projectNotFoundDesc": "Aradığınız proje yok veya silinmiş.",
+    "selectAssistant": "Asistan seçin",
+    "noAssistantAssigned": "Bu projeye asistan atanmamış",
+    "files": "Dosyalar",
+    "filesDescription": "Bu projede referans vermek için PDF'leri, belgeleri veya başka metinleri ekleyin.",
+    "uploading": "Dizinleniyor…",
+    "uploadingHint": "İlk yükleme ayrıca yerleştirme vektörü modelini de indirir. İlerleme indirmeler panelindedir.",
+    "preparingIndexModel": "Belge dizin modeli indiriliyor",
+    "filesLoadFailed": "Projenin dosyaları yüklenemedi",
+    "deleteProjectDialog": {
+      "title": "Projeyi Sil",
+      "permanentDelete": "Bu işlem tüm sohbetleri kalıcı olarak siler.",
+      "permanentDeleteWarning": "Bu işlem, projedeki TÜM sohbetleri kalıcı olarak siler!",
+      "deleteEmptyProject": "Bu işlem \"{{projectName}}\" projesini silecek.",
+      "saveThreadsAdvice": "Sohbetleri korumak için, silmeden önce onları sohbet listenize veya başka bir projeye taşıyın.",
+      "starredWarning": "Proje içinde yıldızlı sohbetleriniz hâlâ var.",
+      "deleteButton": "Sil",
+      "successWithName": "\"{{projectName}}\" projesi başarıyla silindi",
+      "successWithoutName": "Proje başarıyla silindi",
+      "error": "Proje silinemedi. Lütfen tekrar deneyin.",
+      "ariaLabel": "{{projectName}} projesini sil"
+    },
+    "addProjectDialog": {
+      "createTitle": "Yeni Proje Oluştur",
+      "editTitle": "Projeyi Düzenle",
+      "nameLabel": "Proje Adı",
+      "namePlaceholder": "Proje adını girin...",
+      "assistant": "Asistan",
+      "selectAssistant": "Bir asistan seçin (isteğe bağlı)",
+      "noAssistant": "Asistan yok",
+      "addAssistant": "Asistan Ekle",
+      "createButton": "Oluştur",
+      "updateButton": "Güncelle",
+      "alreadyExists": "\"{{projectName}}\" projesi zaten var",
+      "createSuccess": "\"{{projectName}}\" projesi başarıyla oluşturuldu",
+      "updateSuccess": "\"{{projectName}}\" projesi başarıyla güncellendi"
+    },
+    "noConversationsIn": "{{projectName}} İçinde Sohbet Yok",
+    "startNewConversation": "{{projectName}} içinde bir sohbet başlatmak için yukarıya bir mesaj yazın.",
+    "conversationsIn": "{{projectName}} İçindeki Sohbetler",
+    "conversationsDescription": "Sohbere devam etmek için herhangi bir sohbete tıklayın veya aşağıda yeni bir tane başlatın.",
+    "conversation": "Sohbet",
+    "instructions": "Talimatlar",
+    "setup": "Kurulum",
+    "instructionsDescription": "Yanıtın tonunu ve stilini özelleştirin",
+    "manageInstructions": "Talimatları Yönet",
+    "thread": "sohbet",
+    "threads": "sohbetler",
+    "updated": "Güncellendi:",
+    "collapseProject": "Projeyi daralt",
+    "expandProject": "Projeyi genişlet",
+    "dragToReorder": "Sıralamayı değiştirmek için sürükleyin",
+    "update": "Güncelle",
+    "secureEnvironment": {
+      "title": "Güvenli ortam",
+      "description": "Bu projenin sohbetlerindeki komutlar ve betikler, yalnızca aşağıdaki klasörlere ve kendi sohbet klasörlerine erişebilir. Bu bilgisayardaki her şey Windows kumandası (sandbox) tarafından engellenir.",
+      "unavailable": "Bu bilgisayarda kullanılamıyor: {{reason}}",
+      "unknownReason": "Windows kumandası başlatamadı",
+      "noFolders": "Henüz klasör yok: komutlar yalnızca kendi sohbet klasörlerini kullanabilir.",
+      "addFolder": "Klasör ekle",
+      "removeFolder": "Klasörü kaldır",
+      "canEdit": "Değiştirebilir",
+      "network": "İnternet erişimi",
+      "networkDescription": "Komutların paket indirmesini ve web sitelerine ulaşmasını sağlar. Kapalıyken komutlar internete çıkamaz ve bu projenin sohbetlerinde web araması kapalıdır.",
+      "saveError": "Güvenli ortam kaydedilemedi: {{error}}",
+      "createdWithoutIt": "\"{{projectName}}\" projesi oluşturuldu, ancak güvenli ortamı kaydediledi; bu yüzden şimdilik sıradan bir proje: {{error}}",
+      "connectors": "Bağlantılar",
+      "connectorsDescription": "İşaretlenmedikçe bu projenin sohbetlerinde kapalıdır. Bağlantılar, kumandanın dışında çalışır ve dosyalarınıza ile internete kendi erişiminizle ulaşır; bu yüzden yalnızca bu projeyle güvenip kullanacağınız kadarını açın.",
+      "needsNetwork": "internet erişimi gerekiyor",
+      "serverRemoved": "kaldırıldı"
+    },
+    "searchProjects": "Projelerde ara...",
+    "noProjectsFound": "Proje bulunamadı",
+    "tryDifferentSearch": "Farklı bir arama terimi deneyin"
+  },
+  "attachmentsIngestion": {
+    "title": "Ekler nasıl işlenecek, seçin",
+    "description": "Bu dosyaları doğrudan sohbete dahil mi yoksa yerleştirme vektörü olarak dizine mı ekleyeceğinizi seçin.",
+    "inline": "Sohbete aktar",
+    "embeddings": "Yerleştirme vektörlerini kullan (embedding)"
+  },
+  "attachmentInjectedIndicator": "Sohbete aktarıldı",
+  "attachmentEmbeddedIndicator": "RAG için yerleştirildi (embedding)",
+  "viewInjectedContent": "Aktarılan içeriği görüntüle",
+  "injectedContentTitle": "Aktarılan dosya içeriği",
+  "toast": {
+    "allThreadsUnfavorited": {
+      "title": "Tüm Sohbetlerin Favorileri Kaldırıldı",
+      "description": "Tüm sohbetler favorilerinizden çıkarıldı."
+    },
+    "deleteAllThreads": {
+      "title": "Tüm Sohbetleri Sil",
+      "description": "Tüm sohbetler kalıcı olarak silindi."
+    },
+    "deleteAllAgentThreads": {
+      "title": "Tüm Ajan Sohbetlerini Sil",
+      "description": "Tüm ajan sohbetleri kalıcı olarak silindi."
+    },
+    "renameThread": {
+      "title": "Sohbetin Adını Değiştir",
+      "description": "Sohbet başlığı '{{title}}' olarak yeniden adlandırldı"
+    },
+    "deleteThread": {
+      "title": "Sohbeti Sil",
+      "description": "Bu sohbet kalıcı olarak silindi."
+    },
+    "editMessage": {
+      "title": "Mesajı Düzenle",
+      "description": "Mesaj başarıyla düzenlendi. Lütfen modelin yanıtını bekleyin."
+    },
+    "appUpdateDownloaded": {
+      "title": "Uygulama Güncellemesi İndirildi",
+      "description": "Uygulama güncellemesi başarıyla indirildi."
+    },
+    "appUpdateDownloadFailed": {
+      "title": "Uygulama Güncellemesi İndirilemedi",
+      "description": "Uygulama güncellemesi indirilemedi. Lütfen tekrar deneyin."
+    },
+    "downloadComplete": {
+      "title": "İndirme Tamamlandı",
+      "description": "{{item}} indirildi"
+    },
+    "downloadCancelled": {
+      "title": "İndirme İptal Edildi",
+      "description": "İndirme işlemi iptal edildi"
+    },
+    "downloadResumed": {
+      "title": "İndirme kaldığı yerden sürüyor"
+    },
+    "downloadArtifactChanged": {
+      "title": "Model dosyası değişti",
+      "description": "Sunucudaki dosya artık bu modelle eşleşmiyor. İndirme durduruldu ve kısmi dosyanız korundu. Yeniden denemeden önce Atomic Chat'i güncelleyin veya model kataloğunu yenileyin."
+    },
+    "downloadFailed": {
+      "title": "İndirme Başarısız",
+      "description": "{{item}} indirilemedi"
+    },
+    "downloadNotResumable": {
+      "title": "Bu indirme kaldığı yerden sürdürülemez",
+      "description": "{{item}} buradan kaldığı yerden sürdürülemez. Yeniden indirin: diskte bulunan veriler korunur."
+    },
+    "modelValidationStarted": {
+      "title": "Model Doğrulanıyor",
+      "description": "\"{{modelId}}\" modeli başarıyla indirildi. Bütünlük doğrulanıyor..."
+    },
+    "modelValidationFailed": {
+      "title": "Model Doğrulaması Başarısız",
+      "description": "İndirilen \"{{modelId}}\" modeli bütünlük doğrulamasını geçemedi ve kaldırıldı. Dosya bozulmuş ya da değiştirilmiş olabilir."
+    },
+    "downloadAndVerificationComplete": {
+      "title": "İndirme Tamamlandı",
+      "description": "\"{{item}}\" modeli indirildi ve başarıyla doğrulandı"
+    },
+    "projectCreated": {
+      "title": "Proje Oluşturuldu",
+      "description": "\"{{projectName}}\" projesi başarıyla oluşturuldu"
+    },
+    "projectRenamed": {
+      "title": "Projenin Adı Değiştirildi",
+      "description": "Projenin adı \"{{oldName}}\" adından \"{{newName}}\" adına değiştirldi"
+    },
+    "projectDeleted": {
+      "title": "Proje Silindi",
+      "description": "\"{{projectName}}\" projesi başarıyla silindi"
+    },
+    "projectAlreadyExists": {
+      "title": "Proje Zaten Var",
+      "description": "\"{{projectName}}\" projesi zaten var"
+    },
+    "projectDeleteFailed": {
+      "title": "Silme Başarısız",
+      "description": "Proje silinemedi. Lütfen tekrar deneyin."
+    },
+    "threadAssignedToProject": {
+      "title": "Sohbet Atandı",
+      "description": "Sohbet \"{{projectName}}\" projesine başarıyla atandı"
+    },
+    "threadRemovedFromProject": {
+      "title": "Sohbet Kaldırıldı",
+      "description": "Sohbet \"{{projectName}}\" projesinden başarıyla kaldırıldı"
+    },
+    "fileUploaded": {
+      "title": "Dosya Yüklendi",
+      "description": "Dosya yüklendi ve başarıyla dizine eklendi"
+    },
+    "uploadFailed": {
+      "title": "Yükleme Başarısız",
+      "description": "Dosya yüklenemedi"
+    },
+    "unsupportedFileType": {
+      "title": "Desteklenmeyen dosya türü"
+    },
+    "fileDeleted": {
+      "title": "Projeden kaldırıldı",
+      "description": "Bu projedeki sohbetler artık {{fileName}} dosyasını kullanmıyor. Bilgisayarınızdaki dosya değiştirilmedi."
+    },
+    "deleteFailed": {
+      "title": "Silme Başarısız",
+      "description": "Dosya silinemedi"
+    },
+    "fileAlreadyExists": {
+      "title": "Dosya Zaten Var",
+      "description": "Dosya bu projeye zaten eklenmiş"
+    },
+    "attachmentsDisabledInfo": {
+      "title": "Ekler Devre Dışı",
+      "description": "Ekler, Ayarlar'da devre dışı"
+    },
+    "downloadDiskFull": {
+      "title": "Yeterli disk alanı yok",
+      "description": "Atomic Chat veri klasörünün bulunduğu sürüde yer açın, ardından indirmeyi yeniden başlatın."
+    },
+    "downloadDiskPermission": {
+      "title": "Modeli yazma izni yok",
+      "description": "Uygulama, Atomic Chat veri klasörüne yazamıyor. Klasör izinlerini kontrol edin ya da veri klasörünü yazılabilir bir konuma taşıyın."
+    },
+    "downloadDiskLocked": {
+      "title": "Dosya başka bir program tarafından kullanılıyor",
+      "description": "Antivirüs ya da yedekleme yazılımı, dosya yazılırken onu kilitliyor. Atomic Chat veri klasörünü dışlamalara ekleyin ve yeniden deneyin."
+    },
+    "downloadDiskPathTooLong": {
+      "title": "Dosya yolu çok uzun",
+      "description": "Windows, yolları 260 karakterle sınırlar. Atomic Chat veri klasörünü sürücünün köküne daha yakın bir konuma taşıyın ve yeniden deneyin."
+    },
+    "downloadDiskDeviceLost": {
+      "title": "Sürücü artık kullanılamıyor",
+      "description": "Atomic Chat veri klasörünü barındıran harici ya da ağ sürücüsünün bağlantısı kesildi. Yeniden bağlayın ve indirmeyi kaldığı yerden sürdürün."
+    },
+    "downloadWontFit": {
+      "title": "Bu model diskine sığmayacak",
+      "description": "{{model}} için {{needed}} boş alan gerekir, ancak bu sürüde {{available}} var. Daha küçük bir model seçin ya da yer açın.",
+      "descriptionOnVolume": "{{model}} için {{needed}} boş alan gerekir ve {{volume}} üzerinde {{available}} var. Daha küçük bir model seçin, yer açın ya da veri klasörünü başka bir sürücüye taşıyın.",
+      "changeFolder": "Veri klasörünü değiştir"
+    },
+    "downloadProxyUnreachable": {
+      "title": "Sunucuya vekil (proxy) üzerinden ulaşılamadı",
+      "description": "İndirme, {{proxyUrl}} üzerinden hiç bağlantı kuramadı. Vekil adresinin doğru olduğunu ve vekilin çalıştığını kontrol edin ya da Ayarlar'da vekili kapatın.",
+      "action": "Vekil ayarları"
+    },
+    "downloadNetworkUnreachable": {
+      "title": "İndirme sunucusuna ulaşılamadı",
+      "description": "Bağlantı hiç kurulamadı. İnternet bağlantınızı, VPN veya güvenlik duvarınızı kontrol edin, ardından indirmeyi yeniden başlatın."
+    },
+    "fileDialogFailed": {
+      "title": "Dosya iletişim kutusu açılamadı",
+      "description": "Sistem dosya ya da klasör seçiciyi göstermedi. Tekrar deneyin; başarısızlık sürerse Atomic Chat'i yeniden başlatın."
+    },
+    "downloadFsLimit": {
+      "title": "Bu sürücü 4 GB'tan büyük dosyaları saklayamaz",
+      "description": "{{model}} için {{size}} boyutunda bir dosya var, ancak {{volume}}, {{fsName}} olarak biçimlendirilmiş; bu biçim 4 GB ya da daha büyük dosyaları saklayamaz. Atomic Chat veri klasörünü NTFS ya da exFAT bir sürücüye taşıyın.",
+      "descriptionFailed": "Atomic Chat veri klasörünü barındıran sürücü FAT32 olarak biçimlendirilmiş; bu biçim 4 GB'tan büyük dosyaları saklayamaz. Veri klasörünü NTFS ya da exFAT bir sürücüye taşıyıp yeniden deneyin.",
+      "thisDrive": "bu sürücü"
+    }
+  },
+  "errors": {
+    "fileTooLarge": "Dosya çok büyük",
+    "fileTooLargeDescription": "{{fileName}}, {{maxFileSizeMB}} MB sınırını aşıyor",
+    "fileReadFailed": "Dosya okunamadı",
+    "fileReadFailedDescription": "{{fileName}} diskten okunamadı"
+  },
+  "files": {
+    "chunksCount": "{{count}} blok",
+    "removeFromProject": "{{fileName}} dosyasını projeden kaldır",
+    "removeTitle": "Bu dosya projeden kaldırılsın mı?",
+    "removeDescription": "Bu projedeki sohbetler {{fileName}} dosyasını kullanmayı bırakacak. Bilgisayarınızdaki dosya silinmez; onu istediğiniz zaman yeniden yükleyebilirsiniz.",
+    "remove": "Kaldır"
+  },
+  "connectorsMenu": {
+    "title": "Bağlantılar",
+    "empty": "Henüz bağlantı yok",
+    "manage": "Bağlantıları yönet",
+    "toolCount": "{{count}} araç",
+    "toggleFailed": "{{server}} başlatılamadı",
+    "starting": "{{server}} başlatılıyor",
+    "stopping": "{{server}} durduruluyor",
+    "connecting": "Bağlanıyor…",
+    "disconnecting": "Bağlantı kesiliyor…",
+    "ready": "{{server}} hazır",
+    "stopped": "{{server}} kapalı",
+    "cost": "{{count}} araç · ≈{{tokens}} token",
+    "costShare": "{{count}} araç · ≈{{tokens}} token (bağlamın {{share}}%'i)",
+    "heavy": "Ağır: bu araç tanımları tek başına her istekte, {{ctx}} token'lık bağlamın {{share}}%'ini oluşturuyor.",
+    "muteForChat": "Bu sohbette kapat",
+    "unmuteForChat": "Bu sohbette aç",
+    "mutedForChat": "Bu sohbette kapalı",
+    "toolCountPartial": "{{count}} aracın {{enabled}} tanesi",
+    "costPartial": "{{count}} aracın {{enabled}} tanesi · ≈{{tokens}} token",
+    "costSharePartial": "{{count}} aracın {{enabled}} tanesi · ≈{{tokens}} token (bağlamın {{share}}%'i)",
+    "configureTools": "Araçlar",
+    "systemServersAgentOnly": "Fetch ve Sequential thinking yalnızca Ajan modunda çalışır",
+    "systemServersAgentOnlyHint": "Modelin bunları kullanması için bileşim (composer) “+” menüsünden Ajan modunu açın."
+  },
+  "connectorTools": {
+    "title": "{{name}} araçları",
+    "scopeChat": "Değişiklikler yalnızca bu sohbette geçerlidir.",
+    "scopeDefault": "Yeni sohbetler için varsayılanlar. Kendi araç ayarları olan bir sohbet bunları korur.",
+    "summary": "{{count}} aracın {{enabled}} tanesi açık",
+    "onForChat": "Bu sohbette açık",
+    "onByDefault": "Yeni sohbetlerde açık",
+    "mutedHint": "Araçlarını değiştirmek için bağlantıyı açın.",
+    "search": "Araçlarda ara",
+    "enableAll": "Tümünü aç",
+    "disableAll": "Tümünü kapat",
+    "noTools": "Listelenen araç yok. Araçlarının yüklenmesi için sunucuyu bağlayın.",
+    "noMatches": "Eşleşen araç yok"
+  },
+  "pluginsMenu": {
+    "title": "Eklentiler",
+    "emptySkills": "Henüz yetenek yok",
+    "manageSkills": "Yetenekleri yönet"
+  },
+  "toolCostHint": {
+    "title": "Araç tanımları, {{ctx}} bağlam token'ının ≈{{tokens}} kadarını oluşturuyor",
+    "body": "Bağlı bağlantılar ({{servers}}), araç tanımlarını her isteğe ekliyor; bu yüzden yerel bir modelin yanıtları yavaşlıyor. gerekmeyenleri bu sohbette kapatın.",
+    "mute": "{{server}} bağlantısını bu sohbette kapat",
+    "dismiss": "Olduğu gibi bırak"
+  },
+  "cornerCard": {
+    "collapse": "Daralt"
+  },
+  "downloadPanel": {
+    "collapse": "İndirmeleri daralt",
+    "expand": "İndirmeleri göster",
+    "preparing": "Başlatılıyor…",
+    "connecting": "Bağlanıyor…",
+    "retrying": "Bağlantı kurulamadı, yeniden deneniyor ({{attempt}}/{{maxAttempts}})…",
+    "stalled": "Durdu, yeniden bağlanıyor…",
+    "paused": "Duraklatıldı",
+    "left": "{{eta}} kaldı"
+  },
+  "inferenceStatus": {
+    "starting": "{{model}} başlatılıyor…",
+    "startingDetail": "Model belleğe yükleniyor. Sohbet, hazır olacağı an yanıtlayacak.",
+    "restarting": "{{model}} için yeniden başlatılıyor…",
+    "restartingDetail": "Önceki motor durduruluyor ve yenisi başlatılıyor. Değişim tamamlana kadar sohbet duraklatılır.",
+    "ready": "{{model}} yüklü",
+    "notLoaded": "Model yüklenmedi — ilk mesaj bir model başlatacaktır",
+    "retry": "Tekrar deneyin",
+    "logs": "Günlükler"
+  },
+  "modelLoad": {
+    "starting": "Model Başlatılıyor",
+    "ready": "Model hazır",
+    "loadedIntoMemory": "Belleğe yüklendi",
+    "loadingIntoMemory": "Belleğe yükleniyor",
+    "cancel": "İptal",
+    "cancelling": "İptal ediliyor…",
+    "dismiss": "Kapat",
+    "indicator": {
+      "loaded": "{{model}} yüklü",
+      "unload": "Bellekten boşalt",
+      "unloading": "{{model}} bellekten boşaltılıyor…",
+      "loading": "{{model}} yükleniyor…",
+      "stopLoading": "Yüklemeyi durdur",
+      "notLoaded": "Yüklenmedi — ilk mesaj onu başlatır",
+      "failed": "Yüklenemedi"
+    },
+    "engine": {
+      "stopping-previous": "Önceki model bellekten boşaltılıyor",
+      "starting-container": "Motor konteyneri başlatılıyor",
+      "initializing-engine": "Motor hazırlanıyor",
+      "ready": "Motor hazır"
+    }
+  },
+  "desktopNotification": {
+    "modelReadyTitle": "Model indirildi",
+    "modelReadyBody": "{{name}} kullanılmaya hazır.",
+    "engineReadyTitle": "Motor kuruldu",
+    "chatEngineReadyBody": "llama.cpp, modelleri çalıştırmaya hazır.",
+    "mediaEngineReadyBody": "Görsel ve video motoru hazır."
+  },
+  "secureEnvironmentBlock": {
+    "notAllowed": "Bu güvenli projede izin verilmedi. Projenin ayarlarındaki Bağlantılar bölümünden izin verin.",
+    "webSearchOffline": "Bu güvenli projede internet erişimi kapalı."
+  },
+  "navigation": {
+    "primary": "Birincil gezinme",
+    "workspace": "Çalışma alanı",
+    "server": "Sunucu",
+    "modelsHub": "Model Merkezi",
+    "help": "Yardım",
+    "helpTitle": "Size nasıl yardımcı olabiliriz?",
+    "chatWithUs": "Bizimle sohbet edin",
+    "emailSupport": "E-posta desteği",
+    "discord": "Discord",
+    "newGithubIssue": "Yeni GitHub sorunu (issue)",
+    "toggleSidebar": "Kenar çubunu aç/kapat",
+    "resizeSidebar": "Kenar çubunu yeniden boyutlandır",
+    "resizeSidebarHint": "Boyutlandırmak için sürükleyin, sıfırlamak için çift tıklayın",
+    "lastActivity": "Son etkinlik: {{date}}",
+    "searchChats": "Sohbetlerde ara",
+    "pinned": "Sabitlenmiş",
+    "pinChat": "Sohbeti sabitle",
+    "unpinChat": "Sabitlemeyi kaldır",
+    "dragToReorder": "Sıralamayı değiştirmek için sürükleyin",
+    "more": "Daha fazla",
+    "moveChat": "{{title}} sohbetini taşı",
+    "overview": "Genel bakış",
+    "agentsAndTools": "Ajanlar ve araçlar",
+    "installed": "Kurulmuş",
+    "notInstalled": "Kurulmamış",
+    "discover": "Keşfet",
+    "localModels": "Yerel modeller",
+    "cloudProviders": "Bulut sağlayıcıları",
+    "customEndpoint": "Özel Uç Nokta (Custom Endpoint)",
+    "inferenceEngines": "Çıkarım motorları",
+    "mcpConnectors": "MCP bağlantıları",
+    "serverStart": "Başlat",
+    "serverStop": "Durdur",
+    "serverStarting": "Başlatılıyor…",
+    "engine": "Motor",
+    "model": "Model",
+    "notSelected": "Seçilmedi",
+    "configuration": "Yapılandırma",
+    "remoteAccess": "Uzak erişim",
+    "remoteModels": "Uzak modeller",
+    "activity": "Etkinlik",
+    "connections": "Bağlantılar",
+    "connectionsCount": "{{count}} bağlantı ayarlandı",
+    "configured": "Yapılandırılmış",
+    "account": "Hesap",
+    "signIn": "Giriş yap"
+  },
+  "support": {
+    "title": "Atomic Chat desteği",
+    "subtitle": "Ekibimizle sohbet edin",
+    "close": "Destek sohbetini kapat",
+    "greeting": "Merhaba. Hangi konuda yardımcı olabiliriz?",
+    "messages": "Mesajlar",
+    "teamName": "Atomic Chat ekibi",
+    "inputLabel": "Atomic Chat ekibine mesaj",
+    "placeholder": "Bir mesaj yazın…",
+    "send": "Mesajı gönder",
+    "sending": "Gönderiliyor…",
+    "notSent": "Gönderilmedi.",
+    "rateLimited": "Çok fazla mesaj. Biraz bekleyin, ardından yeniden deneyin.",
+    "retry": "Yeniden dene",
+    "disclosure": "Mesajlarınız Atomic Chat ekibine gider. Yanıtlamamıza yardımcı olmak için uygulama sürümü, işletim sistemi ve donanım bilgisi eklenir."
+  }
+}
