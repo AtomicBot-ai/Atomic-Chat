@@ -7,7 +7,8 @@ use std::{
 use tauri::{AppHandle, Manager, Runtime, State};
 
 use super::{
-    constants::CONFIGURATION_FILE_NAME, helpers::copy_dir_recursive_except, models::AppConfiguration,
+    constants::CONFIGURATION_FILE_NAME, helpers::copy_dir_recursive_except,
+    models::AppConfiguration,
 };
 use crate::core::state::AppState;
 use crate::core::webview_store::{webview_data_store, WebviewStorage};
@@ -219,21 +220,20 @@ pub fn resolve_jan_data_folder() -> PathBuf {
 
 #[tauri::command]
 pub fn get_app_configurations<R: Runtime>(app_handle: tauri::AppHandle<R>) -> AppConfiguration {
-    let mut app_default_configuration = AppConfiguration::default();
-
     if std::env::var("CI").unwrap_or_default() == "e2e" {
-        return app_default_configuration;
+        return AppConfiguration::default();
     }
 
     let configuration_file = get_configuration_file_path(app_handle.clone());
+    let default_data_folder = default_data_folder_path(app_handle);
 
-    let default_data_folder = default_data_folder_path(app_handle.clone());
-
-    if !configuration_file.exists() {
+    if matches!(configuration_file.try_exists(), Ok(false)) {
         log::info!("App config not found, creating default config at {configuration_file:?}");
 
-        app_default_configuration = AppConfiguration::new_install();
-        app_default_configuration.data_folder = default_data_folder;
+        let app_default_configuration = AppConfiguration {
+            data_folder: default_data_folder,
+            ..AppConfiguration::new_install()
+        };
 
         // On a clean install the app-data directory (e.g. on Windows
         // `…\Roaming\chat.atomic.app`) does not exist yet, so `fs::write`
@@ -254,23 +254,23 @@ pub fn get_app_configurations<R: Runtime>(app_handle: tauri::AppHandle<R>) -> Ap
         return app_default_configuration;
     }
 
-    match fs::read_to_string(&configuration_file) {
-        Ok(content) => {
-            match serde_json::from_str::<AppConfiguration>(&content) {
-                Ok(app_configurations) => app_configurations,
-                Err(err) => {
-                    log::error!("Failed to parse app config, returning default config instead. Error: {err}");
-                    app_default_configuration
-                }
-            }
-        }
-        Err(err) => {
+    read_existing_configuration(&configuration_file, &default_data_folder)
+}
+
+// A packaged launcher can have a read-only working directory. Recover into
+// the same user data directory as a fresh install if settings cannot be read.
+fn read_existing_configuration(file: &Path, default_data_folder: &str) -> AppConfiguration {
+    fs::read_to_string(file)
+        .and_then(|content| serde_json::from_str(&content).map_err(std::io::Error::from))
+        .unwrap_or_else(|error| {
             log::error!(
-                "Failed to read app config, returning default config instead. Error: {err}"
+                "Failed to load app config at {file:?}, using the default data folder: {error}"
             );
-            app_default_configuration
-        }
-    }
+            AppConfiguration {
+                data_folder: default_data_folder.to_owned(),
+                ..AppConfiguration::default()
+            }
+        })
 }
 
 #[tauri::command]
@@ -569,6 +569,28 @@ mod tests {
         fs::write(&config_file, "{not-json").unwrap();
         assert_eq!(
             resolve_data_folder_from_config(&config_file, &default),
+            default
+        );
+    }
+
+    #[test]
+    fn desktop_uses_the_user_data_folder_when_existing_settings_cannot_be_loaded() {
+        let root = tempdir().unwrap();
+        let file = root.path().join(CONFIGURATION_FILE_NAME);
+        let default = build_default_data_folder(root.path(), "Atomic Chat");
+        let default = default.to_str().unwrap();
+
+        fs::write(&file, "{").unwrap();
+        assert_eq!(
+            read_existing_configuration(&file, default).data_folder,
+            default
+        );
+        assert_eq!(fs::read_to_string(&file).unwrap(), "{");
+
+        fs::remove_file(&file).unwrap();
+        fs::create_dir(&file).unwrap();
+        assert_eq!(
+            read_existing_configuration(&file, default).data_folder,
             default
         );
     }

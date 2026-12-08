@@ -584,71 +584,7 @@ pub fn run() {
             }
 
             let log_dir = get_jan_data_folder_path(app.handle().clone()).join("logs");
-            // The plugin's defaults are 40 KB per file with
-            // `RotationStrategy::KeepOne`, and `KeepOne` does not archive
-            // anything — it `remove_file`s `app.log` and starts over. At
-            // `Debug` (where `reqwest` / `hyper` alone produce a line per
-            // connection) that budget is spent in minutes, so a bug report
-            // filed even shortly after an incident carried none of it, and the
-            // file appeared to erase itself while the app was still running.
-            // 10 MB across 5 generations covers a long session, and the noisy
-            // HTTP crates are dropped to `warn` so app-level events aren't
-            // pushed out by transport chatter.
-            const LOG_MAX_FILE_SIZE: u128 = 10 * 1024 * 1024;
-            const LOG_GENERATIONS: usize = 5;
-            let log_builder = tauri_plugin_log::Builder::default();
-            // UTC set explicitly, not inherited from the plugin's default: the time format is
-            // shared with the core's `core.log`, and the Logs window merges the two files by it.
-            // The line format is set after `timezone_strategy`, which installs a format of its
-            // own with the level and target columns swapped. Mobile keeps the plugin's own.
-            #[cfg(desktop)]
-            let log_builder = log_builder
-                .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseUtc)
-                .format(|out, message, record| {
-                    out.finish(format_args!(
-                        "{}{message}",
-                        core::logs::line_header(
-                            chrono::Utc::now(),
-                            record.target(),
-                            record.level()
-                        )
-                    ))
-                });
-            let log_builder = log_builder
-                .level(log::LevelFilter::Debug)
-                .level_for("reqwest", log::LevelFilter::Warn)
-                .level_for("hyper", log::LevelFilter::Warn)
-                .level_for("hyper_util", log::LevelFilter::Warn)
-                .level_for("rustls", log::LevelFilter::Warn)
-                .level_for("h2", log::LevelFilter::Warn)
-                .max_file_size(LOG_MAX_FILE_SIZE)
-                .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepSome(
-                    LOG_GENERATIONS,
-                ))
-                .targets([
-                    tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Stdout),
-                    tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Webview),
-                    tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Folder {
-                        path: log_dir.clone(),
-                        file_name: Some("app".to_string()),
-                    }),
-                ]);
-
-            // ATO-113: on desktop, chain the plugin's logger through Sentry's
-            // SentryLogger so `log::error!` becomes a Sentry event (info/warn ->
-            // breadcrumbs) while stdout / webview / `app.log` still work. We use
-            // `split` (instead of `build`) so we, not the plugin, install the
-            // global logger. Mobile keeps the plain plugin logger (no Sentry).
-            #[cfg(not(any(target_os = "ios", target_os = "android")))]
-            {
-                let (plugin, max_level, logger) = log_builder.split(app.handle())?;
-                let _ = log::set_boxed_logger(crate::core::telemetry::wrap_logger(logger));
-                log::set_max_level(max_level);
-                app.handle().plugin(plugin)?;
-                crate::core::telemetry::set_log_path(log_dir.join("app.log"));
-            }
-            #[cfg(any(target_os = "ios", target_os = "android"))]
-            app.handle().plugin(log_builder.build())?;
+            core::logs::setup(app.handle(), &log_dir)?;
 
             // Reap backend processes orphaned by a previous *abnormal* exit
             // (crash / OOM / Force Quit / SIGKILL — none of which run our
@@ -690,12 +626,11 @@ pub fn run() {
                 .plugin(tauri_plugin_updater::Builder::new().build())?;
 
             // Start migration
-            let mut store_path = get_jan_data_folder_path(app.handle().clone());
-            store_path.push("store.json");
+            let store_path = get_jan_data_folder_path(app.handle().clone()).join("store.json");
             let store = app
                 .handle()
-                .store(store_path)
-                .expect("Store not initialized");
+                .store(&store_path)
+                .map_err(|error| format!("Failed to open {}: {error}", store_path.display()))?;
             let stored_version = store
                 .get("version")
                 .and_then(|v| v.as_str().map(String::from))
@@ -733,7 +668,9 @@ pub fn run() {
 
             // Store the new app version
             store.set("version", serde_json::json!(app_version));
-            store.save().expect("Failed to save store");
+            store
+                .save()
+                .map_err(|error| format!("Failed to save {}: {error}", store_path.display()))?;
             // Migration completed
 
             // Tray icon: always on for macOS (matches menu-bar product conventions);

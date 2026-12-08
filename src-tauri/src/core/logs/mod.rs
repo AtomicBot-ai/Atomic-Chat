@@ -12,6 +12,9 @@ pub mod export;
 #[cfg(all(test, not(any(target_os = "android", target_os = "ios"))))]
 mod ipc_tests;
 
+mod startup;
+pub(crate) use startup::setup;
+
 use chrono::{DateTime, Utc};
 
 /// `[YYYY-MM-DD][HH:MM:SS][target][LEVEL] ` in UTC: the header `app.log` has always had, and the
