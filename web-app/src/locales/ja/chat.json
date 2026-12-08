@@ -1,4 +1,10 @@
 {
+  "pi": {
+    "composerActions": "チャットの操作",
+    "planMode": "計画モード",
+    "exitPlanMode": "計画モードを終了",
+    "executePlan": "計画を実行"
+  },
   "welcome": "こんにちは、何かお手伝いできることはありますか？",
   "description": "今日はどのようなご用件でしょうか？",
   "temporaryChat": "一時的なチャット",

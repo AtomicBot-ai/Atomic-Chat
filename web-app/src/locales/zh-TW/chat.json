@@ -1,4 +1,10 @@
 {
+  "pi": {
+    "composerActions": "聊天操作",
+    "planMode": "規劃模式",
+    "exitPlanMode": "退出規劃模式",
+    "executePlan": "執行計畫"
+  },
   "agentWorkspace": {
     "workingDirectory": "工作目錄",
     "choose": "選擇資料夾"

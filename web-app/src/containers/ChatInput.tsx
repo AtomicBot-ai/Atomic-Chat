@@ -31,6 +31,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import {
@@ -38,6 +39,7 @@ import {
   IconPlayerStopFilled,
   IconX,
   IconPaperclip,
+  IconPlus,
   IconLoader2,
 } from '@tabler/icons-react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
@@ -203,6 +205,7 @@ type AttachRouteOptions = {
 
 type ChatInputProps = {
   mode?: 'agent' | 'chat'
+  planModeLocked?: boolean
   composerKey?: string
   approvalSlot?: React.ReactNode
   className?: string
@@ -231,7 +234,10 @@ type ChatInputProps = {
 }
 
 const ChatInput = memo(function ChatInput({
-  mode = 'chat', composerKey, approvalSlot,
+  mode = 'chat',
+  composerKey,
+  approvalSlot,
+  planModeLocked = false,
   className,
   containerClassName,
   minRows = 2,
@@ -356,6 +362,10 @@ const ChatInput = memo(function ChatInput({
   const approvalMode = useAgentMode(
     (state) => state.approvalModes[composerThreadKey] ?? 'manual'
   )
+  const planning = useAgentMode((state) =>
+    Boolean(state.planModes[composerThreadKey])
+  )
+  const setPlanMode = useAgentMode((state) => state.setPlanMode)
   const setApprovalMode = useAgentMode((state) => state.setApprovalMode)
 
   useLayoutEffect(() => {
@@ -2999,6 +3009,18 @@ const ChatInput = memo(function ChatInput({
               onDragOver={attachmentsEnabled ? handleDragOver : undefined}
               onDrop={attachmentsEnabled ? handleDrop : undefined}
             >
+              {mode === 'agent' && planning && (
+                <button
+                  type="button"
+                  disabled={planModeLocked || isStreaming}
+                  className="ms-3 mt-2 inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2 py-1 text-xs text-foreground hover:bg-accent disabled:opacity-60"
+                  aria-label={t('chat:pi.exitPlanMode')}
+                  onClick={() => setPlanMode(composerThreadKey, false)}
+                >
+                  {t('chat:pi.planMode')}
+                  <IconX size={14} aria-hidden />
+                </button>
+              )}
               {attachments.length > 0 && (
                 <div className="flex flex-col gap-2 p-2 pb-0">
                   <div className="flex flex-wrap gap-2 items-center">
@@ -3336,38 +3358,65 @@ const ChatInput = memo(function ChatInput({
                     isStreaming && 'opacity-50 pointer-events-none'
                   )}
                 >
-                  {/* One paperclip for every kind of file the composer takes.
-                      The picker's selection goes down the drop path, so the
-                      same rules apply either way: images need a vision model,
-                      audio an audio model, documents go to retrieval, and the
-                      Attachments setting can turn it all off. */}
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className={COMPOSER_ICON_ACTION}
-                        aria-label={t('chat:composer.attachFiles')}
-                        data-testid="composer-attach"
-                        onClick={() => void handleAttachClick()}
-                      >
-                        {ingestingDocs ? (
-                          <IconLoader2
-                            size={18}
-                            className="text-muted-foreground animate-spin"
-                          />
-                        ) : (
-                          <IconPaperclip
-                            size={18}
-                            className="text-muted-foreground"
-                          />
-                        )}
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      {t('chat:composer.attachFiles')}
-                    </TooltipContent>
-                  </Tooltip>
+                  {mode === 'agent' ? (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className={COMPOSER_ICON_ACTION}
+                          aria-label={t('chat:pi.composerActions')}
+                        >
+                          <IconPlus size={18} />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" side="top">
+                        <DropdownMenuItem
+                          onSelect={() => void handleAttachClick()}
+                        >
+                          <IconPaperclip size={16} />
+                          {t('chat:composer.attachFiles')}
+                        </DropdownMenuItem>
+                        <DropdownMenuCheckboxItem
+                          checked={planning}
+                          disabled={planModeLocked || isStreaming}
+                          onCheckedChange={(checked) =>
+                            setPlanMode(composerThreadKey, checked)
+                          }
+                        >
+                          {t('chat:pi.planMode')}
+                        </DropdownMenuCheckboxItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  ) : (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className={COMPOSER_ICON_ACTION}
+                          aria-label={t('chat:composer.attachFiles')}
+                          data-testid="composer-attach"
+                          onClick={() => void handleAttachClick()}
+                        >
+                          {ingestingDocs ? (
+                            <IconLoader2
+                              size={18}
+                              className="text-muted-foreground animate-spin"
+                            />
+                          ) : (
+                            <IconPaperclip
+                              size={18}
+                              className="text-muted-foreground"
+                            />
+                          )}
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {t('chat:composer.attachFiles')}
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
                   <input
                     type="file"
                     ref={fileInputRef}

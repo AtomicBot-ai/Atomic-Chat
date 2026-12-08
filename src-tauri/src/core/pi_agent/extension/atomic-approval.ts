@@ -186,6 +186,8 @@ export default function atomicApproval(pi: ExtensionAPI) {
         reasoning?: Record<string, unknown>
       }
     >
+    activeTools?: string[]
+    planMode?: boolean
     secureProject?: boolean
     skills: Array<{ name: string; path: string }>
     tools: Array<{
@@ -199,6 +201,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
   } = catalogPath
     ? JSON.parse(readFileSync(catalogPath, 'utf8'))
     : { skills: [], tools: [] }
+  const planTools = catalog.planMode ? new Set(catalog.activeTools) : undefined
   const tools = new Map(catalog.tools.map((tool) => [tool.alias, tool]))
   let outputLimit: number | undefined
   let reasoningBudget: number | undefined
@@ -311,6 +314,8 @@ export default function atomicApproval(pi: ExtensionAPI) {
   })
   pi.on('message_end', ({ message }, ctx) => {
     if (message.role !== 'assistant') return
+    if (planTools && message.stopReason === 'stop')
+      return { message: { ...message, atomicPlanning: true } }
     const missingFinish =
       message.stopReason === 'error' &&
       message.errorMessage?.includes('Stream ended without finish_reason')
@@ -359,6 +364,9 @@ export default function atomicApproval(pi: ExtensionAPI) {
         : '\nUse the built-in tools for local files and directories. For directory listings, use ls on the requested path. Let Atomic Chat request approval. If access is denied, report the denial and stop.') +
       (catalog.assistantInstructions
         ? '\n\nAssistant instructions:\n' + catalog.assistantInstructions
+        : '') +
+      (planTools
+        ? '\nPlanning mode is active. Research using the available read-only tools. Discuss the task and ask clarifying questions as ordinary text. When ready, return the complete current plan as Markdown enclosed in <proposed_plan> and </proposed_plan> on their own lines, with no text outside the block. The user can execute it with the button in Atomic Chat.'
         : ''),
   }))
   if (catalog.skills.length) {
@@ -432,6 +440,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
     })
   }
   pi.on('session_start', (_event, ctx) => {
+    if (catalog.activeTools) pi.setActiveTools(catalog.activeTools)
     const active = new Set(pi.getActiveTools())
     if (catalog.tools.some((tool) => !active.has(tool.alias)))
       throw new Error('Atomic Chat connector tools failed to load')
@@ -443,6 +452,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
       reason: 'Atomic Chat declined this tool call.',
     }
     try {
+      if (planTools && !planTools.has(event.toolName)) return denied
       if (catalog.secureProject && !tools.has(event.toolName)) return denied
       if (
         event.toolName === 'read' &&

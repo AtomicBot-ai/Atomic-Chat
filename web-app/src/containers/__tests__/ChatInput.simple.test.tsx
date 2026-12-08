@@ -127,6 +127,7 @@ vi.mock('@/hooks/useAgentSkills', () => ({
 
 vi.mock('@/hooks/useAgentMode', () => {
   const state = {
+    planModes: {},
     approvalModes: {} as Record<string, string>,
     workspaces: {} as Record<string, unknown>,
     setApprovalMode: vi.fn(),
@@ -168,6 +169,7 @@ vi.mock('@/components/ui/dropdown-menu', async () => {
     DropdownMenu: passthrough,
     DropdownMenuContent: passthrough,
     DropdownMenuTrigger: passthrough,
+    DropdownMenuCheckboxItem: passthrough,
     DropdownMenuItem: ({
       children,
       onClick,

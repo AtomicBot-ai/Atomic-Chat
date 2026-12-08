@@ -48,6 +48,7 @@ export function TaskComposer({
     setError('')
     const modes = useAgentMode.getState()
     const workspace = modes.workspaces[composer]
+    const planning = Boolean(modes.planModes[composer])
     const approvalMode = modes.getApprovalMode(composer)
     try {
       const folder = environment
@@ -91,11 +92,13 @@ export function TaskComposer({
         modes.addExternalRoot(thread.id, root)
       }
       modes.setApprovalMode(thread.id, approvalMode)
+      modes.setPlanMode(thread.id, planning)
       useInitialMessage.getState().set(thread.id, { text, files })
       await navigate({
         to: '/agent/$threadId',
         params: { threadId: thread.id },
       })
+      if (planning) modes.setPlanMode(composer, false)
     } catch (e) {
       capturePiFailure('task_creation', e)
       usePrompt.getState().setDraft(composer, text)
@@ -119,6 +122,7 @@ export function TaskComposer({
       )}
       <ChatInput
         mode="agent"
+        planModeLocked={submitting}
         composerKey={composer}
         projectId={project?.id}
         containerClassName={containerClassName}

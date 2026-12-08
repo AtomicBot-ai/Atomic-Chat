@@ -1,10 +1,12 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { queuedCapture } from '@/lib/telemetry-queue'
 import { heldModels, resetModelLifecycleForTests } from '@/lib/model-lifecycle'
+import { useAgentMode } from '@/hooks/useAgentMode'
 import { usePrompt } from '@/hooks/usePrompt'
 import {
   agentAction,
   emptyView,
+  executeAgentPlan,
   reconnectAgent,
   sendAgent,
   usePiStore,
@@ -83,6 +85,7 @@ vi.mock('@/lib/model-sampling', () => ({ modelSamplingParams: () => ({}) }))
 
 beforeEach(() => {
   vi.resetAllMocks()
+  useAgentMode.getState().clearAll()
   resetModelLifecycleForTests()
   served.mockReturnValue({ provider: 'strata', model: 'test' })
   getActiveModels.mockResolvedValue(['test'])
@@ -472,4 +475,51 @@ it('protects the current turn through tool work and submits after the next model
       .mock.calls.filter(([, kind]) => kind === 'prompt')
       .map(([, , args]) => args?.message)
   ).toEqual(['first', 'second'])
+})
+
+it('sends planMode on the first planning turn', async () => {
+  useAgentMode.getState().setPlanMode('task', true)
+  await sendAgent('task', 'Investigate', undefined, (key) => key)
+  expect(threads.task.metadata?.agent?.sessionFile).toBe('session')
+  expect(startPi).toHaveBeenCalledWith(
+    expect.objectContaining({ planMode: true, connectors: [] }),
+    expect.any(Function)
+  )
+})
+
+it('executes only the latest finished plan once and preserves the draft after a failed start', async () => {
+  useAgentMode.getState().setPlanMode('task', true)
+  const plan = 'Review the configuration'
+  const view = {
+    ...emptyView,
+    historyLoaded: true,
+    messages: [
+      {
+        role: 'assistant' as const,
+        id: 'latest',
+        metadata: { proposedPlan: true },
+        parts: [{ type: 'text' as const, text: plan }],
+      },
+    ],
+  }
+  usePiStore.setState({ threads: { task: view } })
+  const run = (text: string) => executeAgentPlan('task', text, (key) => key)
+  await run('Earlier version')
+  expect(startPi).not.toHaveBeenCalled()
+  vi.mocked(startPi).mockRejectedValueOnce(new Error('Cannot start'))
+  usePrompt.getState().setDraft('task', 'Another idea')
+  await run(plan)
+  expect(useAgentMode.getState().planModes.task).toBe(true)
+  expect(usePrompt.getState().getDraft('task')).toBe('Another idea')
+  await Promise.all([run(plan), run(plan)])
+  expect(startPi).toHaveBeenCalledTimes(2)
+  expect(callPi).toHaveBeenCalledWith('task', 'prompt', {
+    message: 'chat:pi.executePlan\n\n' + plan,
+    images: [],
+  })
+  expect(
+    vi.mocked(callPi).mock.calls.filter(([, type]) => type === 'prompt')
+  ).toHaveLength(1)
+  expect(vi.mocked(startPi).mock.lastCall?.[0].planMode).toBe(false)
+  expect(useAgentMode.getState().planModes.task).toBeUndefined()
 })

@@ -69,6 +69,7 @@ import {
   piInterruption,
   type PiInterruption,
   piMessageTimestamp,
+  proposedPlan,
   reducePiEvent,
   type PiEvent,
   type Dialog,
@@ -81,6 +82,7 @@ type View = {
   messages: UIMessage[]
   streaming: boolean
   fileRevision: number
+  executingPlan?: boolean
   pendingPrompt?: { text: string; files?: InitialMessageFile[] }
   starting: boolean
   error?: string
@@ -281,6 +283,7 @@ async function saveHistory(id: string, serial: number) {
       completed_at: createdAt,
       status: MessageStatus.Ready,
       content: extractContentPartsFromUIMessage(message),
+      ...(proposedPlan(message) && { metadata: { proposedPlan: true } }),
     }
     if (saved.has(message.id)) await svc.modifyMessage(row)
     else await svc.createMessage(row)
@@ -706,16 +709,65 @@ function inSubmissionOrder(id: string, send: () => Promise<void>) {
   })
 }
 
+export function planControlsBusy(view: View) {
+  return Boolean(
+    view.starting ||
+      view.streaming ||
+      view.pendingPrompt ||
+      view.executingPlan ||
+      view.queue.length ||
+      view.dialogs.length ||
+      view.status === 'compaction_start' ||
+      view.status === 'auto_retry_start'
+  )
+}
+
+export async function executeAgentPlan(
+  id: string,
+  displayedPlan: string,
+  t: Translate
+) {
+  const view = current(id)
+  if (
+    planControlsBusy(view) ||
+    !useAgentMode.getState().planModes[id] ||
+    proposedPlan(view.messages.at(-1)) !== displayedPlan
+  )
+    return
+  update(id, { executingPlan: true })
+  try {
+    await sendAgent(
+      id,
+      t('chat:pi.executePlan') + '\n\n' + displayedPlan,
+      undefined,
+      t,
+      'steer',
+      true
+    )
+  } finally {
+    update(id, { executingPlan: false })
+  }
+}
+
 export async function sendAgent(
   id: string,
   text: string,
   files: InitialMessageFile[] | undefined,
   t: Translate,
-  delivery: Delivery = 'steer'
+  delivery: Delivery = 'steer',
+  executingPlan = false
 ) {
   const thread = useThreads.getState().threads[id]
   const agent = thread?.metadata?.agent
-  if (!agent || current(id).starting || preparations.has(id)) return
+  if (
+    !agent ||
+    current(id).starting ||
+    preparations.has(id) ||
+    (current(id).executingPlan && !executingPlan)
+  )
+    return
+  const planMode =
+    !executingPlan && Boolean(useAgentMode.getState().planModes[id])
   const preparation = new AbortController()
   const signal = preparation.signal
   const submittedAt = Date.now()
@@ -931,7 +983,7 @@ export async function sendAgent(
       )
     ) as Record<string, number>
     const effort = piEffort(target.provider, model)
-    const connectors = await piConnectors(id)
+    const connectors = planMode ? [] : await piConnectors(id)
     signal.throwIfAborted()
     const serial = (generation.get(id) ?? 0) + 1
     generation.set(id, serial)
@@ -953,6 +1005,7 @@ export async function sendAgent(
       {
         threadId: id,
         cwd: agent.cwd,
+        planMode,
         sessionFile: agent.sessionFile,
         baseUrl,
         apiKey: server.apiKey,
@@ -1025,6 +1078,7 @@ export async function sendAgent(
       message: text,
       images,
     })
+    if (executingPlan) useAgentMode.getState().setPlanMode(id, false)
     capturePiMessage(id, 'prompt', text, images.length)
     update(id, {
       starting: false,
@@ -1038,7 +1092,7 @@ export async function sendAgent(
     if (signal.aborted) return
     if (!current(id).streaming) releaseModel(id)
     capturePiFailure(stage, reason, id)
-    if (!usePrompt.getState().getDraft(id))
+    if (!executingPlan && !usePrompt.getState().getDraft(id))
       usePrompt.getState().setDraft(id, text)
     update(id, { pendingPrompt: undefined })
     recordPiError(id, reason)
@@ -1063,7 +1117,11 @@ export async function agentAction(
     preparation.abort()
     preparations.delete(id)
     const pending = current(id).pendingPrompt
-    if (pending && !usePrompt.getState().getDraft(id))
+    if (
+      pending &&
+      !current(id).executingPlan &&
+      !usePrompt.getState().getDraft(id)
+    )
       usePrompt.getState().setDraft(id, pending.text)
     update(id, { starting: false, pendingPrompt: undefined })
     if (!current(id).streaming) return

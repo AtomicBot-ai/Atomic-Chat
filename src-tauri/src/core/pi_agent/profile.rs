@@ -20,6 +20,8 @@ pub struct StartRequest {
     #[serde(default)]
     pub vision: bool,
     #[serde(default)]
+    pub plan_mode: bool,
+    #[serde(default)]
     pub reasoning: bool,
     #[serde(default)]
     pub local_model: bool,
@@ -42,6 +44,22 @@ pub struct StartRequest {
     pub connectors: Vec<super::bridge::Connector>,
     #[serde(skip)]
     pub skills: Vec<super::bridge::Skill>,
+}
+
+impl StartRequest {
+    pub fn restrict_plan_tools(&mut self) {
+        if self.plan_mode {
+            self.connectors.retain(|tool| {
+                matches!(
+                    tool.project_tool,
+                    Some(
+                        super::project::ProjectTool::ListFiles
+                            | super::project::ProjectTool::ReadFile
+                    )
+                )
+            });
+        }
+    }
 }
 
 pub fn profile_dir(data: &Path, thread: &str) -> Result<PathBuf, String> {
@@ -159,18 +177,23 @@ pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option
     let sessions = dir.join("sessions");
     std::fs::create_dir_all(&sessions).map_err(|e| e.to_string())?;
     let resume = saved_session(&sessions, request.session_file.as_deref())?;
-    // Ordinary tasks inherit pi defaults. Secure projects select only their host tools.
-    let tools = if request.secure_project {
-        json!(request
+    // A resumed Pi transcript may restore the preceding turn's declared tools.
+    // Apply the host's current selection both at startup and after session restore.
+    let mut tools: Vec<String> = Vec::new();
+    if !request.secure_project {
+        let builtin = if request.plan_mode {
+            vec!["read", "ls", "find", "grep"]
+        } else {
+            vec!["read", shell, "edit", "write", "ls"]
+        };
+        tools.extend(builtin.into_iter().map(str::to_owned));
+    }
+    tools.extend(
+        request
             .connectors
             .iter()
-            .map(super::bridge::Connector::alias)
-            .collect::<Vec<_>>())
-    } else if shell == "powershell" {
-        json!(["-bash", "+powershell", "+ls"])
-    } else {
-        json!(["+ls"])
-    };
+            .map(super::bridge::Connector::alias),
+    );
     let mut settings = json!({"defaultProvider":PROVIDER_ID,"defaultModel":request.model,
         "defaultTools":tools,"defaultProjectTrust":"never"});
     if cfg!(unix) && !request.secure_project {
@@ -203,6 +226,8 @@ pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option
         catalog["sampling"] = Value::Object(sampling);
     }
     catalog["reasoningFields"] = json!(request.reasoning_fields);
+    catalog["activeTools"] = json!(tools);
+    catalog["planMode"] = json!(request.plan_mode);
     catalog["secureProject"] = json!(request.secure_project);
     write_file(
         &dir.join("integrations.json"),
@@ -291,14 +316,20 @@ mod tests {
     }
 
     #[test]
-    fn ordinary_tasks_extend_pi_defaults_and_register_connectors_separately() {
+    fn ordinary_tasks_offer_workspace_tools_and_registered_connectors() {
         let dir = tempfile::tempdir().unwrap();
         let mut request = request();
         request.connectors = super::super::project::tools(false);
-        for (shell, expected) in [
-            ("bash", json!(["+ls"])),
-            ("powershell", json!(["-bash", "+powershell", "+ls"])),
-        ] {
+        for shell in ["bash", "powershell"] {
+            let expected = json!([
+                "read",
+                shell,
+                "edit",
+                "write",
+                "ls",
+                "atomic_project_list_files",
+                "atomic_project_read_file"
+            ]);
             prepare(dir.path(), &request, shell).unwrap();
             let read = |name| -> Value {
                 serde_json::from_slice(&std::fs::read(dir.path().join(name)).unwrap()).unwrap()
@@ -308,6 +339,35 @@ mod tests {
             let tools = catalog["tools"].as_array().unwrap();
             assert!(!tools.is_empty());
             assert_eq!(tools.len(), request.connectors.len());
+        }
+    }
+
+    #[test]
+    fn planning_catalog_only_includes_trusted_readers() {
+        let scratch = tempfile::tempdir().unwrap();
+        for secure in [false, true] {
+            let mut request = request();
+            request.plan_mode = true;
+            request.secure_project = secure;
+            request.connectors = super::super::project::tools(true);
+            let mut external = request.connectors[0].clone();
+            external.project_tool = None;
+            request.connectors.push(external);
+            request.restrict_plan_tools();
+            prepare(scratch.path(), &request, "powershell").unwrap();
+            let read = |name| -> Value {
+                serde_json::from_slice(&std::fs::read(scratch.path().join(name)).unwrap()).unwrap()
+            };
+            let mut expected = vec![];
+            if !secure {
+                expected.extend(["read", "ls", "find", "grep"]);
+            }
+            expected.extend(["atomic_project_list_files", "atomic_project_read_file"]);
+            assert_eq!(read("settings.json")["defaultTools"], json!(expected));
+            let catalog = read("integrations.json");
+            assert_eq!(catalog["activeTools"], json!(expected));
+            assert_eq!(catalog["planMode"], true);
+            assert_eq!(catalog["tools"].as_array().unwrap().len(), 2);
         }
     }
 

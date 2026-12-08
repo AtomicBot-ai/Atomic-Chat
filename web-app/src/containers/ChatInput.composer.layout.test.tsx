@@ -118,6 +118,38 @@ const cases = [1280, 1024, 360].flatMap((width) =>
 )
 
 describe('Composer toolbar and Send reveal (Chromium)', () => {
+  it('opens agent actions from the keyboard and keeps the draft usable in plan mode', async () => {
+    await page.viewport(360, 800)
+    setFontSize(XL_FONT_SIZE)
+    const { container } = render(
+      withTranslations(<ChatInput mode="agent" composerKey="plan-layout" />)
+    )
+    await typeMessage('Research this change')
+    const actions = screen.getByRole('button', { name: 'Composer actions' })
+    fireEvent.keyDown(actions, { key: 'Enter' })
+    const toggle = await screen.findByRole('menuitemcheckbox', {
+      name: 'Plan mode',
+    })
+    fireEvent.keyDown(toggle, { key: 'Enter' })
+    const chip = await screen.findByRole('button', { name: 'Exit plan mode' })
+    await settle()
+    expectNoHorizontalOverflow(
+      container.querySelector<HTMLElement>('[data-composer-anchor]')!
+    )
+    expect(screen.getByTestId('chat-input')).toHaveValue('Research this change')
+    fireEvent.click(chip)
+    expect(screen.queryByRole('button', { name: 'Exit plan mode' })).toBeNull()
+    const pick = vi.spyOn(
+      container.querySelector<HTMLInputElement>('input[type=file]')!,
+      'click'
+    )
+    fireEvent.keyDown(actions, { key: 'Enter' })
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Attach files' })
+    )
+    expect(pick).toHaveBeenCalledOnce()
+  })
+
   it('keeps the start input in place when a project is selected', async () => {
     await page.viewport(1920, 900)
     setFontSize('16px')

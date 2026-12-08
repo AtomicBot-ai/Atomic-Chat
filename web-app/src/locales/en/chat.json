@@ -1,5 +1,9 @@
 {
   "pi": {
+    "composerActions": "Composer actions",
+    "planMode": "Plan mode",
+    "exitPlanMode": "Exit plan mode",
+    "executePlan": "Execute plan",
     "outputLimit": "Response reached the output token limit.",
     "streamInterrupted": "The response stream was interrupted.",
     "modelNotReady": "The local engine has no running session for {{model}}.",

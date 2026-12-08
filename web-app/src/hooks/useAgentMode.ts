@@ -22,6 +22,8 @@ export type AgentThreadState = {
 
 /** Approval preferences and workspace roots shared by the composers. */
 type AgentModeState = {
+  planModes: Record<string, true>
+  setPlanMode: (id: string, enabled: boolean) => void
   approvalModes: Record<string, AgentApprovalMode>
   workspaces: Record<string, AgentWorkspace>
 
@@ -62,6 +64,14 @@ type AgentModeState = {
 export const useAgentMode = create<AgentModeState>()(
   persist(
     (set, get) => ({
+      planModes: {},
+      setPlanMode: (id, enabled) =>
+        set((state) => {
+          const planModes = { ...state.planModes }
+          if (enabled) planModes[id] = true
+          else delete planModes[id]
+          return { planModes }
+        }),
       approvalModes: {},
       workspaces: {},
 
@@ -225,16 +235,19 @@ export const useAgentMode = create<AgentModeState>()(
 
       removeThread: (threadId) => {
         set((state) => {
+          const planModes = { ...state.planModes }
+          delete planModes[threadId]
           const approvalModes = { ...state.approvalModes }
           const workspaces = { ...state.workspaces }
           delete approvalModes[threadId]
           delete workspaces[threadId]
-          return { approvalModes, workspaces }
+          return { approvalModes, workspaces, planModes }
         })
       },
 
       clearAll: () => {
         set({
+          planModes: {},
           approvalModes: {},
           workspaces: {},
         })

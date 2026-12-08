@@ -1,4 +1,10 @@
 {
+  "pi": {
+    "composerActions": "Ações do chat",
+    "planMode": "Planejamento",
+    "exitPlanMode": "Sair do planejamento",
+    "executePlan": "Executar plano"
+  },
   "agentWorkspace": {
     "workingDirectory": "Pasta de trabalho",
     "choose": "Escolher uma pasta"

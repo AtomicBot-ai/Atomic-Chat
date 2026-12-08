@@ -262,6 +262,14 @@ export function convertThreadMessageToUIMessage(
         text: content.text.value,
       })
     } else if (content.type === 'text' && content.text?.value) {
+      if (
+        threadMessage.role === 'assistant' &&
+        threadMessage.metadata?.proposedPlan === true
+      ) {
+        // Pi stores reasoning separately. Keep the approved Markdown verbatim.
+        parts.push({ type: 'text', text: content.text.value })
+        continue
+      }
       // Text content - check if it contains old-format reasoning in <think> tags
       const { reasoningSegment, textSegment } = parseReasoning(
         content.text.value

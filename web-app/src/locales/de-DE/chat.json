@@ -1,4 +1,10 @@
 {
+  "pi": {
+    "composerActions": "Chat-Aktionen",
+    "planMode": "Planungsmodus",
+    "exitPlanMode": "Planungsmodus beenden",
+    "executePlan": "Plan ausführen"
+  },
   "agentWorkspace": {
     "workingDirectory": "Arbeitsverzeichnis",
     "choose": "Ordner auswählen"

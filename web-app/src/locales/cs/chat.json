@@ -1,4 +1,10 @@
 {
+  "pi": {
+    "composerActions": "Akce zprávy",
+    "planMode": "Plánování",
+    "exitPlanMode": "Ukončit plánování",
+    "executePlan": "Provést plán"
+  },
   "agentWorkspace": {
     "workingDirectory": "Pracovní složka",
     "choose": "Vybrat složku"

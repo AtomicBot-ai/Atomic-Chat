@@ -23,7 +23,7 @@ async fn completion(request: Request<Body>) -> Result<Response<Body>, Infallible
         );
         assert!(chat["tools"]
             .as_array()
-            .is_some_and(|tools| !tools.is_empty()));
+            .is_some_and(|tools| tools.iter().any(|tool| tool["function"]["name"] == "write")));
     }
     if let Some(model @ ("cut" | "cut-recover" | "limited" | "recover" | "empty")) =
         chat["model"].as_str()
@@ -63,7 +63,22 @@ async fn completion(request: Request<Body>) -> Result<Response<Body>, Infallible
             .unwrap());
     }
     let finished = chat["messages"].as_array().unwrap().last().unwrap()["role"] == "tool";
-    let (delta, reason) = if finished {
+    let planning = chat["model"] == "planning";
+    if planning {
+        let names: std::collections::BTreeSet<_> = chat["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|tool| tool["function"]["name"].as_str())
+            .collect();
+        assert_eq!(names, ["read", "find", "grep", "ls"].into());
+    }
+    let (delta, reason) = if planning && finished {
+        (
+            json!({"role":"assistant","content":"<proposed_plan>\nReview the marker.\n</proposed_plan>"}),
+            "stop",
+        )
+    } else if finished {
         (json!({"role":"assistant","content":"Finished"}), "stop")
     } else {
         (
@@ -176,6 +191,36 @@ async fn shipped_pi_replays_approval_and_resumes_after_model_change() {
     req.model = "second".into();
     req.provider = "strata".into();
     req.session_file = Some(session_file.clone().into());
+    let mut planning = req.clone();
+    planning.model = "planning".into();
+    planning.plan_mode = true;
+    let (sink, mut events) = channel();
+    let planner = process::launch(binary.clone(), dir.clone(), planning, sink, None)
+        .await
+        .unwrap();
+    planner
+        .call(
+            json!({"type":"prompt","message":"Plan the marker change"}),
+            timeout,
+        )
+        .await
+        .unwrap();
+    next(&mut events, "agent_settled").await;
+    assert!(!workspace.join("marker").exists());
+    let history = planner
+        .call(json!({"type":"get_entries"}), timeout)
+        .await
+        .unwrap();
+    let last = &history["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .rev()
+        .find(|e| e["message"]["role"] == "assistant")
+        .unwrap()["message"];
+    assert_eq!(last["atomicPlanning"], true);
+    assert!(last["content"].to_string().contains("Review the marker."));
+    planner.stop().await;
     let (fresh, mut events) = channel();
     let resumed = process::launch(binary.clone(), dir.clone(), req, fresh, None)
         .await

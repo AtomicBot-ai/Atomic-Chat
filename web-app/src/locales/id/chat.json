@@ -1,4 +1,10 @@
 {
+  "pi": {
+    "composerActions": "Tindakan percakapan",
+    "planMode": "Mode perencanaan",
+    "exitPlanMode": "Keluar dari mode perencanaan",
+    "executePlan": "Jalankan rencana"
+  },
   "agentWorkspace": {
     "workingDirectory": "Direktori kerja",
     "choose": "Pilih folder"

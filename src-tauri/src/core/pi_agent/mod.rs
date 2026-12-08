@@ -91,6 +91,7 @@ pub async fn pi_agent_start<R: Runtime>(
             .connectors
             .extend(project::tools(request.secure_project));
     }
+    request.restrict_plan_tools();
     let dispatch = bridge::dispatcher(app, request.thread_id.clone(), request.project_id.clone());
     if sessions.get(&request.thread_id).is_some_and(|s| s.exited()) {
         if let Some(closing) = sessions.remove(&request.thread_id) {

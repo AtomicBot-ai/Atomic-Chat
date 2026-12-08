@@ -1,5 +1,9 @@
 {
   "pi": {
+    "composerActions": "Действия в чате",
+    "planMode": "Планирование",
+    "exitPlanMode": "Выключить планирование",
+    "executePlan": "Выполнить план",
     "outputLimit": "Достигнут лимит токенов ответа.",
     "streamInterrupted": "Поток ответа прервался.",
     "modelNotReady": "У локального движка нет запущенной сессии для {{model}}.",

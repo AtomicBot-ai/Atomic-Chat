@@ -1,5 +1,5 @@
 import { usePiScreenView } from '@/hooks/usePiScreenView'
-import { Fragment, useEffect, useMemo } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { createFileRoute, Navigate, redirect } from '@tanstack/react-router'
 import { currentDesktopPlatform } from '@/constants/integrations'
 import {
@@ -11,6 +11,7 @@ import {
 import { AgentContextSizeControl } from '@/containers/ContextSizeControl'
 import { HeaderContextSlot } from '@/containers/HeaderContextSize'
 import ChatInput from '@/containers/ChatInput'
+import { Button } from '@/components/ui/button'
 import { MessageItem } from '@/containers/MessageItem'
 import { PiInteractionDialog } from '@/containers/dialogs/PiInteractionDialog'
 import { AgentWorkspaceLayout } from '@/containers/AgentWorkspaceLayout'
@@ -28,6 +29,8 @@ import {
   agentAction,
   compactAgent,
   emptyView,
+  executeAgentPlan,
+  planControlsBusy,
   reconnectAgent,
   recordPiError,
   sendAgent,
@@ -35,7 +38,11 @@ import {
 } from '@/stores/pi-agent-store'
 
 import { usePrompt, selectDraft } from '@/hooks/usePrompt'
-import { groupPiSteps, piMessageTimestamp } from '@/lib/pi/protocol'
+import {
+  groupPiSteps,
+  piMessageTimestamp,
+  proposedPlan,
+} from '@/lib/pi/protocol'
 import { ToolActivityGroup } from '@/components/ai-elements/tools/activity-group'
 import type { UIMessage } from 'ai'
 
@@ -59,6 +66,10 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
   const { t } = useTranslation()
   const view = usePiStore((s) => s.threads[id] ?? emptyView)
   const initial = useInitialMessage((state) => state.byThread[id])
+  const planning = useAgentMode((s) => Boolean(s.planModes[id]))
+  const [connected, setConnected] = useState(false)
+  const planLocked = !connected || Boolean(initial) || planControlsBusy(view)
+  const plan = planning && proposedPlan(view.messages.at(-1))
   const pending = view.pendingPrompt ?? initial
   const messages = useMemo(() => {
     const groups = groupPiSteps(view.messages)
@@ -132,10 +143,14 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
       .then(() => {
         if (!active) return
         const initial = useInitialMessage.getState().consume(id)
+        setConnected(true)
         if (initial) void sendAgent(id, initial.text, initial.files, t)
       })
       .catch((e) => {
-        if (active) recordPiError(id, e)
+        if (active) {
+          recordPiError(id, e)
+          setConnected(true)
+        }
       })
     return () => {
       active = false
@@ -235,6 +250,18 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
                       onReasoningScroll={reasoningScroll.onScroll}
                       hideActions
                     />
+                    {plan &&
+                      message.role === 'assistant' &&
+                      i === messages.length - 1 && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={planLocked}
+                          onClick={() => void executeAgentPlan(id, plan, t)}
+                        >
+                          {t('chat:pi.executePlan')}
+                        </Button>
+                      )}
                   </Fragment>
                 )
               })}
@@ -333,6 +360,7 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
           )}
           <ChatInput
             mode="agent"
+            planModeLocked={planLocked}
             threadId={id}
             projectId={thread.metadata?.project?.id}
             chatStatus={

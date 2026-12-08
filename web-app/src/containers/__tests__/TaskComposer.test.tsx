@@ -80,7 +80,7 @@ const project = {
 beforeEach(() => {
   vi.clearAllMocks()
   useChatMode.getState().select('agent')
-  useAgentMode.setState({ workspaces: {}, approvalModes: {} })
+  useAgentMode.getState().clearAll()
   usePrompt.getState().setDraft('pi-agent-project:shared', '')
   create.mockResolvedValue({ id: 'task' })
   persist.mockResolvedValue(undefined)
@@ -146,6 +146,17 @@ describe('creating a task', () => {
     expect(useInitialMessage.getState().consume('task')?.text).toBe(
       'Review this project'
     )
+  })
+
+  it('moves planning from a project draft to its first turn only', async () => {
+    const draft = taskDraftKey(project.id)
+    useAgentMode.getState().setPlanMode(draft, true)
+    render(<TaskComposer project={project} />)
+    fireEvent.click(screen.getByRole('button'))
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+    expect(useAgentMode.getState().planModes).toEqual({ task: true })
+    await useAgentMode.persist.rehydrate()
+    expect(useAgentMode.getState().planModes).toEqual({ task: true })
   })
 
   it('can choose and reset the project folder from Files before starting a task', async () => {

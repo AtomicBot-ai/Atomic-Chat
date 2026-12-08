@@ -1,4 +1,10 @@
 {
+  "pi": {
+    "composerActions": "Thao tác trò chuyện",
+    "planMode": "Chế độ lập kế hoạch",
+    "exitPlanMode": "Thoát chế độ lập kế hoạch",
+    "executePlan": "Thực hiện kế hoạch"
+  },
   "agentWorkspace": {
     "workingDirectory": "Thư mục làm việc",
     "choose": "Chọn thư mục"

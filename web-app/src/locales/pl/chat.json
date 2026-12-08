@@ -1,4 +1,10 @@
 {
+  "pi": {
+    "composerActions": "Akcje czatu",
+    "planMode": "Planowanie",
+    "exitPlanMode": "Zakończ planowanie",
+    "executePlan": "Wykonaj plan"
+  },
   "agentWorkspace": {
     "workingDirectory": "Katalog roboczy",
     "choose": "Wybierz folder"
