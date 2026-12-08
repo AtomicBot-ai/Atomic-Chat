@@ -1,5 +1,9 @@
 {
   "pi": {
+    "yourAnswer": "Câu trả lời của bạn",
+    "skipQuestions": "Bỏ qua tất cả",
+    "questionSkipped": "Đã bỏ qua",
+    "inputRequired": "Tác nhân đang chờ câu trả lời của bạn",
     "composerActions": "Thao tác trò chuyện",
     "planMode": "Chế độ lập kế hoạch",
     "exitPlanMode": "Thoát chế độ lập kế hoạch",

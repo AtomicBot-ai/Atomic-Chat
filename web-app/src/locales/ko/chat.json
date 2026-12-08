@@ -1,5 +1,9 @@
 {
   "pi": {
+    "yourAnswer": "직접 입력",
+    "skipQuestions": "모두 건너뛰기",
+    "questionSkipped": "건너뜀",
+    "inputRequired": "에이전트가 답변을 기다리고 있습니다",
     "composerActions": "채팅 작업",
     "planMode": "계획 모드",
     "exitPlanMode": "계획 모드 종료",

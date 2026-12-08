@@ -13,6 +13,12 @@ import { HeaderContextSlot } from '@/containers/HeaderContextSize'
 import ChatInput from '@/containers/ChatInput'
 import { Button } from '@/components/ui/button'
 import { MessageItem } from '@/containers/MessageItem'
+import { PiQuestionCard, PiAnswerSummary } from '@/containers/PiQuestionCard'
+import {
+  dialogQuestions,
+  readAnswers,
+  validQuestions,
+} from '@/lib/pi/questions'
 import { PiInteractionDialog } from '@/containers/dialogs/PiInteractionDialog'
 import { AgentWorkspaceLayout } from '@/containers/AgentWorkspaceLayout'
 import ConversationHeader from '@/components/ConversationHeader'
@@ -27,6 +33,7 @@ import { useInitialMessage } from '@/hooks/useInitialMessage'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import {
   agentAction,
+  answerPi,
   compactAgent,
   emptyView,
   executeAgentPlan,
@@ -195,6 +202,7 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
     ))
   }
   const dialog = view.dialogs[0]
+  const questions = dialog?.awaitingInput ? dialogQuestions(dialog) : undefined
   async function addFolder() {
     const path = await getServiceHub()
       .dialog()
@@ -237,6 +245,20 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
           <Conversation className="absolute inset-0 text-start">
             <ConversationContent className="mx-auto w-full max-w-3xl md:w-4/5 xl:w-4/6">
               {messages.map((message, i) => {
+                const part = message.parts[0]
+                if (
+                  part?.type === 'tool-ask_user' &&
+                  part.state !== 'output-error'
+                ) {
+                  const input = (
+                    part.input as { questions?: unknown } | undefined
+                  )?.questions
+                  if (part.state !== 'output-available') return null
+                  const rows =
+                    validQuestions(input) && readAnswers(part.output, input)
+                  if (rows)
+                    return <PiAnswerSummary key={message.id} answers={rows} />
+                }
                 return (
                   <Fragment key={message.id}>
                     {message.role === 'user' &&
@@ -287,6 +309,13 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
                     </button>
                   )}
                 </div>
+              )}
+              {questions && dialog && (
+                <PiQuestionCard
+                  key={dialog.id}
+                  questions={questions}
+                  submit={(rows) => answerPi(id, dialog, JSON.stringify(rows))}
+                />
               )}
               {view.queue.length > 0 && (
                 <div
@@ -351,7 +380,7 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
                   ))}
               </div>
             )}
-          {dialog?.awaitingInput && (
+          {dialog?.awaitingInput && !questions && (
             <PiInteractionDialog
               key={dialog.id}
               threadId={id}

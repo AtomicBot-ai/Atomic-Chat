@@ -1,5 +1,9 @@
 {
   "pi": {
+    "yourAnswer": "Jawaban Anda",
+    "skipQuestions": "Lewati semua",
+    "questionSkipped": "Dilewati",
+    "inputRequired": "Agen menunggu jawaban Anda",
     "composerActions": "Tindakan percakapan",
     "planMode": "Mode perencanaan",
     "exitPlanMode": "Keluar dari mode perencanaan",

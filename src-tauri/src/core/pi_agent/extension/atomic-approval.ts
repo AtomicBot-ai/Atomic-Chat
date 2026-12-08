@@ -1,3 +1,9 @@
+import {
+  questionDialog,
+  questionParameters,
+  readAnswers,
+  validQuestions,
+} from './questions'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { readFile, realpath, stat } from 'node:fs/promises'
@@ -203,6 +209,44 @@ export default function atomicApproval(pi: ExtensionAPI) {
     : { skills: [], tools: [] }
   const planTools = catalog.planMode ? new Set(catalog.activeTools) : undefined
   const tools = new Map(catalog.tools.map((tool) => [tool.alias, tool]))
+  const skippedQuestions = new Set<string>()
+  pi.registerTool({
+    name: 'ask_user',
+    label: 'Ask the user',
+    description:
+      'Ask 1–3 independent questions together only when a missing preference materially changes the work. Offer 2–4 concrete options per question in the user’s language. The client adds free text and skip.',
+    parameters: questionParameters as Parameters<
+      ExtensionAPI['registerTool']
+    >[0]['parameters'],
+    async execute(_id, args, signal, _update, ctx) {
+      const questions = args.questions
+      if (!validQuestions(questions))
+        throw new Error(
+          'Provide 1–3 distinct questions with 2–4 distinct options each.'
+        )
+      if (!ctx.hasUI || signal?.aborted)
+        throw new Error('Question interaction unavailable.')
+      if (questions.some((q) => skippedQuestions.has(q.question.trim())))
+        throw new Error(
+          'The user skipped this question. Continue with a reasonable assumption.'
+        )
+      const value = await ctx.ui.input(
+        questionDialog,
+        JSON.stringify(questions),
+        { signal }
+      )
+      if (signal?.aborted || value === undefined)
+        throw new Error('Question interaction interrupted.')
+      const answers = readAnswers(value, questions)
+      if (!answers) throw new Error('Invalid response to question group.')
+      for (const row of answers)
+        if (row.status === 'skipped') skippedQuestions.add(row.question.trim())
+      return {
+        content: [{ type: 'text', text: JSON.stringify(answers) }],
+        details: {},
+      }
+    },
+  })
   let outputLimit: number | undefined
   let reasoningBudget: number | undefined
   if (catalog.sampling || catalog.reasoningFields) {
@@ -259,6 +303,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
   let continuedOutput = false
   let partialOutput: AssistantMessage | undefined
   pi.on('agent_settled', () => {
+    skippedQuestions.clear()
     continuedOutput = false
     partialOutput = undefined
   })
@@ -359,6 +404,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
     systemPrompt:
       event.systemPrompt +
       '\nFor multi-step work, briefly tell the user your plan and report meaningful findings or changes of direction as ordinary assistant text between actions. Keep simple tasks concise.' +
+      '\nAnswer everyday questions directly (e.g. how to cook soup). Use ask_user only if the conversation and available project context leave an important decision to the user. For an unspecified game in an empty project, ask about platform and genre together. Start directly for browser Tetris or when asked to choose yourself. Accept skipped preferences and continue with reasonable defaults. Never use ask_user for permissions.' +
       (catalog.secureProject
         ? ''
         : '\nUse the built-in tools for local files and directories. For directory listings, use ls on the requested path. Let Atomic Chat request approval. If access is denied, report the denial and stop.') +
@@ -366,7 +412,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
         ? '\n\nAssistant instructions:\n' + catalog.assistantInstructions
         : '') +
       (planTools
-        ? '\nPlanning mode is active. Research using the available read-only tools. Discuss the task and ask clarifying questions as ordinary text. When ready, return the complete current plan as Markdown enclosed in <proposed_plan> and </proposed_plan> on their own lines, with no text outside the block. The user can execute it with the button in Atomic Chat.'
+        ? '\nPlanning mode is active. Research using the available read-only tools. Use ask_user for material unresolved choices. When ready, return the complete current plan as Markdown enclosed in <proposed_plan> and </proposed_plan> on their own lines, with no text outside the block. The user can execute it with the button in Atomic Chat.'
         : ''),
   }))
   if (catalog.skills.length) {
@@ -453,6 +499,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
     }
     try {
       if (planTools && !planTools.has(event.toolName)) return denied
+      if (event.toolName === 'ask_user') return
       if (catalog.secureProject && !tools.has(event.toolName)) return denied
       if (
         event.toolName === 'read' &&

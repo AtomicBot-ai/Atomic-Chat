@@ -71,9 +71,22 @@ async fn completion(request: Request<Body>) -> Result<Response<Body>, Infallible
             .iter()
             .filter_map(|tool| tool["function"]["name"].as_str())
             .collect();
-        assert_eq!(names, ["read", "find", "grep", "ls"].into());
+        assert_eq!(names, ["ask_user", "read", "find", "grep", "ls"].into());
     }
-    let (delta, reason) = if planning && finished {
+    let last_message = chat["messages"].as_array().unwrap().last().unwrap();
+    let (delta, reason) = if planning
+        && !finished
+        && last_message["content"]
+            .to_string()
+            .contains("Choose the platform")
+    {
+        (
+            json!({"role":"assistant","tool_calls":[{"index":0,"id":"platform-choice","type":"function","function":{
+                "name":"ask_user","arguments":json!({"questions":[{"question":"Which platform?", "options":["Desktop","Browser"]}]}).to_string()
+            }}]}),
+            "tool_calls",
+        )
+    } else if planning && finished {
         (
             json!({"role":"assistant","content":"<proposed_plan>\nReview the marker.\n</proposed_plan>"}),
             "stop",
@@ -220,6 +233,32 @@ async fn shipped_pi_replays_approval_and_resumes_after_model_change() {
         .unwrap()["message"];
     assert_eq!(last["atomicPlanning"], true);
     assert!(last["content"].to_string().contains("Review the marker."));
+    planner
+        .call(
+            json!({"type":"prompt","message":"Choose the platform"}),
+            timeout,
+        )
+        .await
+        .unwrap();
+    let question = next(&mut events, "extension_ui_request").await;
+    assert_eq!(question["title"], "atomic-chat-questions-v1");
+    assert_eq!(question["method"], "input");
+    let answers =
+        json!([{"question":"Which platform?", "status":"answered", "answers":["Browser"]}]);
+    planner
+        .respond(
+            json!({"type":"extension_ui_response","id":question["id"],"value":answers.to_string()}),
+        )
+        .await
+        .unwrap();
+    let result = next(&mut events, "tool_execution_end").await;
+    assert_eq!(result["isError"], false);
+    assert_eq!(
+        serde_json::from_str::<Value>(result["result"]["content"][0]["text"].as_str().unwrap())
+            .unwrap(),
+        answers
+    );
+    next(&mut events, "agent_settled").await;
     planner.stop().await;
     let (fresh, mut events) = channel();
     let resumed = process::launch(binary.clone(), dir.clone(), req, fresh, None)
@@ -344,7 +383,11 @@ async fn shipped_pi_distinguishes_length_from_an_interrupted_reasoning_stream() 
         if model == "empty" {
             assert_eq!(replies.len(), 1);
         } else {
-            assert_eq!(replies.len(), 2, "one bounded continuation for {model}: {history}");
+            assert_eq!(
+                replies.len(),
+                2,
+                "one bounded continuation for {model}: {history}"
+            );
             assert_eq!(replies[0]["atomicContinue"], true);
             assert!(replies[1].get("atomicContinue").is_none());
             assert_eq!(

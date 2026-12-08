@@ -1,5 +1,9 @@
 {
   "pi": {
+    "yourAnswer": "Eigene Antwort",
+    "skipQuestions": "Alle überspringen",
+    "questionSkipped": "Übersprungen",
+    "inputRequired": "Der Agent wartet auf deine Antwort",
     "composerActions": "Chat-Aktionen",
     "planMode": "Planungsmodus",
     "exitPlanMode": "Planungsmodus beenden",

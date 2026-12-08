@@ -1,5 +1,9 @@
 {
   "pi": {
+    "yourAnswer": "Tu respuesta",
+    "skipQuestions": "Omitir todas",
+    "questionSkipped": "Omitida",
+    "inputRequired": "El agente espera tu respuesta",
     "composerActions": "Acciones del chat",
     "planMode": "Planificación",
     "exitPlanMode": "Salir de la planificación",

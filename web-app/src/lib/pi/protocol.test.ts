@@ -314,3 +314,58 @@ it('restores executable Markdown verbatim from stored plan content', () => {
   })
   expect(proposedPlan(restored ?? undefined)).toBe(markdown)
 })
+
+it('restores a completed question between assistant messages in its original position', () => {
+  const question = { question: 'Platform?', options: ['Browser', 'Console'] }
+  const answers = [
+    { question: 'Platform?', answers: ['Browser'], status: 'answered' },
+  ]
+  const history = historyFromEntries([
+    {
+      id: 'a',
+      type: 'message',
+      message: {
+        role: 'assistant',
+        timestamp: 1,
+        content: [
+          { type: 'text', text: 'Checking requirements' },
+          {
+            type: 'toolCall',
+            id: 'q',
+            name: 'ask_user',
+            arguments: { questions: [question] },
+          },
+        ],
+      },
+    },
+    {
+      id: 'b',
+      type: 'message',
+      message: {
+        role: 'toolResult',
+        timestamp: 2,
+        toolCallId: 'q',
+        content: JSON.stringify(answers),
+      },
+    },
+    {
+      id: 'c',
+      type: 'message',
+      message: {
+        role: 'assistant',
+        timestamp: 3,
+        content: 'Building for the browser',
+      },
+    },
+  ])
+  const groups = groupPiSteps(history)
+  expect(groups.map((g) => g.parts[0].type)).toEqual([
+    'text',
+    'tool-ask_user',
+    'text',
+  ])
+  expect(groups[1].parts[0]).toMatchObject({
+    state: 'output-available',
+    output: JSON.stringify(answers),
+  })
+})

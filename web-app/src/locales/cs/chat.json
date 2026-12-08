@@ -1,5 +1,9 @@
 {
   "pi": {
+    "yourAnswer": "Vlastní odpověď",
+    "skipQuestions": "Přeskočit vše",
+    "questionSkipped": "Přeskočeno",
+    "inputRequired": "Agent čeká na vaši odpověď",
     "composerActions": "Akce zprávy",
     "planMode": "Plánování",
     "exitPlanMode": "Ukončit plánování",

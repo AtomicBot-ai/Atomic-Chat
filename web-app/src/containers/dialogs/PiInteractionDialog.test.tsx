@@ -5,7 +5,14 @@ import { useAgentMode } from '@/hooks/useAgentMode'
 import { type PiEvent } from '@/lib/pi/protocol'
 import { notifyUnlessWatching } from '@/lib/notifications'
 import { attachPi, callPi, replyPi } from '@/services/pi-agent/tauri'
-import { emptyView, reconnectAgent, usePiStore } from '@/stores/pi-agent-store'
+import { PiQuestionCard } from '../PiQuestionCard'
+import { dialogQuestions } from '@/lib/pi/questions'
+import {
+  answerPi,
+  emptyView,
+  reconnectAgent,
+  usePiStore,
+} from '@/stores/pi-agent-store'
 import { PiInteractionDialog } from './PiInteractionDialog'
 
 vi.mock('@/services/pi-agent/tauri', () => ({
@@ -34,6 +41,15 @@ const approval = {
 }
 function Pending() {
   const dialog = usePiStore((s) => s.threads.task.dialogs[0])
+  const group = dialog?.awaitingInput && dialogQuestions(dialog)
+  if (group)
+    return (
+      <PiQuestionCard
+        key={dialog.id}
+        questions={group}
+        submit={(rows) => answerPi('task', dialog, JSON.stringify(rows))}
+      />
+    )
   return dialog?.awaitingInput ? (
     <PiInteractionDialog key={dialog.id} threadId="task" request={dialog} />
   ) : null
@@ -164,4 +180,71 @@ it('remembers an explicit site approval only for the same task and origin', asyn
   expect(
     useThreads.getState().threads.other.metadata?.piAllowed
   ).toBeUndefined()
+})
+
+const questions = [
+  { question: 'Platform?', options: ['Browser', 'Terminal'] },
+  { question: 'Formats?', options: ['PDF', 'CSV'], multiple: true },
+  { question: 'Genre?', options: ['Puzzle', 'Arcade'] },
+]
+const group = {
+  ...approval,
+  method: 'input',
+  title: 'atomic-chat-questions-v1',
+  placeholder: JSON.stringify(questions),
+}
+
+it('stages and edits a group, handles replay, and submits all answers exactly once', async () => {
+  useAgentMode.getState().setApprovalMode('task', 'skip')
+  render(<Pending />)
+  await act(async () => receive(group))
+  expect(screen.getAllByRole('group')).toHaveLength(3)
+  const submit = screen.getByRole('button', { name: /continue/i })
+  expect(submit).toBeDisabled()
+  fireEvent.click(screen.getByLabelText('Terminal'))
+  const fields = screen.getAllByRole('textbox')
+  fireEvent.change(fields[0], { target: { value: 'Desktop' } })
+  expect(screen.getByLabelText('Terminal')).not.toBeChecked()
+  fireEvent.click(screen.getByLabelText('Browser'))
+  expect(fields[0]).toHaveValue('')
+  fireEvent.click(screen.getByLabelText('PDF'))
+  fireEvent.click(screen.getByLabelText('CSV'))
+  fireEvent.click(screen.getByLabelText('PDF'))
+  fireEvent.change(fields[1], { target: { value: 'JSON' } })
+  await act(async () => receive(group))
+  expect(replyPi).not.toHaveBeenCalled()
+  fireEvent.click(submit)
+  fireEvent.click(submit)
+  await waitFor(() => expect(screen.queryByRole('form')).toBeNull())
+  expect(replyPi).toHaveBeenCalledTimes(1)
+  expect(
+    JSON.parse(vi.mocked(replyPi).mock.calls[0][2].value as string)
+  ).toEqual([
+    { question: 'Platform?', status: 'answered', answers: ['Browser'] },
+    { question: 'Formats?', status: 'answered', answers: ['CSV', 'JSON'] },
+    { question: 'Genre?', status: 'skipped', answers: [] },
+  ])
+})
+
+it('replays a pending group on return and distinguishes skipping from stopping', async () => {
+  const first = render(<Pending />)
+  await act(async () => receive(group))
+  first.unmount()
+  render(<Pending />)
+  fireEvent.click(screen.getByRole('button', { name: /skipQuestions/ }))
+  await waitFor(() => expect(screen.queryByRole('form')).toBeNull())
+  expect(
+    JSON.parse(vi.mocked(replyPi).mock.calls[0][2].value as string)
+  ).toEqual(
+    questions.map((q) => ({
+      question: q.question,
+      status: 'skipped',
+      answers: [],
+    }))
+  )
+  await act(async () => receive({ ...group, id: 'second' }))
+  expect(screen.getByRole('form')).toBeInTheDocument()
+  await act(async () => receive({ type: 'agent_settled' }))
+  expect(screen.queryByRole('form')).toBeNull()
+  expect(replyPi).toHaveBeenCalledTimes(1)
 })

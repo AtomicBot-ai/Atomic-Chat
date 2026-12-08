@@ -179,7 +179,7 @@ pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option
     let resume = saved_session(&sessions, request.session_file.as_deref())?;
     // A resumed Pi transcript may restore the preceding turn's declared tools.
     // Apply the host's current selection both at startup and after session restore.
-    let mut tools: Vec<String> = Vec::new();
+    let mut tools = vec![String::from("ask_user")];
     if !request.secure_project {
         let builtin = if request.plan_mode {
             vec!["read", "ls", "find", "grep"]
@@ -235,6 +235,10 @@ pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option
     )?;
     write_file(&dir.join("models.json"), config.to_string().as_bytes())?;
     write_file(&dir.join("settings.json"), settings.to_string().as_bytes())?;
+    write_file(
+        &dir.join("questions.ts"),
+        include_bytes!("extension/questions.ts"),
+    )?;
     write_file(&dir.join("atomic-approval.ts"), EXTENSION.as_bytes())?;
     Ok(resume)
 }
@@ -322,6 +326,7 @@ mod tests {
         request.connectors = super::super::project::tools(false);
         for shell in ["bash", "powershell"] {
             let expected = json!([
+                "ask_user",
                 "read",
                 shell,
                 "edit",
@@ -358,7 +363,7 @@ mod tests {
             let read = |name| -> Value {
                 serde_json::from_slice(&std::fs::read(scratch.path().join(name)).unwrap()).unwrap()
             };
-            let mut expected = vec![];
+            let mut expected = vec!["ask_user"];
             if !secure {
                 expected.extend(["read", "ls", "find", "grep"]);
             }
@@ -386,6 +391,7 @@ mod tests {
         assert_eq!(
             read("settings.json")["defaultTools"],
             json!([
+                "ask_user",
                 "atomic_project_list_files",
                 "atomic_project_read_file",
                 "atomic_project_run_command"

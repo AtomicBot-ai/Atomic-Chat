@@ -229,12 +229,31 @@ export function groupPiSteps(messages: UIMessage[]): UIMessage[] {
       result.push(message)
       continue
     }
-    if (!steps) {
+    if (!steps && !message.parts.length) {
       steps = { ...message, parts: [] }
       result.push(steps)
     }
     let hasReply = false
     for (const [index, item] of message.parts.entries()) {
+      // Question results occupy their own place in both the live and saved transcript.
+      if (item.type === 'tool-ask_user') {
+        result.push({
+          ...message,
+          id: 'pi-question-' + item.toolCallId,
+          parts: [item],
+        })
+        steps = undefined
+        hasReply = false
+        continue
+      }
+      if (!steps) {
+        steps = {
+          ...message,
+          id: index ? message.id + '-step-' + index : message.id,
+          parts: [],
+        }
+        result.push(steps)
+      }
       const visible =
         item.type === 'file' ||
         (item.type === 'text' && Boolean(item.text.trim()))

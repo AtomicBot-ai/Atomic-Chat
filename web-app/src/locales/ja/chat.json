@@ -1,5 +1,9 @@
 {
   "pi": {
+    "yourAnswer": "自分の回答",
+    "skipQuestions": "すべてスキップ",
+    "questionSkipped": "スキップ済み",
+    "inputRequired": "エージェントは回答を待っています",
     "composerActions": "チャットの操作",
     "planMode": "計画モード",
     "exitPlanMode": "計画モードを終了",

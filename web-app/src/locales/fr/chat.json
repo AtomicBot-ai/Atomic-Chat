@@ -1,5 +1,8 @@
 {
   "pi": {
+    "yourAnswer": "Votre réponse",
+    "skipQuestions": "Tout passer",
+    "questionSkipped": "Question passée",
     "composerActions": "Actions du chat",
     "planMode": "Planification",
     "exitPlanMode": "Quitter la planification",

@@ -1,5 +1,9 @@
 {
   "pi": {
+    "yourAnswer": "自定义回答",
+    "skipQuestions": "全部跳过",
+    "questionSkipped": "已跳过",
+    "inputRequired": "智能体正在等待你的回答",
     "composerActions": "聊天操作",
     "planMode": "规划模式",
     "exitPlanMode": "退出规划模式",
