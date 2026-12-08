@@ -123,6 +123,7 @@ Atomic Chat runs text, vision, image, video and audio models locally. Open **Set
 | Engine                                                                                         | What it runs                                                                                                                                                     | Where                                                           |
 | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | **Upstream [llama.cpp](https://github.com/ggml-org/llama.cpp)**                                | GGUF models; the official `ggml-org` build, with MTP. The default engine on Windows and Linux for the widest hardware coverage.                                  | macOS, Windows, Linux — CPU, Metal, CUDA, Vulkan                |
+| **[atomic-engine](https://github.com/AtomicBot-ai/atomic-engine)** | Fork of PolyStrata, optimised for low-mid devices and long agentic tasks | macOS, Windows, Linux — CPU, Metal, CUDA, Vulkan
 | **[atomic-llama-cpp-turboquant](https://github.com/AtomicBot-ai/atomic-llama-cpp-turboquant)** | GGUF models on our `llama.cpp` fork with TurboQuant KV cache (`turbo3` / `turbo4`) for faster, lower-memory quantized inference ("Atomic Llama.cpp Turboquant"). | macOS, Windows, Linux — CPU, Metal, CUDA, Vulkan                |
 | **[PrismML llama.cpp](https://github.com/PrismML-Eng/llama.cpp)**                              | PrismML's Bonsai models, whose 1- and 2-bit tensor types the other llama.cpp builds don't load.                                                                  | macOS, Windows x64, Linux x64 — CPU, Metal, CUDA, Vulkan, ROCm  |
 | **[MLX-VLM](https://github.com/Blaizzy/mlx-vlm)**                                              | MLX models, vision-language included, with DFlash, EAGLE-3 and MTP. Faster than llama.cpp on M-series chips for supported models.                                | macOS on Apple Silicon                                          |
@@ -164,7 +165,7 @@ The engines are driven by **[atomic-chat-core](https://github.com/AtomicBot-ai/a
 
 ### Qwen4-35B-A3B on 7 NVIDIA GPUs · Atomic Engine vs llama.cpp vs Strata
 
-<img src="docs/bench-results/2026-12-05-qwen4-35b-7-nvidia/speed-chart.png" width="560" alt="Qwen4-35B-A3B decode speed on 7 NVIDIA GPUs: Atomic Engine, llama.cpp and Strata">
+<img src="https://github.com/AtomicBot-ai/atomic-engine/blob/main/docs/bench-results/2026-12-05-qwen4-35b-7-nvidia/speed-chart.png" width="560" alt="Qwen4-35B-A3B decode speed on 7 NVIDIA GPUs: Atomic Engine, llama.cpp and Strata">
 
 On the same 31 GB AD-IQ3_S file, Atomic Engine writes **2.6 to 3.1 times faster than llama.cpp** on the 8 GB and 12 GB cards and about 2 times faster on the 24 GB and 32 GB cards. Strata can't load that file, so it ran Unsloth UD-IQ3_XXS (28.7 GB).
 
