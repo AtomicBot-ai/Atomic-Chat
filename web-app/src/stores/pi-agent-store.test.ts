@@ -5,13 +5,20 @@ import { useAgentMode } from '@/hooks/useAgentMode'
 import { usePrompt } from '@/hooks/usePrompt'
 import {
   agentAction,
+  cloneAgentTask,
   emptyView,
   executeAgentPlan,
   reconnectAgent,
   sendAgent,
   usePiStore,
 } from './pi-agent-store'
-import { attachPi, callPi, startPi } from '@/services/pi-agent/tauri'
+import {
+  attachPi,
+  callPi,
+  cloneSnapshot,
+  persistAgentClone,
+  startPi,
+} from '@/services/pi-agent/tauri'
 import { getSamplingParamsForThread } from '@/lib/samplingParams'
 import { ensureServedModelRunning } from '@/utils/servedModel'
 
@@ -27,6 +34,8 @@ vi.mock('@/lib/sentry', () => ({ captureHandledError: captureStreamError }))
 vi.mock('@/lib/telemetry-queue', () => ({ queuedCapture: vi.fn() }))
 vi.mock('@/services/pi-agent/tauri', () => ({
   callPi: vi.fn(),
+  cloneSnapshot: vi.fn(),
+  persistAgentClone: vi.fn(),
   startPi: vi.fn(),
   attachPi: vi.fn(),
   strataSessionWindow: async () => 65536,
@@ -51,6 +60,9 @@ vi.mock('@/hooks/useThreads', () => ({
   useThreads: {
     getState: () => ({
       threads,
+      addPersistedThread: (copy: Thread) => {
+        threads[copy.id] = copy
+      },
       awaitThreadPersistence: async () => {},
       updateThread: (id: string, changes: Partial<Thread>) => {
         threads[id].metadata = { ...threads[id].metadata, ...changes.metadata }
@@ -522,4 +534,52 @@ it('executes only the latest finished plan once and preserves the draft after a 
   ).toHaveLength(1)
   expect(vi.mocked(startPi).mock.lastCall?.[0].planMode).toBe(false)
   expect(useAgentMode.getState().planModes.task).toBeUndefined()
+})
+
+it('publishes the projected history once and restores planning for the copy', async () => {
+  threads.task.metadata = {
+    kind: 'agent',
+    agent: { cwd: '', sessionFile: 'original' },
+  }
+  useAgentMode.getState().setPlanMode('task', true)
+  vi.mocked(cloneSnapshot).mockResolvedValue({
+    revision: ['s', 'a'],
+    entries: [
+      {
+        type: 'message',
+        id: 'a',
+        message: { role: 'assistant', timestamp: 2, content: 'Result' },
+      },
+    ],
+  })
+  vi.mocked(persistAgentClone).mockResolvedValue({
+    id: 'copy',
+    title: 'Copy',
+    updated: 2,
+  })
+  const results = await Promise.all([
+    cloneAgentTask('task'),
+    cloneAgentTask('task'),
+  ])
+  expect(results).toEqual(['copy', undefined])
+  expect(persistAgentClone).toHaveBeenCalledTimes(1)
+  expect(vi.mocked(persistAgentClone).mock.calls[0][3][0]).toMatchObject({
+    id: 'a',
+    role: 'assistant',
+    content: [{ type: 'text', text: { value: 'Result' } }],
+  })
+  expect(useAgentMode.getState().planModes.copy).toBe(true)
+  expect(threads.copy.title).toBe('Copy')
+  expect(startPi).not.toHaveBeenCalled()
+})
+
+it.each([
+  { streaming: true },
+  { saving: true },
+  { dialogs: [{ id: '1', method: 'confirm' }] },
+])('waits for settlement before cloning %o', async (busy) => {
+  threads.task.metadata = { agent: { cwd: '', sessionFile: 'original' } }
+  usePiStore.setState({ threads: { task: { ...emptyView, ...busy } } })
+  expect(await cloneAgentTask('task')).toBeUndefined()
+  expect(cloneSnapshot).not.toHaveBeenCalled()
 })

@@ -65,6 +65,7 @@ vi.mock('@/lib/platform/utils', async (importOriginal) => {
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
+  cloneAgentTask: vi.fn(),
   downscaleImageDataUrl: vi.fn(),
   switchToModel: vi.fn(),
   chatBusy: false,
@@ -73,6 +74,10 @@ const mocks = vi.hoisted(() => ({
     onResolved: (resolution: unknown) => void
     onDismissed: (resolution: unknown) => void
   } | null,
+}))
+
+vi.mock('@/stores/pi-agent-store', () => ({
+  cloneAgentTask: mocks.cloneAgentTask,
 }))
 
 vi.mock('@/utils/switchModel', () => ({
@@ -316,6 +321,25 @@ describe('ChatInput', () => {
       selectedProvider: 'openai',
       selectedModel: model,
     })
+  })
+
+  it('runs /clone on the displayed agent task before model selection or submission', async () => {
+    useModelProvider.setState({ selectedProvider: '', selectedModel: null })
+    mocks.cloneAgentTask.mockResolvedValue('new-task')
+    const onSubmit = vi.fn()
+    render(<ChatInput mode="agent" threadId="shown-task" onSubmit={onSubmit} />)
+    const input = screen.getByTestId('chat-input')
+    fireEvent.change(input, { target: { value: '/clone ' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    await waitFor(() =>
+      expect(mocks.navigate).toHaveBeenCalledWith({
+        to: '/agent/$threadId',
+        params: { threadId: 'new-task' },
+      })
+    )
+    expect(mocks.cloneAgentTask).toHaveBeenCalledWith('shown-task')
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('reply-model-gate')).toBeNull()
   })
 
   it('renders the production input with its translated placeholder', () => {

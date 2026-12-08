@@ -1,5 +1,9 @@
 {
   "pi": {
+    "cloneTask": "Kloning tugas",
+    "cloneTitle": "Salinan — {{title}}",
+    "cloneWait": "Tunggu hingga giliran selesai.",
+    "cloneAttachments": "Hapus lampiran untuk mengkloning tugas ini.",
     "yourAnswer": "Jawaban Anda",
     "skipQuestions": "Lewati semua",
     "questionSkipped": "Dilewati",

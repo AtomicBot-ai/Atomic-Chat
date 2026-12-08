@@ -1,10 +1,26 @@
-import { render, screen, act } from '@testing-library/react'
+import { render, screen, act, fireEvent, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useParams } from '@tanstack/react-router'
 import ThreadList from '../ThreadList'
 import type { MessagesService } from '@/services/messages/types'
 import { seedServiceHub } from '@/test/service-hub'
 import { togglePinnedThread } from '@/hooks/useSidebarLists'
+
+const cloneMenu = vi.hoisted(() => ({
+  clone: vi.fn(),
+  ready: vi.fn(),
+  activity: new EventTarget(),
+  navigate: vi.fn(),
+}))
+vi.mock('@/stores/pi-agent-store', () => ({
+  cloneAgentTask: cloneMenu.clone,
+  agentTaskActivity: cloneMenu.activity,
+  usePiStore: () => false,
+  emptyView: {},
+}))
+vi.mock('@/services/pi-agent/tauri', () => ({
+  checkCloneReady: cloneMenu.ready,
+}))
 
 // Render Link as a plain anchor, forwarding any extra props (e.g. the
 // data-active / className the sidebar button merges onto it).
@@ -19,6 +35,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
   useParams: vi.fn(),
+  useNavigate: () => cloneMenu.navigate,
 }))
 
 // Lightweight sidebar mock that surfaces `isActive` as `data-active` so the
@@ -59,8 +76,10 @@ vi.mock('@/hooks/useSidebarLists', () => ({
 // Dropdown menu and dialogs are not under test — collapse them to passthroughs.
 vi.mock('@/components/ui/dropdown-menu', () => {
   const Pass = ({ children }: any) => <div>{children}</div>
-  const Item = ({ children, onSelect }: any) => (
-    <div onClick={onSelect}>{children}</div>
+  const Item = ({ children, onSelect, disabled }: any) => (
+    <div aria-disabled={disabled} onClick={disabled ? undefined : onSelect}>
+      {children}
+    </div>
   )
   return {
     DropdownMenu: Pass,
@@ -313,6 +332,42 @@ describe('ThreadList right-click menu', () => {
     })
 
     expect(event.defaultPrevented).toBe(true)
+  })
+
+  it('clones the selected agent row after its saved turn is available', async () => {
+    vi.mocked(useParams).mockReturnValue({ threadId: 'thread-1' } as never)
+    let settle!: () => void
+    cloneMenu.ready.mockReturnValue(
+      new Promise<void>((done) => {
+        settle = done
+      })
+    )
+    cloneMenu.clone.mockResolvedValue('copy')
+    const task = {
+      ...threads[1],
+      metadata: { kind: 'agent', agent: { cwd: '', sessionFile: 'session' } },
+    }
+    render(<ThreadList threads={[threads[0], task]} />)
+    fireEvent.contextMenu(screen.getByText('Second chat').closest('li')!)
+    const item = (await screen.findByText('chat:pi.cloneTask')).closest('div')!
+    expect(item).toHaveAttribute('aria-disabled', 'true')
+    await act(async () => settle())
+    const activity = (busy: boolean) => cloneMenu.activity.dispatchEvent(
+      new MessageEvent('message', { data: { id: 'thread-2', busy } })
+    )
+    act(() => { activity(true) })
+    expect(item).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(item)
+    expect(cloneMenu.clone).not.toHaveBeenCalled()
+    await act(async () => { activity(false) })
+    fireEvent.click(item)
+    await waitFor(() =>
+      expect(cloneMenu.navigate).toHaveBeenCalledWith({
+        to: '/agent/$threadId',
+        params: { threadId: 'copy' },
+      })
+    )
+    expect(cloneMenu.clone).toHaveBeenCalledWith('thread-2')
   })
 
   it('opens the thread in its own window', async () => {

@@ -14,6 +14,8 @@ import { useMessages } from '@/hooks/useMessages'
 import { useThreadManagementStore } from '@/hooks/useThreadManagement'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import {
+  lazy,
+  Suspense,
   useEffect,
   useRef,
   type CSSProperties,
@@ -58,6 +60,8 @@ import { collidingThreadIds } from '@/lib/sidebar-row-names'
 import { isPlatformTauri } from '@/lib/platform/utils'
 import { extractFilesFromPrompt } from '@/lib/fileMetadata'
 import { threadWindowUrl } from '@/lib/thread-window-model'
+
+const CloneAgentTaskItem = lazy(() => import('./CloneAgentTaskItem'))
 
 //* Welcome thread title: the new brand and the old string from previous versions
 const WELCOME_THREAD_TITLES = new Set([
@@ -353,6 +357,11 @@ export const ThreadItem = memo(
                 <SquareArrowOutUpRight className="size-4" />
                 <span>{t('common:openInNewWindow')}</span>
               </DropdownMenuItem>
+            )}
+            {isTask && menuOpen && (
+              <Suspense fallback={null}>
+                <CloneAgentTaskItem thread={thread} />
+              </Suspense>
             )}
             <DropdownMenuItem onSelect={() => setRenameOpen(true)}>
               <Pencil className="size-4" />

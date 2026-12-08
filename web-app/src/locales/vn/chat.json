@@ -1,5 +1,9 @@
 {
   "pi": {
+    "cloneTask": "Nhân bản tác vụ",
+    "cloneTitle": "Bản sao — {{title}}",
+    "cloneWait": "Hãy chờ lượt hiện tại kết thúc.",
+    "cloneAttachments": "Hãy gỡ tệp đính kèm để nhân bản tác vụ này.",
     "yourAnswer": "Câu trả lời của bạn",
     "skipQuestions": "Bỏ qua tất cả",
     "questionSkipped": "Đã bỏ qua",

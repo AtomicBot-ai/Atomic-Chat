@@ -1,5 +1,9 @@
 {
   "pi": {
+    "cloneTask": "Aufgabe klonen",
+    "cloneTitle": "Kopie — {{title}}",
+    "cloneWait": "Warte, bis der aktuelle Schritt abgeschlossen ist.",
+    "cloneAttachments": "Entferne die Anhänge, um diese Aufgabe zu klonen.",
     "yourAnswer": "Eigene Antwort",
     "skipQuestions": "Alle überspringen",
     "questionSkipped": "Übersprungen",

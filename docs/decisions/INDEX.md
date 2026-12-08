@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-559 records, 2026-05-19 → 2026-12-08.
+560 records, 2026-05-19 → 2026-12-08.
 
 ---
 
@@ -98,8 +98,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-02** — [Add a `/v1/responses` translation shim to the local proxy so Codex CLI works on llama.cpp models](2026-06-02-add-a-v1-responses-translation-shim-to-the-local-proxy-so-codex.md)
 - **2026-06-01** — [Add a "Launch" page to install + configure external coding agents / assistants against the local OpenAI-compatible API](2026-06-01-add-a-launch-page-to-install-configure-external-coding-agents.md)
 
-## Agent mode — autonomous loop, tools, skills, workspace (59)
+## Agent mode — autonomous loop, tools, skills, workspace (60)
 
+- **2026-12-08** — [Clone a settled Pi branch](2026-12-08-clone-a-settled-pi-branch.md)
 - **2026-12-08** — [Group agent questions in the transcript](2026-12-08-group-agent-questions-in-the-transcript.md)
 - **2026-12-08** — [Enforce read-only planning in Pi sessions](2026-12-08-enforce-read-only-planning-in-pi-sessions.md)
 - **2026-12-07** — [Bound individual Pi generations and preserve interrupted turns](2026-12-07-bound-pi-generations-and-preserve-interrupted-turns.md)

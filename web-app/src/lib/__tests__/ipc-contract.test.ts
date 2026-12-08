@@ -17,6 +17,8 @@ const EXPECTED_DESKTOP_ONLY = new Set([
   // Agent threads own a desktop-only standalone pi process.
   'pi_agent_attach',
   'pi_agent_call',
+  'pi_agent_clone_snapshot',
+  'pi_agent_clone_task',
   'pi_agent_start',
   'pi_agent_status',
   'pi_agent_stop',

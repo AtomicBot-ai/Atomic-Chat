@@ -1,5 +1,9 @@
 {
   "pi": {
+    "cloneTask": "複製任務",
+    "cloneTitle": "副本 — {{title}}",
+    "cloneWait": "請等待目前回合結束。",
+    "cloneAttachments": "請先移除附件再複製此任務。",
     "yourAnswer": "自訂回答",
     "skipQuestions": "全部略過",
     "questionSkipped": "已略過",

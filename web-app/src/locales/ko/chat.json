@@ -1,5 +1,9 @@
 {
   "pi": {
+    "cloneTask": "작업 복제",
+    "cloneTitle": "사본 — {{title}}",
+    "cloneWait": "현재 턴이 끝날 때까지 기다려 주세요.",
+    "cloneAttachments": "이 작업을 복제하려면 첨부 파일을 제거하세요.",
     "yourAnswer": "직접 입력",
     "skipQuestions": "모두 건너뛰기",
     "questionSkipped": "건너뜀",

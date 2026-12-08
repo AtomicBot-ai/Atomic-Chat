@@ -1,5 +1,9 @@
 {
   "pi": {
+    "cloneTask": "Clonar tarea",
+    "cloneTitle": "Copia — {{title}}",
+    "cloneWait": "Espera a que termine el turno.",
+    "cloneAttachments": "Quita los archivos adjuntos para clonar esta tarea.",
     "yourAnswer": "Tu respuesta",
     "skipQuestions": "Omitir todas",
     "questionSkipped": "Omitida",

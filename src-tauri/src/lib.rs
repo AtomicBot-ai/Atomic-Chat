@@ -229,6 +229,8 @@ pub fn run() {
         core::pi_agent::pi_agent_start,
         core::pi_agent::pi_agent_attach,
         core::pi_agent::pi_agent_call,
+        core::pi_agent::pi_agent_clone_snapshot,
+        core::pi_agent::pi_agent_clone_task,
         core::pi_agent::pi_agent_ui_respond,
         core::pi_agent::pi_agent_stop,
         core::workspace_files::agent_workspace_list,

@@ -1,5 +1,9 @@
 {
   "pi": {
+    "cloneTask": "Clone task",
+    "cloneTitle": "Copy — {{title}}",
+    "cloneWait": "Wait for the turn to finish.",
+    "cloneAttachments": "Remove attachments to clone this task.",
     "composerActions": "Composer actions",
     "planMode": "Plan mode",
     "exitPlanMode": "Exit plan mode",

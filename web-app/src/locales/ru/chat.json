@@ -1,5 +1,9 @@
 {
   "pi": {
+    "cloneTask": "Клонировать задачу",
+    "cloneTitle": "Копия — {{title}}",
+    "cloneWait": "Дождитесь завершения хода",
+    "cloneAttachments": "Уберите вложения, чтобы клонировать задачу.",
     "composerActions": "Действия в чате",
     "planMode": "Планирование",
     "exitPlanMode": "Выключить планирование",

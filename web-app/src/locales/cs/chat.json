@@ -1,5 +1,9 @@
 {
   "pi": {
+    "cloneTask": "Klonovat úlohu",
+    "cloneTitle": "Kopie — {{title}}",
+    "cloneWait": "Počkejte na dokončení tahu.",
+    "cloneAttachments": "Chcete-li úlohu klonovat, odeberte přílohy.",
     "yourAnswer": "Vlastní odpověď",
     "skipQuestions": "Přeskočit vše",
     "questionSkipped": "Přeskočeno",

@@ -16,6 +16,7 @@ type ThreadState = {
   threads: Record<string, Thread>
   currentThreadId?: string
   getCurrentThread: () => Thread | undefined
+  addPersistedThread: (thread: Thread) => void
   setThreads: (threads: Thread[]) => void
   getFavoriteThreads: () => Thread[]
   getThreadById: (threadId: string) => Thread | undefined
@@ -102,6 +103,11 @@ const cleanupVectorDB = async (threadId: string) => {
 export const useThreads = create<ThreadState>()((set, get) => ({
   threads: {},
   searchIndex: null,
+  addPersistedThread: (thread) =>
+    set((state) => {
+      const threads = { [thread.id]: thread, ...state.threads }
+      return { threads, searchIndex: buildSearchIndex(threads) }
+    }),
   setThreads: (threads) => {
     const threadMap = threads.reduce(
       (acc: Record<string, Thread>, thread) => {

@@ -62,6 +62,8 @@ import {
   replyPi,
   attachPi,
   strataSessionWindow,
+  cloneSnapshot,
+  persistAgentClone,
 } from '@/services/pi-agent/tauri'
 import {
   historyFromEntries,
@@ -82,6 +84,8 @@ type View = {
   messages: UIMessage[]
   streaming: boolean
   fileRevision: number
+  saving?: boolean
+  cloning?: boolean
   executingPlan?: boolean
   pendingPrompt?: { text: string; files?: InitialMessageFile[] }
   starting: boolean
@@ -107,16 +111,26 @@ export const emptyView: View = {
   dialogs: [],
   queue: [],
   failures: [],
-  commands: [],
+  commands: ['clone'],
 }
 export const usePiStore = create<{ threads: Record<string, View> }>(() => ({
   threads: {},
 }))
 const current = (id: string) => usePiStore.getState().threads[id] ?? emptyView
+// A menu can be open in a different window from the task's composer.
+export const agentTaskActivity =
+  typeof window !== 'undefined' && typeof window.BroadcastChannel === 'function'
+    ? new window.BroadcastChannel('atomic-agent-task-activity')
+    : undefined
+
 function update(id: string, change: Partial<View>) {
+  const previous = current(id)
+  const next = { ...previous, ...change }
   usePiStore.setState((state) => ({
-    threads: { ...state.threads, [id]: { ...current(id), ...change } },
+    threads: { ...state.threads, [id]: next },
   }))
+  const busy = cloneBusy(next)
+  if (busy !== cloneBusy(previous)) agentTaskActivity?.postMessage({ id, busy })
 }
 const saves = new Map<string, Promise<void>>()
 const persisted = new Map<string, Map<string, string>>()
@@ -242,10 +256,30 @@ export async function reconnectAgent(id: string) {
   update(id, {
     streaming: state.isStreaming,
     commands: [
-      ...new Set(['name', 'compact', ...commands.commands.map((c) => c.name)]),
+      ...new Set([
+        'clone',
+        'name',
+        'compact',
+        ...commands.commands.map((c) => c.name),
+      ]),
     ],
   })
   await Promise.all([scheduleSave(id, serial), refreshAgentContext(id, serial)])
+}
+
+function historyRow(id: string, message: UIMessage): ThreadMessage {
+  const createdAt = (message.metadata as { createdAt: number }).createdAt
+  return {
+    id: message.id,
+    object: 'thread.message',
+    thread_id: id,
+    role: message.role as ThreadMessage['role'],
+    created_at: createdAt,
+    completed_at: createdAt,
+    status: MessageStatus.Ready,
+    content: extractContentPartsFromUIMessage(message),
+    ...(proposedPlan(message) && { metadata: { proposedPlan: true } }),
+  }
 }
 
 async function saveHistory(id: string, serial: number) {
@@ -273,18 +307,7 @@ async function saveHistory(id: string, serial: number) {
   for (const message of messages) {
     const signature = JSON.stringify(message)
     if (saved.get(message.id) === signature) continue
-    const createdAt = (message.metadata as { createdAt: number }).createdAt
-    const row: ThreadMessage = {
-      id: message.id,
-      object: 'thread.message',
-      thread_id: id,
-      role: message.role as ThreadMessage['role'],
-      created_at: createdAt,
-      completed_at: createdAt,
-      status: MessageStatus.Ready,
-      content: extractContentPartsFromUIMessage(message),
-      ...(proposedPlan(message) && { metadata: { proposedPlan: true } }),
-    }
+    const row = historyRow(id, message)
     if (saved.has(message.id)) await svc.modifyMessage(row)
     else await svc.createMessage(row)
     saved.set(message.id, signature)
@@ -320,6 +343,13 @@ function scheduleSave(id: string, serial: number) {
       if (generation.get(id) === serial) recordPiError(id, reason)
     })
   saves.set(id, next)
+  update(id, { saving: true })
+  void next.then(() => {
+    if (saves.get(id) === next) {
+      saves.delete(id)
+      update(id, { saving: false })
+    }
+  })
   return next
 }
 
@@ -722,6 +752,50 @@ export function planControlsBusy(view: View) {
   )
 }
 
+export function cloneBusy(view: View) {
+  return Boolean(view.cloning || view.saving || planControlsBusy(view))
+}
+
+export async function cloneAgentTask(id: string): Promise<string | undefined> {
+  const source = useThreads.getState().threads[id]
+  if (current(id).cloning) return
+  if (!source?.metadata?.agent || cloneBusy(current(id))) {
+    toast.info(i18n.t('chat:pi.cloneWait'))
+    return
+  }
+  update(id, { cloning: true })
+  try {
+    const { entries, revision } = await cloneSnapshot(id)
+    if (planControlsBusy(current(id)) || current(id).saving) {
+      toast.info(i18n.t('chat:pi.cloneWait'))
+      return
+    }
+    const messages = historyFromEntries(entries).map((message) =>
+      historyRow(id, message)
+    )
+    const title = i18n.t('chat:pi.cloneTitle', {
+      title: source.title || i18n.t('chat:pi.new'),
+    })
+    const planning = Boolean(useAgentMode.getState().planModes[id])
+    const copy = await persistAgentClone(id, revision, title, messages)
+    useThreads
+      .getState()
+      .addPersistedThread({
+        ...copy,
+        model: source.model,
+        assistants: source.assistants,
+      })
+    useAgentMode.getState().setPlanMode(copy.id, planning)
+    return copy.id
+  } catch (reason) {
+    if (String(reason) === 'pi_clone_wait')
+      toast.info(i18n.t('chat:pi.cloneWait'))
+    else toast.error(String(reason))
+  } finally {
+    update(id, { cloning: false })
+  }
+}
+
 export async function executeAgentPlan(
   id: string,
   displayedPlan: string,
@@ -1046,6 +1120,7 @@ export async function sendAgent(
       sessionModel: { id: target.model, provider: target.provider },
       commands: [
         ...new Set([
+          'clone',
           'name',
           'compact',
           ...commands.commands.map((c) => c.name),

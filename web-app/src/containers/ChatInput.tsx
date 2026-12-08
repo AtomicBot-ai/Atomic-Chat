@@ -704,10 +704,13 @@ const ChatInput = memo(function ChatInput({
   const resumesStoppedModel =
     isLocalModelNotReady && selectedModelStoppedByUser && !loadingModel
 
+  const cloneCommand = mode === 'agent' && prompt.trim() === '/clone'
   const blockSendUntilModelReady =
-    (mode !== 'agent' && isLocalModelNotReady && !!onSubmit && !resumesStoppedModel) ||
-    selectedModelLoadFailed
-
+    (mode !== 'agent' &&
+      isLocalModelNotReady &&
+      !!onSubmit &&
+      !resumesStoppedModel) ||
+    (selectedModelLoadFailed && !cloneCommand)
   /**
    * Nothing is selected, so there is nothing to send with.
    *
@@ -716,7 +719,7 @@ const ChatInput = memo(function ChatInput({
    * persisted selection on boot. Pressing Send here used to produce a red line;
    * it now opens the "what do I reply with?" widget.
    */
-  const needsReplyModel = !selectedModel
+  const needsReplyModel = !selectedModel && !cloneCommand
   /**
    * What pressing Send would start while nothing is selected — the same pick
    * `tryAutoStart` makes, read ahead so the button can name it (AC-02). `null`
@@ -1044,6 +1047,31 @@ const ChatInput = memo(function ChatInput({
       }
     }
     if (!prompt.trim()) {
+      return
+    }
+    if (mode === 'agent' && prompt.trim() === '/clone') {
+      if (!threadId || attachments.length) {
+        toast.info(
+          t(
+            attachments.length
+              ? 'chat:pi.cloneAttachments'
+              : 'chat:pi.cloneWait'
+          )
+        )
+        return
+      }
+      const { cloneAgentTask } = await import('@/stores/pi-agent-store')
+      const copy = await cloneAgentTask(threadId)
+      if (copy) {
+        if (
+          usePrompt.getState().getDraft(composerThreadKey).trim() === '/clone'
+        )
+          setPrompt('')
+        await router.navigate({
+          to: '/agent/$threadId',
+          params: { threadId: copy },
+        })
+      }
       return
     }
     if (!selectedModel) {
@@ -3242,6 +3270,7 @@ const ChatInput = memo(function ChatInput({
                       e.nativeEvent.isComposing || e.keyCode === 229
                     if (
                       agentSkillMenuOpen &&
+                      !cloneCommand &&
                       eligibleAgentSkills.length > 0 &&
                       !isComposing
                     ) {
@@ -3279,7 +3308,7 @@ const ChatInput = memo(function ChatInput({
                     if (e.key === 'Enter' && !e.shiftKey && !isComposing) {
                       e.preventDefault()
                       if (
-                        (!isStreaming || canSteer) &&
+                        (!isStreaming || canSteer || cloneCommand) &&
                         prompt.trim() &&
                         !isAttachmentPipelineBusy &&
                         !blockSendUntilModelReady
@@ -3684,7 +3713,9 @@ const ChatInput = memo(function ChatInput({
                             <IconPlayerStopFilled />
                           </Button>
                         )}
-                      {(!isStreaming || (canSteer && prompt.trim())) &&
+                      {(!isStreaming ||
+                        cloneCommand ||
+                        (canSteer && prompt.trim())) &&
                         (needsReplyModel ? (
                           // Nothing is selected. When pressing Send would start
                           // a model, the button says which one and looks like

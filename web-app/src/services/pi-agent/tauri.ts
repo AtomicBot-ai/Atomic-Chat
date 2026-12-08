@@ -1,6 +1,7 @@
 import { Channel, invoke } from '@tauri-apps/api/core'
 import type { MCPTool } from '@/types/completion'
-import type { PiEvent } from '@/lib/pi/protocol'
+import type { ThreadMessage } from '@janhq/core'
+import type { Entry, PiEvent } from '@/lib/pi/protocol'
 
 export type PiStart = {
   threadId: string
@@ -79,3 +80,20 @@ export async function strataSessionWindow(
   )?.context_length
   return size && Number.isSafeInteger(size) && size > 0 ? size : undefined
 }
+
+export const checkCloneReady = (threadId: string) =>
+  invoke<void>('pi_agent_clone_snapshot', { threadId, checkOnly: true })
+
+export const cloneSnapshot = (threadId: string) =>
+  invoke<{ entries: Entry[]; revision: [string, string] }>(
+    'pi_agent_clone_snapshot',
+    { threadId, checkOnly: false }
+  )
+
+export const persistAgentClone = (
+  threadId: string,
+  revision: [string, string],
+  title: string,
+  messages: ThreadMessage[]
+) =>
+  invoke<Thread>('pi_agent_clone_task', { threadId, revision, title, messages })
