@@ -393,6 +393,8 @@
   "injectedContentTitle": "Conteúdo de arquivo injetado",
   "skills": "Habilidades",
   "pluginsMenu": {
+    "packages": "Pacotes",
+    "browsePackages": "Explorar pacotes",
     "title": "Plugins",
     "emptySkills": "Nenhuma habilidade ainda",
     "manageSkills": "Gerenciar habilidades"

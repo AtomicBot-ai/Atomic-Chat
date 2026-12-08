@@ -768,6 +768,8 @@
     "noMatches": "Aucun outil ne correspond"
   },
   "pluginsMenu": {
+    "packages": "Paquets",
+    "browsePackages": "Parcourir les paquets",
     "title": "Plugins",
     "emptySkills": "Aucune compétence pour l’instant",
     "manageSkills": "Gérer les compétences"

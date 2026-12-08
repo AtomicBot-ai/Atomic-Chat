@@ -766,6 +766,8 @@
     "noMatches": "No tools match"
   },
   "pluginsMenu": {
+    "packages": "Packages",
+    "browsePackages": "Browse packages",
     "title": "Plugins",
     "emptySkills": "No skills yet",
     "manageSkills": "Manage skills"

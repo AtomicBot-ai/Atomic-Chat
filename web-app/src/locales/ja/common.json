@@ -536,6 +536,8 @@
     "chunksCount": "{{count}} チャンク"
   },
   "pluginsMenu": {
+    "packages": "パッケージ",
+    "browsePackages": "パッケージを探す",
     "title": "プラグイン",
     "emptySkills": "スキルはまだありません",
     "manageSkills": "スキルを管理"

@@ -10,7 +10,6 @@ const toast = vi.hoisted(() => ({
 }))
 vi.mock('sonner', () => ({ toast }))
 
-
 // `mcp-connectors:` keys resolve to the English strings so a row's tagline is
 // asserted as the words the user reads; every other key stays a key.
 vi.mock('@/i18n/react-i18next-compat', async () => {
@@ -33,10 +32,14 @@ const activateMCPServer = vi.hoisted(() => vi.fn(async () => {}))
 const deactivateMCPServer = vi.hoisted(() => vi.fn(async () => {}))
 const updateMCPConfig = vi.hoisted(() => vi.fn(async () => {}))
 const mcp = () => ({ activateMCPServer, deactivateMCPServer, updateMCPConfig })
+const open = vi.hoisted(() => vi.fn(async () => {}))
 
 vi.mock('@/hooks/useServiceHub', () => ({
-  useServiceHub: () => ({ mcp }),
-  getServiceHub: () => ({ mcp }),
+  useServiceHub: () => ({ mcp, opener: () => ({ open }) }),
+  getServiceHub: () => ({
+    mcp,
+    chatExec: () => ({ secureEnvironments: async () => ({}) }),
+  }),
 }))
 
 vi.mock('@/hooks/useMCPServerStatuses', () => ({
@@ -161,6 +164,32 @@ describe('DropdownPlugins', () => {
     useAppState.setState({ tools: [] })
     useMCPServers.setState({ mcpServers: {} })
     useToolAvailable.setState({ disabledTools: {}, defaultDisabledTools: [] })
+  })
+
+  it.each([true, false])(
+    'opens the Pi catalog from an agent chat (draft=%s)',
+    async (initialMessage) => {
+      renderDropdown({ agent: true, initialMessage, skills: [] })
+      const packages = screen.getByRole('button', {
+        name: 'common:pluginsMenu.packages',
+      })
+      const connectors = screen.getByRole('button', {
+        name: 'common:connectors',
+      })
+      expect(packages.compareDocumentPosition(connectors)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING
+      )
+      const browse = { name: 'common:pluginsMenu.browsePackages' }
+      expect(screen.queryByRole('button', browse)).toBeNull()
+      await userEvent.click(packages)
+      await userEvent.click(screen.getByRole('button', browse))
+      expect(open).toHaveBeenCalledWith('https://pi.dev/packages')
+    }
+  )
+
+  it('omits Packages in regular chats', () => {
+    renderDropdown({ agent: false, skills: [] })
+    expect(screen.queryByText('common:pluginsMenu.packages')).toBeNull()
   })
 
   it('gives every configured server one switch, connected or not', () => {

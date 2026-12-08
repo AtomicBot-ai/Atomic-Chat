@@ -391,6 +391,8 @@
   "temporaryChatTooltip": "Tymczasowy czat nie pojawi się w Twojej historii",
   "skills": "Umiejętności",
   "pluginsMenu": {
+    "packages": "Pakiety",
+    "browsePackages": "Przeglądaj pakiety",
     "title": "Wtyczki",
     "emptySkills": "Brak umiejętności",
     "manageSkills": "Zarządzaj umiejętnościami"

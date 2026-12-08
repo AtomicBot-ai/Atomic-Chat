@@ -391,6 +391,8 @@
   },
   "skills": "技能",
   "pluginsMenu": {
+    "packages": "软件包",
+    "browsePackages": "浏览软件包",
     "title": "插件",
     "emptySkills": "暂无技能",
     "manageSkills": "管理技能"

@@ -1,6 +1,11 @@
 import React, { memo, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { IconLoader2, IconSettings } from '@tabler/icons-react'
+import {
+  IconExternalLink,
+  IconLoader2,
+  IconSettings,
+} from '@tabler/icons-react'
+import { toast } from 'sonner'
 import { ChevronRight } from 'lucide-react'
 
 import {
@@ -33,6 +38,7 @@ import {
 } from '@/constants/mcp-connectors'
 import { route } from '@/constants/routes'
 import { useAppState } from '@/hooks/useAppState'
+import { useServiceHub } from '@/hooks/useServiceHub'
 import { useMCPServerStatuses } from '@/hooks/useMCPServerStatuses'
 import { effectiveMcpStatus } from '@/lib/mcp-effective-status'
 import { useMCPServerToggle } from '@/hooks/useMCPServerToggle'
@@ -94,16 +100,17 @@ type ConnectorEntry = {
 function SectionHeader({
   label,
   open,
-  count,
+  count = 0,
   onToggle,
 }: {
   label: string
   open: boolean
-  count: number
+  count?: number
   onToggle: () => void
 }) {
   return (
     <DropDrawerItem
+      aria-expanded={open}
       className="py-2"
       // The toggle rides on the click, not on the menu's select event: a menu
       // item runs its select through `onClick`, so preventing the default
@@ -157,6 +164,7 @@ export default memo(function DropdownPlugins({
   onToggleSkill,
 }: DropdownPluginsProps) {
   const [isOpen, setIsOpen] = useState(false)
+  const [packagesOpen, setPackagesOpen] = useState(false)
   // Connectors open on arrival — that is the row people came for. Skills stay
   // shut so a long list doesn't bury them.
   const [connectorsOpen, setConnectorsOpen] = useState(true)
@@ -169,6 +177,7 @@ export default memo(function DropdownPlugins({
   const openingToolsDialog = useRef(false)
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const serviceHub = useServiceHub()
 
   const allTools = useAppState((state) => state.tools)
   const mcpServers = useMCPServers((state) => state.mcpServers)
@@ -500,6 +509,40 @@ export default memo(function DropdownPlugins({
           {/* Vertical only: WebKit lets a scrollable list be dragged sideways
             on a horizontal swipe even with nothing to scroll to. */}
           <div className="max-h-72 overflow-y-auto overflow-x-hidden overscroll-x-none [scrollbar-gutter:stable]">
+            {agent && (
+              <>
+                <Collapsible open={packagesOpen} onOpenChange={setPackagesOpen}>
+                  <SectionHeader
+                    label={t('common:pluginsMenu.packages')}
+                    open={packagesOpen}
+                    onToggle={() => setPackagesOpen((open) => !open)}
+                  />
+                  <CollapsibleContent
+                    className={cn(collapsiblePanelAnimation, 'pl-3')}
+                  >
+                    <DropDrawerItem
+                      className="py-2"
+                      onSelect={() => {
+                        void serviceHub
+                          .opener()
+                          .open('https://pi.dev/packages')
+                          .catch((error) => toast.error(String(error)))
+                      }}
+                    >
+                      <span className="text-sm">
+                        {t('common:pluginsMenu.browsePackages')}
+                      </span>
+                      <IconExternalLink
+                        size={16}
+                        aria-hidden="true"
+                        className="shrink-0 text-muted-foreground"
+                      />
+                    </DropDrawerItem>
+                  </CollapsibleContent>
+                </Collapsible>
+                <DropDrawerSeparator />
+              </>
+            )}
             <Collapsible open={connectorsOpen} onOpenChange={setConnectorsOpen}>
               <SectionHeader
                 label={t('common:connectors')}

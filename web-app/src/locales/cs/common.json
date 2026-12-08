@@ -391,6 +391,8 @@
   },
   "skills": "Dovednosti",
   "pluginsMenu": {
+    "packages": "Balíčky",
+    "browsePackages": "Procházet balíčky",
     "title": "Pluginy",
     "emptySkills": "Zatím žádné dovednosti",
     "manageSkills": "Spravovat dovednosti"

@@ -640,6 +640,8 @@
     "remove": "Убрать"
   },
   "pluginsMenu": {
+    "packages": "Пакеты",
+    "browsePackages": "Открыть каталог пакетов",
     "title": "Плагины",
     "emptySkills": "Навыков пока нет",
     "manageSkills": "Управление навыками"
