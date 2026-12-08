@@ -160,6 +160,36 @@ The engines are driven by **[atomic-chat-core](https://github.com/AtomicBot-ai/a
 
 ---
 
+## Benchmarks
+
+### Qwen4-35B-A3B on 7 NVIDIA GPUs · Atomic Engine vs llama.cpp vs Strata
+
+<img src="docs/bench-results/2026-12-05-qwen4-35b-7-nvidia/speed-chart.png" width="560" alt="Qwen4-35B-A3B decode speed on 7 NVIDIA GPUs: Atomic Engine, llama.cpp and Strata">
+
+On the same 31 GB AD-IQ3_S file, Atomic Engine writes **2.6 to 3.1 times faster than llama.cpp** on the 8 GB and 12 GB cards and about 2 times faster on the 24 GB and 32 GB cards. Strata can't load that file, so it ran Unsloth UD-IQ3_XXS (28.7 GB).
+
+**Test conditions:** engine revision [`d4e2ec90f`](https://github.com/AtomicBot-ai/atomic-engine/commit/d4e2ec90f87d777a64dcc22fd2f2c6f2330edfb8), llama.cpp v1.1.1 with default flags, the whole card for each engine, one warm request with 512 output tokens, temperature 0, thinking off. Decode is tokens per second after the first token, as each server reports it. See the [full report](docs/bench-results/2026-12-05-qwen4-35b-7-nvidia/README.md) for VRAM, llama.cpp with MTP and the exact commands. The [raw CSV](docs/bench-results/2026-12-05-qwen4-35b-7-nvidia/results.csv) has one row per card and engine with file hashes. The card folders next to it hold the raw logs with every streamed token.
+
+### Qwen4-35B-A3B · NVIDIA CUDA
+
+**62.8 tokens/s on an RTX 4070 Laptop with 8 GB VRAM and 16 GB system RAM** with IQ2_XS after a 2K-token prompt; 58.5 tokens/s after a 32K-token prompt. Higher-precision variants also ran on the same laptop.
+
+Each pair shows results for **2K / 32K input tokens**, with embedded MTP enabled and automatic expert placement. The two laptops were tested separately on Windows.
+
+| Hardware | AtomicChat quantization | Decode (tok/s) | TTFT (s) |
+| --- | --- | ---: | ---: |
+| RTX 4070 Laptop · 8 GB VRAM · 16 GB RAM | IQ2_XS | **62.8 / 58.5** | 2.54 / 31.85 |
+| RTX 4070 Laptop · 8 GB VRAM · 16 GB RAM | IQ3_S | 39.7 / 37.6 | 3.24 / 27.80 |
+| RTX 4070 Laptop · 8 GB VRAM · 16 GB RAM | Q4_K_M-Compact | 31.4 / 27.1 | 4.32 / 29.16 |
+| RTX 5090 Laptop · 24 GB VRAM · 32 GB RAM | IQ2_XS | 158.6 / 154.6 | 1.72 / 11.53 |
+| RTX 5090 Laptop · 24 GB VRAM · 32 GB RAM | IQ3_S | 151.6 / 156.5 | 1.37 / 9.29 |
+| RTX 5090 Laptop · 24 GB VRAM · 32 GB RAM | Q4_K_M-Compact | 142.8 / 121.5 | 1.64 / 10.54 |
+
+**Test conditions:** engine revision [`3ecf0da55`](https://github.com/AtomicBot-ai/atomic-engine/commit/3ecf0da554f430bd4014f8d2689ce8c9993c4f30), one native-worker observation per setting, 128 greedy output tokens, no prompt-prefix reuse. TTFT is time to first token, excluding model loading and tokenization. Decode measures the intervals after the first token. File-cache state, available memory, MTP acceptance and generated tokens can affect the measurements. These are not end-to-end agent benchmarks or equivalent-quality comparisons.
+
+Live VRAM-reserve changes were also tested: the worker shrank and restored expert slots without a process restart. See the [full CUDA report](docs/QWEN4_POLY.md#cuda-auto-measurements) and [raw CSV](docs/qwen4-cuda-auto.csv) for the comparison with the previous build, memory samples, output hashes and limitations.
+
+
 ### 🚀 Launch With
 
 Atomic Chat runs an OpenAI-compatible server at `http://localhost:1337/v1`, so **any agent, CLI, IDE plugin, or app that speaks the OpenAI API can run on top of your local models** — no extra glue needed. Just point its base URL at Atomic Chat and you're done.
