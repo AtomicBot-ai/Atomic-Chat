@@ -18,6 +18,7 @@ type CatalogState = {
   current?: AtomicModelCatalog
   pending?: Promise<AtomicModelCatalog>
   acceptedAt: number
+  checkedThisSession: boolean
   status: CatalogStatus
 }
 const sources = new Map<string, CatalogState>()
@@ -38,7 +39,7 @@ function sourceKey(url: string): string {
 function stateFor(url: string): CatalogState {
   let state = sources.get(url)
   if (!state) {
-    state = { acceptedAt: 0, status: { source: 'baseline', fetchedAt: null } }
+    state = { acceptedAt: 0, checkedThisSession: false, status: { source: 'baseline', fetchedAt: null } }
     sources.set(url, state)
     try {
       const saved = JSON.parse(localStorage.getItem(sourceKey(url)) ?? 'null')
@@ -76,13 +77,21 @@ export async function loadAtomicModelCatalog(
   const url = options.url ?? configuredSource
   const state = stateFor(url)
   if (state.pending) return state.pending
-  if (!options.force && state.current && Date.now() - state.acceptedAt < TTL) {
+  // A disk snapshot can render immediately. Revalidate it on the first load after launch.
+  if (
+    !options.force &&
+    state.checkedThisSession &&
+    state.current &&
+    Date.now() - state.acceptedAt < TTL
+  ) {
     state.status = { source: 'cache', fetchedAt: state.acceptedAt }
     return state.current
   }
+  state.checkedThisSession = true
   state.pending = (async () => {
     try {
       const response = await (options.fetch ?? fetch)(url, {
+        cache: 'no-cache',
         signal: AbortSignal.timeout(10000),
       })
       if (!response.ok) throw new Error(`Model catalog returned HTTP ${response.status}`)
