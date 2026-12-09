@@ -31,6 +31,7 @@ import { Route as SettingsVoiceRouteImport } from './routes/settings/voice'
 import { Route as SettingsShortcutsRouteImport } from './routes/settings/shortcuts'
 import { Route as SettingsRemoteLanRouteImport } from './routes/settings/remote-lan'
 import { Route as SettingsPrivacyRouteImport } from './routes/settings/privacy'
+import { Route as SettingsPiPackagesRouteImport } from './routes/settings/pi-packages'
 import { Route as SettingsMediaRouteImport } from './routes/settings/media'
 import { Route as SettingsMcpServersRouteImport } from './routes/settings/mcp-servers'
 import { Route as SettingsLocalApiServerRouteImport } from './routes/settings/local-api-server'
@@ -161,6 +162,11 @@ const SettingsRemoteLanRoute = SettingsRemoteLanRouteImport.update({
 const SettingsPrivacyRoute = SettingsPrivacyRouteImport.update({
   id: '/settings/privacy',
   path: '/settings/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsPiPackagesRoute = SettingsPiPackagesRouteImport.update({
+  id: '/settings/pi-packages',
+  path: '/settings/pi-packages',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsMediaRoute = SettingsMediaRouteImport.update({
@@ -295,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/settings/local-api-server': typeof SettingsLocalApiServerRoute
   '/settings/mcp-servers': typeof SettingsMcpServersRoute
   '/settings/media': typeof SettingsMediaRoute
+  '/settings/pi-packages': typeof SettingsPiPackagesRoute
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/remote-lan': typeof SettingsRemoteLanRoute
   '/settings/shortcuts': typeof SettingsShortcutsRoute
@@ -340,6 +347,7 @@ export interface FileRoutesByTo {
   '/settings/local-api-server': typeof SettingsLocalApiServerRoute
   '/settings/mcp-servers': typeof SettingsMcpServersRoute
   '/settings/media': typeof SettingsMediaRoute
+  '/settings/pi-packages': typeof SettingsPiPackagesRoute
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/remote-lan': typeof SettingsRemoteLanRoute
   '/settings/shortcuts': typeof SettingsShortcutsRoute
@@ -386,6 +394,7 @@ export interface FileRoutesById {
   '/settings/local-api-server': typeof SettingsLocalApiServerRoute
   '/settings/mcp-servers': typeof SettingsMcpServersRoute
   '/settings/media': typeof SettingsMediaRoute
+  '/settings/pi-packages': typeof SettingsPiPackagesRoute
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/remote-lan': typeof SettingsRemoteLanRoute
   '/settings/shortcuts': typeof SettingsShortcutsRoute
@@ -433,6 +442,7 @@ export interface FileRouteTypes {
     | '/settings/local-api-server'
     | '/settings/mcp-servers'
     | '/settings/media'
+    | '/settings/pi-packages'
     | '/settings/privacy'
     | '/settings/remote-lan'
     | '/settings/shortcuts'
@@ -478,6 +488,7 @@ export interface FileRouteTypes {
     | '/settings/local-api-server'
     | '/settings/mcp-servers'
     | '/settings/media'
+    | '/settings/pi-packages'
     | '/settings/privacy'
     | '/settings/remote-lan'
     | '/settings/shortcuts'
@@ -523,6 +534,7 @@ export interface FileRouteTypes {
     | '/settings/local-api-server'
     | '/settings/mcp-servers'
     | '/settings/media'
+    | '/settings/pi-packages'
     | '/settings/privacy'
     | '/settings/remote-lan'
     | '/settings/shortcuts'
@@ -569,6 +581,7 @@ export interface RootRouteChildren {
   SettingsLocalApiServerRoute: typeof SettingsLocalApiServerRoute
   SettingsMcpServersRoute: typeof SettingsMcpServersRoute
   SettingsMediaRoute: typeof SettingsMediaRoute
+  SettingsPiPackagesRoute: typeof SettingsPiPackagesRoute
   SettingsPrivacyRoute: typeof SettingsPrivacyRoute
   SettingsRemoteLanRoute: typeof SettingsRemoteLanRoute
   SettingsShortcutsRoute: typeof SettingsShortcutsRoute
@@ -746,6 +759,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsPrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/pi-packages': {
+      id: '/settings/pi-packages'
+      path: '/settings/pi-packages'
+      fullPath: '/settings/pi-packages'
+      preLoaderRoute: typeof SettingsPiPackagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/media': {
       id: '/settings/media'
       path: '/settings/media'
@@ -921,6 +941,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsLocalApiServerRoute: SettingsLocalApiServerRoute,
   SettingsMcpServersRoute: SettingsMcpServersRoute,
   SettingsMediaRoute: SettingsMediaRoute,
+  SettingsPiPackagesRoute: SettingsPiPackagesRoute,
   SettingsPrivacyRoute: SettingsPrivacyRoute,
   SettingsRemoteLanRoute: SettingsRemoteLanRoute,
   SettingsShortcutsRoute: SettingsShortcutsRoute,

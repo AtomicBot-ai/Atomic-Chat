@@ -5,6 +5,7 @@ import type { Entry, PiEvent } from '@/lib/pi/protocol'
 
 export type PiStart = {
   threadId: string
+  packageIds?: string[]
   planMode?: boolean
   cwd: string
   sessionFile?: string

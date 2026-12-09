@@ -98,8 +98,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-02** — [Add a `/v1/responses` translation shim to the local proxy so Codex CLI works on llama.cpp models](2026-06-02-add-a-v1-responses-translation-shim-to-the-local-proxy-so-codex.md)
 - **2026-06-01** — [Add a "Launch" page to install + configure external coding agents / assistants against the local OpenAI-compatible API](2026-06-01-add-a-launch-page-to-install-configure-external-coding-agents.md)
 
-## Agent mode — autonomous loop, tools, skills, workspace (60)
+## Agent mode — autonomous loop, tools, skills, workspace (61)
 
+- **2026-12-09** — [Load selected Pi packages per chat](2026-12-09-load-selected-pi-packages.md)
 - **2026-12-08** — [Clone a settled Pi branch](2026-12-08-clone-a-settled-pi-branch.md)
 - **2026-12-08** — [Group agent questions in the transcript](2026-12-08-group-agent-questions-in-the-transcript.md)
 - **2026-12-08** — [Enforce read-only planning in Pi sessions](2026-12-08-enforce-read-only-planning-in-pi-sessions.md)

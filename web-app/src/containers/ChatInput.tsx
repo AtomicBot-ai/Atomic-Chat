@@ -78,6 +78,8 @@ import { localStorageKey } from '@/constants/localStorage'
 import { defaultModel } from '@/lib/models'
 import { assistantForNewChat } from '@/lib/samplingParams'
 import { useAssistant } from '@/hooks/useAssistant'
+import { useSecureEnvironments } from '@/hooks/useSecureEnvironments'
+import { usePackageSelection, commandNames, loadInstalled, noPackages, usePiPackages, usePackageCommands } from '@/stores/pi-packages'
 import DropdownPlugins from '@/containers/DropdownPlugins'
 import ToolCostHint from '@/containers/ToolCostHint'
 import { PuzzleIcon } from '@/components/animated-icon/puzzle'
@@ -355,15 +357,37 @@ const ChatInput = memo(function ChatInput({
     useState<AgentSkillSlashQuery | null>(null)
   const [agentSkillMenuOpen, setAgentSkillMenuOpen] = useState(false)
   const [agentSkillActiveIndex, setAgentSkillActiveIndex] = useState(0)
-  const eligibleAgentSkills = useMemo(
-    () => filterAgentSkills(agentSkills, agentSkillSlashQuery?.query ?? ''),
-    [agentSkillSlashQuery?.query, agentSkills]
+  const installedPackages = usePiPackages((state) => state.installed)
+  const packageIds = usePackageSelection(
+    (state) => state.byChat[composerThreadKey] ?? noPackages
   )
+  const registeredCommands = usePackageCommands((state) => state.byThread[composerThreadKey])
+  const packageProject = useThreads(
+    (state) => projectId ?? state.threads?.[composerThreadKey]?.metadata?.project?.id
+  )
+  const restrictedProject = useSecureEnvironments(
+    (state) => Boolean(packageProject && state.environments[packageProject])
+  )
+  const planning = useAgentMode((state) => Boolean(state.planModes[composerThreadKey]))
+  useEffect(() => {
+    if (mode === 'agent' && IS_TAURI && packageIds.length) void loadInstalled()
+  }, [mode, packageIds])
+  const eligibleAgentSkills = useMemo(() => {
+    const query = agentSkillSlashQuery?.query.toLowerCase() ?? ''
+    const skills = filterAgentSkills(agentSkills, query)
+    if (mode !== 'agent' || !packageIds.length || agentSkillSlashQuery?.start !== 0) {
+      return skills
+    }
+    const commands = commandNames(
+      installedPackages, packageIds, registeredCommands ?? [], planning || restrictedProject
+    )
+    const packageMatches = commands
+      .filter((name) => name.toLowerCase().includes(query) && !skills.some((s) => s.name === name))
+      .map((name) => ({ name }))
+    return [...skills, ...packageMatches]
+  }, [agentSkillSlashQuery, agentSkills, installedPackages, mode, packageIds, planning, restrictedProject, registeredCommands])
   const approvalMode = useAgentMode(
     (state) => state.approvalModes[composerThreadKey] ?? 'manual'
-  )
-  const planning = useAgentMode((state) =>
-    Boolean(state.planModes[composerThreadKey])
   )
   const setPlanMode = useAgentMode((state) => state.setPlanMode)
   const setApprovalMode = useAgentMode((state) => state.setApprovalMode)
@@ -942,7 +966,7 @@ const ChatInput = memo(function ChatInput({
     })()
   }
 
-  const handleAgentSkillSelect = (skill: AgentSkill) => {
+  const handleAgentSkillSelect = (skill: { name: string }) => {
     if (!agentSkillSlashQuery) return
     const next = replaceAgentSkillSlashQuery(
       prompt,
@@ -951,7 +975,7 @@ const ChatInput = memo(function ChatInput({
     )
     pendingAgentSkillCaretRef.current = next.cursor
     setPrompt(next.value)
-    setSelectedAgentSkill(skill)
+    setSelectedAgentSkill(agentSkills.find(s => s === skill) ?? null)
     setAgentSkillSlashQuery(null)
     setAgentSkillMenuOpen(false)
   }
@@ -3575,6 +3599,7 @@ const ChatInput = memo(function ChatInput({
                       >
                         <DropdownPlugins
                           agent={mode === 'agent'}
+                          packageScope={composerThreadKey}
                           initialMessage={initialMessage || (mode === 'agent' && !threadId)}
                           projectId={projectId}
                           skills={IS_TAURI ? agentSkills : undefined}

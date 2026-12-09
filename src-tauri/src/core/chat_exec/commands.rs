@@ -217,6 +217,10 @@ fn bundled_bins<R: Runtime>(app: &AppHandle<R>) -> BundledBins {
     BundledBins { dirs }
 }
 
+pub(crate) fn package_bun<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
+    bundled_bins(app).find("bun")
+}
+
 /// The PATH interpreters are looked up on and commands inherit: the login
 /// shell's on macOS/Linux (a GUI app only gets launchd's minimal one).
 async fn search_path() -> Option<OsString> {

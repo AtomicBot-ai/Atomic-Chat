@@ -10,6 +10,10 @@ use crate::core::system::opencode_family::PROVIDER_ID;
 #[serde(rename_all = "camelCase")]
 pub struct StartRequest {
     pub thread_id: String,
+    #[serde(default)]
+    pub package_ids: Vec<uuid::Uuid>,
+    #[serde(skip)]
+    pub packages: Vec<super::packages::Installed>,
     pub cwd: PathBuf,
     pub session_file: Option<PathBuf>,
     pub base_url: String,
@@ -226,6 +230,9 @@ pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option
         catalog["sampling"] = Value::Object(sampling);
     }
     catalog["reasoningFields"] = json!(request.reasoning_fields);
+    if !request.plan_mode && !request.secure_project {
+        catalog["packageDirectories"] = json!(request.packages.iter().filter(|p| p.extensions).map(|p| p.directory).collect::<Vec<_>>());
+    }
     catalog["activeTools"] = json!(tools);
     catalog["planMode"] = json!(request.plan_mode);
     catalog["secureProject"] = json!(request.secure_project);

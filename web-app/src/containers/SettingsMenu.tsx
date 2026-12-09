@@ -1,5 +1,5 @@
 import { useLocation } from '@tanstack/react-router'
-import { Bot, Plug, Puzzle } from 'lucide-react'
+import { Bot, Package, Plug, Puzzle } from 'lucide-react'
 import { route } from '@/constants/routes'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
@@ -57,6 +57,14 @@ export function SettingsNavigation() {
           active={isPathActive(pathname, route.connectors.index, true)}
           trailing={!connectorsBadgeSeen && <NewBadge />}
         />
+        {IS_TAURI && !IS_IOS && !IS_ANDROID && (
+          <NavRow
+            to={route.piPackages}
+            label={t('common:piPackages.title')}
+            icon={<Package size={16} />}
+            active={isPathActive(pathname, route.piPackages)}
+          />
+        )}
         <NavRow
           to={route.skills.index}
           label={t('common:skills')}

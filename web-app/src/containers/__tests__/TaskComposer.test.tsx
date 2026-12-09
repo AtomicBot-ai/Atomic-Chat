@@ -1,3 +1,4 @@
+import { usePackageSelection } from '@/stores/pi-packages'
 import { StrictMode } from 'react'
 import { queuedCapture } from '@/lib/telemetry-queue'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -146,6 +147,19 @@ describe('creating a task', () => {
     expect(useInitialMessage.getState().consume('task')?.text).toBe(
       'Review this project'
     )
+  })
+
+  it('hands the draft package selection to the new task before navigation', async () => {
+    const draft = taskDraftKey(project.id)
+    usePackageSelection.setState({ byChat: { other: ['other-package'] } })
+    usePackageSelection.getState().setPackage(draft, 'reviewer', true)
+    render(<TaskComposer project={project} />)
+    fireEvent.click(screen.getByRole('button'))
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+    expect(usePackageSelection.getState().byChat).toEqual({
+      task: ['reviewer'],
+      other: ['other-package'],
+    })
   })
 
   it('moves planning from a project draft to its first turn only', async () => {

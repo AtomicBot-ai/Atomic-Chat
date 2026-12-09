@@ -1,10 +1,6 @@
 import React, { memo, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import {
-  IconExternalLink,
-  IconLoader2,
-  IconSettings,
-} from '@tabler/icons-react'
+import { IconSearch, IconLoader2, IconSettings } from '@tabler/icons-react'
 import { toast } from 'sonner'
 import { ChevronRight } from 'lucide-react'
 
@@ -38,7 +34,15 @@ import {
 } from '@/constants/mcp-connectors'
 import { route } from '@/constants/routes'
 import { useAppState } from '@/hooks/useAppState'
-import { useServiceHub } from '@/hooks/useServiceHub'
+import { useAgentMode } from '@/hooks/useAgentMode'
+import {
+  usePackageSelection,
+  loadInstalled,
+  noPackages,
+  rememberCatalogOrigin,
+  usablePackage,
+  usePiPackages,
+} from '@/stores/pi-packages'
 import { useMCPServerStatuses } from '@/hooks/useMCPServerStatuses'
 import { effectiveMcpStatus } from '@/lib/mcp-effective-status'
 import { useMCPServerToggle } from '@/hooks/useMCPServerToggle'
@@ -73,6 +77,7 @@ interface DropdownPluginsProps {
     sentConnectors: number,
     activeConnectors: number
   ) => React.ReactNode
+  packageScope?: string
   agent?: boolean
   initialMessage?: boolean
   // A project page's composer: that project's secure policy applies.
@@ -156,6 +161,7 @@ function SectionHeader({
 export default memo(function DropdownPlugins({
   children,
   agent = false,
+  packageScope,
   initialMessage = false,
   projectId,
   onOpenChange,
@@ -177,7 +183,14 @@ export default memo(function DropdownPlugins({
   const openingToolsDialog = useRef(false)
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const serviceHub = useServiceHub()
+  const installed = usePiPackages((s) => s.installed)
+  const ids = usePackageSelection(
+    (s) => s.byChat[packageScope ?? ''] ?? noPackages
+  )
+  const planning = useAgentMode((s) => s.planModes[packageScope ?? ''])
+  React.useEffect(() => {
+    if (agent && isOpen && IS_TAURI) void loadInstalled(true)
+  }, [agent, isOpen])
 
   const allTools = useAppState((state) => state.tools)
   const mcpServers = useMCPServers((state) => state.mcpServers)
@@ -514,29 +527,75 @@ export default memo(function DropdownPlugins({
                 <Collapsible open={packagesOpen} onOpenChange={setPackagesOpen}>
                   <SectionHeader
                     label={t('common:pluginsMenu.packages')}
+                    count={
+                      installed.filter(
+                        (p) =>
+                          ids.includes(p.id) &&
+                          usablePackage(p, Boolean(secure || planning))
+                      ).length
+                    }
                     open={packagesOpen}
                     onToggle={() => setPackagesOpen((open) => !open)}
                   />
                   <CollapsibleContent
                     className={cn(collapsiblePanelAnimation, 'pl-3')}
                   >
+                    {packageScope &&
+                      installed.map((p) => {
+                        const limited = Boolean(secure || planning)
+                        const available = usablePackage(p, limited)
+                        return (
+                          <DropDrawerItem
+                            key={p.id}
+                            onSelect={(e) => e.preventDefault()}
+                            onClick={(e) => e.preventDefault()}
+                            icon={
+                              <Switch
+                                aria-label={p.name}
+                                checked={available && ids.includes(p.id)}
+                                disabled={!available}
+                                onCheckedChange={(enabled) => {
+                                  usePackageSelection
+                                    .getState()
+                                    .setPackage(packageScope, p.id, enabled)
+                                  toast.info(t('common:piPackages.nextTurn'))
+                                }}
+                              />
+                            }
+                          >
+                            <span className="flex min-w-0 flex-col">
+                              <span className="truncate">{p.name}</span>
+                              {limited && p.extensions && (
+                                <small className="text-muted-foreground">
+                                  {t('common:piPackages.restricted')}
+                                </small>
+                              )}
+                            </span>
+                          </DropDrawerItem>
+                        )
+                      })}
                     <DropDrawerItem
                       className="py-2"
                       onSelect={() => {
-                        void serviceHub
-                          .opener()
-                          .open('https://pi.dev/packages')
-                          .catch((error) => toast.error(String(error)))
+                        rememberCatalogOrigin()
+                        void navigate({
+                          to: route.piPackages,
+                          search: {
+                            scope: packageScope,
+                            restricted:
+                              Boolean(secure || planning) || undefined,
+                          },
+                        })
                       }}
                     >
+                      <IconSearch
+                        size={16}
+                        aria-hidden="true"
+                        className="text-muted-foreground"
+                      />
                       <span className="text-sm">
                         {t('common:pluginsMenu.browsePackages')}
                       </span>
-                      <IconExternalLink
-                        size={16}
-                        aria-hidden="true"
-                        className="shrink-0 text-muted-foreground"
-                      />
                     </DropDrawerItem>
                   </CollapsibleContent>
                 </Collapsible>

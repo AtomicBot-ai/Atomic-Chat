@@ -312,6 +312,18 @@ pub async fn launch(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
+    if !request.packages.is_empty() {
+        let data = dir
+            .parent()
+            .and_then(std::path::Path::parent)
+            .ok_or("Invalid Pi profile path")?;
+        super::packages::add_arguments(
+            &mut command,
+            &data.join("pi-packages"),
+            &request.packages,
+            request.secure_project || request.plan_mode,
+        );
+    }
     if let Some(path) = resume {
         command.arg("--session").arg(path);
     }

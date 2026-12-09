@@ -169,7 +169,12 @@ describe('DropdownPlugins', () => {
   it.each([true, false])(
     'opens the Pi catalog from an agent chat (draft=%s)',
     async (initialMessage) => {
-      renderDropdown({ agent: true, initialMessage, skills: [] })
+      renderDropdown({
+        agent: true,
+        initialMessage,
+        packageScope: 'composer',
+        skills: [],
+      })
       const packages = screen.getByRole('button', {
         name: 'common:pluginsMenu.packages',
       })
@@ -183,7 +188,10 @@ describe('DropdownPlugins', () => {
       expect(screen.queryByRole('button', browse)).toBeNull()
       await userEvent.click(packages)
       await userEvent.click(screen.getByRole('button', browse))
-      expect(open).toHaveBeenCalledWith('https://pi.dev/packages')
+      expect(navigate).toHaveBeenCalledWith({
+        to: '/settings/pi-packages',
+        search: { scope: 'composer', restricted: undefined },
+      })
     }
   )
 

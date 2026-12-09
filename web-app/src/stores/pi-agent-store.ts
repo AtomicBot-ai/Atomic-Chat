@@ -1,3 +1,4 @@
+import { usePackageSelection, recordPackageCommands, type PackageCommand } from '@/stores/pi-packages'
 import {
   capturePiMessage,
   capturePiStreamInterruption,
@@ -243,9 +244,10 @@ export async function reconnectAgent(id: string) {
   }
   const [state, commands] = await Promise.all([
     callPi<{ isStreaming: boolean; thinkingLevel: string }>(id, 'get_state'),
-    callPi<{ commands: { name: string }[] }>(id, 'get_commands'),
+    callPi<{ commands: PackageCommand[] }>(id, 'get_commands'),
   ])
   if (generation.get(id) !== serial) return
+  recordPackageCommands(id, commands.commands)
   const sessionModel = current(id).sessionModel
   if (state.isStreaming && sessionModel) {
     holdSessionModel(id, sessionModel)
@@ -1078,6 +1080,7 @@ export async function sendAgent(
     const info = await startPi(
       {
         threadId: id,
+        packageIds: usePackageSelection.getState().byChat[id],
         cwd: agent.cwd,
         planMode,
         sessionFile: agent.sessionFile,
@@ -1106,11 +1109,12 @@ export async function sendAgent(
         metadata: { agent: { ...agent, sessionFile: info.sessionFile } },
       })
     const [commands, state] = await Promise.all([
-      callPi<{ commands: { name: string }[] }>(id, 'get_commands'),
+      callPi<{ commands: PackageCommand[] }>(id, 'get_commands'),
       callPi<{ thinkingLevel: string }>(id, 'get_state'),
     ])
     signal.throwIfAborted()
     if (generation.get(id) !== serial) return
+    recordPackageCommands(id, commands.commands)
     void refreshAgentContext(id, serial).catch(() => {})
     // A resumed session can carry the level of its previous turn.
     if (state.thinkingLevel !== effort.level)

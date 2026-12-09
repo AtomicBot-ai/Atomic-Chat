@@ -1,3 +1,4 @@
+import { usePackageSelection } from '@/stores/pi-packages'
 import { usePiScreenView } from '@/hooks/usePiScreenView'
 import { capturePiFailure } from '@/lib/pi/telemetry'
 import { useRef, useState } from 'react'
@@ -47,6 +48,8 @@ export function TaskComposer({
     setSubmitting(true)
     setError('')
     const modes = useAgentMode.getState()
+    const selection = usePackageSelection.getState()
+    const packageIds = selection.byChat[composer]
     const workspace = modes.workspaces[composer]
     const planning = Boolean(modes.planModes[composer])
     const approvalMode = modes.getApprovalMode(composer)
@@ -92,6 +95,7 @@ export function TaskComposer({
         modes.addExternalRoot(thread.id, root)
       }
       modes.setApprovalMode(thread.id, approvalMode)
+      selection.handoff(composer, thread.id, packageIds)
       modes.setPlanMode(thread.id, planning)
       useInitialMessage.getState().set(thread.id, { text, files })
       await navigate({

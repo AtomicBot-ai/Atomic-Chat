@@ -1,28 +1,17 @@
 # Pi packages in Agent Mode
 
-## Catalog entry point
+## Desktop catalog
 
-In both new and existing agent chats, Packages is the first section in the composer's Plugins menu. It starts collapsed. Its only action, Browse packages, opens the [Pi package catalog](https://pi.dev/packages) in the system browser. The section has no count until users can enable packages.
+Settings → Workspace → Pi packages opens the catalog. From an agent composer, Plugins → Packages → Browse packages opens the same page with the originating draft or thread. The eight popular packages are ranked by monthly npm downloads. Search covers names and descriptions throughout the index. All packages and search results load in batches of 50.
 
-## In-app catalog and installation
+The catalog consumes the validated daily snapshot from atomic-chat-conf and caches it locally. A first visit offline offers a retry. The Installed tab reads the profile independently of the catalog. Initial rollout can read the pinned published snapshot until the daily workflow lands on main. [Index publisher](https://github.com/AtomicBot-ai/atomic-chat-conf/pull/74).
 
-Replace the external catalog action with an in-app catalog that preserves the originating chat and its draft. Search npm packages tagged `pi-package` by name and description. Show the source, exact version, and declared or discovered extensions, skills, prompt templates and themes. Identify executable code and explain its access to the agent process before installation. Show compatibility with the bundled Pi version and Atomic's RPC interface, including limitations for terminal UI and themes.
+## Installation and activation
 
-Offer **Install and enable in this chat**. Store the resolved version and its resources once in the Atomic Chat data profile. Expose search, list, install, update and remove through the desktop service. Report an installation error in the catalog and retain the working version if an update fails. Updates and removal are explicit catalog actions.
+Details show the exact version, npm source and declared resources. For convention-based packages the installer inspects the downloaded files. Install from settings to add a package to the local profile, or install and enable it for the originating chat. Use Installed to remove a version or review an available update.
 
-## Chat selection and runtime
+The desktop installer invokes the bundled Pi CLI and stages an exact public npm version before switching the registry. The agent resolves chat selections at launch. A running turn keeps its existing resources. Templates and skills are discoverable from installed metadata, and extension commands are reported by Pi when the session loads them. Terminal themes require a terminal interface. Plan Mode and secure projects load only selected Markdown resources. [Runtime decision](decisions/2026-12-09-load-selected-pi-packages.md).
 
-List installed packages in the Packages section with a switch per package. Its badge counts the packages enabled for that chat. Store selection with the chat and carry a new draft's selection into its created thread. Installation in one chat leaves the package available for other chats to select.
+## Release checks
 
-At Pi startup, resolve the chat's selection to installed local resources. Keep the installation registry outside the per-thread profile, whose settings Atomic regenerates. Load compatible resources explicitly, include eligible package tools in the active tool list, and surface registered commands in the composer. Loading installed packages must work offline. If the agent is busy, apply selection, updates or removal on the next launch after the current response. Keep files needed by a running session until it finishes.
-
-For Plan Mode and secure projects, allow only declarative resources compatible with the host's existing tool restrictions. Exclude executable extension entry points before loading any module, including when a package bundles both types.
-
-## Acceptance checks
-
-- Check menu ordering and agent-only visibility in a draft and an existing chat. Verify mouse and keyboard expansion keep the menu open and Browse packages invokes the system opener.
-- Use fixture packages to verify search, exact-version installation, failed updates, and offline loading. Check a template command in the composer and a registered tool in the agent's active tools.
-- Toggle a package in two chats independently, resume a chat, and apply a change requested during a response. Verify removal clears stale selections and subsequent launches omit removed resources.
-- Run a mixed-resource fixture through the Plan Mode and secure-project resource selection paths. Verify executable code never loads there.
-
-Package format and discovery follow the [Pi 1.7.0 package documentation](https://github.com/earendil-works/pi/blob/v1.7.0/packages/coding-agent/docs/packages.md).
+Fixture and component tests cover search, cache recovery, draft handoff, install and remove actions, package discovery and restricted-mode arguments. Chromium measures the catalog and its detail dialog at 1024 and 1280 pixels. Before release, verify packaged installation, offline reuse and updates on macOS, Windows and Linux with a template and an executable tool. Include a failed update and a session that was active during a package change.

@@ -1,3 +1,4 @@
+import { returningFromPackageCatalog, usePackageSelection } from '@/stores/pi-packages'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { ConversationHome } from '@/components/ConversationHome'
@@ -10,7 +11,12 @@ export const Route = createFileRoute('/agent/')({
   beforeLoad: () => {
     if (!currentDesktopPlatform()) throw redirect({ to: '/' })
   },
-  onEnter: resetStandaloneWorkspace,
+  onEnter: () => {
+    if (!returningFromPackageCatalog()) {
+      resetStandaloneWorkspace()
+      usePackageSelection.getState().clearChat(AGENT_HOME_DRAFT)
+    }
+  },
   component: AgentHome,
 })
 function AgentHome() {

@@ -23,6 +23,9 @@ const EXPECTED_DESKTOP_ONLY = new Set([
   'pi_agent_status',
   'pi_agent_stop',
   'pi_agent_ui_respond',
+  'pi_packages_install',
+  'pi_packages_list',
+  'pi_packages_remove',
   // Free space and file system of a download destination for the queue's
   // admission check. Mobile keeps `get_download_free_space`, which the web
   // preflight falls back to when this command is missing.

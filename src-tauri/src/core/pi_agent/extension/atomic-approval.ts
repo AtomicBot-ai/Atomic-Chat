@@ -192,6 +192,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
         reasoning?: Record<string, unknown>
       }
     >
+    packageDirectories?: string[]
     activeTools?: string[]
     planMode?: boolean
     secureProject?: boolean
@@ -486,7 +487,14 @@ export default function atomicApproval(pi: ExtensionAPI) {
     })
   }
   pi.on('session_start', (_event, ctx) => {
-    if (catalog.activeTools) pi.setActiveTools(catalog.activeTools)
+    if (catalog.activeTools) {
+      const packageRoots = (catalog.packageDirectories ?? []).map(id => '/pi-packages/' + id + '/')
+      const extra = packageRoots.length ? pi.getAllTools().filter(tool =>
+        (tool.exposure === 'direct' || tool.exposure === 'model-only') &&
+        packageRoots.some(root => tool.sourceInfo?.path?.replaceAll('\\', '/').includes(root))
+      ).map(tool => tool.name) : []
+      pi.setActiveTools([...new Set([...catalog.activeTools, ...extra])])
+    }
     const active = new Set(pi.getActiveTools())
     if (catalog.tools.some((tool) => !active.has(tool.alias)))
       throw new Error('Atomic Chat connector tools failed to load')
