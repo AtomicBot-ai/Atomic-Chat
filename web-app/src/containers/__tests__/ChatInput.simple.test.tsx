@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLayoutEffect, type ReactNode } from 'react'
 import ChatInput from '../ChatInput'
+import * as fileBytes from '@/lib/readFileBytes'
 import { getModelCapabilities } from '@/lib/models'
 import { TEMPORARY_CHAT_ID } from '@/constants/chat'
 import { useChatAttachments } from '@/hooks/useChatAttachments'
@@ -1726,6 +1727,47 @@ describe('ChatInput', () => {
       })
     )
     unmount()
+  })
+
+  it('accepts a WAV from the paperclip for an upstream audio projector', async () => {
+    const model = {
+      id: 'Rumble-2-Flash-Q8_0',
+      capabilities: ['audio_to_text'],
+      settings: {},
+    } as Model
+    useModelProvider.setState({
+      selectedProvider: 'llamacpp-upstream',
+      selectedModel: model,
+      providers: [
+        {
+          provider: 'llamacpp-upstream',
+          active: true,
+          models: [model],
+          settings: [],
+        } as ModelProvider,
+      ],
+    })
+    const path = 'C:/Audio/clip.wav'
+    seedPicker([path])
+    const read = vi.spyOn(fileBytes, 'readFileBytes').mockResolvedValue({
+      bytes: new Uint8Array([1, 2, 3]),
+      size: 3,
+    })
+    try {
+      render(<ChatInput />)
+      fireEvent.click(screen.getByTestId('composer-attach'))
+      await waitFor(() =>
+        expect(useChatAttachments.getState().getAttachments()).toEqual([
+          expect.objectContaining({
+            type: 'audio',
+            name: 'clip.wav',
+            dataUrl: 'data:audio/wav;base64,AQID',
+          }),
+        ])
+      )
+    } finally {
+      read.mockRestore()
+    }
   })
 
   it('opens no picker while attachments are off in Settings', async () => {

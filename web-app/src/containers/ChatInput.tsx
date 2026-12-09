@@ -767,14 +767,13 @@ const ChatInput = memo(function ChatInput({
     [selectedModel]
   )
 
-  // Audio input is gated on the model's `audio` capability (omni/audio-capable
-  // models such as Gemma 4 via the MLX backend). Audio picked or dropped for
-  // any other model is refused with a toast — unlike images, there is no
-  // download-a-model prompt to fall back to.
-  const hasAudio = useMemo(
-    () => selectedModel?.capabilities?.includes('audio') ?? false,
-    [selectedModel?.capabilities]
-  )
+  // MLX advertises audio input as `audio`. The upstream llama.cpp extension
+  // reports `audio_to_text` for a GGUF with an audio projector.
+  const capabilities = selectedModel?.capabilities
+  const hasAudio =
+    capabilities?.includes('audio') ||
+    (selectedProvider === 'llamacpp-upstream' &&
+      capabilities?.includes('audio_to_text'))
 
   // Auto-disable browser feature when model doesn't support it
   useEffect(() => {

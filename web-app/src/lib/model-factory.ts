@@ -488,7 +488,7 @@ function createCustomFetch(
  * Why this exists: the `@ai-sdk/openai-compatible` message converter only
  * understands `image/*` file parts and throws on audio, so audio can't ride the
  * normal message path. We therefore strip audio upstream and re-attach it here,
- * directly on the JSON the MLX (mlx-vlm/omni) server receives. The audio is
+ * directly on the JSON the local chat server receives. The audio is
  * appended to the last `role: 'user'` message so it stays attached to the
  * user's turn across tool-call round-trips.
  */
@@ -1522,7 +1522,8 @@ export class ModelFactory {
           modelId,
           provider,
           localInjected,
-          providerName
+          providerName,
+          audioParts
         )
 
       case 'mlx':
@@ -1613,7 +1614,8 @@ export class ModelFactory {
     modelId: string,
     provider?: ProviderObject,
     parameters: Record<string, unknown> = {},
-    engineName: 'llamacpp' | 'llamacpp-upstream' | 'atomic-prism' = 'llamacpp'
+    engineName: 'llamacpp' | 'llamacpp-upstream' | 'atomic-prism' = 'llamacpp',
+    audioParts: AudioInputPart[] = []
   ): Promise<LanguageModel> {
     const sessionInfo = await ModelFactory.resolveLocalSession(
       engineName,
@@ -1640,8 +1642,10 @@ export class ModelFactory {
     const liveFetch = createHoldingFetch(
       engineName,
       modelId,
-      createLiveSessionFetch(customFetch, () =>
-        ModelFactory.resolveFreshLocalSession(engineName, modelId, provider)
+      createLiveSessionFetch(
+        createAudioInjectingFetch(customFetch, audioParts),
+        () =>
+          ModelFactory.resolveFreshLocalSession(engineName, modelId, provider)
       )
     )
 

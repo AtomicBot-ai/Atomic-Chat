@@ -217,7 +217,7 @@ const GRAMMAR_CONSTRAINED_PROVIDERS = new Set<string>([
 ])
 
 /// Map an audio MIME type to the `format` string expected by the OpenAI-style
-/// `input_audio` content part (which the MLX/omni backend consumes).
+/// `input_audio` content part for a local chat-completions endpoint.
 function audioMediaTypeToFormat(mediaType: string): string {
   const mt = mediaType.toLowerCase()
   if (mt.includes('mpeg') || mt.includes('mp3')) return 'mp3'
@@ -233,7 +233,7 @@ function audioMediaTypeToFormat(mediaType: string): string {
 /// media type, but the `@ai-sdk/openai-compatible` message converter only
 /// understands `image/*` file parts and throws `UnsupportedFunctionalityError`
 /// on anything else — so audio never travels through the normal message path.
-/// Instead we extract it here and inject it at the MLX fetch layer.
+/// Instead we extract it here and inject it into the outgoing local request.
 export function extractAudioInputParts(
   messages: UIMessage[]
 ): Array<{ data: string; format: string }> {
@@ -268,7 +268,7 @@ export function extractAudioInputParts(
 /// does understand `application/pdf` — would receive our `url`, a local
 /// filesystem path the SDK cannot resolve, as the document body. Every other
 /// attachment kind reaches the model through its own channel: audio as
-/// `input_audio` at the MLX fetch layer (see `extractAudioInputParts`),
+/// `input_audio` in the outgoing local request (see `extractAudioInputParts`),
 /// documents as text folded in by `mapUserInlineAttachments` or retrieved by
 /// the RAG tools. So a non-image file part is never information — only a way
 /// to break the request.
@@ -1846,12 +1846,11 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
         )
         const hasOverride = Object.keys(effectiveReasoningOverride).length > 0
 
-        // Audio attachments (omni/audio-capable models, MLX backend) are
-        // injected as `input_audio` at the MLX fetch layer rather than as
-        // file parts — the OpenAI-compatible converter rejects audio file
-        // parts. Only the MLX provider consumes them today.
+        // The SDK rejects audio file parts. These local chat endpoints accept
+        // the attachment as input_audio after the SDK serializes the message.
         const audioInputParts =
-          effectiveProviderName === 'mlx'
+          effectiveProviderName === 'mlx' ||
+          effectiveProviderName === 'llamacpp-upstream'
             ? extractAudioInputParts(options.messages)
             : []
         sendsAudio = audioInputParts.length > 0

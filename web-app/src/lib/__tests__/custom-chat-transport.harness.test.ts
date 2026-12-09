@@ -1,5 +1,7 @@
 import type { UIMessage } from '@ai-sdk/react'
 import type { LanguageModel } from 'ai'
+import { mockIPC } from '@tauri-apps/api/mocks'
+import type { Channel } from '@tauri-apps/api/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { localStorageKey } from '@/constants/localStorage'
@@ -190,6 +192,89 @@ describe('resolveTokenSpeed', () => {
 })
 
 describe('CustomChatTransport production harness', () => {
+  it('sends one WAV input_audio to the upstream llama.cpp chat endpoint', async () => {
+    const modelId = 'Rumble-2-Flash-Q8_0'
+    const provider = 'llamacpp-upstream'
+    const model = { id: modelId, capabilities: ['audio_to_text'], settings: {} }
+    useModelProvider.setState({
+      selectedProvider: provider,
+      selectedModel: model as Model,
+      providers: [
+        {
+          provider,
+          active: true,
+          settings: [],
+          models: [model],
+        } as ModelProvider,
+      ],
+    })
+    seedServiceHub({
+      models: { startModel: vi.fn().mockResolvedValue(undefined) } as never,
+      rag: { getTools: vi.fn().mockResolvedValue([]) } as never,
+    })
+    const requests = vi.fn()
+    mockIPC((command, args) => {
+      if (command === 'resolve_local_session')
+        return { port: 4321, api_key: 'fixture' }
+      if (command === 'stream_local_http') {
+        const { url, body, onChunk } = args as {
+          url: string
+          body: string
+          onChunk: Channel<{ data: string; done: boolean }>
+        }
+        requests(url, JSON.parse(body))
+        onChunk.onmessage({ data: 'data: [DONE]\n\n', done: true })
+        return 200
+      }
+    })
+    // Mono PCM WAV, 16 kHz, with two distinct samples.
+    const wav =
+      'UklGRigAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQQAAAABAAIA'
+    const transport = new CustomChatTransport()
+    await readChunks(
+      await transport.sendMessages({
+        chatId: 'rumble-audio',
+        messages: [
+          userMessage,
+          {
+            id: 'reply',
+            role: 'assistant',
+            parts: [{ type: 'text', text: 'Ready.' }],
+          },
+          {
+            id: 'clip',
+            role: 'user',
+            parts: [
+              { type: 'text', text: 'Transcribe.' },
+              {
+                type: 'file',
+                mediaType: 'audio/wav',
+                url: `data:audio/wav;base64,${wav}`,
+              },
+            ],
+          },
+        ],
+        abortSignal: undefined,
+        trigger: 'submit-message',
+        messageId: undefined,
+      })
+    )
+
+    expect(requests).toHaveBeenCalledTimes(1)
+    const [url, body] = requests.mock.calls[0]
+    expect(url).toBe('http://127.0.0.1:4321/v1/chat/completions')
+    expect(body.messages.at(-1)).toEqual({
+      role: 'user',
+      content: [
+        { type: 'text', text: 'Transcribe.' },
+        { type: 'input_audio', input_audio: { data: wav, format: 'wav' } },
+      ],
+    })
+    expect(JSON.stringify(body.messages.slice(0, -1))).not.toContain(
+      'input_audio'
+    )
+  })
+
   it('preserves delta order while stripping leaked MLX special tokens', async () => {
     vi.spyOn(ModelFactory, 'createModel').mockResolvedValue(
       fakeStreamingModel([
