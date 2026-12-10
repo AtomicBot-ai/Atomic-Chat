@@ -1,3 +1,4 @@
+import { useGitHubStarPrompt } from '@/hooks/useGitHubStarPrompt'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, createFileRoute, useParams, useSearch, useNavigate } from '@tanstack/react-router'
 import { cn, getModelDisplayName } from '@/lib/utils'
@@ -770,6 +771,8 @@ function ThreadDetail() {
     updateRagToolsAvailability,
     disabledTools, // Re-run when tools are enabled/disabled
   ])
+
+  useGitHubStarPrompt(status === CHAT_STATUS.STREAMING)
 
   // Content growth does not emit a scroll event, so only actual reader
   // scrolling may pause tail-following. Token updates remain coalesced to one

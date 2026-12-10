@@ -1,4 +1,8 @@
 {
+  "githubStar": {
+    "title": "Atomic Chat は気に入りましたか？",
+    "action": "GitHub でスターを付ける"
+  },
   "pi": {
     "needsInput": "入力待ち",
     "cloneTask": "タスクを複製",

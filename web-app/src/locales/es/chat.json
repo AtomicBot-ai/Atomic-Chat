@@ -1,4 +1,8 @@
 {
+  "githubStar": {
+    "title": "¿Te gusta Atomic Chat?",
+    "action": "Dar una estrella en GitHub"
+  },
   "pi": {
     "needsInput": "Espera respuesta",
     "cloneTask": "Clonar tarea",

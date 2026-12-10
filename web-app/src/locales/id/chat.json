@@ -1,4 +1,8 @@
 {
+  "githubStar": {
+    "title": "Suka Atomic Chat?",
+    "action": "Beri bintang di GitHub"
+  },
   "pi": {
     "needsInput": "Perlu masukan",
     "cloneTask": "Kloning tugas",

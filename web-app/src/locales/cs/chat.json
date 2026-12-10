@@ -1,4 +1,8 @@
 {
+  "githubStar": {
+    "title": "Líbí se vám Atomic Chat?",
+    "action": "Dát hvězdu na GitHubu"
+  },
   "pi": {
     "needsInput": "Čeká na odpověď",
     "cloneTask": "Klonovat úlohu",

@@ -1,3 +1,4 @@
+import { useGitHubStarPrompt } from '@/hooks/useGitHubStarPrompt'
 import { usePiScreenView } from '@/hooks/usePiScreenView'
 import { CircleHelp, Loader2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
@@ -106,6 +107,8 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
     }
     return groups
   }, [view.messages, pending, id])
+  useGitHubStarPrompt(view.streaming)
+
   const reasoningScroll = useReasoningAutoScroll(view.streaming, messages)
   // The optimistic user message is replaced by its persisted copy mid-turn.
   // Use the turn number so that handoff never pulls a reader back to the bottom.
