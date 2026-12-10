@@ -1,7 +1,11 @@
 import { expect, it } from 'vitest'
 import type { CatalogModel } from '@/services/models/types'
 import { atomicModelCatalogBaseline } from '@janhq/core'
-import { atomicEngineCards, atomicEngineDiscoveryCards } from '@/services/models/hf-catalog'
+import {
+  atomicEngineCards,
+  atomicEngineDiscoveryCards,
+  catalogChatModel,
+} from '@/services/models/hf-catalog'
 import { pickDownloadQuant } from '../model-card'
 import {
   atomicEngineCard,
@@ -59,6 +63,18 @@ it('shows three pinned weights on one card and limits the engine action to those
       compact.replace('/Qwen4-35B-A3B-AD-', '/copy/Qwen4-35B-A3B-AD-')
     )
   ).toBe(false)
+})
+
+it('projects the full llama.cpp repository alongside the pinned Atomic Engine files', () => {
+  const repo = 'AtomicChat/Qwen4-35B-A3B-GGUF'
+  const catalog = atomicModelCatalogBaseline()
+  const pinned = atomicEngineCards(catalog).get(repo.toLowerCase())
+  const full = catalogChatModel(repo, catalog)
+
+  expect(pinned?.quants).toHaveLength(3)
+  expect(full?.quants?.map(({ model_id }) => model_id)).toContain('AtomicChat/Qwen4-35B-A3B-AD-Q5_K_M')
+  expect(full?.quants?.length).toBeGreaterThan(pinned?.quants?.length ?? 0)
+  expect(full?.mmproj_models?.length).toBeGreaterThan(0)
 })
 
 it('respects removal from the remote collection and narrows a legacy whole-card reference', () => {

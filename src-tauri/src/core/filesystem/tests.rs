@@ -11,11 +11,26 @@ fn test_rm() {
     let path = "test_rm_dir";
     fs::create_dir_all(get_jan_data_folder_path(app.handle().clone()).join(path)).unwrap();
     let args = vec![format!("file://{path}").to_string()];
-    let result = rm(app.handle().clone(), args);
+    let result = tauri::async_runtime::block_on(rm(app.handle().clone(), args));
     assert!(result.is_ok());
     assert!(!get_jan_data_folder_path(app.handle().clone())
         .join(path)
         .exists());
+}
+
+#[test]
+fn test_rm_validates_every_path_before_removing_the_first() {
+    let data = tempfile::tempdir().unwrap();
+    let app = app_with_core_root(data.path(), None);
+    let first = data.path().join("first");
+    fs::write(&first, "fixture").unwrap();
+    let inputs = vec![
+        first.to_string_lossy().into_owned(),
+        data.path().join("missing").to_string_lossy().into_owned(),
+    ];
+    let result = tauri::async_runtime::block_on(rm(app.handle().clone(), inputs));
+    assert!(result.is_err());
+    assert_eq!(fs::read_to_string(first).unwrap(), "fixture");
 }
 
 #[test]

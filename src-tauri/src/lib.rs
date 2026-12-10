@@ -346,6 +346,18 @@ pub fn run() {
         core::atomic_core::strata_models::atomic_strata_jobs,
         core::atomic_core::strata_models::atomic_strata_finish_install,
         core::atomic_core::strata_models::atomic_strata_remove_model,
+        core::atomic_core::splash_models::atomic_splash_acquire,
+        core::atomic_core::splash_snapshot::atomic_splash_probe_snapshot_file,
+        core::atomic_core::splash_snapshot::atomic_splash_probe_local_weights,
+        core::atomic_core::splash_snapshot::atomic_splash_list_local_checkpoint,
+        core::atomic_core::splash_snapshot::atomic_splash_probe_local_checkpoint_file,
+        core::atomic_core::splash_models::atomic_splash_jobs,
+        core::atomic_core::splash_models::removal::atomic_splash_preview_source_removal,
+        core::atomic_core::splash_models::removal::atomic_splash_remove_source,
+        core::atomic_core::splash_models::atomic_splash_job_plan,
+        core::atomic_core::splash_models::atomic_splash_cleanup_drafts,
+        core::atomic_core::splash_models::atomic_splash_pause,
+        core::atomic_core::splash_models::atomic_splash_cancel,
         // The progress bar's "restart now" (Windows) / "sign out now" (Linux) for a managed setup.
         core::atomic_core::commands::atomic_core_finish_session_step,
     ]);

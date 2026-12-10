@@ -20,9 +20,18 @@ vi.mock('@/i18n/react-i18next-compat', () => ({
 
 // The download options have tests of their own.
 vi.mock('@/containers/hub/DownloadOptionsSelect', () => ({
-  DownloadOptionsSelect: ({ model }: { model: CatalogModel }) => (
-    <section data-testid="download-options">{model.model_name}</section>
+  DownloadOptionsSelect: ({ model, atomicSelected, budgetBytes }: {
+    model: CatalogModel
+    atomicSelected?: boolean
+    budgetBytes: number
+  }) => (
+    <section data-testid="download-options" data-atomic={String(Boolean(atomicSelected))} data-budget={budgetBytes}>
+      {model.model_name}
+    </section>
   ),
+}))
+vi.mock('@/containers/hub/SplashDownloadOptions', () => ({
+  SplashDownloadOptions: () => <section data-testid="splash-options" />,
 }))
 
 import { ModelDetailPanel } from '../ModelDetailPanel'
@@ -95,6 +104,55 @@ describe('ModelDetailPanel', () => {
       'AtomicChat/Qwen3.8-27B-GGUF'
     )
     expect(onFindLoras).toHaveBeenCalledWith('AtomicChat/Qwen3.8-27B-GGUF')
+  })
+
+  it('switches between a single native or Splash download form and its estimates', async () => {
+    renderPanel(model(), { engines: ['llamacpp-upstream', 'llamacpp', 'splash'] })
+    expect(screen.getByTestId('download-options')).toBeVisible()
+    expect(screen.queryByTestId('splash-options')).not.toBeInTheDocument()
+    expect(screen.getByText('hub:table.column.downloadSize')).toBeVisible()
+
+    await userEvent.click(screen.getByRole('button', { name: /hub:filters.engine llama\.cpp/i }))
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Splash' }))
+    expect(screen.getByTestId('splash-options')).toBeVisible()
+    expect(screen.queryByTestId('download-options')).not.toBeInTheDocument()
+    expect(screen.queryByText('hub:table.column.downloadSize')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'hub:filters.engine Splash' }))
+    await userEvent.click(screen.getByRole('menuitemradio', { name: /^llama\.cpp$/i }))
+    expect(screen.getByTestId('download-options')).toBeVisible()
+    expect(screen.queryByTestId('splash-options')).not.toBeInTheDocument()
+  })
+
+  it('opens the Splash kit by default when the Hub is filtered to Splash', () => {
+    renderPanel(model(), { engines: ['llamacpp-upstream', 'splash'], splashSelected: true })
+    expect(screen.getByRole('button', { name: 'hub:filters.engine Splash' })).toBeVisible()
+    expect(screen.getByTestId('splash-options')).toBeVisible()
+    expect(screen.queryByTestId('download-options')).not.toBeInTheDocument()
+  })
+
+  it('keeps llama.cpp and Splash selectable when filtered to Atomic Engine', async () => {
+    const user = userEvent.setup()
+    renderPanel(model(), {
+      atomicSelected: true,
+      engines: ['llamacpp-upstream', 'llamacpp', 'atomic-engine', 'splash'],
+      onFindLoras: vi.fn(),
+    })
+    expect(screen.getByTestId('download-options')).toHaveAttribute('data-atomic', 'true')
+
+    await user.click(screen.getByRole('button', { name: 'hub:filters.engine Atomic Engine' }))
+    const menu = screen.getByRole('menu')
+    expect(within(menu).getAllByRole('menuitemradio').map((item) => item.textContent))
+      .toEqual(['llama.cpp', 'Atomic Engine', 'Splash'])
+    await user.click(within(menu).getByRole('menuitemradio', { name: 'llama.cpp' }))
+    expect(screen.getByTestId('download-options')).toHaveAttribute('data-atomic', 'false')
+    expect(screen.getByTestId('download-options')).toHaveAttribute('data-budget', String(BUDGET))
+    expect(screen.getByRole('button', { name: 'hub:loras.find' })).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'hub:filters.engine llama.cpp' }))
+    await user.click(screen.getByRole('menuitemradio', { name: 'Splash' }))
+    expect(screen.getByTestId('splash-options')).toBeVisible()
+    expect(screen.queryByTestId('download-options')).not.toBeInTheDocument()
   })
 
   it('hides draft adapters and LoRA patches on the Atomic Engine card', () => {

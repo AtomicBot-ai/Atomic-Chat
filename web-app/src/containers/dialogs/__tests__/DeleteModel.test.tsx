@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -18,6 +18,11 @@ vi.mock('@/lib/model-deletion', () => deletion)
 vi.mock('@/hooks/useServiceHub', () => ({ useServiceHub: () => ({}) }))
 
 import { DialogDeleteModel } from '../DeleteModel'
+import { useModelProvider } from '@/hooks/useModelProvider'
+import type { SplashRemovalPreview } from '@/services/splash/install'
+
+const invoke = vi.hoisted(() => vi.fn())
+vi.mock('@tauri-apps/api/core', () => ({ invoke }))
 import { setManagedEnginesForTests, TENSORRT_LLM_ENGINE, VLLM_ENGINE } from '@/lib/managed-engines'
 
 const trt = {
@@ -123,4 +128,44 @@ describe('DialogDeleteModel with the three managed engines', () => {
     const [, options] = toast.success.mock.calls[0] as [string, { description: string }]
     expect(options.description).toContain('"size":"5.0 GB"')
   })
+})
+
+it('confirms deletion and all Splash variants in the same dialog', async () => {
+  const id = 'atomic-splash-bonsai25-text'
+  const source = { ...trt, provider: 'llamacpp-upstream', models: [{ id, model: id }] } as ModelProvider
+  const owner = { provider: 'llamacpp-upstream' as const, model_id: id, variant_id: 'model-removal' }
+  const bindings = [
+    { model_id: 'bonsai', variant_id: 'bonsai25-text', owner, release_id: 'fixture', fingerprint: 'one' },
+    { model_id: 'other', variant_id: 'shared-alias', owner: { ...owner, model_id: 'other' }, release_id: 'fixture', fingerprint: 'two' },
+  ]
+  const preview: SplashRemovalPreview = {
+    source_version: 'fixture',
+    maintenance: {
+      owner, action: 'remove', dependencies: bindings, phase: 'awaiting-confirmation',
+      operation_id: 'fixture', request_id: 'fixture', revision: 1, decision: null,
+    },
+  }
+  useModelProvider.setState({
+    providers: [{
+      ...source, provider: 'splash',
+      models: [{ ...source.models[0], splash: bindings[0] }],
+    }],
+  })
+  invoke.mockResolvedValueOnce(preview)
+  deletion.deleteLocalModel.mockResolvedValueOnce(undefined)
+  try {
+    render(<DialogDeleteModel provider={source} modelId={id} />)
+    fireEvent.click(screen.getByLabelText('providers:deleteModel.delete'))
+    expect(await screen.findByText('hub:splash.removeWithSource')).toBeInTheDocument()
+    expect(screen.getByText('bonsai25-text')).toBeInTheDocument()
+    expect(screen.getByText('shared-alias')).toBeInTheDocument()
+    expect(screen.queryByText('hub:splash.detachBeforeRemoving')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'providers:deleteModel.delete' }))
+    await waitFor(() => expect(deletion.deleteLocalModel).toHaveBeenLastCalledWith(
+      expect.anything(), id, source.provider, preview
+    ))
+    expect(invoke).toHaveBeenCalledWith('atomic_splash_preview_source_removal', { owner })
+  } finally {
+    act(() => useModelProvider.setState({ providers: [] }))
+  }
 })

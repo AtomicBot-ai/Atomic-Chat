@@ -35,6 +35,7 @@ export type CoreProvider =
   | 'fastflowlm'
   | 'atomic-engine'
   | 'strata'
+  | 'splash'
 
 export type Invoke = <T>(
   command: string,
@@ -281,6 +282,7 @@ export type CoreEngineBuildId =
   | 'geniex'
   | 'atomic-engine'
   | 'strata'
+  | 'splash'
 
 export interface CoreEngineBuildRef {
   tag: string

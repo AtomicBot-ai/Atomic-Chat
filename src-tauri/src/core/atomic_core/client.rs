@@ -396,6 +396,9 @@ fn control_call_timeout(method: &reqwest::Method, path: &str) -> Option<Duration
                 || ((path.starts_with("/backends/") || path.starts_with("/engine-builds/"))
                     && path.ends_with("/install"))
                 || (path.starts_with("/engines/") && path.ends_with("/update"))
+                || (path.starts_with("/models/splash/maintenance/")
+                    && (path.ends_with("/stage") || path.ends_with("/confirm")
+                        || path.ends_with("/decide") || path.ends_with("/finish")))
                 || path == "/loras/import"
                 || path == "/diffusion/model/load"
                 || path == "/audio/model/load"

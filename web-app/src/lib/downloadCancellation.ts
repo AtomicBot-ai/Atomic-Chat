@@ -1,4 +1,6 @@
 import { cancelStrata, isStrataTaskId } from '@/services/strata/install'
+import { cancelSplashJob, isSplashJobTask } from '@/services/splash/install'
+import { useDownloadStore } from '@/hooks/useDownloadStore'
 import { cancelFastFlowLmDownload } from '@/services/fastflowlm/install'
 import { isFastFlowLmDownloadId } from '@/lib/fastflowlm/download-id'
 import type { ServiceHub } from '@/services'
@@ -69,6 +71,16 @@ export function cancelDownload(
   download: { id: string; name: string },
   serviceHub: ServiceHub
 ): void {
+  if (isSplashJobTask(download.id)) {
+    void cancelSplashJob(download.id).then(() => {
+      const store = useDownloadStore.getState()
+      store.removeDownload(download.id)
+      store.clearPausedDownload(download.id)
+      store.clearResumableDownload(download.id)
+      store.removeLocalDownloadingModel(download.id)
+    }).catch(console.warn)
+    return
+  }
   if (isDiffusionModelDownloadTaskId(download.id)) {
     void cancelCheckpointDownload(download.id, download.name).catch(
       console.warn

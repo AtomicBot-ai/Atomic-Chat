@@ -104,6 +104,15 @@ import { hubRepoId } from '@/lib/hub-model-facts'
 import { modelEngineIds } from '@/lib/hub-model-engines'
 import { atomicEngineDiscoveryCards } from '@/services/models/hf-catalog'
 import { extractModelName, isAtomicChatRepo } from '@/lib/models'
+import {
+  matchesSplashFormat,
+  mergeSplashModels,
+  splashHubCards,
+  withSplashProfiles,
+} from '@/services/splash/catalog'
+import { SplashJobDetails } from '@/containers/hub/SplashDownloadOptions'
+import { isSplashJobId } from '@/services/splash/install'
+import { unifiedModelCatalog } from '@/services/unified-model-catalog'
 import { PlatformFeatures } from '@/lib/platform/const'
 import { PlatformFeature } from '@/lib/platform/types'
 import { getModelSearchService } from '@/services/model-search'
@@ -125,9 +134,11 @@ import {
   getHubEngine,
   getHubFormat,
   getHubSearchQuery,
+  getSplashHubFormat,
   setHubEngine,
   setHubFormat,
   setHubSearchQuery,
+  setSplashHubFormat,
 } from './hub-session'
 
 type SearchParams = {
@@ -136,6 +147,8 @@ type SearchParams = {
   repo?: string
   /** Format or the curated Atomic Engine filter requested by a provider page. */
   engine?: ModelFormat | 'atomic-engine'
+  provider?: string
+  splashJob?: string
   q?: string
   /**
    * Repo id of the open row; in the Images and Video categories, the id of
@@ -213,6 +226,8 @@ export const Route = createFileRoute(route.hub.index as any)({
     target: typeof search.target === 'string' ? search.target : undefined,
     repo: typeof search.repo === 'string' ? search.repo : undefined,
     engine: search.engine === 'atomic-engine' ? search.engine : parseHubEngine(search.engine),
+    provider: search.provider === 'splash' ? 'splash' : undefined,
+    splashJob: typeof search.splashJob === 'string' && isSplashJobId(search.splashJob) ? search.splashJob : undefined,
     q: typeof search.q === 'string' ? search.q : undefined,
     model: typeof search.model === 'string' ? search.model : undefined,
     category: isHubCategory(search.category) ? search.category : undefined,
@@ -231,6 +246,7 @@ function HubContent() {
   const navigate = useNavigate()
   const {
     category: categorySearchParam,
+    splashJob,
     source,
     target,
     q,
@@ -342,6 +358,8 @@ function HubContent() {
         onChange={changeCategory}
       />
     ) : undefined
+
+  if (splashJob) return <SplashJobDetails key={splashJob} id={splashJob} />
 
   if (category === 'loras')
     return (
@@ -694,6 +712,7 @@ function ChatHub({
     model: modelSearchParam,
     repo: repoSearchParam,
     engine: engineSearchParam,
+    provider: providerSearchParam,
     installed: installedSearchParam,
   } = Route.useSearch()
 
@@ -724,6 +743,22 @@ function ChatHub({
 
   const providers = useModelProvider((state) => state.providers)
   const setProviders = useModelProvider((state) => state.setProviders)
+  const splashAvailable = providers.some(({ provider }) => provider === 'splash')
+  const [splashCatalog, setSplashCatalog] = useState<Awaited<
+    ReturnType<typeof unifiedModelCatalog>
+  >>()
+  useEffect(() => {
+    if (!splashAvailable) return
+    let active = true
+    void unifiedModelCatalog()
+      .then((catalog) => {
+        if (active) setSplashCatalog(catalog)
+      })
+      .catch((error) => console.warn('Splash catalog unavailable', error))
+    return () => {
+      active = false
+    }
+  }, [splashAvailable])
 
   const { total_memory, gpus, cpuArch } = useHardware(
     useShallow((s) => ({
@@ -753,7 +788,12 @@ function ChatHub({
     const saved = readHubFilters()
     const format = getHubFormat()
     return format
-      ? { ...saved, formats: [format], engine: getHubEngine() ?? undefined }
+      ? {
+          ...saved,
+          formats: [format],
+          engine: getHubEngine() ?? undefined,
+          splashFormat: getSplashHubFormat(),
+        }
       : saved
   })
   const prismHubVisible = usePrismHubVisible()
@@ -791,13 +831,18 @@ function ChatHub({
   const filters = useMemo(() => {
     const normalized = normalizeHubFilters(storedFilters, availableFormats)
     if (
-      normalized.engine === 'atomic-engine' &&
-      !hubEngines.some((engine) => engine.id === 'atomic-engine')
+      (normalized.engine === 'atomic-engine' &&
+        !hubEngines.some((engine) => engine.id === 'atomic-engine')) ||
+      (normalized.engine === 'splash' && !splashAvailable)
     ) {
       return { ...normalized, engine: undefined }
     }
     return normalized
-  }, [storedFilters, availableFormats, hubEngines])
+  }, [storedFilters, availableFormats, hubEngines, splashAvailable])
+  const splashSelected =
+    filters.engine === 'splash' ||
+    (providerSearchParam === 'splash' && splashAvailable)
+  const activeFormat = splashSelected ? undefined : filters.formats[0]
   const showOnlyDownloaded = installedSearchParam === true
   const setShowOnlyDownloaded = useCallback(
     (checked: boolean) => {
@@ -828,6 +873,7 @@ function ChatHub({
     setFilters(next)
     setHubFormat(next.formats[0] ?? null)
     setHubEngine(next.engine ?? null)
+    setSplashHubFormat(next.splashFormat)
     writeHubFilters(next)
   }, [])
 
@@ -836,20 +882,22 @@ function ChatHub({
   // must not undo a format chosen since. Kept as named: a format not offered
   // (yet — the provider list may still be loading) reads as GGUF meanwhile.
   useEffect(() => {
-    if (!engineSearchParam) return
-    updateFilters(
-      engineSearchParam === 'atomic-engine'
-        ? { ...storedFilters, formats: ['gguf'], engine: 'atomic-engine' }
-        : { ...storedFilters, formats: [engineSearchParam] }
-    )
+    const selectSplash = providerSearchParam === 'splash' && splashAvailable
+    if (!selectSplash && !engineSearchParam) return
+    const linkedFilters = engineSearchParam === 'atomic-engine'
+      ? { ...storedFilters, formats: ['gguf' as const], engine: 'atomic-engine' as const }
+      : engineSearchParam ? { ...storedFilters, formats: [engineSearchParam] } : storedFilters
+    updateFilters(selectSplash ? { ...linkedFilters, engine: 'splash', splashFormat: undefined } : linkedFilters)
     void navigate({
       to: route.hub.index,
-      search: (prev: SearchParams) => ({ ...prev, engine: undefined }),
+      search: (prev: SearchParams) => ({
+        ...prev, engine: undefined, provider: selectSplash ? undefined : prev.provider,
+      }),
       replace: true,
     })
     // Once per link: the filters it overrides are not a reason to apply it again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engineSearchParam])
+  }, [engineSearchParam, providerSearchParam, splashAvailable])
 
   // MiniSearch resolves a query against ~3k models in single-digit ms, so a
   // long debounce only leaves the previous query's results on screen — read
@@ -900,34 +948,34 @@ function ChatHub({
   // A managed engine's format (vLLM, TensorRT-LLM) lists its descriptor's
   // curated models and a narrowed feed of any safetensors repository instead of
   // the picks and the catalog.
-  const listSources = hubListSources(filters.formats[0] ?? 'gguf')
-  const managedSelected = managedEngine(filters.formats[0])
+  const listSources = hubListSources(activeFormat ?? 'gguf')
+  const managedSelected = managedEngine(activeFormat)
   const managedFormat = managedSelected !== undefined
   const managedHub =
     managedHubs.find((entry) => entry.engine.id === managedSelected?.id)?.hub ??
     UNKNOWN_HUB_STATE
   // PrismML lists the Bonsai families of the core's model rules: no picks, no
   // catalog, no Hugging Face feed or search.
-  const prismFormat = filters.formats[0] === 'atomic-prism'
+  const prismFormat = activeFormat === 'atomic-prism'
   const prismFamilies = usePrismFamilies(prismFormat)
   // Foundry Local lists conf's curated models, then Microsoft's catalog: no picks, no catalog, no
   // Hugging Face feed or search (change add-foundry-local).
-  const foundryFormat = filters.formats[0] === 'foundry-local'
+  const foundryFormat = activeFormat === 'foundry-local'
   const foundryLocal = useFoundryLocalHub(foundryFormat && !showOnlyDownloaded)
   // LiteRT-LM lists conf's curated models, then its Hugging Face organisations' repositories, which
   // its own client reads: the GGUF feed and search are not asked (change add-litert-lm-runtime).
-  const liteRtFormat = filters.formats[0] === 'litert-lm'
+  const liteRtFormat = activeFormat === 'litert-lm'
   const liteRtLm = useLiteRtLmHub(
     liteRtFormat && !showOnlyDownloaded,
     debouncedSearchValue.trim()
   )
   // GenieX lists conf's curated GGUF models and AI Hub bundles, then the Hugging Face GGUF
   // repositories the catalog search finds, read by its own client (change add-geniex-runtime).
-  const strataFormat = filters.formats[0] === 'strata'
+  const strataFormat = activeFormat === 'strata'
   const showStrataRecommended =
     IS_MACOS &&
     availableFormats.includes('strata') &&
-    filters.formats[0] === 'gguf' &&
+    activeFormat === 'gguf' &&
     !filters.engine &&
     !debouncedSearchValue.trim() &&
     !filters.uncensored
@@ -935,9 +983,9 @@ function ChatHub({
     !showOnlyDownloaded && (strataFormat || showStrataRecommended),
     IS_MACOS && strataFormat && !showOnlyDownloaded
   )
-  const fastFlowLmFormat = filters.formats[0] === 'fastflowlm'
+  const fastFlowLmFormat = activeFormat === 'fastflowlm'
   const fastFlowLm = useFastFlowLmHub(fastFlowLmFormat && !showOnlyDownloaded)
-  const geniexFormat = filters.formats[0] === 'geniex'
+  const geniexFormat = activeFormat === 'geniex'
   const geniex = useGeniexHub(
     geniexFormat && !showOnlyDownloaded,
     debouncedSearchValue.trim()
@@ -1145,13 +1193,16 @@ function ChatHub({
       return
     }
     const query = debouncedSearchValue.trim()
-    if (query.length < 3 || catalogResults.length >= 5) {
+    if (query.length < 3 || (!splashSelected && catalogResults.length >= 5)) {
       if (catalogResults.length >= 5) setHfCandidates([])
       return
     }
     const queries = huggingFaceQueries(query, false)
+    const formats = splashSelected
+      ? (['gguf', 'mlx', 'safetensors'] as const)
+      : [managedFormat ? ('safetensors' as const) : undefined]
     const cacheKey =
-      `${listSources.feedFormat}\n${queries.join('\n')}`.toLowerCase()
+      `${splashSelected ? formats.join(',') : listSources.feedFormat}\n${queries.join('\n')}`.toLowerCase()
     if (hfCandidatesFetchedForRef.current === cacheKey) return
     hfCandidatesFetchedForRef.current = cacheKey
 
@@ -1160,20 +1211,27 @@ function ChatHub({
     let cancelled = false
     let settled = false
     setHfSearching(true)
-    Promise.all(
-      queries.map((q) =>
+    const requests = queries.flatMap((q) =>
+      formats.map((format) =>
         serviceHub
           .models()
-          .searchHuggingFaceCandidates(
-            q,
-            huggingfaceToken,
-            limit,
-            managedFormat ? 'safetensors' : undefined
-          )
+          .searchHuggingFaceCandidates(q, huggingfaceToken, limit, format)
       )
     )
+    const results = splashSelected
+      ? Promise.allSettled(requests).then((outcomes) =>
+          outcomes.flatMap((result) =>
+            result.status === 'fulfilled' ? [result.value] : []
+          )
+        )
+      : Promise.all(requests)
+    results
       .then((batches) => {
         if (cancelled) return
+        if (splashSelected) {
+          setHfCandidates(batches.flat().filter(({ model_name }) => !!model_name))
+          return
+        }
         const seen = new Set(catalogResults.map((m) => m.model_name))
         if (huggingFaceRepo) seen.add(huggingFaceRepo.model_name)
         const merged: CatalogModel[] = []
@@ -1207,6 +1265,7 @@ function ChatHub({
     huggingfaceToken,
     huggingFaceRepo,
     managedFormat,
+    splashSelected,
     managedPanel,
     ownListFormat,
     listSources.feedFormat,
@@ -1216,6 +1275,33 @@ function ChatHub({
 
   const listItems = useMemo<HubListItem[]>(() => {
     if (managedPanel) return []
+    if (splashSelected && !showOnlyDownloaded) {
+      const exact = huggingFaceRepo ? [huggingFaceRepo] : []
+      const inputs = isSearchMode
+        ? [
+            ...exact,
+            ...catalogResults,
+            ...hfCandidates,
+            ...uncensoredFeed.models,
+            ...abliteratedFeed.models,
+          ]
+        : [...staffPickModels, ...sources, ...feed.models]
+      const filtersMatch = splashHubCards(inputs, splashCatalog).filter(
+        (model) => matchesSplashFormat(model, filters.splashFormat) &&
+          (!filters.uncensored || isUncensoredModel(model))
+      )
+      const query = debouncedSearchValue.trim().toLowerCase()
+      const exactMatches = new Set(inputs.map((model) => hubRepoId(model).toLowerCase()))
+      const cards = filtersMatch.filter((model) => !query ||
+        exactMatches.has(hubRepoId(model).toLowerCase()) ||
+        [model.model_name, model.description, ...(model.splashProfiles ?? []).map(({ id }) => id)]
+          .some((value) => value.toLowerCase().includes(query))
+      )
+      return sortModels(cards, filters.sort).map((model) => ({
+        model,
+        fromHuggingFace: Boolean(model.splashCandidate),
+      }))
+    }
     if (atomicSelected) {
       const cards = filterInstalledBySearch(
         [...atomicEngineDiscoveryCards().values()],
@@ -1520,6 +1606,8 @@ function ChatHub({
     }))
   }, [
     managedPanel,
+    splashSelected,
+    splashCatalog,
     managedFormat,
     prismFormat,
     prismFamilies.models,
@@ -1585,7 +1673,7 @@ function ChatHub({
   const selectedItem = useMemo<HubListItem | null>(() => {
     if (!selectedRepo) return null
     const matches = (model: CatalogModel) =>
-      model.model_name === selectedRepo ||
+      model.model_name.toLowerCase() === selectedRepo.toLowerCase() ||
       (linkedRepo !== null &&
         hubRepoId(model).toLowerCase() === linkedRepo.toLowerCase())
     const listed = listItems.find((item) => matches(item.model))
@@ -1594,13 +1682,21 @@ function ChatHub({
       (strata.recommended && matches(strata.recommended)
         ? strata.recommended
         : undefined) ??
+      (splashAvailable ? splashHubCards([], splashCatalog).find(matches) : undefined) ??
       sources.find(matches)
-    const model =
-      cached ??
-      (deepLinkedModel && matches(deepLinkedModel) ? deepLinkedModel : null)
+    const resolved = deepLinkedModel && matches(deepLinkedModel) ? deepLinkedModel : null
+    const model = splashSelected && cached && resolved
+      ? mergeSplashModels(cached, resolved)
+      : cached ?? resolved
     if (!model) return null
 
     const item = listed ?? { model, pick: pickByRepo.get(selectedRepo) }
+    if (splashAvailable) {
+      const enriched = withSplashProfiles(model, splashCatalog)
+      if (enriched.splashProfiles?.length || enriched.splashCandidate) {
+        return { ...item, model: enriched }
+      }
+    }
     // A link carries no format. Resolve bare safetensors the same way for a
     // cached card and a freshly fetched one. Keep an engine-specific card intact.
     if (
@@ -1630,11 +1726,18 @@ function ChatHub({
     visibleManaged,
     managedSelected,
     managedHubs,
+    splashAvailable,
+    splashSelected,
+    splashCatalog,
   ])
 
   // Deep link into a repo the catalog does not carry: resolve it from HF once.
   useEffect(() => {
-    if (!selectedRepo || selectedItem) return
+    if (!selectedRepo) return
+    const needsSplashDetail = splashSelected && selectedItem?.model.splashCandidate &&
+      !selectedItem.model.quants?.length && !selectedItem.model.safetensors_files?.length &&
+      deepLinkedModel?.model_name.toLowerCase() !== (repoSearchParam ?? selectedRepo).toLowerCase()
+    if (selectedItem && !needsSplashDetail) return
     const fallback =
       RECOMMENDED_MODEL_FALLBACKS[repoSearchParam ?? selectedRepo]
     if (fallback) {
@@ -1660,6 +1763,8 @@ function ChatHub({
   }, [
     selectedRepo,
     selectedItem,
+    splashSelected,
+    deepLinkedModel,
     repoSearchParam,
     serviceHub,
     huggingfaceToken,
@@ -1892,11 +1997,16 @@ function ChatHub({
     [hubEngines]
   )
   // The installed list holds every format: each of its rows reads as its own.
-  const tableFormat = showOnlyDownloaded ? undefined : filters.formats[0]
+  const tableFormat = showOnlyDownloaded ? undefined : activeFormat
   const tableItems = useMemo(() => {
-    let rows = listItems
+    let rows = splashAvailable && !splashSelected
+      ? listItems.map((item) => ({ ...item, model: withSplashProfiles(item.model, splashCatalog) }))
+      : listItems
     if (onlyLiked) {
-      rows = rows.filter((item) => liked.includes(item.model.model_name))
+      const ids = splashSelected ? new Set(liked.map((id) => id.toLowerCase())) : undefined
+      rows = rows.filter(({ model }) =>
+        ids ? ids.has(model.model_name.toLowerCase()) : liked.includes(model.model_name)
+      )
     }
     const engine = filters.engine
     if (engine) {
@@ -1928,6 +2038,9 @@ function ChatHub({
     tableFormat,
     selectedItem,
     atomicSelected,
+    splashAvailable,
+    splashSelected,
+    splashCatalog,
   ])
 
   const showLinkedCard = !!selectedItem && !!linkedRepo
@@ -2086,6 +2199,7 @@ function ChatHub({
               budgetBytes={budgetBytes}
               format={tableFormat}
               atomicSelected={atomicSelected}
+              splashSelected={splashSelected}
               availableEngines={availableEngineIds}
               onVisibleRowsChange={reportVisibleRows}
               onEndVisibleChange={reportEndVisible}

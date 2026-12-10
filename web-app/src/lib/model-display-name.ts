@@ -1,3 +1,5 @@
+import type { SplashJob } from '@/services/splash/install'
+
 // Human-readable model names for onboarding.
 //
 // Repo ids and GGUF file names are packaging artefacts: they carry the author,
@@ -211,14 +213,43 @@ function modelQuantLabel(id?: string): string | undefined {
   return markers?.at(-1)?.slice(1)
 }
 
+export function splashModelDisplay(
+  binding: NonNullable<Model['splash']>,
+  jobs: readonly SplashJob[]
+): NonNullable<Model['splashDisplay']> {
+  const { owner } = binding
+  const matching = jobs.filter((job) =>
+    job.phase === 'installed' &&
+    job.model_id === binding.model_id && job.variant_id === binding.variant_id &&
+    job.owner?.provider === owner.provider &&
+    job.owner.model_id === owner.model_id && job.owner.variant_id === owner.variant_id
+  )
+  const job = matching.find(({ display }) => display?.fingerprint === binding.fingerprint) ??
+    (matching.length === 1 && !matching[0].display?.fingerprint ? matching[0] : undefined)
+  const legacyName = owner.model_id.replace(/^atomic-splash-/, '').replace(/-(?:text|vision)$/, '')
+  const fallback = /^snapshot-[a-f0-9]{32,64}$/i.test(legacyName) ? 'Splash' : legacyName
+  const details = job?.display
+  const quant = details?.quant?.trim() || undefined
+  const title = job?.name.trim() ?? ''
+  const withoutQuant = quant && title.endsWith(quant)
+    ? title.slice(0, -quant.length).replace(/\s*·?\s*$/, '')
+    : title
+  return {
+    name: prettyModelName(details?.source_repo || withoutQuant || fallback),
+    quant,
+    loop: details?.loop,
+  }
+}
+
 /**
  * Compact label for the composer and its model picker. A user nickname wins,
- * followed by the Strata catalog label. Model file ids use the short filename
+ * followed by the Strata catalog label or the Splash binding label. Model file ids use the short filename
  * label. The full technical id remains available in the title attribute.
  */
 export function compactModelDisplayName(model: Model): string {
   const custom = model.displayName?.trim()
-  return custom || model.strata?.name || prettyModelName(model.id) || model.id
+  const splashName = model.splashDisplay?.name || (model.splash && model.name)
+  return custom || model.strata?.name || splashName || prettyModelName(model.id) || model.id
 }
 
 /**
@@ -232,9 +263,9 @@ export function modelVariantDetails(model: Model): {
   owner?: string
 } {
   const name = compactModelDisplayName(model).toLowerCase()
-  const quant = modelQuantLabel(model.id)
+  const quant = model.splashDisplay?.quant ?? modelQuantLabel(model.id)
   const segments = model.id.replace(/\\/g, '/').split('/').filter(Boolean)
-  const owner = segments.length > 1 ? segments[0] : undefined
+  const owner = !model.splash && segments.length > 1 ? segments[0] : undefined
   return {
     quant: quant && !name.includes(quant.toLowerCase()) ? quant : undefined,
     owner:
@@ -254,11 +285,12 @@ export function qualifiedModelDisplayName(model: Model): string {
   const compact = compactModelDisplayName(model)
   const quant = model.displayName?.trim()
     ? undefined
-    : modelQuantLabel(model.id)
+    : model.splashDisplay?.quant ?? modelQuantLabel(model.id)
   const name =
     quant && !compact.toLowerCase().includes(quant.toLowerCase())
       ? `${compact} ${quant}`
       : compact
+  if (model.splash) return name
   const normalizedId = model.id.replace(/\\/g, '/')
   const separator = normalizedId.lastIndexOf('/')
   if (separator <= 0) return name

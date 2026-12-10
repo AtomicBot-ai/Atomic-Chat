@@ -11,6 +11,7 @@ import {
   Mic,
   PieChart,
   Play,
+  Pause,
   Puzzle,
   Search,
   Trash2,
@@ -18,6 +19,10 @@ import {
   Zap,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useNavigate } from '@tanstack/react-router'
+import { route } from '@/constants/routes'
+import { splashJobIdFromTask } from '@/services/splash/install'
+import { isSplashTransferStage } from '@/lib/downloadControls'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -36,7 +41,9 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import HeaderPage from '@/containers/HeaderPage'
+import { SplashSourceWarning } from '@/containers/hub/SplashSourceWarning'
 import { useInstalledInventory } from '@/hooks/useInstalledInventory'
+import { useSplashSourceRemoval } from '@/hooks/useSplashSourceRemoval'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { copyToClipboard } from '@/lib/clipboard'
@@ -124,13 +131,18 @@ type Refusal = { code?: unknown; message?: unknown }
 export function DownloadsPage() {
   const { t } = useTranslation()
   const serviceHub = useServiceHub()
-  const { items, loading, totalBytes, remove, cancel, resume } =
+  const navigate = useNavigate()
+  const { items, loading, totalBytes, remove, cancel, pause, resume } =
     useInstalledInventory()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('all')
   const [confirming, setConfirming] = useState<InventoryItem | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
   const [freeBytes, setFreeBytes] = useState<number | null>(null)
+  const source = confirming?.removal?.type === 'model' ? confirming.removal : undefined
+  const { preview, loading: checkingRemoval, error: previewError } = useSplashSourceRemoval(
+    !!source, source?.provider, source?.modelId
+  )
 
   const refreshFreeSpace = useCallback(() => {
     serviceHub
@@ -214,7 +226,7 @@ export function DownloadsPage() {
   const confirmRemove = async (item: InventoryItem) => {
     setRemoving(item.key)
     try {
-      await remove(item)
+      await remove(item, ...(preview ? [preview] as const : []))
       toast.success(t('downloads:removed', { name: removalName(item) }))
       setConfirming(null)
     } catch (refusal) {
@@ -357,6 +369,8 @@ export function DownloadsPage() {
               {visible.map((item) => {
                 const Icon = KIND_ICONS[item.kind]
                 const detail = detailLine(item)
+                const splashJob = item.download && splashJobIdFromTask(item.download.id)
+                const stage = item.download?.stage?.kind
                 return (
                   <tr
                     key={item.key}
@@ -370,12 +384,18 @@ export function DownloadsPage() {
                         </div>
                         <div className="min-w-0">
                           <div className="flex min-w-0 items-center gap-1">
-                            <div
-                              className="truncate font-medium"
-                              title={item.modelId ?? item.name}
-                            >
-                              {item.name}
-                            </div>
+                            {splashJob ? (
+                              <button type="button" className="min-w-0 truncate text-left font-medium hover:underline"
+                                onClick={() => void navigate({
+                                  to: route.hub.index, search: { provider: 'splash', splashJob },
+                                })}>
+                                {item.name}
+                              </button>
+                            ) : (
+                              <div className="truncate font-medium" title={item.modelId ?? item.name}>
+                                {item.name}
+                              </div>
+                            )}
                             {item.modelId && <ModelIdCopy id={item.modelId} />}
                           </div>
                           {detail && (
@@ -431,8 +451,14 @@ export function DownloadsPage() {
                           <Play size={15} />
                         </Button>
                       )}
+                      {splashJob && !item.download?.paused && isSplashTransferStage(stage) && (
+                        <Button variant="ghost" size="icon-sm"
+                          aria-label={t('common:pauseDownload')} onClick={() => pause(item)}>
+                          <Pause size={15} />
+                        </Button>
+                      )}
                       {item.download ? (
-                        <Button
+                        (!splashJob || stage !== 'splash-publishing') && <Button
                           variant="ghost"
                           size="icon-sm"
                           aria-label={t('common:cancelDownload')}
@@ -446,7 +472,7 @@ export function DownloadsPage() {
                         <Button
                           variant="ghost"
                           size="icon-sm"
-                          aria-label={t('downloads:remove', {
+                          aria-label={item.removal?.type === 'splash-binding' ? t('hub:splash.detach') : t('downloads:remove', {
                             name: [item.name, detail]
                               .filter(Boolean)
                               .join(' · '),
@@ -531,7 +557,9 @@ export function DownloadsPage() {
                 })}
             </DialogTitle>
             <DialogDescription>
-              {t('downloads:confirm.description')}
+              {confirming?.removal?.type === 'splash-binding'
+                ? t('hub:splash.detachDescription', { variant: confirming.removal.binding.variant_id })
+                : t('downloads:confirm.description')}
               {/* The exact file, for a model whose name and quant another
                   owner's copy may share. */}
               {confirming?.modelId && (
@@ -541,6 +569,12 @@ export function DownloadsPage() {
               )}
             </DialogDescription>
           </DialogHeader>
+          <SplashSourceWarning
+            bindings={preview?.maintenance.dependencies ?? confirming?.splashDependents}
+            included={!!preview}
+            loading={checkingRemoval}
+            error={previewError}
+          />
           {managedNote && (
             <p className="text-sm text-muted-foreground">
               {t('providers:deleteModel.managedShared', {
@@ -562,11 +596,15 @@ export function DownloadsPage() {
             <Button
               variant="destructive"
               size="sm"
-              disabled={removing !== null}
+              disabled={
+                removing !== null || checkingRemoval || !!previewError ||
+                (!preview && (source?.provider === 'splash' || !!confirming?.splashDependents?.length))
+              }
               aria-busy={removing !== null}
               onClick={() => confirming && void confirmRemove(confirming)}
             >
-              {t('downloads:confirm.remove')}
+              {confirming?.removal?.type === 'splash-binding'
+                ? t('hub:splash.detach') : t('downloads:confirm.remove')}
             </Button>
           </DialogFooter>
         </DialogContent>

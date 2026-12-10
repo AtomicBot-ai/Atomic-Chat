@@ -34,6 +34,8 @@ type Model = {
   format?: string
   contextLength?: number
   strata?: import('@atomic-chat/core/contracts').StrataModelDescriptor
+  splash?: import('@atomic-chat/core/contracts').SplashBinding
+  splashDisplay?: { name: string; quant?: string; loop?: boolean }
   capabilities?: string[]
   _userConfiguredCapabilities?: boolean
   /**

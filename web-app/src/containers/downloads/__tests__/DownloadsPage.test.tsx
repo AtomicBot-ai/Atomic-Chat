@@ -17,6 +17,7 @@ import type { EngineVersions } from '@/services/engines/types'
 import type { ModelSetupService } from '@/services/model-setup/types'
 import { getBaselineDecisionCatalog } from '@/services/decision-catalog-registry'
 import { getBaselineEmbeddingCatalog } from '@/services/embedding-catalog-registry'
+import { useAudioGenerationStore } from '@/stores/audio-generation-store'
 import { useDecisionStore } from '@/stores/decision-store'
 import { useEmbeddingStore } from '@/stores/embedding-store'
 import { useEngineVersionsStore } from '@/stores/engine-versions-store'
@@ -54,6 +55,30 @@ vi.mock('@/stores/provider-registry-store', () => ({
   isKnownProvider: () => true,
   ensureRegistryLoaded: async () => [],
 }))
+
+const splash = vi.hoisted(() => ({ pause: vi.fn(), detach: vi.fn(), navigate: vi.fn(), preview: vi.fn() }))
+vi.mock('@tanstack/react-router', async (original) => ({
+  ...(await original<typeof import('@tanstack/react-router')>()),
+  useNavigate: () => splash.navigate,
+}))
+vi.mock('@/services/splash/install', async (original) => ({
+  ...(await original<typeof import('@/services/splash/install')>()),
+  pauseSplashJob: splash.pause,
+  detachSplashBinding: splash.detach,
+  previewSplashSourceRemoval: splash.preview,
+}))
+
+vi.mock('@/services/model-catalog-registry', async (original) => {
+  const base = await original<typeof import('@/services/model-catalog-registry')>()
+  return { ...base,
+    getBundledSeedCatalog: async () => null,
+    getBundledSeedIndex: async () => null,
+    getCatalogOrFallback: async () => ({
+      manifest: { models: [] }, source: 'baseline', manifestUpdatedAt: null, fetchedAt: null,
+    }),
+    getIndexOrFallback: async () => ({ payload: null, source: 'baseline', fetchedAt: null }),
+  }
+})
 
 const deleteLocalModel = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/model-deletion', () => ({ deleteLocalModel }))
@@ -146,6 +171,7 @@ beforeEach(() => {
       provider('mlx', [{ id: 'Llama-3.1-8B-4bit', sizeBytes: 4.5 * GB }]),
     ],
   })
+  useAudioGenerationStore.setState({ bind: () => () => {} })
   useImageGenerationStore.setState({
     catalog: null,
     installedArtifacts: [],
@@ -940,4 +966,76 @@ describe('DownloadsPage', () => {
       expect(rowNamed('Meta Llama 3.1 8B')).toBeDefined()
     })
   })
+})
+
+it('opens and pauses the exact Splash job from Downloads, and withholds cancellation during publication', async () => {
+  const jobId = '00000000-0000-4000-8000-000000000001'
+  const id = 'splash-' + jobId
+  splash.pause.mockResolvedValue(undefined)
+  useDownloadStore.getState().updateProgress(id, 0.1, 'Splash fixture', 2, 20)
+  useDownloadStore.getState().setDownloadOrigin(id, 'Splash fixture')
+  await act(async () => { render(<DownloadsPage />) })
+  await screen.findByText('Splash fixture')
+  const row = rowNamed('Splash fixture')
+  fireEvent.click(within(row).getByRole('button', { name: 'Splash fixture' }))
+  expect(splash.navigate).toHaveBeenCalledWith(expect.objectContaining({
+    search: { provider: 'splash', splashJob: jobId },
+  }))
+  fireEvent.click(within(row).getByRole('button', { name: 'common:pauseDownload' }))
+  expect(splash.pause).toHaveBeenCalledWith(id)
+  act(() => useDownloadStore.getState().updateStage(id, { kind: 'splash-publishing', attempt: 0, maxAttempts: 0 }))
+  expect(within(row).queryByRole('button', { name: 'common:cancelDownload' })).not.toBeInTheDocument()
+  expect(within(row).queryByRole('button', { name: 'common:pauseDownload' })).not.toBeInTheDocument()
+})
+
+it('confirms removal of a shared legacy model and a Splash-owned download', async () => {
+  const legacyId = 'unsloth/Qwen3.5-4B-Q4_K_M'
+  const ownedId = 'downloaded-splash-checkpoint'
+  const binding = {
+    model_id: 'test-splash', variant_id: 'splash-q4', fingerprint: 'fixture',
+    release_id: 'fixture', owner: {
+      provider: 'llamacpp' as const, model_id: legacyId, variant_id: 'q4',
+    },
+  }
+  const downloaded = {
+    ...binding, model_id: 'downloaded-model', variant_id: 'splash-safetensors',
+    owner: { provider: 'splash' as const, model_id: ownedId, variant_id: 'safetensors' },
+  }
+  splash.preview.mockImplementation(async (owner) => ({
+    source_version: 'fixture',
+    maintenance: {
+      owner, dependencies: owner.provider === 'splash' ? [downloaded] : [binding],
+    },
+  }))
+  useModelProvider.setState({
+    providers: [...useModelProvider.getState().providers, provider('splash', [
+      { id: 'test-splash', splash: binding },
+      { id: 'downloaded-model', splash: downloaded },
+    ])],
+  })
+  await act(async () => { render(<DownloadsPage />) })
+  const shared = (await screen.findAllByRole('button', { name: /downloads:remove.*Qwen3.5/ }))[0]
+  await act(async () => { fireEvent.click(shared) })
+  let dialog = screen.getByRole('dialog')
+  expect(await within(dialog).findByText('splash-q4')).toBeInTheDocument()
+  await act(async () => {
+    fireEvent.click(within(dialog).getByRole('button', { name: 'downloads:confirm.remove' }))
+  })
+  await waitFor(() => expect(deleteLocalModel).toHaveBeenLastCalledWith(
+    expect.anything(), legacyId, expect.stringMatching(/^llamacpp/), expect.anything()
+  ))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: /downloads:remove.*downloaded.model/i }))
+  })
+  dialog = screen.getByRole('dialog')
+  expect(await within(dialog).findByText('splash-safetensors')).toBeInTheDocument()
+  await act(async () => {
+    fireEvent.click(within(dialog).getByRole('button', { name: 'downloads:confirm.remove' }))
+  })
+  await waitFor(() => expect(deleteLocalModel).toHaveBeenLastCalledWith(
+    expect.anything(), ownedId, 'splash', expect.anything()
+  ))
+  expect(splash.detach).not.toHaveBeenCalled()
 })

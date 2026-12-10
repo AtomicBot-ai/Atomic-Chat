@@ -19,8 +19,28 @@ import {
 } from '@/lib/model-card'
 import { getMlxTotalFileSize, getTotalDownloadFileSize } from '@/lib/models'
 import type { CatalogModel } from '@/services/models/types'
+import type { SplashFormat } from '@atomic-chat/core/contracts'
 
 export type HubSortKey = 'recommended' | 'likes' | 'downloads' | 'last-modified'
+
+export const SPLASH_HUB_FORMATS = {
+  gguf: 'GGUF',
+  mlx: 'MLX',
+  'atomic-prism': 'PrismML',
+  modelopt: 'Model Optimizer',
+  'compressed-tensors': 'Compressed Tensors',
+  original: 'Safetensors',
+} as const satisfies Record<SplashFormat | 'atomic-prism', string>
+
+type SplashHubFormat = keyof typeof SPLASH_HUB_FORMATS
+
+export function parseSplashHubFormat(value: unknown): SplashHubFormat | undefined {
+  if (
+    typeof value !== 'string' ||
+    !Object.prototype.hasOwnProperty.call(SPLASH_HUB_FORMATS, value)
+  ) return
+  return value as SplashHubFormat
+}
 
 export const HUB_SORT_KEYS: readonly HubSortKey[] = [
   'recommended',
@@ -37,6 +57,7 @@ export type HubFilterState = {
    * launch only (`hub-session.ts`) and never saved.
    */
   engine?: HubEngineId
+  splashFormat?: SplashHubFormat
   sort: HubSortKey
   /** Hide entries that cannot fit the detected memory budget. */
   onlyFitting: boolean
@@ -156,11 +177,14 @@ export function normalizeHubFilters(
       : DEFAULT_HUB_FILTERS.formats[0],
   ]
 
-  // An engine reads one format: an engine of another format (or of a format this machine does
-  // not offer) filters nothing.
+  // Splash can narrow its own formats while keeping the previous format for other engines.
   const engine = hubEngine(value.engine)
   return {
     formats,
+    ...(engine?.id === 'splash' && {
+      engine: 'splash' as const,
+      splashFormat: parseSplashHubFormat(value.splashFormat),
+    }),
     ...(engine && engine.format === formats[0] ? { engine: engine.id } : {}),
     sort: isSortKey(value.sort) ? value.sort : DEFAULT_HUB_FILTERS.sort,
     onlyFitting:

@@ -48,6 +48,59 @@ const mlx = (
   ...extra,
 })
 
+it('keeps Splash variants with their exact installed owner even without the catalog', () => {
+  const native = provider('llamacpp-upstream', ['owned-base'])
+  const binding = (id: string, owner: string, engine: 'llamacpp' | 'external') => ({
+    id,
+    name: id,
+    splash: {
+      model_id: id,
+      variant_id: id,
+      owner: { provider: engine, model_id: owner, variant_id: 'pinned' },
+      fingerprint: id,
+      release_id: 'fixture',
+    },
+  })
+  const splash = {
+    ...provider('splash', []),
+    models: [
+      binding('text', 'owned-base', 'llamacpp'),
+      binding('images', 'owned-base', 'llamacpp'),
+      binding('import', 'owned-base', 'external'),
+    ],
+  }
+  const rows = collectInstalledModels([], [native, splash])
+  expect(rows).toHaveLength(2)
+  expect(rows.find(({ model_name }) => model_name === 'owned-base')
+    ?.splashBindings?.map(({ model_id }) => model_id)).toEqual(['text', 'images'])
+  expect(rows.find(({ model_name }) => model_name === 'import')?.splashBindings)
+    .toMatchObject([{ model_id: 'import', owner: { provider: 'external' } }])
+})
+
+it('keeps distinct Installed rows for equal Splash IDs and stable owner keys after detaching a variant', () => {
+  const model = (owner: string, variant: string, suffix: string): Model => {
+    const id = 'splash-binding:' + suffix.repeat(64)
+    return {
+      id,
+      splash: {
+        launch_id: id, model_id: 'same-name', variant_id: variant,
+        owner: { provider: 'external', model_id: owner, variant_id: variant },
+        fingerprint: suffix, release_id: 'fixture',
+      },
+    }
+  }
+  const first = model('first', 'q4', 'a')
+  const second = model('second', 'q4', 'b')
+  const firstSibling = model('first', 'q8', 'c')
+  const rows = collectInstalledModels([], [{ ...provider('splash', []), models: [first, second, firstSibling] }])
+  const [firstRow, secondRow] = rows
+  expect(firstRow.model_name).not.toBe(secondRow.model_name)
+  expect(firstRow.splashBindings?.map(({ launch_id }) => launch_id)).toEqual([first.id, firstSibling.id])
+  expect(secondRow.splashBindings?.map(({ launch_id }) => launch_id)).toEqual([second.id])
+  const after = collectInstalledModels([], [{ ...provider('splash', []), models: [firstSibling, second] }])
+  expect(after.map(({ model_name }) => model_name)).toEqual([firstRow.model_name, secondRow.model_name])
+})
+
 const provider = (name: string, ids: string[]): ModelProvider =>
   ({
     active: true,

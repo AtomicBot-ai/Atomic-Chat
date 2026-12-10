@@ -5,6 +5,14 @@ import { openAIProviderSettings } from '@/constants/providers'
 import type { PathService } from '@/services/path/types'
 import { seedServiceHub } from '@/test/service-hub'
 
+vi.mock('@/services/provider-registry', async (original) => {
+  const { BASELINE_PROVIDERS } = await import('@/constants/providers')
+  return {
+    ...(await original<typeof import('@/services/provider-registry')>()),
+    getProvidersOrFallback: async () => ({ providers: BASELINE_PROVIDERS, source: 'baseline' }),
+  }
+})
+
 // Mock the localStorage key constants
 vi.mock('@/constants/localStorage', () => ({
   localStorageKey: {
@@ -48,6 +56,31 @@ describe('useModelProvider - displayName functionality', () => {
         deletedModels: [],
       })
     })
+  })
+
+  it('refreshes only the exact selected Splash binding when two owners share a model ID', () => {
+    const binding = {
+      model_id: 'fixtures/shared', variant_id: 'q4', fingerprint: 'original',
+      release_id: 'fixture',
+      owner: { provider: 'splash' as const, model_id: 'first', variant_id: 'q4' },
+    }
+    const selected = { id: binding.model_id, splash: binding, displayName: 'First name' }
+    const samePublicId = {
+      id: binding.model_id,
+      splash: { ...binding, fingerprint: 'other', owner: { ...binding.owner, model_id: 'second' } },
+    }
+    const provider = {
+      provider: 'splash', active: true, persist: true, settings: [],
+      models: [selected, samePublicId],
+    } as ModelProvider
+    useModelProvider.setState({ providers: [provider], selectedProvider: 'splash', selectedModel: selected })
+    const prepared = { ...selected, splash: { ...binding, fingerprint: 'replacement' } }
+    useModelProvider.getState().setProviders([{ ...provider, models: [samePublicId, prepared] }])
+    expect(useModelProvider.getState().selectedModel?.splash).toEqual(prepared.splash)
+    expect(useModelProvider.getState().providers[0].models[0].displayName).toBeUndefined()
+    useModelProvider.getState().setProviders([{ ...provider, models: [samePublicId] }])
+    expect(useModelProvider.getState().selectedModel).toBeNull()
+    expect(useModelProvider.getState().providers[0].models[0].splash).toEqual(samePublicId.splash)
   })
 
   it('should handle models without displayName property', () => {

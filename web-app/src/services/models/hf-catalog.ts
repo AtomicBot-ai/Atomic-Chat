@@ -208,6 +208,13 @@ export function unifiedChatModels(catalog: AtomicModelCatalog): CatalogModel[] {
 
 const atomicCards = new WeakMap<AtomicModelCatalog, Map<string, CatalogModel>>()
 
+/** Project the repository behind a card restricted to a collection variant. */
+export function catalogChatModel(repo: string, catalog = atomicModelCatalogSnapshot()) {
+  const key = `chat:${repo}`
+  const entry = catalog.models[key] ?? (bundled ??= atomicModelCatalogBaseline()).models[key]
+  return entry?.kind === 'chat' ? managedChatModel(entry) : undefined
+}
+
 /** Project only the exact weight files selected by the engine's collection. */
 export function atomicEngineCards(catalog = atomicModelCatalogSnapshot()) {
   const cached = atomicCards.get(catalog)

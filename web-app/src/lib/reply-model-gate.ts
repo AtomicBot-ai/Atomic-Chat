@@ -262,6 +262,7 @@ const DEFAULT_LOCAL_ENGINES: readonly string[] = [
   'litert-lm',
   'geniex',
   'strata',
+  'splash',
   'atomic-engine',
 ]
 

@@ -59,6 +59,7 @@ import type { EngineId } from '@/services/engines/types'
 import { AtomicContextControl } from '@/containers/engines/AtomicContextControl'
 import { AtomicEngineAction } from '@/containers/engines/AtomicEngineAction'
 import { StrataEnginePanel, StrataGpuSetting } from '@/containers/engines/StrataEnginePanel'
+import { SplashEnginePanel } from '@/containers/engines/SplashEnginePanel'
 import { InstalledEngineBuilds } from '@/containers/engines/InstalledEngineBuilds'
 import Capabilities from '@/containers/Capabilities'
 import {
@@ -2018,6 +2019,7 @@ export function EngineDetail({
               </>
             )}
             {providerName === 'strata' && <StrataEnginePanel />}
+            {providerName === 'splash' && <SplashEnginePanel />}
             {providerName === 'fastflowlm' && (
               <>
                 <FastFlowLmEnginePanel />

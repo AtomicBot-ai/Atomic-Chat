@@ -31,6 +31,7 @@ import type { ManagedEngine } from '@/lib/managed-engines'
 import type { ModelFormat } from '@/lib/model-card'
 import { cn } from '@/lib/utils'
 import type { CatalogModel } from '@/services/models/types'
+import { splashFormatLabel } from '@/services/splash/catalog'
 import type { StaffPick } from '@/services/staff-picks-registry'
 import { useHubModelParams } from '@/stores/hub-model-params-store'
 import './hub.css'
@@ -90,6 +91,7 @@ export type LocalModelTableProps = {
   format?: ModelFormat
   /** The engines this machine offers; a row names only these. */
   atomicSelected?: boolean
+  splashSelected?: boolean
   availableEngines: ReadonlySet<HubEngineId>
   /** The model ids of the rows on screen, in list order, whenever they change. */
   onVisibleRowsChange?: (modelIds: string[]) => void
@@ -118,7 +120,7 @@ type Row = LocalModelTableItem & {
 
 /** Where Hugging Face's parameter count is asked for: a name that carries none. */
 const needsHubParams = (model: CatalogModel, facts: HubModelFacts) =>
-  !facts.params && !model.strata && !model.is_managed && !foundryLocalOf(model) && !liteRtLmOf(model) && !geniexOf(model)
+  !facts.params && !model.splashLibrary && !model.strata && !model.is_managed && !foundryLocalOf(model) && !liteRtLmOf(model) && !geniexOf(model)
 
 /**
  * Whose repository a row is, when the row is named after the repository: four uploads of one
@@ -167,6 +169,7 @@ export function LocalModelTable({
   budgetBytes,
   format,
   atomicSelected,
+  splashSelected,
   availableEngines,
   onVisibleRowsChange,
   onEndVisibleChange,
@@ -219,7 +222,7 @@ export function LocalModelTable({
         : item.model
       const listed = hubModelFacts(model, {
         format: item.format ?? format,
-        budgetBytes,
+        budgetBytes: splashSelected ? 0 : budgetBytes,
         categories: atomicSelected ? [] : item.pick?.categories,
       })
       const repo = hubRepoId(item.model)
@@ -235,14 +238,15 @@ export function LocalModelTable({
         engines.splice(engines.indexOf('atomic-engine'), 1)
         engines.unshift('atomic-engine')
       }
+      const formatLabel = splashSelected ? splashFormatLabel(model) : undefined
       return {
         ...item,
         model,
         name: hubModelName(model, item.pick),
         facts,
-        formatLabel: item.unserved
+        formatLabel: formatLabel ?? (item.unserved
           ? SAFETENSORS_FORMAT_LABEL
-          : HUB_FORMAT_LABELS[facts.format],
+          : HUB_FORMAT_LABELS[facts.format]),
         engines,
         // Until Hugging Face answers, rather than a "—" that turns into a number.
         paramsLoading: needsParams && !(repo in hubParams),
@@ -277,6 +281,7 @@ export function LocalModelTable({
     selectedQuants,
     installedStrata,
     atomicSelected,
+    splashSelected,
   ])
 
   // The rows on screen are measured again only when the rows themselves change
@@ -427,6 +432,7 @@ export function LocalModelTable({
                       >
                         <ModelDetailPanel
                           atomicSelected={atomicSelected}
+                          splashSelected={splashSelected}
                           onFindLoras={onFindLoras}
                           onFindDspark={onFindDspark}
                           model={row.model}

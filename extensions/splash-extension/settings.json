@@ -1,0 +1,126 @@
+[
+  {
+    "key": "context_length",
+    "title": "Context length",
+    "description": "Applies on the next load. 0 uses the engine default.",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": 0,
+      "type": "number",
+      "min": 0,
+      "max": 1048576
+    }
+  },
+  {
+    "key": "max_memory_mib",
+    "title": "Metal memory budget (MiB)",
+    "description": "Applies on the next load. 0 uses the engine default.",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": 0,
+      "type": "number",
+      "min": 0,
+      "max": 1048576
+    }
+  },
+  {
+    "key": "parallel_requests",
+    "title": "Concurrent requests",
+    "description": "Applies on the next load. 0 uses the engine default.",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": 0,
+      "type": "number",
+      "min": 0,
+      "max": 8
+    }
+  },
+  {
+    "key": "cache_disk_mib",
+    "title": "SSD cache quota (MiB)",
+    "description": "Applies on the next load. -1 is automatic. 0 disables the SSD cache.",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": -1,
+      "type": "number",
+      "min": -1,
+      "max": 1048576
+    }
+  },
+  {
+    "key": "timeout",
+    "title": "Load timeout (seconds)",
+    "description": "Applies on the next load.",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": 1800,
+      "type": "number",
+      "min": 1,
+      "max": 86400
+    }
+  },
+  {
+    "key": "kv_format",
+    "title": "KV format",
+    "description": "Applies on the next load.",
+    "controllerType": "dropdown",
+    "controllerProps": {
+      "value": "auto",
+      "options": [
+        {
+          "name": "AUTO",
+          "value": "auto"
+        },
+        {
+          "name": "INT8",
+          "value": "int8"
+        },
+        {
+          "name": "BF16",
+          "value": "bf16"
+        },
+        {
+          "name": "NVFP4",
+          "value": "nvfp4"
+        }
+      ]
+    }
+  },
+  {
+    "key": "vision",
+    "title": "Vision",
+    "description": "Applies on the next load.",
+    "controllerType": "dropdown",
+    "controllerProps": {
+      "value": "auto",
+      "options": [
+        {
+          "name": "AUTO",
+          "value": "auto"
+        },
+        {
+          "name": "OFF",
+          "value": "off"
+        }
+      ]
+    }
+  },
+  {
+    "key": "persistent_cache",
+    "title": "Keep SSD cache across restarts",
+    "description": "Applies on the next load.",
+    "controllerType": "checkbox",
+    "controllerProps": {
+      "value": false
+    }
+  },
+  {
+    "key": "ane",
+    "title": "Allow the Apple Neural Engine",
+    "description": "Applies on the next load.",
+    "controllerType": "checkbox",
+    "controllerProps": {
+      "value": true
+    }
+  }
+]

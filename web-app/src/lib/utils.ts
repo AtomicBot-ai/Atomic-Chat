@@ -255,6 +255,8 @@ export const getProviderTitle = (provider: string) => {
       return 'Atomic Engine'
     case 'strata':
       return 'Strata'
+    case 'splash':
+      return 'Splash'
     case 'fastflowlm':
       return 'FastFlowLM'
     case 'geniex':

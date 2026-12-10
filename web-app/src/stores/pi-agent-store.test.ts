@@ -19,6 +19,8 @@ import {
   callPi,
   cloneSnapshot,
   persistAgentClone,
+  servedSessionWindow,
+  splashAgentCapabilities,
   startPi,
 } from '@/services/pi-agent/tauri'
 import { getSamplingParamsForThread } from '@/lib/samplingParams'
@@ -34,13 +36,22 @@ const { getActiveModels, pendingSwitch, captureStreamError, served } =
 vi.mock('@/utils/switchModel', () => ({ pendingModelSwitch: pendingSwitch }))
 vi.mock('@/lib/sentry', () => ({ captureHandledError: captureStreamError }))
 vi.mock('@/lib/telemetry-queue', () => ({ queuedCapture: vi.fn() }))
+vi.mock('@/services/provider-registry', async (original) => {
+  const { BASELINE_PROVIDERS } = await import('@/constants/providers')
+  return {
+    ...(await original<typeof import('@/services/provider-registry')>()),
+    getProvidersOrFallback: async () => ({ providers: BASELINE_PROVIDERS, source: 'baseline' }),
+  }
+})
+
 vi.mock('@/services/pi-agent/tauri', () => ({
   callPi: vi.fn(),
   cloneSnapshot: vi.fn(),
   persistAgentClone: vi.fn(),
   startPi: vi.fn(),
   attachPi: vi.fn(),
-  strataSessionWindow: async () => 65536,
+  splashAgentCapabilities: vi.fn(),
+  servedSessionWindow: vi.fn(),
 }))
 const { threads } = vi.hoisted(() => ({
   threads: { task: { metadata: { agent: { cwd: '/work' } } } } as Record<
@@ -79,7 +90,10 @@ vi.mock('@/utils/servedModel', () => ({
 vi.mock('@/hooks/useModelProvider', () => ({
   useModelProvider: {
     getState: () => ({
-      getProviderByName: () => ({ models: [{ id: 'test' }, { id: 'next' }] }),
+      getProviderByName: (provider: string) => ({
+        provider,
+        models: [{ id: 'test' }, { id: 'next' }, { id: served()?.model }],
+      }),
     }),
   },
 }))
@@ -102,7 +116,7 @@ beforeEach(() => {
   useAgentMode.getState().clearAll()
   resetModelLifecycleForTests()
   served.mockReturnValue({ provider: 'strata', model: 'test' })
-  getActiveModels.mockResolvedValue(['test'])
+  getActiveModels.mockImplementation(async () => [served()?.model ?? 'test'])
   vi.mocked(getSamplingParamsForThread).mockReturnValue({
     params: {},
     overridden: false,
@@ -114,6 +128,7 @@ beforeEach(() => {
     sessionFile: 'session',
     model: 'test',
   })
+  vi.mocked(servedSessionWindow).mockResolvedValue(65536)
   vi.mocked(callPi).mockImplementation(async (_id, command) =>
     command === 'get_entries'
       ? { entries: [] }
@@ -177,6 +192,67 @@ it('keeps task cloning out of slash suggestions before and after reconnecting', 
   vi.mocked(attachPi).mockResolvedValue(true)
   await reconnectAgent('task')
   expect(usePiStore.getState().threads.task.commands).not.toContain('clone')
+})
+
+it('starts Agent with the capabilities and context of the exact running Splash binding', async () => {
+  const launch = 'splash-binding:' + 'a'.repeat(64)
+  served.mockReturnValue({ provider: 'splash', model: launch })
+  vi.mocked(splashAgentCapabilities).mockResolvedValue({
+    tools: true, reasoning: true, vision: false, contextPlan: { maxCtx: 40960 },
+  })
+
+  await sendAgent('task', 'fixture prompt', undefined, (key) => key)
+
+  expect(splashAgentCapabilities).toHaveBeenCalledExactlyOnceWith(launch)
+  expect(startPi).toHaveBeenCalledWith(
+    expect.objectContaining({ provider: 'splash', model: launch, contextWindow: 40960, vision: false }),
+    expect.any(Function)
+  )
+})
+
+it('preserves the prompt when the running Splash context is too short for Agent', async () => {
+  served.mockReturnValue({ provider: 'splash', model: 'test' })
+  vi.mocked(splashAgentCapabilities).mockResolvedValue({
+    tools: true, reasoning: false, vision: false, contextPlan: { maxCtx: 8192 },
+  })
+
+  await sendAgent('task', 'fixture prompt', undefined, (key) => key)
+
+  expect(startPi).not.toHaveBeenCalled()
+  expect(usePiStore.getState().threads.task.error).toContain('chat:pi.splashContext')
+  expect(usePrompt.getState().getDraft('task')).toBe('fixture prompt')
+})
+
+it.each(['fastflowlm', 'mlx', 'foundry-local', 'geniex', 'litert-lm', 'vllm', 'sglang', 'tensorrt-llm', 'atomic-engine', 'strata'])(
+  'starts Agent at the reported window of the running %s model',
+  async (provider) => {
+    served.mockReturnValue({ provider, model: 'exact-model' })
+    vi.mocked(servedSessionWindow).mockResolvedValue(40960)
+
+    await sendAgent('task', 'fixture prompt', undefined, (key) => key)
+
+    expect(servedSessionWindow).toHaveBeenCalledWith(
+      expect.stringMatching(/^http:\/\/127\.0\.0\.1:/), expect.anything(), 'exact-model', provider
+    )
+    expect(startPi).toHaveBeenCalledWith(
+      expect.objectContaining({ provider, model: 'exact-model', contextWindow: 40960 }),
+      expect.any(Function)
+    )
+  }
+)
+
+it.each([
+  ['fastflowlm', 'chat:pi.fastFlowLmContext'],
+  ['vllm', 'chat:pi.sessionContextTooShort'],
+])('preserves the draft when the %s session reports fewer than 32K tokens', async (provider, error) => {
+  served.mockReturnValue({ provider, model: 'test' })
+  vi.mocked(servedSessionWindow).mockResolvedValue(8192)
+
+  await sendAgent('task', 'fixture prompt', undefined, (key) => key)
+
+  expect(startPi).not.toHaveBeenCalled()
+  expect(usePiStore.getState().threads.task.error).toContain(error)
+  expect(usePrompt.getState().getDraft('task')).toBe('fixture prompt')
 })
 
 it.each(['loading', 'handshake'] as const)(

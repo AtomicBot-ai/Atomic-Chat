@@ -87,6 +87,10 @@ export interface CatalogModel {
   is_fastflowlm?: boolean
   strata?: import('@atomic-chat/core/contracts').StrataModelDescriptor
   strataVariants?: import('@atomic-chat/core/contracts').StrataModelDescriptor[]
+  splashProfiles?: import('@atomic-chat/core/contracts').SplashCatalogProfile[]
+  splashBindings?: import('@atomic-chat/core/contracts').SplashBinding[]
+  splashLibrary?: { name: string }
+  splashCandidate?: import('@atomic-chat/core/contracts').SplashFamily
   is_geniex?: boolean
   geniex?: GeniexHubModel
 }

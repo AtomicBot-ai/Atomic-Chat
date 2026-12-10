@@ -63,6 +63,7 @@ import { isLocalProvider } from '@/utils/registerRemoteProvider'
 import { startLocalApiServer } from '@/utils/localApiServerControl'
 import { getModelContextLength } from '@/utils/apiServerCapacity'
 import { requireAgentContextWindow } from '@/lib/agent-context-window'
+import { contextResizeMode } from '@/lib/context-support'
 import { resolveMcpAutoApprove } from '@/lib/mcp-approval'
 import {
   connectorEnabled,
@@ -75,7 +76,8 @@ import {
   startPi,
   replyPi,
   attachPi,
-  strataSessionWindow,
+  splashAgentCapabilities,
+  servedSessionWindow,
   cloneSnapshot,
   persistAgentClone,
 } from '@/services/pi-agent/tauri'
@@ -1126,37 +1128,57 @@ export async function sendAgent(
     const provider = useModelProvider
       .getState()
       .getProviderByName(target.provider)
-    const model = provider?.models.find((m) => m.id === target.model)
+    const listed = provider?.models.find((m) => m.id === target.model)
+    const splash = listed && target.provider === 'splash'
+      ? await splashAgentCapabilities(target.model)
+      : undefined
+    signal.throwIfAborted()
+    const model = listed && splash
+      ? {
+          ...listed,
+          capabilities: [
+            ...(splash.tools ? ['tools'] : []),
+            ...(splash.reasoning ? ['reasoning'] : []),
+            ...(splash.vision ? ['vision'] : []),
+          ],
+          reasoning: { ...listed.reasoning, supportsThinking: splash.reasoning },
+        }
+      : listed
     if (!model || !piModelAvailable(provider, model))
       throw new Error(t('chat:pi.modelRequired'))
     const pi = INTEGRATION_AGENTS.find((a) => a.id === 'pi')
     if (!pi) throw new Error(t('chat:pi.unavailable'))
     const server = useLocalApiServer.getState()
     const baseUrl = `http://127.0.0.1:${server.serverPort}/${server.apiPrefix.replace(/^\/+|\/+$/g, '')}`
-    const contextWindow =
-      target.provider === 'strata' || target.provider === 'atomic-engine'
-        ? await strataSessionWindow(
-            baseUrl,
-            server.apiKey,
-            target.model,
-            target.provider
-          )
-        : ((await requireAgentContextWindow(pi, t, target)) ??
+    const fixedContextMessage = {
+      'atomic-engine': 'chat:pi.atomicEngineContext',
+      strata: 'chat:pi.strataContext',
+      splash: 'chat:pi.splashContext',
+      fastflowlm: 'chat:pi.fastFlowLmContext',
+    } as Record<string, string | undefined>
+    const contextMessage = fixedContextMessage[target.provider]
+    const resizeMode = contextResizeMode(target.provider)
+    const readsPublicWindow =
+      resizeMode === 'restart' || resizeMode === 'fixed' || target.provider === 'mlx'
+    const measuredContext = splash
+      ? splash.contextPlan?.maxCtx
+      : readsPublicWindow
+        ? await servedSessionWindow(baseUrl, server.apiKey, target.model, target.provider)
+            .catch((error) => {
+              if (contextMessage) throw error
+              return undefined
+            })
+        : undefined
+    const contextWindow = measuredContext ?? (contextMessage
+      ? undefined
+      : ((await requireAgentContextWindow(pi, t, target)) ??
           getModelContextLength(target.model, target.provider) ??
-          pi.minContextLength!)
-    if (
-      contextWindow === undefined ||
-      ((target.provider === 'strata' || target.provider === 'atomic-engine') &&
-        contextWindow < pi.minContextLength!)
-    )
-      throw new Error(
-        t(
-          target.provider === 'atomic-engine'
-            ? 'chat:pi.atomicEngineContext'
-            : 'chat:pi.strataContext',
-          { minimum: pi.minContextLength }
-        )
-      )
+          pi.minContextLength!))
+    if (contextWindow === undefined || contextWindow < pi.minContextLength!)
+      throw new Error(t(contextMessage ?? 'chat:pi.sessionContextTooShort', {
+        current: contextWindow,
+        minimum: pi.minContextLength,
+      }))
     signal.throwIfAborted()
     const projectId = thread.metadata?.project?.id
     const project = projectId

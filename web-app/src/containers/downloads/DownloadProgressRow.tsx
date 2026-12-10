@@ -15,6 +15,7 @@ import {
 } from '@tabler/icons-react'
 
 import './download-panel.css'
+import type { SharedDraftProgress } from '@/hooks/useDownloadStore'
 
 //* The first-run strip's teal: the same activity colour as the setup screen.
 export const DOWNLOAD_PROGRESS_INDICATOR = 'bg-[var(--dl-progress)]'
@@ -46,6 +47,7 @@ export type DownloadRowProps = {
   progress: number
   current: number
   total: number
+  sharedDraft?: SharedDraftProgress
   /** Smoothed bytes/second, or 0 before the first usable sample. */
   bytesPerSecond?: number
   /**
@@ -57,6 +59,7 @@ export type DownloadRowProps = {
   paused?: boolean
   /** Pause/resume is offered only for resumable (GGUF) transfers. */
   pausable?: boolean
+  onOpen?: () => void
   onPause?: () => void
   onResume?: () => void
   onCancel?: () => void
@@ -87,6 +90,7 @@ export function DownloadProgressRow({
   stage,
   paused,
   pausable,
+  onOpen,
   onPause,
   onResume,
   onCancel,
@@ -131,18 +135,22 @@ export function DownloadProgressRow({
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p
-            className="truncate text-xs font-semibold text-[var(--dl-title)]"
-            title={id}
-          >
-            {label}
-            {quantApart && (
-              <span className="font-normal text-[var(--dl-text)]">
-                {' · '}
-                {quantApart}
-              </span>
-            )}
-          </p>
+          {onOpen ? (
+            <button type="button" onClick={onOpen} title={label}
+              className="block max-w-full truncate text-left text-xs font-semibold text-[var(--dl-title)] hover:underline">
+              {label}
+            </button>
+          ) : (
+            <p className="truncate text-xs font-semibold text-[var(--dl-title)]" title={id}>
+              {label}
+              {quantApart && (
+                <span className="font-normal text-[var(--dl-text)]">
+                  {' · '}
+                  {quantApart}
+                </span>
+              )}
+            </p>
+          )}
           {/* Keep byte progress on one line. Let the preparation explanation
               wrap so it stays readable in the narrow panel. */}
           <p
@@ -180,6 +188,7 @@ export function DownloadProgressRow({
                 <IconPlayerPause size={15} aria-hidden />
               </button>
             ))}
+          {onCancel && (
           <button
             type="button"
             className={ROUND_BUTTON}
@@ -188,6 +197,7 @@ export function DownloadProgressRow({
           >
             <IconX size={15} aria-hidden />
           </button>
+          )}
         </div>
       </div>
 

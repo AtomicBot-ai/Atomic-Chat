@@ -101,6 +101,11 @@ export function downloadStatusLabel(
 ): string {
   if (paused) return t('common:downloadPanel.paused')
   if (isStrataPreparation(stage)) return t('hub:strata.preparing')
+  if (stage?.kind === 'splash-queued') return t('hub:splash.phase.queued')
+  if (stage?.kind === 'splash-preparing') return t('hub:splash.phase.preparing')
+  if (stage?.kind === 'splash-publishing') return t('hub:splash.phase.publishing')
+  if (stage?.kind === 'splash-shared-draft') return t('hub:splash.phase.sharedDraft')
+  if (stage?.kind === 'splash-confirmation') return t('hub:splash.confirmReplacement')
   if (total > 0) return `${Math.round(progress * 100)}%`
   return downloadStageLabel(t, stage) ?? t('common:downloadPanel.preparing')
 }
@@ -119,6 +124,11 @@ export function downloadStageLabel(
   stage?: { kind: string; attempt: number; maxAttempts: number }
 ): string | null {
   if (isStrataPreparation(stage)) return t('hub:strata.preparing')
+  if (stage?.kind === 'splash-queued') return t('hub:splash.phase.queued')
+  if (stage?.kind === 'splash-preparing') return t('hub:splash.phase.preparing')
+  if (stage?.kind === 'splash-publishing') return t('hub:splash.phase.publishing')
+  if (stage?.kind === 'splash-shared-draft') return t('hub:splash.phase.sharedDraft')
+  if (stage?.kind === 'splash-confirmation') return t('hub:splash.confirmReplacement')
   if (stage?.kind === 'stalled') return t('common:downloadPanel.stalled')
   if (stage?.kind === 'retrying')
     return t('common:downloadPanel.retrying', {

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CatalogModel, HuggingFaceRepo } from '@/services/models/types'
@@ -450,6 +450,7 @@ import { useModelProvider } from '@/hooks/useModelProvider'
 import { useModelCompatibilityStore } from '@/stores/model-compatibility-store'
 import { HUB_FILTERS_STORAGE_KEY, serializeHubFilters } from '@/lib/hub-filters'
 import {
+  getHubEngine,
   getHubFormat,
   setHubEngine,
   setHubFormat,
@@ -458,6 +459,7 @@ import {
 import { useModelLikes } from '@/hooks/useModelLikes'
 import { resetHuggingFaceFeedForTest } from '@/hooks/useHuggingFaceFeed'
 import { strataCatalogRows } from '@/services/strata/catalog'
+import * as unifiedCatalog from '@/services/unified-model-catalog'
 import en from '@/locales/en/hub.json'
 
 const model = (name: string, extra: Partial<CatalogModel> = {}): CatalogModel =>
@@ -1205,6 +1207,32 @@ describe('/hub route', () => {
 
     expect(screen.getByText('Qwen3.5 4B')).toBeInTheDocument()
     expect(screen.queryByText('Qwen3.5 4B (MLX)')).not.toBeInTheDocument()
+  })
+
+  it.each([true, false])('applies the Splash provider link only when available (%s)', async (available) => {
+    vi.stubGlobal('IS_MACOS', true)
+    const catalog = vi.spyOn(unifiedCatalog, 'unifiedModelCatalog').mockResolvedValue({
+      schema_version: 1, updated_at: '2026-12-10', models: {}, collections: {},
+    })
+    const state = useModelProvider.getState()
+    const previous = state.providers
+    state.providers = available ? [{ provider: 'splash', models: [] } as ModelProvider] : []
+    mocks.search = { provider: 'splash', engine: 'mlx' }
+    try {
+      await act(async () => { render(<HubPage />) })
+      expect(getHubFormat()).toBe('mlx')
+      expect(getHubEngine()).toBe(available ? 'splash' : null)
+      const cleared = mocks.navigate.mock.calls
+        .map(([options]) => options as { search?: (prev: object) => object })
+        .filter((options) => typeof options.search === 'function')
+        .map((options) => options.search!(mocks.search))
+      expect(cleared).toContainEqual(expect.objectContaining({
+        engine: undefined, provider: available ? undefined : 'splash',
+      }))
+    } finally {
+      state.providers = previous
+      catalog.mockRestore()
+    }
   })
 
   describe('under the TensorRT-LLM format', () => {

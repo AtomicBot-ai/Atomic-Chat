@@ -9,6 +9,7 @@ import foundryLocalSettings from './core-settings-schema/foundry-local.json'
 import liteRtLmSettings from './core-settings-schema/litert-lm.json'
 import atomicEngineSettings from '../../../extensions/atomic-engine-extension/settings.json'
 import strataSettings from '../../../extensions/strata-extension/settings.json'
+import splashSettings from '../../../extensions/splash-extension/settings.json'
 import geniexSettings from './core-settings-schema/geniex.json'
 import fastFlowLmSettings from './core-settings-schema/fastflowlm.json'
 
@@ -60,6 +61,7 @@ const ENGINE_DEFAULTS: Record<string, Record<string, unknown>> = {
   'geniex': toDefaults(geniexSettings as SettingDefinition[]),
   'atomic-engine': toDefaults(atomicEngineSettings as SettingDefinition[]),
   'strata': toDefaults(strataSettings as SettingDefinition[]),
+  'splash': toDefaults(splashSettings as SettingDefinition[]),
   'fastflowlm': toDefaults(fastFlowLmSettings as SettingDefinition[]),
 }
 
