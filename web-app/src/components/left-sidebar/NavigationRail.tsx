@@ -13,6 +13,8 @@ import {
 import { IconBrandDiscord } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 import type { NavigationSection } from '@/lib/navigation'
+import { useThreads } from '@/hooks/useThreads'
+import { homeFor, threadRoute, useChatMode } from '@/lib/pi/navigation'
 import { route } from '@/constants/routes'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useServiceHub } from '@/hooks/useServiceHub'
@@ -50,6 +52,12 @@ const helpItem =
 
 export function NavigationRail({ section }: { section: NavigationSection }) {
   const { t } = useTranslation()
+  const mode = useChatMode((state) => state.mode)
+  const threadId = useChatMode((state) => state.threadId)
+  const thread = useThreads((state) => threadId && state.threads[threadId])
+  const workspace = thread
+    ? { to: threadRoute(thread), params: { threadId: thread.id } }
+    : { to: homeFor(mode) }
   const serviceHub = useServiceHub()
   const [helpOpen, setHelpOpen] = useState(false)
   const setSupportOpen = useSupportChatStore((state) => state.setSheetOpen)
@@ -71,14 +79,14 @@ export function NavigationRail({ section }: { section: NavigationSection }) {
   const item = (
     id: NavigationSection,
     label: string,
-    to: string,
+    destination: { to: string; params?: { threadId: string } },
     icon: ReactNode,
     active = section === id
   ) => (
     <Tooltip key={id}>
       <TooltipTrigger asChild>
         <Link
-          to={to}
+          {...destination}
           aria-label={label}
           aria-current={active ? 'page' : undefined}
           data-testid={`rail-${id}`}
@@ -119,19 +127,19 @@ export function NavigationRail({ section }: { section: NavigationSection }) {
         {item(
           'chat',
           t('common:navigation.workspace'),
-          route.home,
+          workspace,
           <MessageCircle size={20} strokeWidth={1.7} />
         )}
         {item(
           'server',
           t('common:navigation.server'),
-          route.api.index,
+          { to: route.api.index },
           <RadioTower size={20} strokeWidth={1.7} />
         )}
         {item(
           'models',
           t('common:navigation.modelsHub'),
-          route.hub.index,
+          { to: route.hub.index },
           <Blocks size={20} strokeWidth={1.7} />
         )}
       </div>
@@ -213,7 +221,7 @@ export function NavigationRail({ section }: { section: NavigationSection }) {
         {item(
           'settings',
           t('common:settings'),
-          route.settings.general,
+          { to: route.settings.general },
           <Settings size={20} strokeWidth={1.7} />
         )}
       </div>

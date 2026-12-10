@@ -52,7 +52,7 @@ export function TaskComposer({
     const packageIds = selection.byChat[composer]
     const workspace = modes.workspaces[composer]
     const planning = Boolean(modes.planModes[composer])
-    const approvalMode = modes.getApprovalMode(composer)
+    const approvalMode = modes.getDraftApprovalMode(composer) ?? 'manual'
     try {
       const folder = environment
         ? secureFolder && {
@@ -97,12 +97,12 @@ export function TaskComposer({
       modes.setApprovalMode(thread.id, approvalMode)
       selection.handoff(composer, thread.id, packageIds)
       modes.setPlanMode(thread.id, planning)
+      if (planning) modes.setPlanMode(composer, false)
       useInitialMessage.getState().set(thread.id, { text, files })
       await navigate({
         to: '/agent/$threadId',
         params: { threadId: thread.id },
       })
-      if (planning) modes.setPlanMode(composer, false)
     } catch (e) {
       capturePiFailure('task_creation', e)
       usePrompt.getState().setDraft(composer, text)
@@ -113,12 +113,7 @@ export function TaskComposer({
     }
   }
   return (
-    <>
-      {submitting && (
-        <p role="status" className="mb-2 text-sm text-muted-foreground">
-          {t('chat:activity.working')}
-        </p>
-      )}
+    <div className="relative">
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -132,6 +127,14 @@ export function TaskComposer({
         containerClassName={containerClassName}
         onSubmit={submit}
       />
-    </>
+      {submitting && (
+        <p
+          role="status"
+          className="absolute inset-x-0 top-full mt-1 text-center text-sm text-muted-foreground"
+        >
+          {t('chat:activity.working')}
+        </p>
+      )}
+    </div>
   )
 }

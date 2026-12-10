@@ -7,6 +7,7 @@ import { useAgentMode } from '@/hooks/useAgentMode'
 import { usePrompt } from '@/hooks/usePrompt'
 import { ExtensionManager } from '@/lib/extension'
 import { ExtensionTypeEnum, VectorDBExtension } from '@janhq/core'
+import { setAgentInputStatus } from '@/stores/agent-input-status'
 import { useThreadReadStatus } from '@/stores/thread-read-store'
 import { LOCAL_LLAMACPP_PROVIDER } from '@/lib/utils'
 import { normalizeModelId } from '@/lib/telemetry'
@@ -210,6 +211,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
       // Clean up agent mode state
       useAgentMode.getState().removeThread(threadId)
       // A deleted chat's unsent draft goes with it, from memory and disk.
+      setAgentInputStatus(threadId)
       usePrompt.getState().clearDraft(threadId)
       // Clean up vector DB collection
       cleanupVectorDB(threadId)
@@ -243,6 +245,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
       threadsToDeleteIds.forEach((threadId) => {
         useAgentMode.getState().removeThread(threadId)
         useThreadReadStatus.getState().removeThread(threadId)
+        setAgentInputStatus(threadId)
         usePrompt.getState().clearDraft(threadId)
         cleanupVectorDB(threadId)
         getServiceHub().threads().deleteThread(threadId)
@@ -271,6 +274,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
       allThreadIds.forEach((threadId) => {
         useAgentMode.getState().removeThread(threadId)
         useThreadReadStatus.getState().removeThread(threadId)
+        setAgentInputStatus(threadId)
         usePrompt.getState().clearDraft(threadId)
         cleanupVectorDB(threadId)
         getServiceHub().threads().deleteThread(threadId)
@@ -299,6 +303,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
       toDeleteSet.forEach((threadId) => {
         useAgentMode.getState().removeThread(threadId)
         useThreadReadStatus.getState().removeThread(threadId)
+        setAgentInputStatus(threadId)
         usePrompt.getState().clearDraft(threadId)
         cleanupVectorDB(threadId)
         getServiceHub().threads().deleteThread(threadId)

@@ -17,6 +17,8 @@
   "useAsDecisionModel": "Použít jako decision model",
   "downloadModel": "Stáhnout model",
   "modelInfo": "Model information",
+  "downloadForbidden": "Server odepřel přístup k souboru (HTTP 403). Obnovte katalog modelů a zkuste to znovu.",
+  "downloadGated": "Požádejte o přístup na stránce modelu na Hugging Face a v nastavení zadejte token s přístupem.",
   "downloadFailed": "Failed to start download",
   "tools": "Nástroje",
   "searchPlaceholder": "Hledat modely…",

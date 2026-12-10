@@ -1,5 +1,7 @@
 import { useChatMode } from '@/lib/pi/navigation'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { useThreads } from '@/hooks/useThreads'
+import ConversationHeader from '@/components/ConversationHeader'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLocation } from '@tanstack/react-router'
 import { LeftSidebar } from '..'
@@ -11,15 +13,21 @@ vi.mock('@tanstack/react-router', () => ({
     children,
     to,
     search,
+    params,
     ...props
   }: {
     'children': React.ReactNode
     'to': string
+    'params'?: { threadId: string }
     'search'?: Record<string, unknown>
     'aria-current'?: string
   }) => (
     <a
-      href={to}
+      href={
+        params?.threadId
+          ? to.replace('$threadId', encodeURIComponent(params.threadId))
+          : to
+      }
       data-search={search ? JSON.stringify(search) : undefined}
       {...props}
     >
@@ -198,6 +206,57 @@ describe('LeftSidebar', () => {
   })
 
   describe('navigation rail', () => {
+    it.each([
+      ['agent', '/agent'],
+      ['chat', '/'],
+    ] as const)(
+      'returns from settings to the selected %s mode',
+      (mode, home) => {
+        useChatMode.getState().select(mode)
+        at('/settings/general')
+        render(<LeftSidebar />)
+
+        expect(
+          screen.getByRole('link', { name: 'common:navigation.workspace' })
+        ).toHaveAttribute('href', home)
+      }
+    )
+
+    it.each([
+      ['agent', '/agent'],
+      ['chat', '/threads'],
+    ] as const)(
+      'reopens the last %s thread directly from settings',
+      (mode, prefix) => {
+        const thread = {
+          id: 'selected',
+          title: 'Selected',
+          updated: 1,
+          metadata: { kind: mode },
+        }
+        useThreads.setState({ threads: { selected: thread } })
+        const conversation = render(
+          <ConversationHeader mode={mode} threadId="previous" />
+        )
+        conversation.rerender(
+          <ConversationHeader mode={mode} threadId={thread.id} />
+        )
+        conversation.unmount()
+        at('/settings/general')
+        render(<LeftSidebar />)
+
+        const workspace = screen.getByRole('link', {
+          name: 'common:navigation.workspace',
+        })
+        expect(workspace).toHaveAttribute('href', prefix + '/selected')
+        act(() => useThreads.setState({ threads: {} }))
+        expect(workspace).toHaveAttribute(
+          'href',
+          mode === 'agent' ? '/agent' : '/'
+        )
+      }
+    )
+
     it('offers the four sections and marks the current one', () => {
       at('/hub/')
       render(<LeftSidebar />)

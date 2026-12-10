@@ -17,6 +17,8 @@
   "useAsDecisionModel": "用作 decision 模型",
   "downloadModel": "下载模型",
   "modelInfo": "Model information",
+  "downloadForbidden": "服务器拒绝访问此文件（HTTP 403）。请刷新模型目录后重试。",
+  "downloadGated": "请在 Hugging Face 模型页面申请访问权限，并在设置中填写具有访问权限的令牌。",
   "downloadFailed": "Failed to start download",
   "tools": "工具",
   "searchPlaceholder": "搜索模型…",

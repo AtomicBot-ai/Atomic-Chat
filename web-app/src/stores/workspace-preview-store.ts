@@ -16,7 +16,15 @@ export type WorkspaceArtifactPreviewTab = {
   name: string
 }
 
+export type WorkspacePlanPreviewTab = {
+  id: string
+  kind: 'plan'
+  name: string
+  markdown: string
+}
+
 export type WorkspacePreviewTab =
+  | WorkspacePlanPreviewTab
   | WorkspaceFilePreviewTab
   | WorkspaceArtifactPreviewTab
 
@@ -28,6 +36,7 @@ type WorkspacePreviewState = {
     rootPath: string
     relativePath: string
   }) => void
+  openPlan: (tab: WorkspacePlanPreviewTab) => void
   openArtifact: (name?: string) => void
   closeTab: (id: string) => void
   removeArtifact: () => void
@@ -92,6 +101,11 @@ export const useWorkspacePreviewStore = create<WorkspacePreviewState>()(
         }
       })
     },
+    openPlan: (plan) =>
+      set((state) => ({
+        tabs: [...state.tabs.filter((tab) => tab.kind !== 'plan'), plan],
+        activeTabId: plan.id,
+      })),
     openArtifact: (name = 'Artifact') => {
       set((state) => {
         const existing = state.tabs.find((tab) => tab.id === 'artifact')

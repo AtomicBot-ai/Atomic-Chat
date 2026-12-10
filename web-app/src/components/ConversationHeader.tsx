@@ -5,7 +5,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import {
   homeFor,
-  projectDestination,
+  startProjectChat,
   useChatMode,
   type ChatMode,
 } from '@/lib/pi/navigation'
@@ -39,7 +39,7 @@ function ModeSwitch({
             mode !== value &&
             void navigate(
               projectId
-                ? projectDestination(projectId, value, 'new')
+                ? startProjectChat(projectId, value)
                 : { to: homeFor(value) }
             )
           }
@@ -54,18 +54,20 @@ function ModeSwitch({
 export default function ConversationHeader({
   children,
   mode,
+  threadId,
   showModeSwitch = false,
   projectId,
 }: {
   children?: ReactNode
+  threadId?: string
   mode: ChatMode
   projectId?: string
   showModeSwitch?: boolean
 }) {
   const desktop = Boolean(currentDesktopPlatform())
   useEffect(() => {
-    if (desktop) useChatMode.getState().select(mode)
-  }, [desktop, mode])
+    useChatMode.getState().select(mode, threadId)
+  }, [mode, threadId])
   return (
     <HeaderPage
       center={

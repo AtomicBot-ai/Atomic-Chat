@@ -139,6 +139,7 @@ export const localStorageKey = {
   // `composer-draft:<thread id | project:<id>>` → `{text, at}`. One item per
   // composer, so a chat window writes only the drafts it changed and never
   // replaces another window's. Pruned at launch by age and count.
+  agentInputPrefix: 'agent-input:',
   composerDraftPrefix: 'composer-draft:',
 }
 

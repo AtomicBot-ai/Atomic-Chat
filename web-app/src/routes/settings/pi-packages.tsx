@@ -1,13 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
-import {
-  ArrowDownToLine,
-  ArrowLeft,
-  ChevronRight,
-  Package,
-  Search,
-} from 'lucide-react'
+import { ArrowLeft, ChevronRight, FileJson, Plus, Search } from 'lucide-react'
 import { toast } from 'sonner'
+import { PiPackageCard } from '@/containers/PiPackageCard'
+import { PiPackageImportDialog } from '@/containers/PiPackageImportDialog'
 import HeaderPage from '@/containers/HeaderPage'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -39,7 +35,7 @@ import {
   removePackage,
   usablePackage,
   type InstalledPackage,
-  noPackages,
+  selectedPackageIds,
 } from '@/stores/pi-packages'
 
 export const Route = createFileRoute('/settings/pi-packages')({
@@ -92,13 +88,14 @@ export function PackagesPage({
   const [query, setQuery] = useState('')
   const [all, setAll] = useState(false)
   const [limit, setLimit] = useState(50)
+  const [importMode, setImportMode] = useState<'folder' | 'config'>()
   const [details, setDetails] = useState<Details>()
   const [kinds, setKinds] = useState<(typeof resourceTypes)[number][] | null>()
   const [detailError, setDetailError] = useState('')
   const [detailRetry, setDetailRetry] = useState(0)
   const inventory = usePiPackages()
   const selected = usePackageSelection((s) =>
-    scope ? (s.byChat[scope] ?? noPackages) : noPackages
+    selectedPackageIds(s, scope ?? '')
   )
 
   useEffect(() => {
@@ -181,7 +178,12 @@ export function PackagesPage({
       const record = needsInstall
         ? await installPackage(details.item)
         : details.installed!
-      if (enable && scope && usablePackage(record, restricted)) {
+      if (
+        !details.update &&
+        enable &&
+        scope &&
+        usablePackage(record, restricted)
+      ) {
         usePackageSelection.getState().setPackage(scope, record.id, true)
         back()
       } else {
@@ -204,14 +206,38 @@ export function PackagesPage({
   }
 
   return (
-    <div className="flex h-svh min-w-0 flex-col">
+    <div className="flex h-svh w-full min-w-0 flex-col">
       <HeaderPage>
-        <span className="font-studio text-base font-medium">
-          {label('title')}
-        </span>
+        <div className="flex min-w-0 items-center justify-between gap-2 pe-3">
+          <span className="truncate font-studio text-base font-medium">
+            {label('title')}
+          </span>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              aria-label={label('importConfig')}
+              title={label('importConfig')}
+              onClick={() => setImportMode('config')}
+            >
+              <FileJson className="size-4 text-muted-foreground" />
+              <span className="hidden sm:inline">{label('importConfig')}</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              aria-label={label('addPackage')}
+              title={label('addPackage')}
+              onClick={() => setImportMode('folder')}
+            >
+              <Plus className="size-4 text-muted-foreground" />
+              <span className="hidden sm:inline">{label('addPackage')}</span>
+            </Button>
+          </div>
+        </div>
       </HeaderPage>
-      <main className="min-h-0 flex-1 overflow-y-auto p-4">
-        <div className="mx-auto flex max-w-3xl flex-col gap-5">
+      <main className="min-h-0 flex-1 overflow-y-auto p-4 pt-0">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 pt-4">
           {scope && (
             <Button
               variant="ghost"
@@ -223,6 +249,14 @@ export function PackagesPage({
               {label('back')}
             </Button>
           )}
+          <div>
+            <h1 className="font-studio text-lg font-medium text-foreground">
+              {label('pageTitle')}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {label('pageDescription')}
+            </p>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex gap-1">
               {(['catalog', 'installed'] as const).map((value) => (
@@ -307,43 +341,39 @@ export function PackagesPage({
               )}
             </p>
           )}
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2">
             {rows.slice(0, limit).map((item) => {
               const installed = installedByName.get(item.name)
               return (
-                <button
+                <PiPackageCard
                   key={item.name}
-                  className="flex min-w-0 items-start gap-3 rounded-xl border p-3 text-start hover:bg-accent focus-visible:ring-2"
-                  onClick={() => {
+                  item={item}
+                  installed={installed}
+                  enabled={Boolean(
+                    installed &&
+                      usablePackage(installed, restricted) &&
+                      selected.includes(installed.id)
+                  )}
+                  available={Boolean(
+                    installed && usablePackage(installed, restricted)
+                  )}
+                  onDetails={() => {
                     setDetailError('')
                     setKinds(undefined)
-                    setDetails({ item, installed })
+                    setDetails({
+                      item: installed ? { ...item, ...installed } : item,
+                      installed,
+                    })
                   }}
-                >
-                  <Package
-                    aria-hidden
-                    className="mt-1 size-5 shrink-0 text-muted-foreground"
-                  />
-                  <span className="flex min-w-0 flex-col gap-1">
-                    <strong className="break-all text-sm">{item.name}</strong>
-                    <span className="line-clamp-2 break-words text-sm text-muted-foreground">
-                      {item.description}
-                    </span>
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                      {tab === 'installed' ? (
-                        installed?.version
-                      ) : (
-                        <>
-                          <ArrowDownToLine className="size-3" />
-                          {item.downloads.toLocaleString()} {label('monthly')}
-                        </>
-                      )}
-                      {installed &&
-                        tab === 'catalog' &&
-                        ' · ' + label('installedStatus')}
-                    </span>
-                  </span>
-                </button>
+                  onToggle={
+                    scope && installed
+                      ? (on) =>
+                          usePackageSelection
+                            .getState()
+                            .setPackage(scope, installed.id, on)
+                      : undefined
+                  }
+                />
               )
             })}
           </div>
@@ -354,6 +384,18 @@ export function PackagesPage({
           )}
         </div>
       </main>
+      {importMode && (
+        <PiPackageImportDialog
+          mode={importMode}
+          close={() => setImportMode(undefined)}
+          onImported={() => {
+            setImportMode(undefined)
+            setQuery('')
+            setLimit(50)
+            setTab('installed')
+          }}
+        />
+      )}
       <Dialog
         open={Boolean(details)}
         onOpenChange={(open) => {
@@ -373,19 +415,25 @@ export function PackagesPage({
                 {label('version')}{' '}
                 {needsInstall ? details.item.version : local?.version}
               </span>
-              <Button
-                size="sm"
-                variant="link"
-                className="self-start px-0"
-                onClick={() =>
-                  void hub
-                    .opener()
-                    .open('https://www.npmjs.com/package/' + details.item.name)
-                    .catch((e) => toast.error(String(e)))
-                }
-              >
-                npm ↗
-              </Button>
+              {local?.localSource ? (
+                <p>{label('localPackage')}</p>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="link"
+                  className="self-start px-0"
+                  onClick={() =>
+                    void hub
+                      .opener()
+                      .open(
+                        'https://www.npmjs.com/package/' + details.item.name
+                      )
+                      .catch((e) => toast.error(String(e)))
+                  }
+                >
+                  npm ↗
+                </Button>
+              )}
               <p>
                 {declared
                   ? declared.map((k) => label(k)).join(' · ')
@@ -417,7 +465,7 @@ export function PackagesPage({
             <DialogFooter className="flex-wrap">
               {local && !details.update && (
                 <Button
-                  variant="ghost"
+                  variant="destructive"
                   disabled={Boolean(inventory.busy)}
                   onClick={() => void uninstall()}
                 >
@@ -426,6 +474,7 @@ export function PackagesPage({
               )}
               {local &&
                 !details.update &&
+                !local.localSource &&
                 catalogByName.get(local.name) &&
                 catalogByName.get(local.name)?.version !== local.version && (
                   <Button

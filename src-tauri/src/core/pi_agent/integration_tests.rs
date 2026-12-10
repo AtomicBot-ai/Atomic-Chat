@@ -62,18 +62,33 @@ async fn completion(request: Request<Body>) -> Result<Response<Body>, Infallible
             .body(Body::from(stream))
             .unwrap());
     }
-    let finished = chat["messages"].as_array().unwrap().last().unwrap()["role"] == "tool";
+    let messages = chat["messages"].as_array().unwrap();
+    let last_message = messages.last().unwrap();
+    let finished = last_message["role"] == "tool";
     let planning = chat["model"] == "planning";
+    let plan_retry = planning
+        && last_message["content"]
+            .to_string()
+            .contains("Planning is read-only");
     if planning {
+        let prompt = messages.first().unwrap()["content"].to_string();
+        assert!(
+            prompt.contains("planning assistant"),
+            "missing planning role"
+        );
+        assert!(prompt.contains("<proposed_plan>"), "missing plan format");
         let names: std::collections::BTreeSet<_> = chat["tools"]
             .as_array()
-            .unwrap()
-            .iter()
+            .into_iter()
+            .flatten()
             .filter_map(|tool| tool["function"]["name"].as_str())
             .collect();
-        assert_eq!(names, ["ask_user", "read", "find", "grep", "ls"].into());
+        if plan_retry {
+            assert!(names.is_empty(), "the recovery request must be text-only");
+        } else {
+            assert_eq!(names, ["ask_user", "read", "find", "grep", "ls"].into());
+        }
     }
-    let last_message = chat["messages"].as_array().unwrap().last().unwrap();
     let (delta, reason) = if planning
         && !finished
         && last_message["content"]
@@ -86,7 +101,7 @@ async fn completion(request: Request<Body>) -> Result<Response<Body>, Infallible
             }}]}),
             "tool_calls",
         )
-    } else if planning && finished {
+    } else if plan_retry || (planning && finished) {
         (
             json!({"role":"assistant","content":"<proposed_plan>\nReview the marker.\n</proposed_plan>"}),
             "stop",
@@ -96,7 +111,7 @@ async fn completion(request: Request<Body>) -> Result<Response<Body>, Infallible
     } else {
         (
             json!({"role":"assistant","tool_calls":[{"index":0,"id":"call-one","type":"function","function":{"name":"write","arguments":r#"{"path":"marker","content":"approved"}"#}}]}),
-            "tool_calls",
+            if planning { "length" } else { "tool_calls" },
         )
     };
     let mut stream = String::new();
@@ -224,6 +239,12 @@ async fn shipped_pi_replays_approval_and_resumes_after_model_change() {
         .call(json!({"type":"get_entries"}), timeout)
         .await
         .unwrap();
+    assert!(
+        history["entries"].as_array().unwrap().iter().any(|entry| {
+            entry["type"] == "custom_message" && entry["customType"] == "atomic-plan-as-text"
+        }),
+        "an unavailable write must be followed by the plan recovery request"
+    );
     let last = &history["entries"]
         .as_array()
         .unwrap()

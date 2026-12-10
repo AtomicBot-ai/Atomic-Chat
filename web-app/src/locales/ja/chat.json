@@ -1,15 +1,21 @@
 {
   "pi": {
+    "needsInput": "入力待ち",
     "cloneTask": "タスクを複製",
     "cloneTitle": "コピー — {{title}}",
     "cloneWait": "ターンが完了するまでお待ちください。",
-    "cloneAttachments": "タスクを複製するには添付ファイルを外してください。",
     "yourAnswer": "自分の回答",
     "skipQuestions": "すべてスキップ",
     "questionSkipped": "スキップ済み",
     "inputRequired": "エージェントは回答を待っています",
     "composerActions": "チャットの操作",
-    "planMode": "計画モード",
+    "openPlan": "サイドパネルで計画を開く",
+    "returnPlan": "計画をチャットに戻す",
+    "downloadPlan": "Markdown をダウンロード",
+    "exportFailed": "計画を保存できませんでした。",
+    "planChanges": "計画の変更点を入力…",
+    "implementPrompt": "この計画を実行しますか？",
+    "planMode": "計画",
     "exitPlanMode": "計画モードを終了",
     "executePlan": "計画を実行"
   },

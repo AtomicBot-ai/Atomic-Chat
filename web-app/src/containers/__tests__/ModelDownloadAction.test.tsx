@@ -199,6 +199,21 @@ describe('ModelDownloadAction', () => {
     expect(mocks.pullModelWithMetadata).not.toHaveBeenCalled()
   })
 
+  it('reports a storage 403 under the same toast ID as the transfer event', async () => {
+    mocks.pullModelWithMetadata.mockRejectedValueOnce(
+      new Error('HTTP status 403 Forbidden, <Error><Code>AccessDenied</Code></Error>')
+    )
+    render(<ModelDownloadAction variant={variant} model={model} asButton />)
+    fireEvent.click(downloadButton())
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith('hub:downloadFailed', {
+        id: `download-forbidden-${variant.model_id}`,
+        description: 'hub:downloadForbidden',
+      })
+    )
+    expect(useDownloadStore.getState().resumableDownloads.has(variant.model_id)).toBe(false)
+  })
+
   it('does not show a failure toast when an intentional cancel rejects the pull', async () => {
     mocks.pullModelWithMetadata.mockRejectedValueOnce(
       new Error('Download cancelled')

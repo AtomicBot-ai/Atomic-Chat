@@ -1,4 +1,5 @@
 import { usePiScreenView } from '@/hooks/usePiScreenView'
+import { CircleHelp, Loader2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { createFileRoute, Navigate, redirect } from '@tanstack/react-router'
 import { currentDesktopPlatform } from '@/constants/integrations'
@@ -11,7 +12,6 @@ import {
 import { AgentContextSizeControl } from '@/containers/ContextSizeControl'
 import { HeaderContextSlot } from '@/containers/HeaderContextSize'
 import ChatInput from '@/containers/ChatInput'
-import { Button } from '@/components/ui/button'
 import { MessageItem } from '@/containers/MessageItem'
 import { PiQuestionCard, PiAnswerSummary } from '@/containers/PiQuestionCard'
 import {
@@ -34,6 +34,7 @@ import { useTranslation } from '@/i18n/react-i18next-compat'
 import {
   agentAction,
   answerPi,
+  dismissWrittenQuestion,
   compactAgent,
   emptyView,
   executeAgentPlan,
@@ -68,6 +69,11 @@ function AgentThreadRoute() {
   return <AgentThread key={threadId} id={threadId} thread={thread} />
 }
 
+function planMessageKey(message: UIMessage) {
+  const timestamp = piMessageTimestamp(message)
+  return Number.isFinite(timestamp) ? String(timestamp) : message.id
+}
+
 function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
   useTools()
   const { t } = useTranslation()
@@ -76,7 +82,10 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
   const planning = useAgentMode((s) => Boolean(s.planModes[id]))
   const [connected, setConnected] = useState(false)
   const planLocked = !connected || Boolean(initial) || planControlsBusy(view)
-  const plan = planning && proposedPlan(view.messages.at(-1))
+  const lastMessage = view.messages.at(-1)
+  const plan = planning && proposedPlan(lastMessage)
+  const planKey = plan && lastMessage ? planMessageKey(lastMessage) : undefined
+  const [dismissedPlan, setDismissedPlan] = useState<string>()
   const pending = view.pendingPrompt ?? initial
   const messages = useMemo(() => {
     const groups = groupPiSteps(view.messages)
@@ -104,10 +113,17 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
     pending || view.starting || view.streaming
       ? String(messages.filter((message) => message.role === 'user').length)
       : undefined
+  const latest = messages.at(-1)
+  const emptyReply =
+    latest?.role === 'assistant' &&
+    latest.parts.every(
+      (part) =>
+        (part.type === 'text' || part.type === 'reasoning') && !part.text.trim()
+    )
   const waiting =
     !view.error &&
     Boolean(pending || view.starting || view.streaming) &&
-    messages.at(-1)?.role !== 'assistant'
+    (latest?.role !== 'assistant' || emptyReply)
   const workspace = useAgentMode((s) => s.workspaces[id])
   const prompt = usePrompt(selectDraft(id))
   const environment = useComposerSecureEnvironment(
@@ -163,7 +179,16 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
       active = false
     }
   }, [id, exists, t])
-  if (!thread) return <div className="p-4">{t('chat:pi.loading')}</div>
+  if (!thread)
+    return (
+      <div role="status" className="flex flex-1 items-center justify-center">
+        <Loader2
+          aria-hidden
+          className="size-4 animate-spin text-muted-foreground"
+        />
+        <span className="sr-only">{t('chat:pi.loading')}</span>
+      </div>
+    )
   // Pi can exit before it flushes a user message. Keep its failure visible
   // before the next user turn even when that interrupted turn is absent on disk.
   let failureIndex = 0
@@ -202,6 +227,13 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
     ))
   }
   const dialog = view.dialogs[0]
+  const written =
+    connected && !pending && !plan ? view.writtenQuestion : undefined
+  const followUpQuestion =
+    connected && !pending && !plan && !dialog
+      ? (view.recoveredQuestion ??
+        (written && { id: written.message.id, questions: written.questions }))
+      : undefined
   const questions = dialog?.awaitingInput ? dialogQuestions(dialog) : undefined
   async function addFolder() {
     const path = await getServiceHub()
@@ -223,7 +255,7 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
       isGenerating={view.streaming}
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <ConversationHeader mode="agent">
+        <ConversationHeader mode="agent" threadId={id}>
           <div className="flex w-full min-w-0 items-center justify-end">
             {view.context && view.context.contextWindow > 0 && (
               <HeaderContextSlot>
@@ -245,6 +277,10 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
           <Conversation className="absolute inset-0 text-start">
             <ConversationContent className="mx-auto w-full max-w-3xl md:w-4/5 xl:w-4/6">
               {messages.map((message, i) => {
+                if (waiting && emptyReply && message === latest) return null
+                const planPreviewId = proposedPlan(message)
+                  ? `plan:${id}:${planMessageKey(message)}`
+                  : undefined
                 const part = message.parts[0]
                 if (
                   part?.type === 'tool-ask_user' &&
@@ -264,7 +300,11 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
                     {message.role === 'user' &&
                       failuresBefore(piMessageTimestamp(message))}
                     <MessageItem
-                      message={message}
+                      planPreviewId={planPreviewId}
+                      message={
+                        (i === messages.length - 1 && written?.message) ||
+                        message
+                      }
                       status={view.streaming ? 'streaming' : 'ready'}
                       isFirstMessage={i === 0}
                       isLastMessage={i === messages.length - 1}
@@ -272,25 +312,13 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
                       onReasoningScroll={reasoningScroll.onScroll}
                       hideActions
                     />
-                    {plan &&
-                      message.role === 'assistant' &&
-                      i === messages.length - 1 && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={planLocked}
-                          onClick={() => void executeAgentPlan(id, plan, t)}
-                        >
-                          {t('chat:pi.executePlan')}
-                        </Button>
-                      )}
                   </Fragment>
                 )
               })}
               {failuresBefore(Number.POSITIVE_INFINITY)}
-              {waiting && (
-                <div role="status">
-                  <ToolActivityGroup active tools={[]} />
+              {waiting && !view.status && !dialog && !followUpQuestion && (
+                <div role="status" className="empty:hidden">
+                  <ToolActivityGroup active working tools={[]} />
                 </div>
               )}
               {view.status && (
@@ -310,12 +338,14 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
                   )}
                 </div>
               )}
-              {questions && dialog && (
-                <PiQuestionCard
-                  key={dialog.id}
-                  questions={questions}
-                  submit={(rows) => answerPi(id, dialog, JSON.stringify(rows))}
-                />
+              {(followUpQuestion || questions) && (
+                <div
+                  role="status"
+                  className="flex items-center gap-2 text-sm text-muted-foreground"
+                >
+                  <CircleHelp className="size-4" aria-hidden="true" />
+                  {t('chat:pi.inputRequired')}
+                </div>
               )}
               {view.queue.length > 0 && (
                 <div
@@ -358,7 +388,9 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
           </Conversation>
         </div>
         <div className="mx-auto w-full min-w-0 py-4 md:w-4/5 xl:w-4/6">
-          {prompt.startsWith('/') &&
+          {!followUpQuestion &&
+            !questions &&
+            prompt.startsWith('/') &&
             !prompt.includes(' ') &&
             view.commands.some((c) => c.startsWith(prompt.slice(1))) && (
               <div
@@ -387,25 +419,70 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
               request={dialog}
             />
           )}
-          <ChatInput
-            mode="agent"
-            planModeLocked={planLocked}
-            threadId={id}
-            projectId={thread.metadata?.project?.id}
-            chatStatus={
-              view.streaming
-                ? 'streaming'
-                : view.starting
-                  ? 'submitted'
-                  : 'ready'
-            }
-            onInputError={(message) => recordPiError(id, message)}
-            onFollowUp={(text, files) =>
-              void sendAgent(id, text, files, t, 'follow_up')
-            }
-            onStop={() => void agentAction(id, 'abort')}
-            onSubmit={(text, files) => void sendAgent(id, text, files, t)}
-          />
+          {followUpQuestion && (
+            <PiQuestionCard
+              key={followUpQuestion.id}
+              questions={followUpQuestion.questions}
+              onDismiss={() => dismissWrittenQuestion(id)}
+              submit={(rows) =>
+                sendAgent(
+                  id,
+                  rows
+                    .map(
+                      (row) =>
+                        row.question +
+                        ' — ' +
+                        (row.answers.join(', ') || t('chat:pi.questionSkipped'))
+                    )
+                    .concat(t('common:continue'))
+                    .join('\n'),
+                  undefined,
+                  t
+                )
+              }
+            />
+          )}
+          {questions && dialog && (
+            <PiQuestionCard
+              key={dialog.id}
+              questions={questions}
+              onStop={() => void agentAction(id, 'abort')}
+              submit={(rows) => answerPi(id, dialog, JSON.stringify(rows))}
+            />
+          )}
+          {!followUpQuestion && !questions && (
+            <ChatInput
+              mode="agent"
+              planModeLocked={planLocked}
+              planDecision={
+                plan &&
+                planKey &&
+                planKey !== dismissedPlan &&
+                !pending &&
+                !dialog
+                  ? {
+                      onExecute: () => void executeAgentPlan(id, plan, t),
+                      onSkip: () => setDismissedPlan(planKey),
+                    }
+                  : undefined
+              }
+              threadId={id}
+              projectId={thread.metadata?.project?.id}
+              chatStatus={
+                view.streaming
+                  ? 'streaming'
+                  : view.starting
+                    ? 'submitted'
+                    : 'ready'
+              }
+              onInputError={(message) => recordPiError(id, message)}
+              onFollowUp={(text, files) =>
+                void sendAgent(id, text, files, t, 'follow_up')
+              }
+              onStop={() => void agentAction(id, 'abort')}
+              onSubmit={(text, files) => void sendAgent(id, text, files, t)}
+            />
+          )}
         </div>
       </div>
     </AgentWorkspaceLayout>

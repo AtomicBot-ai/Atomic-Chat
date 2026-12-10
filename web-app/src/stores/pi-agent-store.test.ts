@@ -1,4 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { usePackageSelection, usePiPackages } from './pi-packages'
+import { savedAgentInput } from './agent-input-status'
 import { queuedCapture } from '@/lib/telemetry-queue'
 import { heldModels, resetModelLifecycleForTests } from '@/lib/model-lifecycle'
 import { useAgentMode } from '@/hooks/useAgentMode'
@@ -117,6 +119,64 @@ beforeEach(() => {
       ? { entries: [] }
       : { commands: [], thinkingLevel: 'off' }
   )
+})
+
+it('remembers an answered written question even if the saved transcript still ends at that question', async () => {
+  const receiveHistory = [
+    {
+      id: 'question',
+      type: 'message',
+      message: {
+        role: 'assistant',
+        timestamp: 42,
+        content: 'Please choose.\nWhich platform? (Browser, Desktop)',
+      },
+    },
+  ]
+  vi.mocked(callPi).mockImplementation(async (_, command) =>
+    command === 'get_entries'
+      ? { entries: receiveHistory }
+      : { commands: [], thinkingLevel: 'off' }
+  )
+  vi.mocked(attachPi).mockResolvedValue(true)
+  await reconnectAgent('task')
+  expect(
+    usePiStore.getState().threads.task.writtenQuestion?.questions
+  ).toHaveLength(1)
+  await sendAgent('task', 'Desktop', undefined, (key) => key)
+  expect(savedAgentInput('task')).toEqual({ kind: 'dismissed', at: 42 })
+  usePiStore.setState({ threads: {} })
+  await reconnectAgent('task')
+  expect(usePiStore.getState().threads.task.writtenQuestion).toBeUndefined()
+})
+
+it('marks a submitted prompt pending immediately and launches with the installed package selection', async () => {
+  usePiPackages.setState({ loaded: true })
+  usePackageSelection.setState({ byChat: {}, installedIds: ['calculator'] })
+  try {
+    const send = sendAgent('task', 'calculate', undefined, (key) => key)
+    expect(usePiStore.getState().threads.task).toMatchObject({
+      starting: true,
+      pendingPrompt: { text: 'calculate' },
+    })
+    await send
+    expect(startPi).toHaveBeenCalledWith(
+      expect.objectContaining({ packageIds: ['calculator'] }),
+      expect.any(Function)
+    )
+  } finally {
+    usePiPackages.setState({ loaded: false })
+    usePackageSelection.setState({ byChat: {}, installedIds: undefined })
+  }
+})
+
+it('keeps task cloning out of slash suggestions before and after reconnecting', async () => {
+  expect(emptyView.commands).not.toContain('clone')
+  await sendAgent('task', 'hello', undefined, (key) => key)
+  expect(usePiStore.getState().threads.task.commands).not.toContain('clone')
+  vi.mocked(attachPi).mockResolvedValue(true)
+  await reconnectAgent('task')
+  expect(usePiStore.getState().threads.task.commands).not.toContain('clone')
 })
 
 it.each(['loading', 'handshake'] as const)(
@@ -536,7 +596,7 @@ it('executes only the latest finished plan once and preserves the draft after a 
   expect(useAgentMode.getState().planModes.task).toBeUndefined()
 })
 
-it('publishes the projected history once and restores planning for the copy', async () => {
+it('publishes the projected history once and keeps planning on the original chat', async () => {
   threads.task.metadata = {
     kind: 'agent',
     agent: { cwd: '', sessionFile: 'original' },
@@ -568,7 +628,7 @@ it('publishes the projected history once and restores planning for the copy', as
     role: 'assistant',
     content: [{ type: 'text', text: { value: 'Result' } }],
   })
-  expect(useAgentMode.getState().planModes.copy).toBe(true)
+  expect(useAgentMode.getState().planModes).toEqual({ task: true })
   expect(threads.copy.title).toBe('Copy')
   expect(startPi).not.toHaveBeenCalled()
 })

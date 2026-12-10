@@ -157,7 +157,6 @@ describe('Live reasoning geometry (Chromium)', () => {
         }) as UIMessage['parts'][number]
       const second = read('output-error')
       const phases = [
-        { parts: [thought], label: 'Working', active: true },
         {
           parts: [thought, tool('first', 'input-available', 'first query')],
           label: 'Searching',
@@ -198,7 +197,11 @@ describe('Live reasoning geometry (Chromium)', () => {
             <div data-testid="lifecycle-anchor">Answer position</div>
           </div>
         )
-      const { container, rerender } = render(item(phases[0]))
+      const { container, rerender } = render(
+        item({ parts: [thought], label: '', active: true })
+      )
+      expect(screen.queryByTestId('tool-activity-group')).toBeNull()
+      rerender(item(phases[0]))
       await act(async () => {
         await document.fonts.ready
         await frame()

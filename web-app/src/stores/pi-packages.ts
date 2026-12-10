@@ -8,6 +8,7 @@ export interface InstalledPackage {
   name: string
   version: string
   directory: string
+  localSource?: string
   description: string
   extensions: boolean
   themes: boolean
@@ -30,6 +31,7 @@ export function loadInstalled(force = false) {
   if (usePiPackages.getState().loaded && !force) return Promise.resolve()
   pending = invoke<InstalledPackage[]>('pi_packages_list')
     .then((installed) => {
+      usePackageSelection.getState().syncInstalled(installed.map((p) => p.id))
       usePiPackages.setState({ installed, loaded: true, error: undefined })
     })
     .catch((reason) => {
@@ -40,19 +42,32 @@ export function loadInstalled(force = false) {
     })
   return pending
 }
-export async function installPackage(pkg: CatalogPackage) {
-  usePiPackages.setState({ busy: pkg.name })
+async function addToInventory(
+  busy: string,
+  perform: () => Promise<InstalledPackage>
+) {
+  usePiPackages.setState({ busy })
   try {
-    const record = await invoke<InstalledPackage>('pi_packages_install', {
-      name: pkg.name,
-      version: pkg.version,
-    })
+    const record = await perform()
     await pending
     await loadInstalled(true)
     return record
   } finally {
     usePiPackages.setState({ busy: undefined })
   }
+}
+export function installPackage({
+  name,
+  version,
+}: Pick<CatalogPackage, 'name' | 'version'>) {
+  return addToInventory(name, () =>
+    invoke('pi_packages_install', { name, version })
+  )
+}
+export function importPackageFolder(path: string) {
+  return addToInventory(path, () =>
+    invoke('pi_packages_import_folder', { path })
+  )
 }
 export async function removePackage(pkg: InstalledPackage) {
   usePiPackages.setState({ busy: pkg.name })
@@ -144,6 +159,8 @@ export function returningFromPackageCatalog() {
 }
 
 type Selection = {
+  installedIds?: string[]
+  syncInstalled: (ids: string[]) => void
   byChat: Record<string, string[]>
   setPackage: (scope: string, id: string, enabled: boolean) => void
   handoff: (draft: string, thread: string, ids: string[] | undefined) => void
@@ -154,18 +171,41 @@ export const usePackageSelection = create<Selection>()(
   persist(
     (set) => ({
       byChat: {},
+      syncInstalled: (installedIds) =>
+        set((state) => {
+          const previous = state.installedIds
+          if (
+            previous?.length === installedIds.length &&
+            installedIds.every((id) => previous.includes(id))
+          )
+            return state
+          // Older profiles only stored per-chat selections. Preserve those
+          // choices on first load, then enable newly installed IDs in all chats.
+          const added = previous
+            ? installedIds.filter((id) => !previous.includes(id))
+            : []
+          const byChat = Object.fromEntries(
+            Object.entries(state.byChat).map(([scope, ids]) => [
+              scope,
+              installedIds.filter(
+                (id) => ids.includes(id) || added.includes(id)
+              ),
+            ])
+          )
+          return { installedIds, byChat }
+        }),
       setPackage: (scope, id, enabled) =>
         set((state) => {
-          const ids = new Set(state.byChat[scope])
+          const ids = new Set(state.byChat[scope] ?? state.installedIds)
           if (enabled) ids.add(id)
           else ids.delete(id)
           return { byChat: { ...state.byChat, [scope]: [...ids] } }
         }),
       handoff: (draft, thread, ids) =>
         set((state) => {
-          if (!ids?.length || draft === thread) return state
+          if (!ids || draft === thread) return state
           const byChat = { ...state.byChat, [thread]: ids }
-          if (byChat[draft] === ids) delete byChat[draft]
+          if (state.byChat[draft] === ids) delete byChat[draft]
           return { byChat }
         }),
       forgetPackage: (id) =>
@@ -188,3 +228,7 @@ export const usePackageSelection = create<Selection>()(
     { name: 'atomic-pi-package-selection-v1' }
   )
 )
+
+export function selectedPackageIds(state: Selection, scope: string) {
+  return state.byChat[scope] ?? state.installedIds ?? noPackages
+}

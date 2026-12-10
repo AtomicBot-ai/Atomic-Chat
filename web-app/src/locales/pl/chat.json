@@ -1,15 +1,21 @@
 {
   "pi": {
+    "needsInput": "Czeka na odpowiedź",
     "cloneTask": "Klonuj zadanie",
     "cloneTitle": "Kopia — {{title}}",
     "cloneWait": "Poczekaj na zakończenie tury.",
-    "cloneAttachments": "Usuń załączniki, aby sklonować to zadanie.",
     "yourAnswer": "Własna odpowiedź",
     "skipQuestions": "Pomiń wszystkie",
     "questionSkipped": "Pominięto",
     "inputRequired": "Agent czeka na Twoją odpowiedź",
     "composerActions": "Akcje czatu",
-    "planMode": "Planowanie",
+    "openPlan": "Otwórz plan w panelu bocznym",
+    "returnPlan": "Przywróć plan w czacie",
+    "downloadPlan": "Pobierz Markdown",
+    "exportFailed": "Nie udało się zapisać planu.",
+    "planChanges": "Co chcesz zmienić w planie?",
+    "implementPrompt": "Zrealizować ten plan?",
+    "planMode": "Plan",
     "exitPlanMode": "Zakończ planowanie",
     "executePlan": "Wykonaj plan"
   },

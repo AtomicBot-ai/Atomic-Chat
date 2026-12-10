@@ -101,23 +101,61 @@ export const resourceTypes = [
   'prompts',
   'themes',
 ] as const
-export async function packageManifest(p: CatalogPackage, signal: AbortSignal) {
+const npmSource =
+  /^(?:npm:)?((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*)(?:@(latest|\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?))?$/
+
+export function readPackageConfig(text: string) {
+  const sources: unknown = JSON.parse(text)?.packages
+  if (!Array.isArray(sources) || !sources.length) throw new Error('packages')
+  const seen = new Set<string>()
+  return sources.map((source: unknown) => {
+    const match = typeof source === 'string' && npmSource.exec(source.trim())
+    if (!match || seen.has(match[1])) throw new Error('packages')
+    seen.add(match[1])
+    return {
+      source: String(source),
+      name: match[1],
+      version: match[2] ?? 'latest',
+    }
+  })
+}
+
+export async function npmManifest(
+  name: string,
+  version: string,
+  signal?: AbortSignal
+) {
   const res = await fetch(
     'https://registry.npmjs.org/' +
-      encodeURIComponent(p.name) +
+      encodeURIComponent(name) +
       '/' +
-      encodeURIComponent(p.version),
+      encodeURIComponent(version),
     { signal }
   )
-  if (!res.ok) throw new Error('HTTP ' + res.status)
+  if (!res.ok) throw new Error(name + ' (HTTP ' + res.status + ')')
   const manifest = await res.json()
-  if (
-    manifest.name !== p.name ||
-    manifest.version !== p.version ||
-    !Array.isArray(manifest.keywords) ||
-    !manifest.keywords.includes('pi-package')
-  )
-    throw new Error('Invalid Pi package manifest')
   const declared = resourceTypes.some((k) => Array.isArray(manifest.pi?.[k]))
-  return declared ? resourceTypes.filter((k) => manifest.pi?.[k]?.length) : null
+  if (
+    manifest.name !== name ||
+    typeof manifest.version !== 'string' ||
+    (version !== 'latest' && manifest.version !== version) ||
+    !(
+      declared ||
+      (Array.isArray(manifest.keywords) &&
+        manifest.keywords.includes('pi-package'))
+    )
+  ) {
+    throw new Error('Invalid Pi package manifest: ' + name)
+  }
+  return {
+    name,
+    version: manifest.version as string,
+    kinds: declared
+      ? resourceTypes.filter((k) => manifest.pi?.[k]?.length)
+      : null,
+  }
+}
+
+export async function packageManifest(p: CatalogPackage, signal: AbortSignal) {
+  return (await npmManifest(p.name, p.version, signal)).kinds
 }

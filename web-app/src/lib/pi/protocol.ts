@@ -224,7 +224,8 @@ export function groupPiSteps(messages: UIMessage[]): UIMessage[] {
   const result: UIMessage[] = []
   let steps: UIMessage | undefined
   for (const message of messages) {
-    if (message.role !== 'assistant') {
+    // Keep a finished plan's identity and metadata when it follows tool-only steps.
+    if (message.role !== 'assistant' || proposedPlan(message)) {
       steps = undefined
       result.push(message)
       continue

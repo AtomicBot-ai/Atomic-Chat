@@ -78,6 +78,8 @@
   "useAsDecisionModel": "Use as decision model",
   "downloadModel": "Download model",
   "modelInfo": "Model information",
+  "downloadForbidden": "The server denied access to this file (HTTP 403). Refresh the model catalog and retry.",
+  "downloadGated": "Request access on the model’s Hugging Face page and use a token with access in Settings.",
   "downloadFailed": "Failed to start download",
   "tools": "Tools",
   "searchPlaceholder": "Search models…",

@@ -356,7 +356,7 @@ export function DeferredFirstSendProvider() {
       if (queued.agentState) {
         useAgentMode
           .getState()
-          .handOffThreadState(
+          .transferThreadState(
             queued.composerKey ?? HOME_COMPOSER_KEY,
             thread.id,
             queued.agentState

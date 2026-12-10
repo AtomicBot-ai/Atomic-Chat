@@ -6,6 +6,7 @@ import { usePiPackages } from '@/stores/pi-packages'
 import {
   expectNoHorizontalOverflow,
   setFontSize,
+  setTheme,
   settle,
   withTranslations,
 } from '@/test/layout'
@@ -24,6 +25,7 @@ vi.mock('@/containers/HeaderPage', () => ({
 afterEach(() => {
   vi.unstubAllGlobals()
   localStorage.clear()
+  setTheme('light')
   i18n.changeLanguage('en')
 })
 for (const [width, font, language] of [
@@ -33,6 +35,7 @@ for (const [width, font, language] of [
   it(`fits the package grid and installation dialog at ${width}px / ${language}`, async () => {
     seedServiceHub({})
     await page.viewport(width, 800)
+    setTheme(language === 'ru' ? 'dark' : 'light')
     setFontSize(font)
     await i18n.changeLanguage(language)
     const pkg = {
@@ -85,5 +88,48 @@ for (const [width, font, language] of [
             : 'Install and enable in this chat',
       })
     ).toBeEnabled()
+    await act(async () => {
+      await userEvent.keyboard('{Escape}')
+      await settle()
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: language === 'ru' ? 'Импорт конфигурации' : 'Import config',
+        })
+      )
+      await settle()
+    })
+    expectNoHorizontalOverflow(screen.getByRole('dialog'))
+    expectNoHorizontalOverflow(screen.getByRole('textbox', { name: 'JSON' }))
+    expectNoHorizontalOverflow(document.body)
+
+    await act(async () => {
+      await userEvent.keyboard('{Escape}')
+      usePiPackages.setState({
+        installed: [
+          {
+            ...pkg,
+            id: 'review',
+            directory: 'review',
+            extensions: true,
+            prompts: [],
+            skills: [],
+            themes: false,
+          },
+        ],
+      })
+      await settle()
+      await userEvent.click(
+        screen.getByRole('button', { name: /pi-code-review/ })
+      )
+      await settle()
+    })
+    const remove = screen.getByRole('button', {
+      name: language === 'ru' ? 'Удалить' : 'Remove',
+    })
+    expect(remove).toHaveAttribute('data-variant', 'destructive')
+    expect(getComputedStyle(remove).backgroundColor).not.toBe(
+      'rgba(0, 0, 0, 0)'
+    )
+    expectNoHorizontalOverflow(screen.getByRole('dialog'))
   })
 }

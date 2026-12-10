@@ -78,6 +78,8 @@
   "useAsDecisionModel": "Utiliser comme modèle de décision",
   "downloadModel": "Télécharger le modèle",
   "modelInfo": "Informations sur le modèle",
+  "downloadForbidden": "Le serveur a refusé l’accès au fichier (HTTP 403). Actualisez le catalogue de modèles et réessayez.",
+  "downloadGated": "Demandez l’accès sur la page du modèle sur Hugging Face et ajoutez un jeton autorisé dans les paramètres.",
   "downloadFailed": "Impossible de démarrer le téléchargement",
   "tools": "Outils",
   "searchPlaceholder": "Rechercher des modèles…",

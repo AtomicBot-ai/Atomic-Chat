@@ -8,14 +8,19 @@ export const taskDraftKey = (projectId?: string) =>
 export type ChatMode = 'chat' | 'agent'
 type Memory = {
   mode: ChatMode
-  select: (mode: ChatMode) => void
+  threadId?: string
+  select: (mode: ChatMode, threadId?: string) => void
 }
 export const useChatMode = create<Memory>()(
   persist(
     (set) => ({
       mode: 'chat',
-      select: (mode) =>
-        set((state) => (state.mode === mode ? state : { mode })),
+      select: (mode, threadId) =>
+        set((state) =>
+          state.mode === mode && state.threadId === threadId
+            ? state
+            : { mode, threadId }
+        ),
     }),
     { name: 'atomic-chat-mode' }
   )
@@ -35,18 +40,19 @@ export function projectDestination(
 }
 
 export const currentModeHome = () => homeFor(useChatMode.getState().mode)
-export function resetStandaloneWorkspace() {
-  useAgentMode.setState((state) => {
-    if (!state.workspaces[AGENT_HOME_DRAFT]) return state
-    const workspaces = { ...state.workspaces }
-    delete workspaces[AGENT_HOME_DRAFT]
-    return { workspaces }
-  })
+export function resetStandaloneDraft() {
+  useAgentMode.getState().removeThread(AGENT_HOME_DRAFT)
+}
+
+export function startProjectChat(projectId: string, mode: ChatMode) {
+  if (mode === 'agent')
+    useAgentMode.getState().setPlanMode(taskDraftKey(projectId), false)
+  return projectDestination(projectId, mode, 'new')
 }
 
 export function startNewChat() {
   const mode = useChatMode.getState().mode
-  if (mode === 'agent') resetStandaloneWorkspace()
+  if (mode === 'agent') resetStandaloneDraft()
   return homeFor(mode)
 }
 

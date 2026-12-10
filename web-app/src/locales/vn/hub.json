@@ -17,6 +17,8 @@
   "useAsDecisionModel": "Dùng làm mô hình decision",
   "downloadModel": "Tải xuống mô hình",
   "modelInfo": "Model information",
+  "downloadForbidden": "Máy chủ từ chối quyền truy cập tệp (HTTP 403). Hãy làm mới danh mục mô hình rồi thử lại.",
+  "downloadGated": "Yêu cầu quyền truy cập trên trang mô hình ở Hugging Face và nhập token có quyền truy cập trong phần cài đặt.",
   "downloadFailed": "Failed to start download",
   "tools": "Công cụ",
   "searchPlaceholder": "Tìm kiếm mô hình…",

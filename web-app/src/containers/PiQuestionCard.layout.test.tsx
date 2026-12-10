@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { page } from '@vitest/browser/context'
-import { it } from 'vitest'
+import { expect, it } from 'vitest'
 import {
   DEFAULT_FONT_SIZE,
   XL_FONT_SIZE,
@@ -43,5 +43,14 @@ it.each([
     const form = screen.getByRole('form')
     await settle(form)
     expectNoHorizontalOverflow(form)
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    const second = screen.getByRole('group', { name: 'Which export formats?' })
+    const animation = getComputedStyle(second).animationName
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      expect(animation).not.toBe('none')
+    await settle(form)
+    expectNoHorizontalOverflow(form)
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.getByRole('group', { name: 'Which runtime?' })).toBeVisible()
   }
 )

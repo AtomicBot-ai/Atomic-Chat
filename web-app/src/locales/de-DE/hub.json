@@ -17,6 +17,8 @@
   "useAsDecisionModel": "Als Decision-Modell verwenden",
   "downloadModel": "Modell herunterladen",
   "modelInfo": "Model information",
+  "downloadForbidden": "Der Server hat den Zugriff auf diese Datei verweigert (HTTP 403). Aktualisiere den Modellkatalog und versuche es erneut.",
+  "downloadGated": "Beantrage Zugriff auf der Hugging-Face-Seite des Modells und hinterlege in den Einstellungen ein berechtigtes Token.",
   "downloadFailed": "Failed to start download",
   "tools": "Werkzeuge",
   "searchPlaceholder": "Modelle suchen…",

@@ -21,6 +21,8 @@ export function PromptProgress() {
     percentage > 0 &&
     percentage < 100
 
+  if (!loadingModel && !showReadingProgress) return null
+
   return (
     <AgentActivity
       active
@@ -29,7 +31,7 @@ export function PromptProgress() {
       workingLabel={
         showReadingProgress
           ? t('activity.reading', { count: percentage })
-          : t(loadingModel ? 'activity.loadingModel' : 'activity.working')
+          : t('activity.loadingModel')
       }
       durationLabel=""
       hasDetails={Boolean(showReadingProgress)}

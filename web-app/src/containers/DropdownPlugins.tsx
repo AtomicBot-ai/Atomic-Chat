@@ -38,7 +38,7 @@ import { useAgentMode } from '@/hooks/useAgentMode'
 import {
   usePackageSelection,
   loadInstalled,
-  noPackages,
+  selectedPackageIds,
   rememberCatalogOrigin,
   usablePackage,
   usePiPackages,
@@ -185,7 +185,7 @@ export default memo(function DropdownPlugins({
   const navigate = useNavigate()
   const installed = usePiPackages((s) => s.installed)
   const ids = usePackageSelection(
-    (s) => s.byChat[packageScope ?? ''] ?? noPackages
+    (s) => selectedPackageIds(s, packageScope ?? '')
   )
   const planning = useAgentMode((s) => s.planModes[packageScope ?? ''])
   React.useEffect(() => {

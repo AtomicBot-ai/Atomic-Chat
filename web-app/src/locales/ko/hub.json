@@ -19,6 +19,8 @@
   "useAsDecisionModel": "decision 모델로 사용",
   "downloadModel": "모델 다운로드",
   "modelInfo": "모델 정보",
+  "downloadForbidden": "서버가 파일 접근을 거부했습니다(HTTP 403). 모델 카탈로그를 새로 고친 후 다시 시도하세요.",
+  "downloadGated": "Hugging Face 모델 페이지에서 접근 권한을 요청하고 설정에 권한이 있는 토큰을 입력하세요.",
   "downloadFailed": "다운로드를 시작하지 못했습니다",
   "tools": "도구",
   "searchPlaceholder": "모델 검색…",

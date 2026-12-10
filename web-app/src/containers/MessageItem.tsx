@@ -6,6 +6,7 @@ import {
   type UIEventHandler,
 } from 'react'
 import type { UIMessage, ChatStatus } from 'ai'
+import { PlanCard } from './PlanCard'
 import { RenderMarkdown } from './RenderMarkdown'
 import { cn } from '@/lib/utils'
 import {
@@ -86,6 +87,7 @@ export type MessageItemProps = {
   assistant?: { avatar?: React.ReactNode; name?: string }
   showAssistant?: boolean
   isAnimating?: boolean
+  planPreviewId?: string
   hideActions?: boolean
   agentAttachmentReferences?: readonly AgentFileReference[]
 }
@@ -98,6 +100,7 @@ export const MessageItem = memo(
     requestActive,
     isAnimating,
     hideActions,
+    planPreviewId,
     reasoningContainerRef,
     onReasoningScroll,
     onRegenerate,
@@ -385,6 +388,12 @@ export const MessageItem = memo(
         return renderEditor(block.key)
       }
 
+      if (planPreviewId) {
+        return (
+          <PlanCard key={block.key} id={planPreviewId} markdown={block.text} />
+        )
+      }
+
       // Citation labels first: an Agent file link would otherwise claim the
       // file name inside `[FINDINGS.md §13]`.
       const assistantText =
@@ -528,7 +537,7 @@ export const MessageItem = memo(
       }
 
       return (
-        <div key={block.key} className="not-prose mb-3">
+        <div key={block.key} className="not-prose mb-3 empty:hidden">
           {(block.tools.length > 0 || active) && (
             <ToolActivityGroup
               tools={block.tools}
@@ -737,6 +746,7 @@ export const MessageItem = memo(
       prevProps.status === nextProps.status &&
       prevProps.requestActive === nextProps.requestActive &&
       prevProps.showAssistant === nextProps.showAssistant &&
+      prevProps.planPreviewId === nextProps.planPreviewId &&
       prevProps.hideActions === nextProps.hideActions &&
       prevProps.onEdit === nextProps.onEdit &&
       prevProps.onDelete === nextProps.onDelete &&

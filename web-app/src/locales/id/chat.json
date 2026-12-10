@@ -1,15 +1,21 @@
 {
   "pi": {
+    "needsInput": "Perlu masukan",
     "cloneTask": "Kloning tugas",
     "cloneTitle": "Salinan — {{title}}",
     "cloneWait": "Tunggu hingga giliran selesai.",
-    "cloneAttachments": "Hapus lampiran untuk mengkloning tugas ini.",
     "yourAnswer": "Jawaban Anda",
     "skipQuestions": "Lewati semua",
     "questionSkipped": "Dilewati",
     "inputRequired": "Agen menunggu jawaban Anda",
     "composerActions": "Tindakan percakapan",
-    "planMode": "Mode perencanaan",
+    "openPlan": "Buka rencana di panel samping",
+    "returnPlan": "Kembalikan rencana ke obrolan",
+    "downloadPlan": "Unduh Markdown",
+    "exportFailed": "Rencana gagal disimpan.",
+    "planChanges": "Apa yang ingin Anda ubah dari rencana ini?",
+    "implementPrompt": "Jalankan rencana ini?",
+    "planMode": "Rencana",
     "exitPlanMode": "Keluar dari mode perencanaan",
     "executePlan": "Jalankan rencana"
   },

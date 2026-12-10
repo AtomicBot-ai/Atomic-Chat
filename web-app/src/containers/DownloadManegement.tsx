@@ -1,3 +1,4 @@
+import { showForbiddenDownload } from '@/lib/downloadAccessError'
 import { isStrataTaskId } from '@/services/strata/install'
 import { isFastFlowLmDownloadId } from '@/lib/fastflowlm/download-id'
 import {
@@ -468,13 +469,8 @@ export function DownloadManagement({
         return
       }
 
-      if (err.includes('HTTP status 403')) {
+      if (showForbiddenDownload(state.modelId, err, t)) {
         clearResumableDownload(state.modelId)
-        toast.error('Accept model license on Hugging Face', {
-          id: 'download-failed',
-          description:
-            'You must accept the model’s license on its Hugging Face page before downloading.',
-        })
         return
       }
 

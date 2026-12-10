@@ -313,6 +313,16 @@ it('restores executable Markdown verbatim from stored plan content', () => {
     metadata: live.metadata as Record<string, unknown>,
   })
   expect(proposedPlan(restored ?? undefined)).toBe(markdown)
+  const steps = messageToUi(
+    {
+      role: 'assistant',
+      content: [{ type: 'thinking', thinking: 'Check the parser first' }],
+    },
+    'steps'
+  )!
+  const groups = groupPiSteps([steps, restored!])
+  expect(groups.map(proposedPlan)).toEqual([undefined, markdown])
+  expect(groups[1].id).toBe(live.id)
 })
 
 it('restores a completed question between assistant messages in its original position', () => {

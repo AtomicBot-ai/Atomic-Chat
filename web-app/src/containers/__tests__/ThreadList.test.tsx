@@ -1,6 +1,7 @@
 import { render, screen, act, fireEvent, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useParams } from '@tanstack/react-router'
+import { setAgentInputStatus } from '@/stores/agent-input-status'
 import ThreadList from '../ThreadList'
 import type { MessagesService } from '@/services/messages/types'
 import { seedServiceHub } from '@/test/service-hub'
@@ -203,6 +204,25 @@ describe('ThreadList active highlight', () => {
     expect(inactiveButton).toHaveAttribute('data-active', 'false')
   })
 
+  it('marks the waiting task while a different chat is open and removes the badge after an answer', async () => {
+    vi.mocked(useParams).mockReturnValue({ threadId: 'thread-2' } as never)
+    const task = { ...threads[0], metadata: { kind: 'agent' } }
+
+    await act(async () => {
+      render(<ThreadList threads={[task, threads[1]]} />)
+      setAgentInputStatus(task.id, { kind: 'waiting' })
+    })
+
+    const taskRow = screen.getByText('First chat').closest('a')
+    const chatRow = screen.getByText('Second chat').closest('a')
+    const badge = /needsInput|Needs input/
+    expect(taskRow).toHaveTextContent(badge)
+    expect(chatRow).not.toHaveTextContent(badge)
+
+    act(() => setAgentInputStatus(task.id))
+    expect(taskRow).not.toHaveTextContent(badge)
+  })
+
   it('marks no thread active when not on a thread route', async () => {
     vi.mocked(useParams).mockReturnValue({} as never)
 
@@ -349,18 +369,20 @@ describe('ThreadList right-click menu', () => {
     }
     render(<ThreadList threads={[threads[0], task]} />)
     fireEvent.contextMenu(screen.getByText('Second chat').closest('li')!)
-    const item = (await screen.findByText('chat:pi.cloneTask')).closest('div')!
-    expect(item).toHaveAttribute('aria-disabled', 'true')
+    const item = () => screen.getByText('chat:pi.cloneTask').closest('div')!
+    expect(item()).toHaveAttribute('aria-disabled', 'true')
+    await waitFor(() => expect(cloneMenu.ready).toHaveBeenCalledWith(task.id))
+    expect(item()).toHaveAttribute('aria-disabled', 'true')
     await act(async () => settle())
     const activity = (busy: boolean) => cloneMenu.activity.dispatchEvent(
       new MessageEvent('message', { data: { id: 'thread-2', busy } })
     )
     act(() => { activity(true) })
-    expect(item).toHaveAttribute('aria-disabled', 'true')
-    fireEvent.click(item)
+    expect(item()).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(item())
     expect(cloneMenu.clone).not.toHaveBeenCalled()
     await act(async () => { activity(false) })
-    fireEvent.click(item)
+    fireEvent.click(item())
     await waitFor(() =>
       expect(cloneMenu.navigate).toHaveBeenCalledWith({
         to: '/agent/$threadId',

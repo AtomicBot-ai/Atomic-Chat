@@ -294,6 +294,75 @@ const sizes = [1024, 1280].flatMap((width) =>
 )
 
 describe('Composer actions (Chromium)', () => {
+  it('docks the question in the composer slot and restores its draft when the request ends', async () => {
+    const id = 'question-composer'
+    const thread = {
+      id,
+      title: 'Question',
+      updated: 0,
+      metadata: { kind: 'agent', agent: { cwd: '/workspace' } },
+    }
+    useThreads.setState({ threads: { [id]: thread } })
+    usePiStore.setState({
+      threads: { [id]: { ...emptyView, historyLoaded: true } },
+    })
+    vi.spyOn(AgentTaskRoute, 'useParams').mockReturnValue({ threadId: id })
+    const Task = AgentTaskRoute.options.component!
+    render(
+      withTranslations(
+        <div className="flex h-screen">
+          <Task />
+        </div>
+      )
+    )
+    await vi.waitFor(() => expect(attachPi).toHaveBeenCalled())
+    await act(settle)
+    const editor = screen.getByRole('textbox')
+    await userEvent.fill(editor, 'Keep this draft')
+    await act(async () => {
+      usePiStore.setState({
+        threads: {
+          [id]: {
+            ...emptyView,
+            streaming: true,
+            dialogs: [
+              {
+                id: 'ask',
+                method: 'input',
+                title: 'atomic-chat-questions-v1',
+                awaitingInput: true,
+                placeholder: JSON.stringify([
+                  {
+                    question: 'Which platform?',
+                    options: ['Browser', 'Desktop'],
+                  },
+                ]),
+              },
+            ],
+          },
+        },
+      })
+      await settle()
+    })
+    const form = screen.getByRole('form', {
+      name: i18n.t('chat:pi.inputRequired'),
+    })
+    const history = screen.getByRole('log')
+    expect(history.contains(form)).toBe(false)
+    expect(form.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      history.getBoundingClientRect().bottom - 1
+    )
+    expect(screen.getAllByRole('textbox')).toHaveLength(1)
+    expect(form.contains(screen.getByRole('textbox'))).toBe(true)
+    expect(form.getBoundingClientRect().bottom).toBeLessThanOrEqual(innerHeight)
+    expect(form.querySelector('button[title="Stop"]')).not.toBeNull()
+    await act(async () => {
+      usePiStore.setState({ threads: { [id]: emptyView } })
+      await settle()
+    })
+    expect(screen.getByRole('textbox')).toHaveValue('Keep this draft')
+  })
+
   it('keeps the task composer in place and sends Enter as a clarification while running', async () => {
     const id = 'streaming-task'
     const thread = {
@@ -346,10 +415,17 @@ describe('Composer actions (Chromium)', () => {
     expect(callPi).not.toHaveBeenCalled()
     await act(async () => {
       usePiStore.setState({
-        threads: { [id]: { ...emptyView, streaming: true } },
+        threads: {
+          [id]: {
+            ...emptyView,
+            streaming: true,
+            messages: [{ id: 'first-token-pending', role: 'assistant', parts: [] }],
+          },
+        },
       })
       await settle()
     })
+    expect(history).toHaveTextContent('Working')
     expect(history.getBoundingClientRect().height).toBeCloseTo(idleHeight, 0)
     expect(
       screen.queryByRole('combobox', { name: 'Message delivery' })

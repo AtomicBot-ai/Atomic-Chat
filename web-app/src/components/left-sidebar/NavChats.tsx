@@ -100,7 +100,7 @@ export function NavChats() {
         </DropdownMenu>
       )}
       {!collapsed && (
-        <SidebarMenu>
+        <SidebarMenu className="gap-0.5">
           <ThreadList threads={recentThreads} />
         </SidebarMenu>
       )}

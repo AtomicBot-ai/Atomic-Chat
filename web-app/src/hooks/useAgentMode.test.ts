@@ -5,7 +5,33 @@ import { useAgentMode } from '@/hooks/useAgentMode'
 
 describe('useAgentMode', () => {
   beforeEach(() => {
+    useAgentMode.setState({ defaultApprovalMode: undefined })
     useAgentMode.getState().clearAll()
+  })
+
+  it('remembers both permission choices for new chats without changing existing chats', async () => {
+    const store = useAgentMode.getState()
+    store.chooseApprovalMode('first', 'skip')
+    await useAgentMode.persist.rehydrate()
+    expect(useAgentMode.getState().defaultApprovalMode).toBe('skip')
+    expect(store.getApprovalMode('older-chat')).toBe('manual')
+    expect(
+      JSON.parse(localStorage.getItem(localStorageKey.agentMode)!).state
+        .defaultApprovalMode
+    ).toBe('skip')
+    const queued = store.getDraftState(TEMPORARY_CHAT_ID)
+    store.transferThreadState(TEMPORARY_CHAT_ID, 'second')
+    expect(store.getApprovalMode('second')).toBe('skip')
+
+    store.chooseApprovalMode('first', 'manual')
+    store.transferThreadState(TEMPORARY_CHAT_ID, 'queued', queued)
+    expect(store.getApprovalMode('queued')).toBe('skip')
+    expect(store.getApprovalMode('second')).toBe('skip')
+    await useAgentMode.persist.rehydrate()
+    expect(useAgentMode.getState().getDraftApprovalMode('project:draft')).toBe(
+      'manual'
+    )
+    expect(useAgentMode.getState().defaultApprovalMode).toBe('manual')
   })
 
   it('moves the Home composer state to the created thread', () => {

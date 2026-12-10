@@ -46,7 +46,7 @@ function nonempty(value: unknown): value is string {
   return typeof value === 'string' && Boolean(value.trim())
 }
 
-export function validQuestions(value: unknown): value is Question[] {
+export function validQuestions(value: unknown, maxOptions = 4): value is Question[] {
   return (
     Array.isArray(value) &&
     value.length >= 1 &&
@@ -57,7 +57,7 @@ export function validQuestions(value: unknown): value is Question[] {
         nonempty(q.question) &&
         Array.isArray(q.options) &&
         q.options.length >= 2 &&
-        q.options.length <= 4 &&
+        q.options.length <= maxOptions &&
         q.options.every(nonempty) &&
         new Set(q.options.map((s: string) => s.trim())).size ===
           q.options.length &&

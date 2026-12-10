@@ -226,6 +226,7 @@ pub fn run() {
         core::secure_env::secure_env_set,
         core::foundry_template::foundry_local_repair_chat_template,
         core::pi_agent::packages::pi_packages_list,
+        core::pi_agent::packages::pi_packages_import_folder,
         core::pi_agent::packages::pi_packages_install,
         core::pi_agent::packages::pi_packages_remove,
         core::pi_agent::pi_agent_status,

@@ -1,15 +1,21 @@
 {
   "pi": {
+    "needsInput": "Čeká na odpověď",
     "cloneTask": "Klonovat úlohu",
     "cloneTitle": "Kopie — {{title}}",
     "cloneWait": "Počkejte na dokončení tahu.",
-    "cloneAttachments": "Chcete-li úlohu klonovat, odeberte přílohy.",
     "yourAnswer": "Vlastní odpověď",
     "skipQuestions": "Přeskočit vše",
     "questionSkipped": "Přeskočeno",
     "inputRequired": "Agent čeká na vaši odpověď",
     "composerActions": "Akce zprávy",
-    "planMode": "Plánování",
+    "openPlan": "Otevřít plán v bočním panelu",
+    "returnPlan": "Vrátit plán do chatu",
+    "downloadPlan": "Stáhnout Markdown",
+    "exportFailed": "Plán se nepodařilo uložit.",
+    "planChanges": "Co chcete v plánu změnit?",
+    "implementPrompt": "Provést tento plán?",
+    "planMode": "Plán",
     "exitPlanMode": "Ukončit plánování",
     "executePlan": "Provést plán"
   },

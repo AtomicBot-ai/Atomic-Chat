@@ -23,6 +23,7 @@ const EXPECTED_DESKTOP_ONLY = new Set([
   'pi_agent_status',
   'pi_agent_stop',
   'pi_agent_ui_respond',
+  'pi_packages_import_folder',
   'pi_packages_install',
   'pi_packages_list',
   'pi_packages_remove',

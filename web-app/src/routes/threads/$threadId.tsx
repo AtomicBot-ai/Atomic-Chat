@@ -1889,7 +1889,7 @@ function ThreadDetail() {
       isGenerating={requestActive}
     >
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
-        <ConversationHeader mode="chat">
+        <ConversationHeader mode="chat" threadId={threadId}>
           <div className="flex items-center justify-end w-full pr-2">
             {/* The model is picked from the composer; the header keeps the
                 context gauge, which appears once the conversation has begun. */}
@@ -1987,9 +1987,7 @@ function ThreadDetail() {
                   {(inputStatus === CHAT_STATUS.SUBMITTED ||
                     isAutoIncreasingContext ||
                     threadContextActivity) && (
-                    <div className="flex flex-row items-center gap-2">
-                      {/* One indicator at a time: the context activity
-                      replaces the generic "Working" progress, never joins it. */}
+                    <div className="flex flex-row items-center gap-2 empty:hidden">
                       {pendingContinueMessage ||
                       isAutoIncreasingContext ||
                       threadContextActivity ? (

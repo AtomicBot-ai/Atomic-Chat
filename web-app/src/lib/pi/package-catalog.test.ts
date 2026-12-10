@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cachedCatalog, fetchCatalog, searchPackages } from './package-catalog'
 import {
   usePackageSelection,
+  selectedPackageIds,
   commandNames,
   usablePackage,
   type InstalledPackage,
@@ -52,6 +53,24 @@ describe('Pi package catalog', () => {
     })
     store.forgetPackage('one')
     expect(usePackageSelection.getState().byChat.thread).toEqual([])
+  })
+  it('defaults to installed packages and carries even an empty draft override into the task', () => {
+    usePackageSelection.setState({
+      byChat: { existing: [] },
+      installedIds: undefined,
+    })
+    const store = usePackageSelection.getState
+    store().syncInstalled(['one'])
+    expect(selectedPackageIds(store(), 'existing')).toEqual([])
+    expect(selectedPackageIds(store(), 'draft')).toEqual(['one'])
+    store().setPackage('draft', 'one', false)
+    store().handoff('draft', 'task', store().byChat.draft)
+    expect(selectedPackageIds(store(), 'task')).toEqual([])
+    store().syncInstalled(['one', 'two'])
+    expect(selectedPackageIds(store(), 'task')).toEqual(['two'])
+    expect(selectedPackageIds(store(), 'next')).toEqual(['one', 'two'])
+    store().syncInstalled(['one'])
+    expect(selectedPackageIds(store(), 'task')).toEqual([])
   })
   it('lists offline templates immediately and filters executable commands by active version and mode', () => {
     const p: InstalledPackage = {

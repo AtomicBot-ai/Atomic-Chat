@@ -29,6 +29,12 @@ import {
   webviewReadsAssetMedia,
 } from '@/lib/video/webview-playback'
 import { cn, formatBytes } from '@/lib/utils'
+import {
+  statAgentWorkspaceFile,
+  readAgentWorkspaceText,
+} from '@/services/agent/tauri'
+import type { WorkspaceFilePreviewTab } from '@/stores/workspace-preview-store'
+import { CopyButton } from './CopyButton'
 import { AudioPlayer } from './AudioPlayer'
 import { HtmlArtifact } from './HtmlArtifact'
 import { RenderMarkdown } from './RenderMarkdown'
@@ -36,6 +42,10 @@ import { RenderMarkdown } from './RenderMarkdown'
 /** What the dialog previews: a file on disk, or bytes already in memory. */
 export type AttachmentPreviewSource = {
   name: string
+  workspace?: Pick<
+    WorkspaceFilePreviewTab,
+    'rootId' | 'rootPath' | 'relativePath'
+  >
   /** Absolute path of a local file (documents, video). */
   path?: string
   /** A `data:` or `blob:` URL the app already holds (images, audio). */
@@ -86,6 +96,38 @@ function Notice({
   )
 }
 
+async function previewPath(source: AttachmentPreviewSource) {
+  return source.workspace
+    ? (await statAgentWorkspaceFile(source.workspace)).absolutePath
+    : source.path
+}
+
+function OpenPreviewButton({
+  source,
+  variant = 'outline',
+}: {
+  source: AttachmentPreviewSource
+  variant?: 'outline' | 'ghost'
+}) {
+  const { t } = useTranslation('chat')
+  const serviceHub = useServiceHub()
+  if (!(source.workspace || source.path) || !isPlatformTauri()) return null
+  const open = async () => {
+    try {
+      const path = await previewPath(source)
+      if (path) await serviceHub.opener().openPath(path)
+    } catch (error) {
+      console.error('Failed to open attachment:', error)
+    }
+  }
+  return (
+    <Button variant={variant} size="sm" onClick={open}>
+      <IconExternalLink className="size-4" />
+      {t('attachmentPreview.open')}
+    </Button>
+  )
+}
+
 function useAttachmentContent(
   source: AttachmentPreviewSource,
   kind: AttachmentPreviewKind,
@@ -102,17 +144,25 @@ function useAttachmentContent(
     }
 
     const load = async () => {
-      const { path, url, inlineContent, fileType } = source
+      const { url, inlineContent, fileType, workspace } = source
       if (kind === 'unsupported') return settle({ status: 'ready' })
       if (url) return settle({ status: 'ready', src: url })
-      if (!path || !isPlatformTauri()) {
+      if (workspace && kind !== 'extracted' && TEXT_KINDS.has(kind)) {
+        const { content, truncated } = await readAgentWorkspaceText(workspace)
+        return settle({ status: 'ready', text: content, truncated })
+      }
+      const path = await previewPath(source)
+      if (cancelled) return
+      if (!path || (!workspace && !isPlatformTauri())) {
         return inlineContent
           ? settle({ status: 'ready', text: inlineContent })
           : settle({ status: 'failed' })
       }
 
-      const stat = await fs.fileStat(path).catch(() => undefined)
-      if (!stat || stat.isDirectory) return settle({ status: 'missing' })
+      if (!workspace) {
+        const stat = await fs.fileStat(path).catch(() => undefined)
+        if (!stat || stat.isDirectory) return settle({ status: 'missing' })
+      }
 
       if (kind === 'extracted') {
         const text =
@@ -139,8 +189,8 @@ function useAttachmentContent(
         const { bytes } = await readFileBytes(path, {
           maxBytes: MAX_BLOB_CLIP_BYTES,
         })
-        blobUrl = URL.createObjectURL(new Blob([bytes], { type: mediaType }))
         if (cancelled) return
+        blobUrl = URL.createObjectURL(new Blob([bytes], { type: mediaType }))
         return settle({ status: 'ready', src: blobUrl })
       }
       return settle({ status: 'ready', src: convertFileSrc(path) })
@@ -159,14 +209,14 @@ function useAttachmentContent(
   return state
 }
 
-function AttachmentPreviewBody({
+export function AttachmentPreviewBody({
   source,
   kind,
-  openAction,
+  docked = false,
 }: {
   source: AttachmentPreviewSource
   kind: AttachmentPreviewKind
-  openAction?: ReactNode
+  docked?: boolean
 }) {
   const { t } = useTranslation('chat')
   const mediaType = attachmentPreviewMediaType(
@@ -177,7 +227,9 @@ function AttachmentPreviewBody({
   const state = useAttachmentContent(source, kind, mediaType)
   // The webview can refuse a codec inside a container it otherwise supports
   // (e.g. HEVC in .mp4), so playback failures are kept apart from read errors.
+  const openAction = <OpenPreviewButton source={source} />
   const [unplayable, setUnplayable] = useState(false)
+  const [showSource, setShowSource] = useState(false)
 
   if (kind === 'unsupported') {
     return (
@@ -208,7 +260,10 @@ function AttachmentPreviewBody({
         <img
           src={src}
           alt={source.name}
-          className="max-h-[70vh] max-w-full rounded-md object-contain"
+          className={cn(
+            'max-w-full rounded-md object-contain',
+            docked ? 'max-h-full' : 'max-h-[70vh]'
+          )}
         />
       </div>
     )
@@ -230,10 +285,13 @@ function AttachmentPreviewBody({
         <video
           src={src}
           controls
-          autoPlay
+          autoPlay={!source.workspace}
           playsInline
           preload="metadata"
-          className="max-h-[70vh] max-w-full rounded-md"
+          className={cn(
+            'max-w-full rounded-md',
+            docked ? 'max-h-full' : 'max-h-[70vh]'
+          )}
           onError={() => setUnplayable(true)}
         />
       </div>
@@ -242,7 +300,7 @@ function AttachmentPreviewBody({
   if (kind === 'audio' && src) {
     // AudioPlayer renders its own decode-failure fallback.
     return (
-      <div className="flex items-center justify-center p-6">
+      <div className="flex h-full items-center justify-center p-6">
         <AudioPlayer
           src={src}
           mediaType={mediaType ?? 'audio/mpeg'}
@@ -267,32 +325,61 @@ function AttachmentPreviewBody({
         <Notice action={openAction}>{t('attachmentPreview.noText')}</Notice>
       )
     }
-    if (kind === 'html') {
-      return <HtmlArtifact code={text} fill />
-    }
-    const banner =
-      kind === 'extracted'
-        ? t('attachmentPreview.extracted')
-        : truncated
-          ? t('attachmentPreview.truncated', {
-              size: formatBytes(TEXT_PREVIEW_MAX_BYTES),
-            })
-          : undefined
     return (
       <div className="flex h-full min-h-0 flex-col">
-        {banner && (
+        {(kind === 'extracted' || truncated) && (
           <div className="shrink-0 border-b bg-muted/50 px-4 py-1.5 text-xs text-muted-foreground">
-            {banner}
+            {kind === 'extracted' && <p>{t('attachmentPreview.extracted')}</p>}
+            {truncated && (
+              <p>
+                {t('attachmentPreview.truncated', {
+                  size: formatBytes(TEXT_PREVIEW_MAX_BYTES),
+                })}
+              </p>
+            )}
           </div>
         )}
-        {kind === 'markdown' ? (
-          <div className="min-h-0 flex-1 overflow-auto px-6 py-4">
-            <RenderMarkdown content={text} />
-          </div>
+        {kind === 'html' ? (
+          <HtmlArtifact code={text} fill className="min-h-0 flex-1" />
         ) : (
-          <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words bg-muted/10 p-5 font-mono text-xs leading-relaxed select-text">
-            {text}
-          </pre>
+          <>
+            <div className="flex shrink-0 items-center gap-1 border-b bg-muted/50 px-2 py-1">
+              {kind === 'markdown' && (
+                <>
+                  <Button
+                    size="sm"
+                    variant={showSource ? 'ghost' : 'secondary'}
+                    aria-pressed={!showSource}
+                    onClick={() => setShowSource(false)}
+                  >
+                    {t('common:preview')}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={showSource ? 'secondary' : 'ghost'}
+                    aria-pressed={showSource}
+                    onClick={() => setShowSource(true)}
+                  >
+                    Code
+                  </Button>
+                </>
+              )}
+              <CopyButton
+                text={text}
+                ariaLabel={t('common:copy')}
+                className="ml-auto"
+              />
+            </div>
+            {kind === 'markdown' && !showSource ? (
+              <div className="min-h-0 flex-1 overflow-auto px-6 py-4">
+                <RenderMarkdown content={text} />
+              </div>
+            ) : (
+              <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words bg-muted/10 p-5 font-mono text-xs leading-relaxed select-text">
+                {text}
+              </pre>
+            )}
+          </>
         )}
       </div>
     )
@@ -328,28 +415,16 @@ export function AttachmentPreviewDialog({
   )
 
   const path = source?.path
-  const canOpen = Boolean(path) && isPlatformTauri()
-  const openFile = () => {
-    if (!path) return
-    serviceHub
-      .opener()
-      .openPath(path)
-      .catch((error) => console.error('Failed to open attachment:', error))
+  const canOpen = Boolean(path || source?.workspace) && isPlatformTauri()
+  const revealFile = async () => {
+    if (!source) return
+    try {
+      const resolved = await previewPath(source)
+      if (resolved) await serviceHub.opener().revealItemInDir(resolved)
+    } catch (error) {
+      console.error('Failed to reveal attachment:', error)
+    }
   }
-  const revealFile = () => {
-    if (!path) return
-    serviceHub
-      .opener()
-      .revealItemInDir(path)
-      .catch((error) => console.error('Failed to reveal attachment:', error))
-  }
-  const openAction = canOpen ? (
-    <Button variant="outline" size="sm" onClick={openFile}>
-      <IconExternalLink className="size-4" />
-      {t('attachmentPreview.open')}
-    </Button>
-  ) : undefined
-
   const ext = source
     ? attachmentPreviewExtension(source.name, source.fileType).toUpperCase()
     : ''
@@ -385,10 +460,7 @@ export function AttachmentPreviewDialog({
               >
                 <IconFolderOpen className="size-4" />
               </Button>
-              <Button variant="ghost" size="sm" onClick={openFile}>
-                <IconExternalLink className="size-4" />
-                {t('attachmentPreview.open')}
-              </Button>
+              {source && <OpenPreviewButton source={source} variant="ghost" />}
             </div>
           )}
         </div>
@@ -398,7 +470,6 @@ export function AttachmentPreviewDialog({
               key={`${source.path ?? source.url ?? ''}:${source.name}`}
               source={source}
               kind={kind}
-              openAction={openAction}
             />
           )}
         </div>

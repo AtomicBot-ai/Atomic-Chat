@@ -66,7 +66,6 @@ vi.mock('@/lib/platform/utils', async (importOriginal) => {
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
-  cloneAgentTask: vi.fn(),
   downscaleImageDataUrl: vi.fn(),
   switchToModel: vi.fn(),
   chatBusy: false,
@@ -75,10 +74,6 @@ const mocks = vi.hoisted(() => ({
     onResolved: (resolution: unknown) => void
     onDismissed: (resolution: unknown) => void
   } | null,
-}))
-
-vi.mock('@/stores/pi-agent-store', () => ({
-  cloneAgentTask: mocks.cloneAgentTask,
 }))
 
 vi.mock('@/utils/switchModel', () => ({
@@ -136,7 +131,14 @@ vi.mock('@/hooks/useAgentMode', () => {
     planModes: {},
     approvalModes: {} as Record<string, string>,
     workspaces: {} as Record<string, unknown>,
-    setApprovalMode: vi.fn(),
+    chooseApprovalMode: vi.fn(),
+    transferThreadState: vi.fn(),
+    getDraftState(id: string) {
+      return { approvalMode: this.getDraftApprovalMode(id), workspace: this.workspaces[id] }
+    },
+    getDraftApprovalMode(id: string): string | undefined {
+      return this.approvalModes[id]
+    },
   }
   const useAgentMode = (selector: (value: typeof state) => unknown) =>
     selector(state)
@@ -324,23 +326,16 @@ describe('ChatInput', () => {
     })
   })
 
-  it('runs /clone on the displayed agent task before model selection or submission', async () => {
-    useModelProvider.setState({ selectedProvider: '', selectedModel: null })
-    mocks.cloneAgentTask.mockResolvedValue('new-task')
+  it('submits a typed /clone as ordinary text in an agent task', async () => {
     const onSubmit = vi.fn()
     render(<ChatInput mode="agent" threadId="shown-task" onSubmit={onSubmit} />)
     const input = screen.getByTestId('chat-input')
-    fireEvent.change(input, { target: { value: '/clone ' } })
+    fireEvent.change(input, { target: { value: '/clone' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     await waitFor(() =>
-      expect(mocks.navigate).toHaveBeenCalledWith({
-        to: '/agent/$threadId',
-        params: { threadId: 'new-task' },
-      })
+      expect(onSubmit).toHaveBeenCalledWith('/clone', undefined, undefined)
     )
-    expect(mocks.cloneAgentTask).toHaveBeenCalledWith('shown-task')
-    expect(onSubmit).not.toHaveBeenCalled()
-    expect(screen.queryByTestId('reply-model-gate')).toBeNull()
+    expect(input).toHaveValue('')
   })
 
   it('renders the production input with its translated placeholder', () => {

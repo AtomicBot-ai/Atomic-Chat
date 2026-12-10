@@ -20,6 +20,8 @@ pub struct Installed {
     pub version: String,
     pub directory: Uuid,
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_source: Option<PathBuf>,
     pub description: String,
     pub extensions: bool,
     pub themes: bool,
@@ -107,9 +109,13 @@ fn inspect(root: &Path, pkg: &mut Installed) -> Result<(), String> {
             .map_err(|e| e.to_string())?;
     if manifest["name"] != pkg.name
         || manifest["version"] != pkg.version
-        || !manifest["keywords"]
-            .as_array()
-            .is_some_and(|keys| keys.iter().any(|k| k == "pi-package"))
+        || (pkg.local_source.is_none()
+            && !["extensions", "skills", "prompts", "themes"]
+                .iter()
+                .any(|key| manifest["pi"][*key].is_array())
+            && !manifest["keywords"]
+                .as_array()
+                .is_some_and(|keys| keys.iter().any(|k| k == "pi-package")))
     {
         return Err("The installed manifest does not match the selected Pi package".into());
     }
@@ -289,7 +295,13 @@ async fn install(
 ) -> Result<Installed, String> {
     check_spec(&name, &version)?;
     fs::create_dir_all(&root).map_err(|e| e.to_string())?;
-    let mut registry = read(&root)?;
+    let registry = read(&root)?;
+    if registry
+        .get(&name)
+        .is_some_and(|p| p.local_source.is_some())
+    {
+        return Err("A local package with this name is already installed".into());
+    }
     if let Some(record) = registry.get(&name).filter(|r| r.version == version) {
         return Ok(record.clone());
     }
@@ -323,10 +335,22 @@ async fn install(
                 .collect::<String>()
         ));
     }
+    publish(root, stage, registry, name, version, None)
+}
+
+fn publish(
+    root: &Path,
+    stage: Stage,
+    mut registry: Registry,
+    name: String,
+    version: String,
+    local_source: Option<PathBuf>,
+) -> Result<Installed, String> {
     let mut pkg = Installed {
         id: registry.get(&name).map_or_else(Uuid::new_v4, |p| p.id),
         directory: Uuid::new_v4(),
         name: name.clone(),
+        local_source,
         version,
         description: String::new(),
         extensions: false,
@@ -334,7 +358,7 @@ async fn install(
         prompts: vec![],
         skills: vec![],
     };
-    inspect(&agent_dir.join("npm/node_modules").join(&name), &mut pkg)?;
+    inspect(&stage.0.join("npm/node_modules").join(&name), &mut pkg)?;
     let dest = root.join(pkg.directory.to_string());
     fs::rename(&stage.0, &dest).map_err(|e| e.to_string())?;
     registry.insert(name, pkg.clone());
@@ -342,6 +366,83 @@ async fn install(
         let _ = fs::remove_dir_all(dest);
         return Err(e);
     }
+    Ok(pkg)
+}
+
+fn copy_package(source: &Path, destination: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(destination)?;
+    for entry in source.read_dir()? {
+        let entry = entry?;
+        let name = entry.file_name();
+        if name == ".git" || name == ".bin" {
+            continue;
+        }
+        let target = destination.join(&name);
+        let kind = entry.file_type()?;
+        if kind.is_dir() {
+            copy_package(&entry.path(), &target)?;
+        } else if kind.is_file() {
+            fs::copy(entry.path(), target)?;
+        } else {
+            return Err(std::io::Error::other(format!(
+                "Expected a regular file or directory at {}",
+                entry.path().display()
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn import_folder(root: &Path, source: &Path) -> Result<Installed, String> {
+    let source = source.canonicalize().map_err(|e| e.to_string())?;
+    let manifest: Value = serde_json::from_slice(
+        &fs::read(source.join("package.json"))
+            .map_err(|e| format!("Cannot read package.json: {e}"))?,
+    )
+    .map_err(|e| format!("Invalid package.json: {e}"))?;
+    let name = manifest["name"].as_str().ok_or("Missing package name")?;
+    let version = manifest["version"]
+        .as_str()
+        .ok_or("Missing package version")?;
+    check_spec(name, version)?;
+    fs::create_dir_all(root).map_err(|e| e.to_string())?;
+    let root = root.canonicalize().map_err(|e| e.to_string())?;
+    if root.starts_with(&source) || source.starts_with(&root) {
+        return Err("Choose a package folder outside the package registry".into());
+    }
+    let registry = read(&root)?;
+    if registry
+        .get(name)
+        .is_some_and(|p| p.local_source.as_ref() != Some(&source))
+    {
+        return Err("A package with this name is already installed from a different source".into());
+    }
+    let stage = Stage(root.join(format!("staging-{}", Uuid::new_v4())));
+    copy_package(&source, &stage.0.join("npm/node_modules").join(name))
+        .map_err(|e| e.to_string())?;
+    publish(
+        &root,
+        stage,
+        registry,
+        name.into(),
+        version.into(),
+        Some(source),
+    )
+}
+
+#[tauri::command]
+pub async fn pi_packages_import_folder<R: Runtime>(
+    app: AppHandle<R>,
+    state: tauri::State<'_, super::PiAgentState>,
+    path: PathBuf,
+) -> Result<Installed, String> {
+    let root = get_jan_data_folder_path(app).join("pi-packages");
+    let registry_root = root.clone();
+    let _lock = MUTATIONS.lock().await;
+    let pkg = tokio::task::spawn_blocking(move || import_folder(&registry_root, &path))
+        .await
+        .map_err(|e| e.to_string())??;
+    prune(&root, &read(&root)?, &state).await;
     Ok(pkg)
 }
 
@@ -368,6 +469,7 @@ mod tests {
             id: Uuid::new_v4(),
             directory: Uuid::new_v4(),
             name: "@test/pi-pack".into(),
+            local_source: None,
             version: "1.0.0".into(),
             description: String::new(),
             extensions: false,
@@ -430,6 +532,35 @@ echo review > "$root/prompts/review.md"
             .join("prompts/review.md")
             .is_file());
         assert_eq!(package_root.read_dir().unwrap().count(), 2);
+    }
+
+    #[test]
+    fn imports_unpublished_folder_as_an_immutable_version() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("registry");
+        let source = temp.path().join("my-reviewer");
+        fs::create_dir_all(source.join("prompts")).unwrap();
+        fs::write(
+            source.join("package.json"),
+            r#"{"name":"my-reviewer","version":"1.0.0"}"#,
+        )
+        .unwrap();
+        let prompt = source.join("prompts/review.md");
+        fs::write(&prompt, "first").unwrap();
+        let first = import_folder(&root, &source).unwrap();
+        fs::write(&prompt, "second").unwrap();
+        let second = import_folder(&root, &source).unwrap();
+        assert_eq!(first.id, second.id);
+        assert_ne!(first.directory, second.directory);
+        assert_eq!(
+            fs::read_to_string(first.path(&root).join("prompts/review.md")).unwrap(),
+            "first"
+        );
+        assert_eq!(second.prompts, vec![PathBuf::from("prompts/review.md")]);
+        assert_eq!(second.local_source, Some(source.canonicalize().unwrap()));
+        fs::remove_file(prompt).unwrap();
+        assert!(import_folder(&root, &source).is_err());
+        assert_eq!(read(&root).unwrap()[&first.name], second);
     }
 
     #[test]

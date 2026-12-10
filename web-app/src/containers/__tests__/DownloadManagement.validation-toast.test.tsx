@@ -116,6 +116,22 @@ describe('DownloadManagement — the "verifying…" toast', () => {
     }
   )
 
+  it.each([
+    ['<Error><Code>AccessDenied</Code></Error>', 'hub:downloadForbidden'],
+    ['Access to model org/model is restricted.', 'hub:downloadGated'],
+  ])('explains a 403 based on the server response (%s)', async (body, key) => {
+    renderWithToaster()
+    act(() =>
+      emit(DownloadEvent.onFileDownloadError, {
+        modelId: TASK,
+        downloadType: 'Model',
+        error: 'Failed to download: HTTP status 403 Forbidden, ' + body,
+      })
+    )
+    expect(await screen.findByText(key)).toBeVisible()
+    expect(screen.queryByText(/Accept model license/i)).toBeNull()
+  })
+
   // The downloader's `[disk_fs_limit]`: a FAT32 drive with room to spare
   // still cannot store the file, so it must not read as a full disk.
   it('explains a FAT32 drive and offers to move the data folder', async () => {

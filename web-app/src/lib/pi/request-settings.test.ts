@@ -79,6 +79,54 @@ it('applies the assistant prompt and sampling to the provider payload while pres
   })
 })
 
+it('retries an unavailable planning tool once as text and restores read-only tools after settling', () => {
+  const file = join(scratch, 'integrations.json')
+  const activeTools = ['read', 'ask_user']
+  writeFileSync(
+    file,
+    JSON.stringify({ planMode: true, activeTools, skills: [], tools: [] })
+  )
+  vi.stubEnv('ATOMIC_PI_INTEGRATIONS', file)
+  const on = vi.fn()
+  const setActiveTools = vi.fn()
+  register({
+    on,
+    setActiveTools,
+    registerTool: vi.fn(),
+  } as unknown as Parameters<typeof register>[0])
+  const hook = (name: string) =>
+    on.mock.calls.find(([event]) => event === name)![1]
+  const ctx = { hasPendingMessages: () => false, abort: vi.fn() }
+  const message = {
+    role: 'assistant',
+    stopReason: 'length',
+    content: [{ type: 'toolCall', name: 'write', arguments: {} }],
+  }
+  expect(hook('message_end')({ message }, ctx).message.atomicContinue).toBe(
+    true
+  )
+  expect(hook('turn_end')({ message, entries: [] }, ctx).continue).toBe(true)
+  expect(setActiveTools).toHaveBeenLastCalledWith([])
+  const retry = hook('message_end')({ message }, ctx)
+  expect(retry.message.stopReason).toBe('error')
+  expect(ctx.abort).toHaveBeenCalledOnce()
+  expect(hook('turn_end')({ message, entries: [] }, ctx)).toBeUndefined()
+  hook('agent_settled')()
+  expect(setActiveTools).toHaveBeenLastCalledWith(activeTools)
+  expect(
+    hook('turn_end')(
+      { message, entries: [] },
+      { hasPendingMessages: () => true }
+    )
+  ).toBeUndefined()
+  const read = {
+    ...message,
+    stopReason: 'toolUse',
+    content: [{ type: 'toolCall', name: 'read' }],
+  }
+  expect(hook('turn_end')({ message: read, entries: [] }, ctx)).toBeUndefined()
+})
+
 it('leaves a stream interrupted inside a tool call for manual recovery', () => {
   vi.stubEnv('ATOMIC_PI_INTEGRATIONS', '')
   const on = vi.fn()

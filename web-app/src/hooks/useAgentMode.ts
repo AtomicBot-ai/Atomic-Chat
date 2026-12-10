@@ -24,6 +24,10 @@ export type AgentThreadState = {
 type AgentModeState = {
   planModes: Record<string, true>
   setPlanMode: (id: string, enabled: boolean) => void
+  defaultApprovalMode?: AgentApprovalMode
+  chooseApprovalMode: (id: string, mode: AgentApprovalMode) => void
+  getDraftApprovalMode: (id: string) => AgentApprovalMode | undefined
+  getDraftState: (id: string) => AgentThreadState
   approvalModes: Record<string, AgentApprovalMode>
   workspaces: Record<string, AgentWorkspace>
 
@@ -40,21 +44,11 @@ type AgentModeState = {
   removeExternalRoot: (threadId: string, rootId: string) => void
   setApprovalMode: (threadId: string, mode: AgentApprovalMode) => void
   setWorkingDir: (threadId: string, workingDir: string) => void
-  /**
-   * Move the composer key's state (approval mode, workspace) onto the real
-   * thread once it exists — the TEMPORARY_CHAT_ID → thread id handoff.
-   * Unconditional: every thread is an agent thread now.
-   */
-  transferThreadState: (fromThreadId: string, toThreadId: string) => void
-  /**
-   * The same handoff for a send that happens later: the new thread gets the
-   * `snapshot` taken when Send was pressed, and the composer key drops the
-   * parts the user has not changed since.
-   */
-  handOffThreadState: (
+  /** Transfer the permissions and workspace shown at Send to the created chat. */
+  transferThreadState: (
     fromThreadId: string,
     toThreadId: string,
-    snapshot: AgentThreadState
+    snapshot?: AgentThreadState
   ) => void
   removeThread: (threadId: string) => void
   /** Clear per-thread agent state for all threads. */
@@ -74,6 +68,21 @@ export const useAgentMode = create<AgentModeState>()(
         }),
       approvalModes: {},
       workspaces: {},
+
+      chooseApprovalMode: (id, mode) =>
+        set((state) => ({
+          defaultApprovalMode: mode,
+          approvalModes: { ...state.approvalModes, [id]: mode },
+        })),
+      // An existing chat uses its own saved permissions. Only draft composers
+      // inherit the last confirmed choice, including drafts created before it.
+      getDraftApprovalMode: (id) =>
+        get().defaultApprovalMode ?? get().approvalModes[id],
+
+      getDraftState: (id) => ({
+        approvalMode: get().getDraftApprovalMode(id),
+        workspace: get().workspaces[id],
+      }),
 
       getApprovalMode: (threadId) => {
         return get().approvalModes[threadId] ?? 'manual'
@@ -187,29 +196,11 @@ export const useAgentMode = create<AgentModeState>()(
         }))
       },
 
-      transferThreadState: (fromThreadId, toThreadId) => {
-        set((state) => {
-          const approvalMode = state.approvalModes[fromThreadId]
-          const workspace = state.workspaces[fromThreadId]
-          const approvalModes = { ...state.approvalModes }
-          const workspaces = { ...state.workspaces }
-          delete approvalModes[fromThreadId]
-          delete workspaces[fromThreadId]
-          if (approvalMode !== undefined) {
-            approvalModes[toThreadId] = approvalMode
-          } else {
-            delete approvalModes[toThreadId]
-          }
-          if (workspace !== undefined) {
-            workspaces[toThreadId] = workspace
-          } else {
-            delete workspaces[toThreadId]
-          }
-          return { approvalModes, workspaces }
-        })
-      },
-
-      handOffThreadState: (fromThreadId, toThreadId, snapshot) => {
+      transferThreadState: (
+        fromThreadId,
+        toThreadId,
+        snapshot = get().getDraftState(fromThreadId)
+      ) => {
         set((state) => {
           const approvalModes = { ...state.approvalModes }
           const workspaces = { ...state.workspaces }

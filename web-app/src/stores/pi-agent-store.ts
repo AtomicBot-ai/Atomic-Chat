@@ -1,4 +1,10 @@
-import { usePackageSelection, recordPackageCommands, type PackageCommand } from '@/stores/pi-packages'
+import {
+  loadInstalled,
+  selectedPackageIds,
+  usePackageSelection,
+  recordPackageCommands,
+  type PackageCommand,
+} from '@/stores/pi-packages'
 import {
   capturePiMessage,
   capturePiStreamInterruption,
@@ -9,6 +15,13 @@ import {
 import { queuedCapture } from '@/lib/telemetry-queue'
 import i18n from '@/i18n/setup'
 import { isPageOnScreen } from '@/lib/navigation'
+import {
+  savedAgentInput,
+  setAgentInputStatus,
+  type SavedQuestions,
+} from './agent-input-status'
+import { dialogQuestions } from '@/lib/pi/questions'
+import { writtenQuestions } from '@/lib/pi/written-questions'
 import { notifyUnlessWatching } from '@/lib/notifications'
 import {
   reconcileQueue,
@@ -67,6 +80,7 @@ import {
   persistAgentClone,
 } from '@/services/pi-agent/tauri'
 import {
+  groupPiSteps,
   historyFromEntries,
   keepPiPartial,
   piInterruption,
@@ -81,6 +95,9 @@ import {
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 type View = {
+  writtenQuestion?: ReturnType<typeof writtenQuestions>
+  recoveredQuestion?: SavedQuestions
+  dismissedQuestionAt?: number
   historyLoaded: boolean
   messages: UIMessage[]
   streaming: boolean
@@ -112,7 +129,7 @@ export const emptyView: View = {
   dialogs: [],
   queue: [],
   failures: [],
-  commands: ['clone'],
+  commands: [],
 }
 export const usePiStore = create<{ threads: Record<string, View> }>(() => ({
   threads: {},
@@ -124,9 +141,91 @@ export const agentTaskActivity =
     ? new window.BroadcastChannel('atomic-agent-task-activity')
     : undefined
 
-function update(id: string, change: Partial<View>) {
+function canShowWrittenQuestion(view: View) {
+  return (
+    !view.pendingPrompt &&
+    !view.streaming &&
+    !view.starting &&
+    !view.error &&
+    !view.executingPlan &&
+    !view.dialogs.length
+  )
+}
+
+function pendingDialog(view: View) {
+  return view.dialogs.find((dialog) => dialog.awaitingInput)
+}
+
+function writtenQuestionTime(view: View) {
+  const last = view.messages.at(-1)
+  return (
+    view.recoveredQuestion?.writtenAt ??
+    (view.writtenQuestion && last ? piMessageTimestamp(last) : undefined)
+  )
+}
+
+function saveInput(id: string, view: View) {
+  const dialog = pendingDialog(view)
+  if (dialog) {
+    const questions = dialogQuestions(dialog)
+    setAgentInputStatus(
+      id,
+      questions
+        ? { kind: 'questions', id: dialog.id, questions }
+        : { kind: 'waiting', requestId: dialog.id }
+    )
+  } else if (view.recoveredQuestion) {
+    setAgentInputStatus(id, view.recoveredQuestion)
+  } else if (view.writtenQuestion) {
+    const { message, questions } = view.writtenQuestion
+    setAgentInputStatus(id, {
+      kind: 'questions',
+      id: message.id,
+      writtenAt: writtenQuestionTime(view),
+      questions,
+    })
+  } else if (view.dismissedQuestionAt !== undefined) {
+    setAgentInputStatus(id, { kind: 'dismissed', at: view.dismissedQuestionAt })
+  } else {
+    setAgentInputStatus(id)
+  }
+}
+
+export function dismissWrittenQuestion(id: string) {
+  const view = current(id)
+  update(id, {
+    recoveredQuestion: undefined,
+    dismissedQuestionAt: writtenQuestionTime(view),
+  })
+}
+
+function update(id: string, change: Partial<View>, persistInput = true) {
   const previous = current(id)
   const next = { ...previous, ...change }
+  if (next.recoveredQuestion || !canShowWrittenQuestion(next))
+    next.writtenQuestion = undefined
+  else if (
+    next.messages !== previous.messages ||
+    !canShowWrittenQuestion(previous) ||
+    next.dismissedQuestionAt !== previous.dismissedQuestionAt
+  ) {
+    const last = next.messages.at(-1)
+    next.writtenQuestion =
+      last?.role === 'assistant' &&
+      piMessageTimestamp(last) !== next.dismissedQuestionAt &&
+      !proposedPlan(last)
+        ? writtenQuestions(groupPiSteps(next.messages).at(-1))
+        : undefined
+  }
+  if (
+    persistInput &&
+    (pendingDialog(previous)?.id !== pendingDialog(next)?.id ||
+      previous.writtenQuestion?.message.id !==
+        next.writtenQuestion?.message.id ||
+      previous.recoveredQuestion !== next.recoveredQuestion ||
+      previous.dismissedQuestionAt !== next.dismissedQuestionAt)
+  )
+    saveInput(id, next)
   usePiStore.setState((state) => ({
     threads: { ...state.threads, [id]: next },
   }))
@@ -199,18 +298,25 @@ export async function openAgentHistory(id: string) {
   const rows = await getServiceHub().messages().fetchMessages(id)
   if (!current(id).historyLoaded) {
     const metadata = useThreads.getState().threads[id]?.metadata
-    update(id, {
-      historyLoaded: true,
-      messages: convertThreadMessagesToUIMessages(rows),
-      failures: (metadata?.piFailures ?? current(id).failures).map((failure) =>
-        !failure.interruption &&
-        failure.text.includes('Stream ended without finish_reason')
-          ? { ...failure, interruption: 'streamInterrupted' }
-          : failure
-      ),
-      context: metadata?.piContext,
-      sessionModel: metadata?.piContext?.model,
-    })
+    const saved = savedAgentInput(id)
+    update(
+      id,
+      {
+        dismissedQuestionAt: saved?.kind === 'dismissed' ? saved.at : undefined,
+        historyLoaded: true,
+        messages: convertThreadMessagesToUIMessages(rows),
+        failures: (metadata?.piFailures ?? current(id).failures).map(
+          (failure) =>
+            !failure.interruption &&
+            failure.text.includes('Stream ended without finish_reason')
+              ? { ...failure, interruption: 'streamInterrupted' }
+              : failure
+        ),
+        context: metadata?.piContext,
+        sessionModel: metadata?.piContext?.model,
+      },
+      false
+    )
   }
   if (!persisted.has(id))
     persisted.set(id, new Map(rows.map((row) => [row.id, ''])))
@@ -232,13 +338,27 @@ export async function reconnectAgent(id: string) {
     if (generation.get(id) === serial) {
       releaseModel(id)
       finishPiRun(id, 'unobserved')
-      update(id, {
-        streaming: false,
-        starting: false,
-        queue: [],
-        dialogs: [],
-        status: undefined,
-      })
+      const saved = savedAgentInput(id)
+      const view = current(id)
+      const last = view.messages.at(-1)
+      const useSavedQuestions =
+        saved?.kind === 'questions' &&
+        (saved.writtenAt === undefined ||
+          !last ||
+          piMessageTimestamp(last) < saved.writtenAt)
+      update(
+        id,
+        {
+          recoveredQuestion: useSavedQuestions ? saved : undefined,
+          streaming: false,
+          starting: false,
+          queue: [],
+          dialogs: [],
+          status: undefined,
+        },
+        false
+      )
+      saveInput(id, current(id))
     }
     return
   }
@@ -257,16 +377,13 @@ export async function reconnectAgent(id: string) {
   }
   update(id, {
     streaming: state.isStreaming,
+    recoveredQuestion: undefined,
     commands: [
-      ...new Set([
-        'clone',
-        'name',
-        'compact',
-        ...commands.commands.map((c) => c.name),
-      ]),
+      ...new Set(['name', 'compact', ...commands.commands.map((c) => c.name)]),
     ],
   })
   await Promise.all([scheduleSave(id, serial), refreshAgentContext(id, serial)])
+  if (generation.get(id) === serial) saveInput(id, current(id))
 }
 
 function historyRow(id: string, message: UIMessage): ThreadMessage {
@@ -439,11 +556,18 @@ async function handleDialog(id: string, serial: number, dialog: Dialog) {
 function requestUserInput(id: string, dialog: Dialog) {
   const dialogs = current(id).dialogs
   if (!dialogs.includes(dialog)) return
+  const saved = savedAgentInput(id)
+  const replay =
+    saved?.kind === 'questions'
+      ? saved.id === dialog.id
+      : saved?.kind === 'waiting' && saved.requestId === dialog.id
   update(id, {
+    recoveredQuestion: undefined,
     dialogs: dialogs.map((item) =>
       item === dialog ? { ...item, awaitingInput: true } : item
     ),
   })
+  if (replay) return
   notifyUnlessWatching(
     isPageOnScreen('/agent/' + id),
     i18n.t(
@@ -598,7 +722,12 @@ function receive(id: string, serial: number, event: PiEvent) {
       break
     }
     case 'agent_start':
-      update(id, { streaming: true, starting: false, error: undefined })
+      update(id, {
+        recoveredQuestion: undefined,
+        streaming: true,
+        starting: false,
+        error: undefined,
+      })
       break
     case 'agent_settled':
       releaseModel(id)
@@ -610,17 +739,28 @@ function receive(id: string, serial: number, event: PiEvent) {
         dialogs: [],
         status: undefined,
       })
+      if (view.streaming && current(id).writtenQuestion)
+        notifyUnlessWatching(
+          isPageOnScreen('/agent/' + id),
+          i18n.t('chat:pi.inputRequired'),
+          useThreads.getState().threads[id]?.title ?? ''
+        )
       scheduleSave(id, serial)
       persistContext(id)
       void refreshAgentContext(id, serial).catch(() => {})
       break
-    case 'exit':
+    case 'exit': {
+      const saved = savedAgentInput(id)
       releaseModel(id)
       generation.set(id, serial + 1)
       persistContext(id)
       if (view.streaming || view.starting)
         recordPiError(id, i18n.t('chat:pi.exited'))
       update(id, {
+        recoveredQuestion:
+          saved?.kind === 'questions' && pendingDialog(view)
+            ? saved
+            : view.recoveredQuestion,
         pendingPrompt: undefined,
         queue: [],
         starting: false,
@@ -629,6 +769,7 @@ function receive(id: string, serial: number, event: PiEvent) {
         status: undefined,
       })
       break
+    }
     case 'session_info_changed':
       if (event.name?.trim()) useThreads.getState().renameThread(id, event.name)
       break
@@ -778,16 +919,15 @@ export async function cloneAgentTask(id: string): Promise<string | undefined> {
     const title = i18n.t('chat:pi.cloneTitle', {
       title: source.title || i18n.t('chat:pi.new'),
     })
-    const planning = Boolean(useAgentMode.getState().planModes[id])
+    const approvalMode = useAgentMode.getState().defaultApprovalMode
     const copy = await persistAgentClone(id, revision, title, messages)
-    useThreads
-      .getState()
-      .addPersistedThread({
-        ...copy,
-        model: source.model,
-        assistants: source.assistants,
-      })
-    useAgentMode.getState().setPlanMode(copy.id, planning)
+    useThreads.getState().addPersistedThread({
+      ...copy,
+      model: source.model,
+      assistants: source.assistants,
+    })
+    if (approvalMode)
+      useAgentMode.getState().setApprovalMode(copy.id, approvalMode)
     return copy.id
   } catch (reason) {
     if (String(reason) === 'pi_clone_wait')
@@ -847,6 +987,7 @@ export async function sendAgent(
   const preparation = new AbortController()
   const signal = preparation.signal
   const submittedAt = Date.now()
+  const answeredQuestionAt = writtenQuestionTime(current(id))
   let preparationHold: ModelHold | undefined
   let stage: 'preparation' | 'submission' = 'preparation'
   try {
@@ -913,14 +1054,14 @@ export async function sendAgent(
       }
       return
     }
-    await openAgentHistory(id)
-    if (current(id).starting || preparations.has(id)) return
     preparations.set(id, preparation)
     update(id, {
       starting: true,
       pendingPrompt: { text, files },
       error: undefined,
     })
+    await openAgentHistory(id)
+    signal.throwIfAborted()
     await useThreads.getState().awaitThreadPersistence(id)
     signal.throwIfAborted()
     if (switchingAtSubmit && current(id).streaming) {
@@ -1059,7 +1200,10 @@ export async function sendAgent(
       )
     ) as Record<string, number>
     const effort = piEffort(target.provider, model)
-    const connectors = planMode ? [] : await piConnectors(id)
+    const [connectors] = await Promise.all([
+      planMode ? [] : piConnectors(id),
+      loadInstalled(),
+    ])
     signal.throwIfAborted()
     const serial = (generation.get(id) ?? 0) + 1
     generation.set(id, serial)
@@ -1080,7 +1224,7 @@ export async function sendAgent(
     const info = await startPi(
       {
         threadId: id,
-        packageIds: usePackageSelection.getState().byChat[id],
+        packageIds: selectedPackageIds(usePackageSelection.getState(), id),
         cwd: agent.cwd,
         planMode,
         sessionFile: agent.sessionFile,
@@ -1124,7 +1268,6 @@ export async function sendAgent(
       sessionModel: { id: target.model, provider: target.provider },
       commands: [
         ...new Set([
-          'clone',
           'name',
           'compact',
           ...commands.commands.map((c) => c.name),
@@ -1161,6 +1304,9 @@ export async function sendAgent(
     capturePiMessage(id, 'prompt', text, images.length)
     update(id, {
       starting: false,
+      ...(answeredQuestionAt !== undefined && {
+        dismissedQuestionAt: answeredQuestionAt,
+      }),
       ...(response.disposition === 'handled' && { pendingPrompt: undefined }),
     })
     if (response.disposition === 'handled') {

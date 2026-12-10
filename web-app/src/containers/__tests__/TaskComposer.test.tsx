@@ -7,7 +7,12 @@ import { TaskWorkspacePicker } from '../TaskWorkspacePicker'
 import { TaskComposer } from '../TaskComposer'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { usePrompt } from '@/hooks/usePrompt'
-import { startNewChat, useChatMode, taskDraftKey } from '@/lib/pi/navigation'
+import {
+  startProjectChat,
+  startNewChat,
+  useChatMode,
+  taskDraftKey,
+} from '@/lib/pi/navigation'
 import { useInitialMessage } from '@/hooks/useInitialMessage'
 import type { SecureEnvironment } from '@/services/chat-exec/types'
 
@@ -81,6 +86,7 @@ const project = {
 beforeEach(() => {
   vi.clearAllMocks()
   useChatMode.getState().select('agent')
+  useAgentMode.setState({ defaultApprovalMode: undefined })
   useAgentMode.getState().clearAll()
   usePrompt.getState().setDraft('pi-agent-project:shared', '')
   create.mockResolvedValue({ id: 'task' })
@@ -129,6 +135,10 @@ describe('creating a task', () => {
     fireEvent.click(screen.getByRole('button'))
     await waitFor(() => expect(persist).toHaveBeenCalledWith('task'))
     expect(navigate).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'chat:activity.working'
+    )
+    expect(screen.getByRole('status')).not.toHaveClass('sr-only')
     expect(create).toHaveBeenCalledWith(
       { id: 'model', provider: 'strata' },
       'Review this project',
@@ -147,6 +157,27 @@ describe('creating a task', () => {
     expect(useInitialMessage.getState().consume('task')?.text).toBe(
       'Review this project'
     )
+  })
+
+  it('starts fresh home and project chats outside Plan with the remembered permissions', async () => {
+    const modes = useAgentMode.getState()
+    modes.setPlanMode('existing', true)
+    modes.setPlanMode(taskDraftKey(), true)
+    modes.setPlanMode(taskDraftKey(project.id), true)
+    modes.chooseApprovalMode('existing', 'skip')
+
+    expect(startNewChat()).toBe('/agent')
+    expect(useAgentMode.getState().planModes).toEqual({
+      existing: true,
+      [taskDraftKey(project.id)]: true,
+    })
+    startProjectChat(project.id, 'agent')
+    expect(useAgentMode.getState().planModes).toEqual({ existing: true })
+    render(<TaskComposer project={project} />)
+    fireEvent.click(screen.getByRole('button'))
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+    expect(modes.getApprovalMode('task')).toBe('skip')
+    expect(useAgentMode.getState().planModes).toEqual({ existing: true })
   })
 
   it('hands the draft package selection to the new task before navigation', async () => {

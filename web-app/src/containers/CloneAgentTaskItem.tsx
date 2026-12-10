@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Copy } from 'lucide-react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { checkCloneReady } from '@/services/pi-agent/tauri'
@@ -12,7 +11,13 @@ import {
   usePiStore,
 } from '@/stores/pi-agent-store'
 
-export default function CloneAgentTaskItem({ thread }: { thread: Thread }) {
+export default function CloneAgentTaskItem({
+  thread,
+  children,
+}: {
+  thread: Thread
+  children: ReactNode
+}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const busy = usePiStore((s) => cloneBusy(s.threads[thread.id] ?? emptyView))
@@ -57,8 +62,7 @@ export default function CloneAgentTaskItem({ thread }: { thread: Thread }) {
           await navigate({ to: '/agent/$threadId', params: { threadId: copy } })
       }}
     >
-      <Copy className="size-4" />
-      <span>{t('chat:pi.cloneTask')}</span>
+      {children}
     </DropdownMenuItem>
   )
 }

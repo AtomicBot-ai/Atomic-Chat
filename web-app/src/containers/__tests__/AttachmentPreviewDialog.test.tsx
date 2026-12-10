@@ -187,11 +187,15 @@ describe('AttachmentPreviewDialog', () => {
       screen.getByText('attachmentPreview.unsupported')
     ).toBeInTheDocument()
     fireEvent.click(screen.getAllByText('attachmentPreview.open')[0])
-    expect(mocks.openPath).toHaveBeenCalledWith('/tmp/notes.zip')
+    await waitFor(() =>
+      expect(mocks.openPath).toHaveBeenCalledWith('/tmp/notes.zip')
+    )
     fireEvent.click(
       screen.getByRole('button', { name: 'attachmentPreview.showInFolder' })
     )
-    expect(mocks.revealItemInDir).toHaveBeenCalledWith('/tmp/notes.zip')
+    await waitFor(() =>
+      expect(mocks.revealItemInDir).toHaveBeenCalledWith('/tmp/notes.zip')
+    )
   })
 })
 

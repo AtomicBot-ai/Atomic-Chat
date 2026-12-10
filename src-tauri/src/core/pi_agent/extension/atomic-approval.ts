@@ -300,11 +300,52 @@ export default function atomicApproval(pi: ExtensionAPI) {
       return body
     })
   }
-  // One extra generation per user-initiated run, including any tool turns.
+  const planFormat =
+    'Answer in the user’s language with a concise Markdown plan between <proposed_plan> and </proposed_plan> on their own lines. Start with a short, descriptive Markdown heading and a one-sentence summary. Then describe the steps and how to verify the result.'
+  let textOnlyPlan = false
   let continuedOutput = false
   let partialOutput: AssistantMessage | undefined
+  // Pi produces a tool result even for an unknown or truncated call. Redirect
+  // that natural next turn instead of asking the model to reissue the call.
+  const unavailablePlanCall = (message: AssistantMessage) =>
+    planTools &&
+    ['toolUse', 'length', 'stop'].includes(message.stopReason) &&
+    message.content.some(
+      (part) =>
+        part.type === 'toolCall' && (textOnlyPlan || !planTools.has(part.name))
+    )
+  if (planTools) {
+    pi.on('turn_end', (event, ctx) => {
+      if (
+        textOnlyPlan ||
+        event.message.role !== 'assistant' ||
+        !unavailablePlanCall(event.message) ||
+        ctx.hasPendingMessages()
+      )
+        return
+      textOnlyPlan = true
+      continuedOutput = true
+      pi.setActiveTools([])
+      return {
+        entries: [
+          ...event.entries,
+          {
+            type: 'custom_message',
+            customType: 'atomic-plan-as-text',
+            content:
+              'Planning is read-only. The attempted change was not executed. Reply directly without tool calls or implementation code. ' +
+              planFormat,
+            display: false,
+          },
+        ],
+        continue: true,
+      }
+    })
+  }
   pi.on('agent_settled', () => {
     skippedQuestions.clear()
+    if (textOnlyPlan && planTools) pi.setActiveTools([...planTools])
+    textOnlyPlan = false
     continuedOutput = false
     partialOutput = undefined
   })
@@ -360,6 +401,22 @@ export default function atomicApproval(pi: ExtensionAPI) {
   })
   pi.on('message_end', ({ message }, ctx) => {
     if (message.role !== 'assistant') return
+    if (unavailablePlanCall(message)) {
+      if (textOnlyPlan) {
+        ctx.abort()
+        return {
+          message: {
+            ...message,
+            stopReason: 'error',
+            errorMessage:
+              'The model kept requesting a tool unavailable in Plan. Ask it for a short written plan.',
+          },
+        }
+      }
+      if (!ctx.hasPendingMessages() && message.stopReason === 'length')
+        return { message: { ...message, atomicContinue: true } }
+      return
+    }
     if (planTools && message.stopReason === 'stop')
       return { message: { ...message, atomicPlanning: true } }
     const missingFinish =
@@ -401,21 +458,32 @@ export default function atomicApproval(pi: ExtensionAPI) {
       }
     }
   })
-  pi.on('before_agent_start', (event) => ({
-    systemPrompt:
-      event.systemPrompt +
-      '\nFor multi-step work, briefly tell the user your plan and report meaningful findings or changes of direction as ordinary assistant text between actions. Keep simple tasks concise.' +
-      '\nAnswer everyday questions directly (e.g. how to cook soup). Use ask_user only if the conversation and available project context leave an important decision to the user. For an unspecified game in an empty project, ask about platform and genre together. Start directly for browser Tetris or when asked to choose yourself. Accept skipped preferences and continue with reasonable defaults. Never use ask_user for permissions.' +
-      (catalog.secureProject
-        ? ''
-        : '\nUse the built-in tools for local files and directories. For directory listings, use ls on the requested path. Let Atomic Chat request approval. If access is denied, report the denial and stop.') +
-      (catalog.assistantInstructions
-        ? '\n\nAssistant instructions:\n' + catalog.assistantInstructions
-        : '') +
-      (planTools
-        ? '\nPlanning mode is active. Research using the available read-only tools. Use ask_user for material unresolved choices. When ready, return the complete current plan as Markdown enclosed in <proposed_plan> and </proposed_plan> on their own lines, with no text outside the block. The user can execute it with the button in Atomic Chat.'
-        : ''),
-  }))
+  pi.on('before_agent_start', (event) => {
+    if (planTools) {
+      event.systemPromptOptions.customPrompt =
+        'You are a planning assistant in Atomic Chat. A request to build or change something is a request to plan that work. Implementation starts only after the user executes the plan.'
+      event.systemPromptOptions.sections.atomic_plan = [
+        catalog.assistantInstructions,
+        'Use read-only tools only for missing project facts and ask_user for a decision that materially affects the plan. When the request is clear, answer directly. Do not write code, call editing tools or run commands.',
+        planFormat,
+      ]
+        .filter(Boolean)
+        .join('\n')
+      return
+    }
+    return {
+      systemPrompt:
+        event.systemPrompt +
+        '\nFor multi-step work, briefly tell the user your plan and report meaningful findings or changes of direction as ordinary assistant text between actions. Keep simple tasks concise.' +
+        '\nAnswer everyday questions directly (e.g. how to cook soup). Use ask_user only if the conversation and available project context leave an important decision to the user. For an unspecified game in an empty project, call ask_user with platform and genre together. Put choices into its options arrays. Do not write a Markdown questionnaire when ask_user can present the choices. Start directly for browser Tetris or when asked to choose yourself. Accept skipped preferences and continue with reasonable defaults. Never use ask_user for permissions.' +
+        (catalog.secureProject
+          ? ''
+          : '\nUse the built-in tools for local files and directories. For directory listings, use ls on the requested path. Let Atomic Chat request approval. If access is denied, report the denial and stop.') +
+        (catalog.assistantInstructions
+          ? '\n\nAssistant instructions:\n' + catalog.assistantInstructions
+          : ''),
+    }
+  })
   if (catalog.skills.length) {
     pi.on('resources_discover', () => ({
       skillPaths: catalog.skills.map((skill) => skill.path),
@@ -434,11 +502,13 @@ export default function atomicApproval(pi: ExtensionAPI) {
         }
       }
     })
-    pi.on('before_agent_start', (event) => ({
-      systemPrompt:
-        event.systemPrompt +
-        '\nAtomic Chat skills may use legacy tool names. Use read for os.fs.read, edit/write for file changes, and the available shell for equivalent command-line operations. Resolve declared skill scripts relative to their skill directory. Use the enabled connector for operations on its service. If a required capability or connector is unavailable, tell the user. Respect disabled tools.',
-    }))
+    if (!planTools) {
+      pi.on('before_agent_start', (event) => ({
+        systemPrompt:
+          event.systemPrompt +
+          '\nAtomic Chat skills may use legacy tool names. Use read for os.fs.read, edit/write for file changes, and the available shell for equivalent command-line operations. Resolve declared skill scripts relative to their skill directory. Use the enabled connector for operations on its service. If a required capability or connector is unavailable, tell the user. Respect disabled tools.',
+      }))
+    }
   }
   for (const tool of catalog.tools) {
     pi.registerTool({
@@ -489,7 +559,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
   pi.on('session_start', (_event, ctx) => {
     if (catalog.activeTools) {
       const packageRoots = (catalog.packageDirectories ?? []).map(id => '/pi-packages/' + id + '/')
-      const extra = packageRoots.length ? pi.getAllTools().filter(tool =>
+      const extra = !planTools && packageRoots.length ? pi.getAllTools().filter(tool =>
         (tool.exposure === 'direct' || tool.exposure === 'model-only') &&
         packageRoots.some(root => tool.sourceInfo?.path?.replaceAll('\\', '/').includes(root))
       ).map(tool => tool.name) : []
