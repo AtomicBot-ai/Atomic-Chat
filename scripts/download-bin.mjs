@@ -60,8 +60,8 @@ const CLOUDFLARED = {
 // ----- MXC (Windows sandbox for chat commands) -----
 // Microsoft's `wxc-exec.exe`, which chat's `run_command` / `run_script` run
 // under on Windows (src-tauri/src/core/chat_exec/mxc.rs). Taken from the
-// `@microsoft/mxc-sdk` npm package: its tarball (37 MB) carries the same
-// Microsoft-signed executors as the 536 MB GitHub release zip. Pinned like
+// `@microsoft/mxc-sdk` npm package, which contains Microsoft's signed
+// Windows executors in a smaller download than the GitHub release zip. Pinned like
 // cloudflared — the tarball against the size and sha256 of the published one,
 // the executor inside it against its own hash. Only the executor and the
 // license are unpacked; `wxc-host-prep.exe` is not shipped, because the app
@@ -69,19 +69,21 @@ const CLOUDFLARED = {
 //
 // To update: change `version`, then the tarball and both executor hashes.
 const MXC = {
-  version: '1.0.0',
+  version: '1.2.0',
   tarball: {
-    size: 37746375,
-    sha256: '39e59ffd9d0832334889b0cd583d0beb43b1bbbe9f783dd7c6980203d23e9602',
+    size: 42477758,
+    sha256: '558cf66934a8f0c7f20f5dfd22821ce0f1f65dba0de169cba88defb77135e40d',
   },
   executors: {
     x64: {
       member: 'package/bin/x64/wxc-exec.exe',
-      sha256: '8a6d1db4dd1846981127d9014741be18b094d07be967765dff6754bda1d40259',
+      sha256:
+        '9c2b91cee2a44e11b0b34a625effdbdfc241352385f720f2b309309289425f81',
     },
     arm64: {
       member: 'package/bin/arm64/wxc-exec.exe',
-      sha256: 'a1dc1218e26dfae2e463ebede99591ab9b4adcc4efe5d09cc3302b053997244e',
+      sha256:
+        'e068714a4de7d7e1a865cad18b523641e4bd11d383e9bafdd5196b0a094987ac',
     },
   },
 }
