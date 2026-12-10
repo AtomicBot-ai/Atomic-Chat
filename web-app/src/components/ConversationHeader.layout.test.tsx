@@ -9,6 +9,7 @@ import {
   setTheme,
   settle,
 } from '@/test/layout'
+import { useFeatureDiscovery } from '@/stores/feature-discovery'
 import ConversationHeader from '@/components/ConversationHeader'
 
 vi.mock('@/constants/integrations', () => ({
@@ -33,6 +34,7 @@ for (const width of [1000, 1024, 1280]) {
         await page.viewport(width, 800)
         setFontSize(font)
         setTheme(theme)
+        useFeatureDiscovery.getState().enable()
         render(
           <div style={{ display: 'flex', width: '100%' }}>
             <aside style={{ width: width >= 1052 ? 300 : 60 }} />
@@ -60,6 +62,7 @@ it('switches between the two start pages', () => {
   const { rerender } = render(<ConversationHeader mode="chat" showModeSwitch />)
   const [chat, agent] = screen.getAllByRole('button')
   expect(chat).toHaveAttribute('aria-pressed', 'true')
+  expect(chat.querySelector('[data-feature-mark]')).toBeNull()
   fireEvent.click(agent)
   expect(navigate).toHaveBeenLastCalledWith({ to: '/agent' })
   rerender(<ConversationHeader mode="agent" showModeSwitch />)

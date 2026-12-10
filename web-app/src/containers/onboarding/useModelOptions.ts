@@ -43,7 +43,8 @@ import {
   isAtomicChatRepo,
 } from '@/lib/models'
 import { ggufMatchIds, mlxMatchIds } from '@/lib/onboarding/jobs'
-import { mlxModelId } from '@/lib/onboarding/downloads'
+import { isPrismGguf } from '@/lib/hub-model-engines'
+import { mlxModelId, providerForCandidate } from '@/lib/onboarding/downloads'
 import {
   baseModelKey,
   catalogTags,
@@ -216,7 +217,11 @@ function downloadOption(
     mmprojPath: mmproj?.path,
     isMlx,
     taskId,
-    provider: isMlx ? 'mlx' : LOCAL_LLAMACPP_PROVIDER,
+    provider: isMlx
+      ? 'mlx'
+      : isPrismGguf(catalog.model_name, variant!.path)
+        ? 'atomic-prism'
+        : LOCAL_LLAMACPP_PROVIDER,
     matchIds: isMlx
       ? mlxMatchIds(catalog.developer, catalog.model_name)
       : ggufMatchIds(catalog.developer, variant!.model_id),
@@ -368,8 +373,7 @@ export function useModelOptions({
           title: prettyModelName(candidate.displayName),
           detail: tagline(candidate.displayName),
           iconSrc: modelFamilyLogoSrc(candidate.displayName),
-          provider:
-            candidate.format === 'mlx' ? 'mlx' : LOCAL_LLAMACPP_PROVIDER,
+          provider: providerForCandidate(candidate),
           matchIds: [candidate.id],
           candidate,
         })),

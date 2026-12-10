@@ -76,7 +76,6 @@ vi.mock('../useStepContext', () => ({
 // The model list has screens and tests of its own (ModelStep.test).
 vi.mock('../steps/ModelStep', () => ({ ModelStep: () => null }))
 
-import { Onboarding } from '../Onboarding'
 import { PermissionsStep } from '../steps/PermissionsStep'
 import { usePermissionRowCount } from '../steps/permissionsAvailability'
 
@@ -434,55 +433,5 @@ describe('permission rows this machine has', () => {
     } finally {
       g.IS_TAURI = true
     }
-  })
-})
-
-describe('Skip setup on the permissions step', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    localStorage.clear()
-    mocks.voice.supported = false
-    seedVoice()
-    useOnboardingStore.getState().reset()
-    useOnboardingStore.getState().begin('full', 'permissions')
-  })
-
-  it('Skip setup on permissions confirms before entering the app', async () => {
-    render(<Onboarding />)
-    await screen.findByRole('heading', {
-      name: 'onboarding-permissions:title',
-    })
-
-    fireEvent.click(screen.getByTestId('onboarding-skip'))
-
-    const dialog = await screen.findByRole('dialog')
-    expect(useOnboardingStore.getState().phase).toBe('active')
-    expect(mocks.navigate).not.toHaveBeenCalled()
-
-    fireEvent.click(
-      within(dialog).getByRole('button', {
-        name: 'onboarding-permissions:warning.proceed',
-      })
-    )
-
-    expect(useOnboardingStore.getState().phase).toBe('handedOff')
-    expect(mocks.navigate).toHaveBeenCalledWith(
-      expect.objectContaining({ to: '/', replace: true })
-    )
-    expect(events('onboarding_step_left')[0]).toMatchObject({
-      step: 'permissions',
-      step_action: 'skip_setup',
-    })
-  })
-
-  it('leaves at once once something is allowed', async () => {
-    useOnboardingStore.getState().setPermission('notifications', 'granted')
-    render(<Onboarding />)
-    await screen.findByText('onboarding-permissions:allowed')
-
-    fireEvent.click(screen.getByTestId('onboarding-skip'))
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(useOnboardingStore.getState().phase).toBe('handedOff')
   })
 })

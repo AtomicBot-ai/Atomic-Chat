@@ -125,7 +125,8 @@ import { ServerOverviewPage } from '@/routes/api/index'
 import { ServerModelPage } from '@/routes/api/model'
 import { ServerConfigurationPage } from '@/routes/settings/local-api-server'
 
-import { Onboarding } from '../Onboarding'
+import { handOffOnboarding } from '@/lib/onboarding/handoff'
+import { ServerStep } from '../steps/ServerStep'
 
 const QWEN_ID = 'Qwen3.5-4B-Q4_K_M'
 const QWEN: OnboardingChoice = {
@@ -170,7 +171,19 @@ function atServerStep(downloaded: boolean) {
     taskId: QWEN_ID,
     phase: downloaded ? 'done' : 'running',
   })
-  render(<Onboarding />)
+  render(
+    <ServerStep
+      next={vi.fn()}
+      goTo={vi.fn()}
+      handOff={(destination) =>
+        handOffOnboarding({
+          destination,
+          stepReached: 'server',
+          navigate: mocks.navigate,
+        })
+      }
+    />
+  )
 }
 
 describe('server handoff from first-run setup', () => {
@@ -408,37 +421,4 @@ describe('server handoff from first-run setup', () => {
     ])
   })
 
-  it('Everyday use opens the workspace directly when the model is already downloaded', () => {
-    useModelProvider.setState({
-      providers: [
-        {
-          provider: 'llamacpp-upstream',
-          active: true,
-          persist: true,
-          settings: [],
-          models: [{ id: QWEN_ID }],
-        },
-      ],
-    } as never)
-    const store = useOnboardingStore.getState()
-    store.begin('full', 'purpose')
-    store.choose({ ...QWEN, source: 'library' })
-    render(<Onboarding />)
-
-    click(/onboarding-server:purpose\.everyday/)
-
-    expect(mocks.navigate).toHaveBeenCalledWith({
-      to: '/',
-      replace: true,
-      search: {
-        threadModel: { id: QWEN_ID, provider: 'llamacpp-upstream' },
-      },
-    })
-    expect(useOnboardingStore.getState()).toMatchObject({
-      phase: 'handedOff',
-      destination: 'chat',
-      guide: null,
-    })
-    expect(useModelProvider.getState().selectedModel?.id).toBe(QWEN_ID)
-  })
 })

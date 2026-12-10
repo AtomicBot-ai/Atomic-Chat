@@ -1,4 +1,6 @@
+import { useFeatureDiscovery } from '@/stores/feature-discovery'
 import { useEffect, type ReactNode } from 'react'
+import { DiscoveryMark } from '@/components/FeatureDiscovery'
 import HeaderPage from '@/containers/HeaderPage'
 import { currentDesktopPlatform } from '@/constants/integrations'
 import { useNavigate } from '@tanstack/react-router'
@@ -19,6 +21,10 @@ function ModeSwitch({
   projectId?: string
 }) {
   const navigate = useNavigate()
+  const visit = useFeatureDiscovery((state) => state.visit)
+  useEffect(() => {
+    if (mode === 'agent') visit('agent')
+  }, [mode, visit])
   const { t } = useTranslation()
   return (
     <div
@@ -32,19 +38,22 @@ function ModeSwitch({
           key={value}
           aria-pressed={mode === value}
           className={cn(
-            'min-w-0 truncate rounded-full px-4 py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-w-20',
+            'relative min-w-0 truncate rounded-full px-4 py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-w-20',
             mode === value && 'bg-background text-foreground shadow-sm'
           )}
-          onClick={() =>
-            mode !== value &&
-            void navigate(
-              projectId
-                ? startProjectChat(projectId, value)
-                : { to: homeFor(value) }
-            )
-          }
+          onClick={() => {
+            if (mode !== value)
+              void navigate(
+                projectId
+                  ? startProjectChat(projectId, value)
+                  : { to: homeFor(value) }
+              )
+          }}
         >
           {t(`chat:pi.${value}`)}
+          {value === 'agent' && mode !== 'agent' && (
+            <DiscoveryMark target="agent" />
+          )}
         </button>
       ))}
     </div>

@@ -36,7 +36,7 @@ const targetPaths = [
   // The first-run flow: its shell, the steps it shows, where a run stands,
   // and the download queue it hands to the app.
   'web-app/src/containers/onboarding/Onboarding.tsx',
-  'web-app/src/lib/onboarding/steps.ts',
+  'web-app/src/lib/onboarding/engines.ts',
   'web-app/src/stores/onboarding-store.ts',
   'web-app/src/lib/onboarding/jobs.ts',
   // The auto-start rule for a model found on disk, extracted from the old

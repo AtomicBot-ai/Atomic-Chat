@@ -1,4 +1,6 @@
+import { useFeatureDiscovery } from '@/stores/feature-discovery'
 import { useEffect, useState, type ReactNode } from 'react'
+import { DiscoveryMark } from '@/components/FeatureDiscovery'
 import { Link } from '@tanstack/react-router'
 import {
   Blocks,
@@ -42,7 +44,7 @@ const NEW_ISSUE_URL = 'https://github.com/AtomicBot-ai/Atomic-Chat/issues/new'
 const SUPPORT_EMAIL = 'mailto:support@atomic.chat'
 
 const railButton =
-  'flex size-10 items-center justify-center rounded-xl text-sidebar-foreground/60 transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  'relative flex size-10 items-center justify-center rounded-xl text-sidebar-foreground/60 transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 const railButtonActive =
   'bg-sidebar-foreground/15 text-sidebar-foreground shadow-xs'
@@ -52,6 +54,7 @@ const helpItem =
 
 export function NavigationRail({ section }: { section: NavigationSection }) {
   const { t } = useTranslation()
+  const visit = useFeatureDiscovery((state) => state.visit)
   const mode = useChatMode((state) => state.mode)
   const threadId = useChatMode((state) => state.threadId)
   const thread = useThreads((state) => threadId && state.threads[threadId])
@@ -90,10 +93,21 @@ export function NavigationRail({ section }: { section: NavigationSection }) {
           aria-label={label}
           aria-current={active ? 'page' : undefined}
           data-testid={`rail-${id}`}
-          onClick={reveal}
+          onClick={() => {
+            if (
+              id === 'server' &&
+              PlatformFeatures[PlatformFeature.LOCAL_API_SERVER]
+            )
+              visit(id)
+            reveal()
+          }}
           className={cn(railButton, active && railButtonActive)}
         >
           {icon}
+          {id === 'server' &&
+            PlatformFeatures[PlatformFeature.LOCAL_API_SERVER] && (
+              <DiscoveryMark target="server" />
+            )}
         </Link>
       </TooltipTrigger>
       <TooltipContent side="right" sideOffset={12}>
@@ -145,7 +159,13 @@ export function NavigationRail({ section }: { section: NavigationSection }) {
       </div>
       <div className="mt-auto flex flex-col gap-2">
         {accountsEnabled && (
-          <AccountRailItem active={section === 'account'} onOpen={reveal} />
+          <AccountRailItem
+            active={section === 'account'}
+            onOpen={() => {
+              visit('account')
+              reveal()
+            }}
+          />
         )}
         <Popover open={helpOpen} onOpenChange={setHelpOpen}>
           <Tooltip>
@@ -271,6 +291,7 @@ function AccountRailItem({
           onClick={onOpen}
           className={cn(railButton, active && railButtonActive)}
         >
+          <DiscoveryMark target="account" />
           {user ? (
             <AccountAvatar
               user={user}

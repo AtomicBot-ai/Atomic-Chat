@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { EngineManager } from '@janhq/core'
 import { ArrowRight, Check, Laptop, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
@@ -11,6 +11,9 @@ import { useConfirmWontFitDownload } from '@/hooks/useConfirmWontFitDownload'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useTranslation } from '@/i18n/react-i18next-compat'
+import { resolvePrismFile } from '@/lib/onboarding/engines'
+import { extractModelErrorMessage } from '@/lib/modelErrorMessage'
+import { isAtomicEngineFile } from '@/lib/hub-model-engines'
 import { cancelDownload } from '@/lib/downloadCancellation'
 import { estimatedMemoryGb } from '@/lib/model-card'
 import { HUGGINGFACE_LOGO_SRC } from '@/lib/model-logo'
@@ -65,9 +68,11 @@ function OptionIcon({ option }: { option: ModelOption }) {
  * starts the download — it carries on through the next steps — or takes the
  * model already here.
  */
-export function ModelStep({ next }: StepProps) {
+export function ModelStep({ next }: Pick<StepProps, 'next'>) {
   const { t } = useTranslation()
   const serviceHub = useServiceHub()
+  const [checking, setChecking] = useState(false)
+  const choosing = useRef(false)
   const choice = useOnboardingStore((state) => state.choice)
   const savedKey = useOnboardingStore((state) => state.selectedModelKey)
   // Earlier QA builds offered FLM here. Their selection must not block the restored onboarding.
@@ -233,6 +238,9 @@ export function ModelStep({ next }: StepProps) {
           serviceHub,
           huggingfaceToken,
           requestOrigin: 'onboarding',
+          ...(option.provider === 'atomic-prism' && {
+            provider: option.provider,
+          }),
           onRefused: () => settle('failed'),
         }
       )
@@ -285,13 +293,43 @@ export function ModelStep({ next }: StepProps) {
     }
     const store = useOnboardingStore.getState()
     const alreadyChosen =
-      store.choice?.provider === selected.provider &&
+      store.choice &&
+      (store.choice.provider === selected.provider ||
+        (selected.kind === 'download' &&
+          store.choice.modelId === selected.taskId)) &&
       store.choice.matchIds.some((id) => selected.matchIds.includes(id))
     if (alreadyChosen) {
       next('continue')
       return
     }
     if (selected.kind === 'download') {
+      let target: { provider: string; prismBuild?: string | null } = {
+        provider: selected.provider,
+      }
+      if (selected.provider === 'atomic-prism' && selected.variant) {
+        if (choosing.current) return
+        choosing.current = true
+        setChecking(true)
+        try {
+          target = await resolvePrismFile(
+            serviceHub.modelSetup(),
+            selected.variant.path
+          )
+        } catch (error) {
+          toast.error(extractModelErrorMessage(error))
+          return
+        } finally {
+          choosing.current = false
+          setChecking(false)
+        }
+        // The user may have skipped this step while the core checked the file.
+        const current = useOnboardingStore.getState()
+        if (
+          current.step !== 'model' ||
+          current.selectedModelKey !== store.selectedModelKey
+        )
+          return
+      }
       guardWontFit(
         {
           level: selected.fit,
@@ -299,10 +337,14 @@ export function ModelStep({ next }: StepProps) {
           reason: selected.fit ? t(fitLabelKey(selected.fit)) : null,
         },
         () => {
-          startDownload(selected)
+          startDownload({ ...selected, provider: target.provider })
           useOnboardingStore.getState().choose({
             source: 'download',
-            provider: selected.provider,
+            ...(selected.variant &&
+              isAtomicEngineFile(selected.catalog, selected.variant.path) && {
+                atomicEngineFile: true,
+              }),
+            ...target,
             modelId: selected.taskId,
             title: selected.title,
             matchIds: selected.matchIds,
@@ -510,7 +552,7 @@ export function ModelStep({ next }: StepProps) {
             <button
               type="button"
               className="ob-primary"
-              disabled={unavailableSelection}
+              disabled={unavailableSelection || checking}
               onClick={proceed}
             >
               {continueLabel}

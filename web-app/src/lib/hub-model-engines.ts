@@ -6,6 +6,7 @@
  * verdict (fit, the core's managed and Foundry checks), never the file format's.
  */
 
+import { invoke } from '@tauri-apps/api/core'
 import { atomicEngineCards, atomicEngineDiscoveryCards } from '@/services/models/hf-catalog'
 import { parseHubFileUrl } from '@/lib/model-setup'
 import { getProviderTitle } from '@/lib/utils'
@@ -48,6 +49,13 @@ export function atomicEngineCard(model: CatalogModel) {
   return atomicEngineDiscoveryCards().get(modelRepo(model).toLowerCase())
 }
 
+export const checkAtomicEngineModel = (modelId: string) =>
+  invoke<{ quants: string[] }>('atomic_core_call', {
+    method: 'POST',
+    path: '/models/atomic-engine/check',
+    body: { model_id: modelId },
+  })
+
 export function isAtomicEngineFile(model: CatalogModel, url: string) {
   const source = parseHubFileUrl(url)
   const card = atomicEngineCards().get(modelRepo(model).toLowerCase())
@@ -61,6 +69,10 @@ export function isAtomicEngineFile(model: CatalogModel, url: string) {
 /** Bonsai's packing only PrismML's llama.cpp runs, although the files are GGUF. */
 const PRISM_NAME = /prism[- ]?ml|bonsai/i
 const PRISM_QUANT = /(?:PQ2_0|PTQ1_0)/i
+
+export function isPrismGguf(name: string, file: string) {
+  return PRISM_NAME.test(name) || PRISM_QUANT.test(file)
+}
 
 /**
  * The engines that may run `model`, listed under `format` (the format the Hub shows). A managed
@@ -86,10 +98,7 @@ export function modelEngineIds(
   const files = (model.quants ?? [])
     .map((quant) => `${quant.model_id} ${quant.path}`)
     .join(' ')
-  if (
-    PRISM_NAME.test(`${model.model_name} ${model.developer ?? ''}`) ||
-    PRISM_QUANT.test(files)
-  ) {
+  if (isPrismGguf(`${model.model_name} ${model.developer ?? ''}`, files)) {
     return ['atomic-prism']
   }
   if (

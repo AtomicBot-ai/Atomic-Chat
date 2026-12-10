@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
-
+import { localStorageKey } from '@/constants/localStorage'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import {
   captureOnboardingStepLeft,
@@ -9,242 +8,119 @@ import {
   markOnboardingInFlight,
 } from '@/lib/onboarding-telemetry'
 import { handOffOnboarding } from '@/lib/onboarding/handoff'
-import {
-  getOnboardingVariant,
-  nextStep,
-  normalizeStep,
-  prevStep,
-  resolveSteps,
-  type OnboardingStepId,
-} from '@/lib/onboarding/steps'
+import { ONBOARDING_FLOW } from '@/lib/onboarding/steps'
 import { cn } from '@/lib/utils'
-import {
-  useOnboardingStore,
-  type OnboardingDestination,
-} from '@/stores/onboarding-store'
-
+import { useFeatureDiscovery } from '@/stores/feature-discovery'
+import { useOnboardingStore } from '@/stores/onboarding-store'
 import { DownloadStrip } from './DownloadStrip'
-import { AccountStep } from './steps/AccountStep'
-import { BackendStep } from './steps/BackendStep'
-import { CloudStep } from './steps/CloudStep'
-import { MediaStep } from './steps/MediaStep'
+import { EngineStep } from './steps/EngineStep'
 import { ModelStep } from './steps/ModelStep'
-import { PermissionsStep } from './steps/PermissionsStep'
-import { PurposeStep } from './steps/PurposeStep'
-import { ServerStep } from './steps/ServerStep'
-import { WaitStep } from './steps/WaitStep'
-import { WelcomeStep } from './steps/WelcomeStep'
-import type { StepProps } from './steps/types'
-import { useStepContext } from './useStepContext'
 import './onboarding.css'
 
-/**
- * What the shell hands a step screen beyond `StepProps`: a step can hold
- * "Skip setup" for a word of its own first, as the permissions step does
- * before leaving with nothing allowed. The guard returns true when it takes
- * over; the step then hands off itself if the user goes on.
- */
-type StepScreenProps = StepProps & {
-  guardSkipSetup: (guard: (() => boolean) | null) => void
-}
-
-/** The screen each step draws. */
-const STEP_COMPONENTS: Record<
-  OnboardingStepId,
-  (props: StepScreenProps) => React.ReactNode
-> = {
-  welcome: WelcomeStep,
-  backend: BackendStep,
-  model: ModelStep,
-  permissions: PermissionsStep,
-  cloud: CloudStep,
-  media: MediaStep,
-  account: AccountStep,
-  purpose: PurposeStep,
-  server: ServerStep,
-  wait: WaitStep,
-}
-
-/**
- * The first-run flow, full window: one step at a time, Back and Skip setup
- * underneath, the run's download above every step after Welcome. Which steps
- * there are comes from `lib/onboarding/steps`; where the run stands survives
- * a relaunch (`stores/onboarding-store`). Every way out goes through
- * `handOffOnboarding`.
- */
 export function Onboarding() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const context = useStepContext()
-  const variant = useOnboardingStore((state) => state.variant)
-  const savedStep = useOnboardingStore((state) => state.step)
   const phase = useOnboardingStore((state) => state.phase)
-  const steps = useMemo(
-    () => resolveSteps(variant, context),
-    // The context is rebuilt every render; its values are what matter.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [variant, ...Object.values(context)]
-  )
-  const step = normalizeStep(variant, steps, savedStep)
+  const saved = useOnboardingStore((state) => state.step)
+  const step = saved === 'engine' ? 'engine' : 'model'
+  const index = step === 'model' ? 1 : 2
+  const content = useRef<HTMLDivElement>(null)
+  const shownAt = useRef(0)
 
-  // A fresh run starts here, on the first step of the variant it runs; a run
-  // that handed off and came back through "Back to setup" is active again. A
-  // variant without steps never starts one (the route keeps it out anyway).
   useEffect(() => {
-    const store = useOnboardingStore.getState()
-    if (store.phase === 'idle') {
-      const fresh = getOnboardingVariant()
-      const first = resolveSteps(fresh, context)[0]
-      if (first) store.begin(fresh, first.id)
-    } else if (store.phase === 'handedOff') {
-      store.reopen()
-    }
-    // Once, on entering the screen.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const run = useOnboardingStore.getState()
+    if (run.phase === 'idle') run.begin(ONBOARDING_FLOW, 'model')
+    if (run.phase === 'handedOff') run.reopen()
   }, [])
 
-  // Keep the saved step on one the machine still shows.
   useEffect(() => {
-    if (phase === 'active' && step && step !== savedStep) {
-      useOnboardingStore.getState().goTo(step)
-    }
-  }, [phase, step, savedStep])
-
-  // Per-step funnel: shown on arrival, left with the action that left it.
-  const shownAtRef = useRef(Date.now())
-  const contentRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!step || phase !== 'active') return
-    shownAtRef.current = Date.now()
-    const progress = steps.findIndex((candidate) => candidate.id === step)
+    if (phase !== 'active') return
+    shownAt.current = Date.now()
     captureOnboardingStepShown({
       step,
-      stepIndex: progress + 1,
-      stepCount: steps.length,
-      variant,
+      stepIndex: index,
+      stepCount: 2,
+      variant: ONBOARDING_FLOW,
     })
     markOnboardingInFlight(
       step,
-      useOnboardingStore.getState().startedAt ?? Date.now(),
-      variant
+      useOnboardingStore.getState().startedAt ?? shownAt.current,
+      ONBOARDING_FLOW
     )
-    contentRef.current?.querySelector<HTMLElement>('h1')?.focus()
-    // Reported once per step change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, phase])
+    content.current?.querySelector('h1')?.focus()
+  }, [step, index, phase])
 
-  const leaveStep = useCallback(
-    (action: string) => {
-      if (!step) return
-      captureOnboardingStepLeft({
-        step,
-        action,
-        durationMs: Date.now() - shownAtRef.current,
-        variant,
-      })
-    },
-    [step, variant]
-  )
-
-  const handOff = useCallback(
-    (destination: OnboardingDestination, action = 'handoff') => {
-      if (!step) return
-      leaveStep(action)
-      handOffOnboarding({ destination, stepReached: step, navigate })
-    },
-    [leaveStep, navigate, step]
-  )
-
-  const next = useCallback(
-    (action = 'next') => {
-      if (!step) return
-      const target = nextStep(steps, step)
-      if (!target) {
-        handOff('chat', action)
-        return
-      }
-      leaveStep(action)
-      useOnboardingStore.getState().goTo(target)
-    },
-    [handOff, leaveStep, step, steps]
-  )
-
-  const goTo = useCallback(
-    (target: OnboardingStepId, action = 'go_to') => {
-      if (!step) return
-      leaveStep(action)
-      useOnboardingStore.getState().goTo(target)
-    },
-    [leaveStep, step]
-  )
-
-  const skipGuardRef = useRef<(() => boolean) | null>(null)
-  const guardSkipSetup = useCallback((guard: (() => boolean) | null) => {
-    skipGuardRef.current = guard
-  }, [])
-
-  if (!step) return null
-  const StepScreen = STEP_COMPONENTS[step]
-  const back = prevStep(steps, step)
+  const leave = (action: string) => {
+    captureOnboardingStepLeft({
+      step,
+      action,
+      durationMs: Date.now() - shownAt.current,
+      variant: ONBOARDING_FLOW,
+    })
+  }
+  const advance = (action = 'continue') => {
+    leave(action)
+    useOnboardingStore.getState().goTo('engine')
+  }
+  const finish = (provider: string, action: string) => {
+    if (useOnboardingStore.getState().phase !== 'active') return
+    leave(action)
+    useOnboardingStore.setState({ engineProvider: provider })
+    localStorage.setItem(
+      localStorageKey.llamacppOnboardingDone,
+      provider === 'llamacpp-upstream' && !action.startsWith('install_')
+        ? 'keep_bundled'
+        : 'done'
+    )
+    localStorage.removeItem('llama_cpp_better_backend_recommendation')
+    useFeatureDiscovery.getState().enable()
+    handOffOnboarding({ destination: 'chat', stepReached: 'engine', navigate })
+  }
 
   return (
     <div
       className={cn('ob-shell', IS_MACOS && 'ob-shell-titlebar')}
       data-testid="onboarding"
     >
-      {/* macOS paints the traffic lights into the window (`titleBarStyle:
-          "Overlay"`); without the app's title bar this strip is what drags
-          the window, as `WindowTitlebar` is elsewhere. */}
       {IS_MACOS && <div className="ob-titlebar" data-tauri-drag-region />}
       <main className="ob-main">
-        {step !== 'welcome' && <DownloadStrip />}
+        <DownloadStrip />
         <div
-          ref={contentRef}
+          ref={content}
           className={cn(
-            'ob-content',
-            step === 'welcome' && 'ob-welcome',
-            step === 'model' && 'ob-model-step'
+            'ob-content ob-model-step',
+            step === 'engine' && 'ob-engine-step'
           )}
         >
-          {/* No "STEP 0N / 0M" eyebrow: each step's own heading names the
-              decision, and a counter only framed it (design review D8). */}
-          <StepScreen
-            next={next}
-            goTo={goTo}
-            handOff={handOff}
-            guardSkipSetup={guardSkipSetup}
-          />
+          <p className="ob-note">
+            {t('onboarding:progress', { index, count: 2 })}
+          </p>
+          {step === 'model' ? (
+            <ModelStep next={advance} />
+          ) : (
+            <EngineStep
+              finish={finish}
+              back={() => {
+                leave('back')
+                useOnboardingStore.getState().goTo('model')
+              }}
+            />
+          )}
         </div>
-        <footer className="ob-footer">
-          <div className="ob-footer-row">
-            {back ? (
+        {step === 'model' && (
+          <footer className="ob-footer">
+            <div className="ob-footer-row">
               <button
                 type="button"
-                className="ob-text"
-                onClick={() => goTo(back, 'back')}
-              >
-                <ArrowLeft size={15} aria-hidden="true" />
-                {t('onboarding:back')}
-              </button>
-            ) : (
-              <span />
-            )}
-            {step !== 'backend' && (
-              <button
-                type="button"
-                className="ob-text"
                 data-testid="onboarding-skip"
-                onClick={() => {
-                  if (skipGuardRef.current?.()) return
-                  handOff('chat', 'skip_setup')
-                }}
+                className="ob-text"
+                onClick={() => advance('skip_model')}
               >
-                {t('onboarding:skipSetup')}
-                <ArrowRight size={15} aria-hidden="true" />
+                {t('onboarding:skipModel')}
               </button>
-            )}
-          </div>
-        </footer>
+            </div>
+          </footer>
+        )}
       </main>
     </div>
   )

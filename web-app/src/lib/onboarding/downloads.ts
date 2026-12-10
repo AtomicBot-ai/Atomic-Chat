@@ -11,6 +11,7 @@ import {
   wasDownloadCancellationRequested,
 } from '@/lib/downloadCancellation'
 import { sanitizeMlxId } from '@/lib/hub-installed'
+import { isPrismGguf } from '@/lib/hub-model-engines'
 import { downloadWithMlxEngine } from '@/lib/mlx-engine'
 import { extractModelErrorMessage } from '@/lib/modelErrorMessage'
 import { LOCAL_LLAMACPP_PROVIDER } from '@/lib/utils'
@@ -47,10 +48,12 @@ export function startGgufCatalogDownload(
     huggingfaceToken,
     requestOrigin = 'standalone',
     onRefused,
+    provider,
   }: {
     serviceHub: ServiceHub
     huggingfaceToken?: string
     requestOrigin?: DownloadRequestOrigin
+    provider?: string
     /** The pull refused to start (a full disk); the user was already told. */
     onRefused?: (refusal: DownloadRefusal) => void
   }
@@ -68,7 +71,8 @@ export function startGgufCatalogDownload(
       mmprojPath,
       huggingfaceToken,
       true,
-      resume
+      resume,
+      provider ? { provider } : undefined
     )
     .then((refusal) => {
       if (refusal) onRefused?.(refusal)
@@ -80,7 +84,7 @@ export function startGgufCatalogDownload(
  * Downloads an MLX catalog model through the MLX engine: the first
  * `.safetensors` file of the repository as the model, everything else beside
  * it. The same steps as `MlxModelDownloadAction`, for the setup surfaces.
- * When MLX has no engine yet, the engine installs beside the model
+ * Outside first run, a missing engine installs beside the model
  * (`downloadWithMlxEngine`).
  *
  * Resolves when both are over: `true` once the model is in and the engine
@@ -110,13 +114,15 @@ export async function startMlxCatalogDownload(
   store.addLocalDownloadingModel(mlxId)
   store.setDownloadOrigin(mlxId, catalog.model_name, requestOrigin)
 
-  return downloadWithMlxEngine(() =>
+  const download = () =>
     importMlxRepository(mlxId, modelPath, resume, {
       serviceHub,
       huggingfaceToken,
       revision: catalog.revision,
     })
-  )
+  return requestOrigin === 'onboarding'
+    ? download()
+    : downloadWithMlxEngine(download)
 }
 
 /** The model half of `startMlxCatalogDownload`: `true` once the model is in. */
@@ -167,9 +173,13 @@ async function importMlxRepository(
 
 /** The engine a model found on disk is imported into. */
 export function providerForCandidate(
-  candidate: Pick<LocalModelCandidate, 'format'>
+  candidate: Pick<LocalModelCandidate, 'format'> &
+    Partial<Pick<LocalModelCandidate, 'id' | 'path'>>
 ): string {
-  return candidate.format === 'mlx' ? 'mlx' : LOCAL_LLAMACPP_PROVIDER
+  if (candidate.format === 'mlx') return 'mlx'
+  return isPrismGguf(candidate.id ?? '', candidate.path ?? '')
+    ? 'atomic-prism'
+    : LOCAL_LLAMACPP_PROVIDER
 }
 
 /**

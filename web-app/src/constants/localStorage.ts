@@ -85,10 +85,7 @@ export const localStorageKey = {
   onboarding: 'atomic-onboarding',
   // Install token and pending model-ready notification; never the email address.
   emailReminder: 'atomic-email-reminder',
-  // This install's cohort in the onboarding experiment
-  // (`lib/onboarding/experiment`): `{experiment, variant, assignedAt}`, drawn
-  // once on the first launch. Kept through a factory reset, as the analytics
-  // id is, so a reset install stays in its cohort.
+  // Historical onboarding_v1 assignment, retained across upgrades.
   onboardingCohort: 'atomic-onboarding-cohort',
   // A `backend_step_resolved` that a relaunch is about to interrupt. Written
   // just before "Restart now" kills the process and sent on the next launch —

@@ -48,5 +48,32 @@
       "large": "Des réponses plus approfondies pour les machines qui ont de la mémoire à revendre",
       "general": "Discussion et rédaction polyvalentes"
     }
+  },
+  "progress": "Étape {{index}} sur {{count}}",
+  "skipModel": "Passer le choix du modèle",
+  "engine": {
+    "title": "Choisissez un moteur",
+    "forModel": "Moteurs adaptés à {{model}} sur cet appareil.",
+    "forDevice": "Choisissez comment exécuter les modèles locaux sur cet appareil.",
+    "bundled": "Exécutez les modèles GGUF avec le moteur llama.cpp inclus dans Atomic Chat.",
+    "gpu": "Accélérez les réponses des modèles GGUF avec votre processeur graphique.",
+    "atomic": "Exécutez les fichiers GGUF compatibles avec les optimisations du moteur Atomic Engine pour ce modèle.",
+    "turboquant": "Réduisez la mémoire des longues conversations grâce à un cache KV compressé.",
+    "prism": "Exécutez les modèles Bonsai avec leur quantification PrismML.",
+    "mlx": "Exécutez les modèles MLX avec la mémoire unifiée de votre Mac Apple Silicon.",
+    "needsInstall": "Installation requise",
+    "openChat": "Ouvrir le chat",
+    "keepBundled": "Utiliser llama.cpp intégré",
+    "install": "Installer et continuer",
+    "installing": "Installation…",
+    "noBuild": "Aucune version compatible disponible pour ce modèle. Vous pouvez continuer avec le moteur intégré.",
+    "installFailed": "Impossible d’activer cette version du moteur.",
+    "warningTitle": "Ouvrir le chat avec llama.cpp ?",
+    "warning": "Le moteur intégré ne peut pas exécuter {{model}}. Le modèle reste dans la bibliothèque ou poursuit son téléchargement. Choisissez un modèle GGUF dans le chat pour commencer.",
+    "stay": "Rester et choisir un moteur",
+    "openAnyway": "Ouvrir quand même"
+  },
+  "discovery": {
+    "marker": "Découvrir cette fonction"
   }
 }

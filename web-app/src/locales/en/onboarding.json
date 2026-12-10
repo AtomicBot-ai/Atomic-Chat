@@ -48,5 +48,32 @@
       "large": "Deeper answers for machines with memory to spare",
       "general": "General-purpose chat and writing"
     }
+  },
+  "progress": "Step {{index}} of {{count}}",
+  "skipModel": "Skip model selection",
+  "engine": {
+    "title": "Choose an engine",
+    "forModel": "Recommended for {{model}} on this device.",
+    "forDevice": "Choose how to run local models on this device.",
+    "bundled": "Run GGUF chat models with the llama.cpp build included in Atomic Chat.",
+    "gpu": "Use your graphics processor to accelerate local GGUF chat.",
+    "atomic": "Run supported GGUF files with the native Atomic Engine and its model-specific acceleration.",
+    "turboquant": "Fit longer conversations in memory with a compressed KV cache.",
+    "prism": "Run Bonsai models with the PrismML quantization they require.",
+    "mlx": "Run MLX models using the unified memory of your Apple Silicon Mac.",
+    "needsInstall": "Installation required",
+    "openChat": "Open chat",
+    "keepBundled": "Use built-in llama.cpp",
+    "install": "Install and continue",
+    "installing": "Installing…",
+    "noBuild": "No compatible build is available for this model yet. You can continue with the built-in engine.",
+    "installFailed": "The engine build could not be activated.",
+    "warningTitle": "Open chat with llama.cpp?",
+    "warning": "The built-in engine cannot run {{model}}. Your model stays in your library or continues downloading. Choose a GGUF model in chat to get started.",
+    "stay": "Stay and choose an engine",
+    "openAnyway": "Open chat anyway"
+  },
+  "discovery": {
+    "marker": "Explore this feature"
   }
 }

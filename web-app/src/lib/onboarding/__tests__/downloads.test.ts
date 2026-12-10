@@ -186,6 +186,16 @@ describe('the MLX engine beside a new MLX model', () => {
     })
   })
 
+  it('downloads the onboarding model without installing the engine until the user chooses it', async () => {
+    mlxEngine.mlxEngineActive.mockResolvedValue(false)
+    const result = await startMlxCatalogDownload(catalog, {
+      serviceHub: hubWith(async () => repo),
+      requestOrigin: 'onboarding',
+    })
+    expect(result).toBe(true)
+    expect(mlxEngine.installMlxEngine).not.toHaveBeenCalled()
+  })
+
   it('installs a missing engine while the model downloads, and waits for both', async () => {
     mlxEngine.mlxEngineActive.mockResolvedValue(false)
     const engine = deferred<unknown>()

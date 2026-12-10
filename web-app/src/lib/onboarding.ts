@@ -4,14 +4,18 @@ import {
   isAnswerableModel,
   type AnswerableModelLike,
 } from '@/lib/answerable-model'
-import {
-  getOnboardingVariant,
-  hasNoSteps,
-  type OnboardingVariant,
-} from '@/lib/onboarding/steps'
+import { ONBOARDING_FLOW } from '@/lib/onboarding/steps'
+import { isFirstLaunch } from '@/lib/onboarding-telemetry'
 import { useOnboardingStore } from '@/stores/onboarding-store'
 import { isKnownProvider } from '@/stores/provider-registry-store'
 import { isSubscriptionProvider } from '@/utils/registerRemoteProvider'
+
+/** Start a clean profile before provider discovery can make a bundled model look like prior use. */
+export function beginFirstLaunchOnboarding(): void {
+  if (isFirstLaunch() && !localStorage.getItem(localStorageKey.modelProvider)) {
+    useOnboardingStore.getState().begin(ONBOARDING_FLOW, 'model')
+  }
+}
 
 type ProviderLike = {
   provider: string
@@ -136,28 +140,8 @@ function isSetupCompleted(): boolean {
 export function isOnboardingPending(providers: ProviderLike[]): boolean {
   if (isOnboardingInProgress()) return true
   if (isSetupCompleted()) return false
-  if (skipsOnboarding()) return false
   if (typeof FORCE_ONBOARDING !== 'undefined' && FORCE_ONBOARDING) return true
   return !hasValidProviders(providers)
-}
-
-/**
- * The variant this launch runs: the saved run's once one has begun, so a
- * relaunch never switches flows halfway; otherwise the one a new run would
- * start with.
- */
-export function currentOnboardingVariant(): OnboardingVariant {
-  const { phase, variant } = useOnboardingStore.getState()
-  return phase === 'idle' ? getOnboardingVariant() : variant
-}
-
-/**
- * This install has no setup screen to show (`none`): the app itself is the
- * first run, so nothing waits for onboarding and nothing sends the user to it,
- * `FORCE_ONBOARDING` included. A run already under way still resumes.
- */
-export function skipsOnboarding(): boolean {
-  return hasNoSteps(currentOnboardingVariant())
 }
 
 /**
@@ -201,7 +185,6 @@ export function shouldEnterOnboarding({
 }): boolean {
   if (isOnboardingInProgress()) return true
   if (setupCompleted) return false
-  if (skipsOnboarding()) return false
   if (force) return true
   return !hasPriorThread && !hasValidProviders(providers)
 }

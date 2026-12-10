@@ -1,5 +1,6 @@
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import {
+  chatChoiceForEngine,
   jobView,
   type OnboardingJob,
   type OnboardingJobView,
@@ -30,7 +31,10 @@ const statusOf = (view: OnboardingJobView): PendingModelStatus =>
  */
 export function usePendingOnboardingModel(): PendingOnboardingModel | null {
   const job = useOnboardingStore((state) =>
-    state.jobs.find((candidate) => candidate.kind === 'chat')
+    state.engineProvider &&
+    !chatChoiceForEngine(state.choice, state.engineProvider)
+      ? undefined
+      : state.jobs.find((candidate) => candidate.kind === 'chat')
   )
   const taskId = job?.taskId
   const download = useDownloadStore((state) =>

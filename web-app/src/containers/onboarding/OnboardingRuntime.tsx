@@ -17,6 +17,7 @@ import {
   restartChatJob,
 } from '@/lib/onboarding/job-controls'
 import {
+  chatChoiceForEngine,
   findChatModel,
   handoffPanelContent,
   handoffPanelTracksJobs,
@@ -78,6 +79,15 @@ export function OnboardingRuntime() {
   const ready = useMemo(
     () => findChatModel(choice, providers),
     [choice, providers]
+  )
+  const engineProvider = useOnboardingStore((state) => state.engineProvider)
+  const target = useMemo(
+    () => chatChoiceForEngine(choice, engineProvider),
+    [choice, engineProvider]
+  )
+  const chatReady = useMemo(
+    () => findChatModel(target, providers),
+    [target, providers]
   )
   const chat = jobs.find((job) => job.kind === 'chat')
 
@@ -235,7 +245,8 @@ export function OnboardingRuntime() {
   // the same moment does not keep the run's model out.
   const selectedRef = useRef<string | null>(null)
   useEffect(() => {
-    if (phase !== 'handedOff' || !ready || selectedModel) return
+    if (phase !== 'handedOff' || !chatReady || selectedModel) return
+    const ready = chatReady
     const key = `${ready.provider}:${ready.modelId}`
     if (selectedRef.current === key) return
     selectedRef.current = key
@@ -246,7 +257,7 @@ export function OnboardingRuntime() {
       localStorageKey.lastUsedModel,
       JSON.stringify({ provider: ready.provider, model: ready.modelId })
     )
-  }, [phase, ready, selectedModel])
+  }, [phase, chatReady, selectedModel])
 
   // A server handoff serves the run's model once it is ready, unless the
   // server already has a model of its own.
@@ -306,7 +317,7 @@ export function OnboardingRuntime() {
   // session that saw the setup screen or a download.
   const [seenInApp, setSeenInApp] = useState(phase === 'active')
   const run = { phase, destination, panelDismissed, jobs }
-  const panel = handoffPanelContent(run, { ready: !!ready, seenInApp })
+  const panel = handoffPanelContent(run, { ready: !!chatReady, seenInApp })
   const showPanel = panel !== null
   const downloadsLeft = handoffPanelTracksJobs(run)
   useEffect(() => {
@@ -322,11 +333,11 @@ export function OnboardingRuntime() {
       settled &&
       !guide &&
       !showPanel &&
-      (!choice || ready)
+      (!target || chatReady)
     ) {
       useOnboardingStore.getState().finish()
     }
-  }, [phase, settled, guide, showPanel, choice, ready])
+  }, [phase, settled, guide, showPanel, target, chatReady])
 
   return panel ? (
     <OnboardingHandoffPanel yieldsCorner={panel !== 'interrupted'} />

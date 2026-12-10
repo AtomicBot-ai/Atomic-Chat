@@ -72,7 +72,7 @@ vi.mock('../steps/ModelStep', () => ({
   ModelStep: () => <h1 tabIndex={-1}>model step</h1>,
 }))
 
-import { Onboarding } from '../Onboarding'
+import { WaitStep } from '../steps/WaitStep'
 
 const named = (event: string) =>
   vi
@@ -80,6 +80,7 @@ const named = (event: string) =>
     .mock.calls.filter(([name]) => name === event)
     .map(([, props]) => props as Record<string, unknown>)
 
+const handOff = vi.fn()
 const click = (name: RegExp | string) =>
   fireEvent.click(screen.getByRole('button', { name }))
 
@@ -133,71 +134,10 @@ describe('the wait screen', () => {
     reminder.offered = true
   })
 
-  it('follows everyday use while the model downloads, under the purpose counter', () => {
-    startAt('purpose', [QWEN_JOB])
-    render(<Onboarding />)
-
-    click(/onboarding-server:purpose\.everyday/)
-
-    expect(
-      screen.getByRole('heading', { name: 'onboarding-wait:title' })
-    ).toHaveFocus()
-    expect(screen.queryByText(/onboarding:stepOf/)).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('region', { name: 'onboarding:download.label' })
-    ).toHaveTextContent('Qwen3.5 4B')
-    expect(useOnboardingStore.getState()).toMatchObject({
-      phase: 'active',
-      step: 'wait',
-    })
-    expect(mocks.navigate).not.toHaveBeenCalled()
-    expect(localStorage.getItem(localStorageKey.setupCompleted)).toBeNull()
-    expect(named('onboarding_step_left')[0]).toMatchObject({
-      step: 'purpose',
-      step_action: 'everyday',
-    })
-
-    click(/onboarding:back/)
-    expect(useOnboardingStore.getState().step).toBe('purpose')
-  })
-
-  it('goes straight to the chat when the model is ready already', () => {
-    setInstalled(true)
-    startAt('purpose', [{ ...QWEN_JOB, phase: 'done' }])
-    render(<Onboarding />)
-
-    click(/onboarding-server:purpose\.everyday/)
-
-    expect(useOnboardingStore.getState()).toMatchObject({
-      phase: 'handedOff',
-      destination: 'chat',
-    })
-  })
-
-  it('opens the app to explore while the download carries on', () => {
-    startAt('wait', [QWEN_JOB])
-    render(<Onboarding />)
-
-    click(/onboarding-wait:explore/)
-
-    expect(useOnboardingStore.getState()).toMatchObject({
-      phase: 'handedOff',
-      destination: 'chat',
-    })
-    expect(useOnboardingStore.getState().jobs[0].phase).toBe('running')
-    expect(mocks.navigate).toHaveBeenCalledWith(
-      expect.objectContaining({ to: '/', replace: true })
-    )
-    expect(named('onboarding_step_left')[0]).toMatchObject({
-      step: 'wait',
-      step_action: 'explore',
-    })
-  })
-
   it('leaves the email reminder out when the feature is disabled', () => {
     reminder.offered = false
     startAt('wait', [QWEN_JOB])
-    render(<Onboarding />)
+    render(<WaitStep next={vi.fn()} goTo={vi.fn()} handOff={handOff} />)
 
     expect(
       screen.getByRole('heading', { name: 'onboarding-wait:title' })
@@ -213,7 +153,7 @@ describe('the wait screen', () => {
   it('registers the reminder before confirming, without keeping or reporting the address', async () => {
     reminder.offered = true
     startAt('wait', [QWEN_JOB])
-    render(<Onboarding />)
+    render(<WaitStep next={vi.fn()} goTo={vi.fn()} handOff={handOff} />)
     const field = screen.getByLabelText('onboarding-wait:email.label')
 
     fireEvent.change(field, { target: { value: 'me@example.com' } })
@@ -254,7 +194,7 @@ describe('the wait screen', () => {
         })
     )
     startAt('wait', [QWEN_JOB])
-    render(<Onboarding />)
+    render(<WaitStep next={vi.fn()} goTo={vi.fn()} handOff={handOff} />)
     const field = screen.getByLabelText('onboarding-wait:email.label')
     fireEvent.change(field, { target: { value: 'me@example.com' } })
     fireEvent.submit(field.closest('form')!)
@@ -284,7 +224,7 @@ describe('the wait screen', () => {
     async (error, key) => {
       vi.mocked(registerEmailReminder).mockRejectedValueOnce(error)
       startAt('wait', [QWEN_JOB])
-      render(<Onboarding />)
+      render(<WaitStep next={vi.fn()} goTo={vi.fn()} handOff={handOff} />)
       const field = screen.getByLabelText('onboarding-wait:email.label')
       fireEvent.change(field, { target: { value: 'me@example.com' } })
       fireEvent.submit(field.closest('form')!)
@@ -307,7 +247,7 @@ describe('the wait screen', () => {
 
   it('shows and hides Atomic Mines', () => {
     startAt('wait', [QWEN_JOB])
-    render(<Onboarding />)
+    render(<WaitStep next={vi.fn()} goTo={vi.fn()} handOff={handOff} />)
 
     click('onboarding-wait:playGame')
     const board = screen.getByRole('group', {
@@ -325,7 +265,7 @@ describe('the wait screen', () => {
   it('turns into the ready screen once the model can answer, keeping a game under way', () => {
     reminder.offered = true
     startAt('wait', [QWEN_JOB])
-    render(<Onboarding />)
+    render(<WaitStep next={vi.fn()} goTo={vi.fn()} handOff={handOff} />)
     click('onboarding-wait:playGame')
 
     act(() => {
@@ -351,18 +291,6 @@ describe('the wait screen', () => {
 
     click(/onboarding-wait:startChatting/)
 
-    expect(useOnboardingStore.getState().phase).toBe('handedOff')
-    expect(mocks.navigate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: '/',
-        search: {
-          threadModel: { id: QWEN.modelId, provider: QWEN.provider },
-        },
-      })
-    )
-    expect(named('onboarding_step_left')[0]).toMatchObject({
-      step: 'wait',
-      step_action: 'start_chatting',
-    })
+    expect(handOff).toHaveBeenCalledWith('chat', 'start_chatting')
   })
 })

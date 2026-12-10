@@ -46,22 +46,23 @@ export async function pageShows(
   })
 }
 
-/** The first-run flow's own way out, offered on every one of its screens. */
+/** The first screen's action to continue without a model. */
 export const SKIP_ONBOARDING = '[data-testid="onboarding-skip"]'
 
-/** The handoff panel's Dismiss, bottom-right over the app after Skip setup. */
+const USE_BUNDLED_ENGINE = '[data-testid="onboarding-use-bundled"]'
 const DISMISS_HANDOFF = '[data-testid="onboarding-handoff-dismiss"]'
 
-/**
- * Leaves the first-run flow for the chat, as a user pressing Skip setup, and
- * puts away the "Back to setup" panel that follows, so it covers nothing the
- * scenario clicks next.
- */
-export async function skipOnboarding(session: Session): Promise<void> {
+/** Leave first run using its bundled engine and dismiss any handoff panel. */
+export async function skipOnboarding(session: Session, step: 'model' | 'engine' = 'model'): Promise<void> {
   const browser = session.app.browser
-  const skip = browser.$(SKIP_ONBOARDING)
-  await skip.waitForDisplayed({ timeout: 60_000 })
-  await skip.click()
+  if (step === 'model') {
+    const skip = browser.$(SKIP_ONBOARDING)
+    await skip.waitForDisplayed({ timeout: 60_000 })
+    await skip.click()
+  }
+  const bundled = browser.$(USE_BUNDLED_ENGINE)
+  await bundled.waitForDisplayed({ timeout: 30_000 })
+  await bundled.click()
   const dismiss = browser.$(DISMISS_HANDOFF)
   const shown = await dismiss.waitForDisplayed({ timeout: 10_000 }).then(
     () => true,

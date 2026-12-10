@@ -454,7 +454,7 @@
   .ob-model:hover {
     border-color: var(--ob-surface-hover-line);
   }
-  .ob-model[aria-checked='true'] {
+  .ob-model:is([aria-checked='true'], [aria-pressed='true']) {
     border-color: var(--ob-selected-line);
     background: var(--ob-selected);
   }
@@ -532,6 +532,25 @@
     scrollbar-gutter: stable;
     padding: 4px 6px 26px 4px;
   }
+  .ob-engine-step > .ob-model-catalog {
+    flex: 0 1 auto;
+    padding-bottom: 16px;
+  }
+  .ob-engine-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ob-line);
+  }
+  .ob-engine-actions > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+  }
   .ob-model-catalog:focus-visible {
     outline: 2px solid var(--ob-focus);
     outline-offset: -2px;
@@ -604,7 +623,7 @@
     border: 1px solid var(--ob-surface-hover-line);
     border-radius: 50%;
   }
-  .ob-model[aria-checked='true'] .ob-radio {
+  .ob-model:is([aria-checked='true'], [aria-pressed='true']) .ob-radio {
     border-color: var(--ob-radio-on);
     background: var(--ob-radio-on);
     box-shadow: inset 0 0 0 4px var(--ob-selected);

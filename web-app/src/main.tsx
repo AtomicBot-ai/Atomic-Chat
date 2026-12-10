@@ -18,9 +18,11 @@ import { runWindowsLlamacppProviderMigration } from './lib/windowsProviderMigrat
 import { runMacosLlamacppDefaultMigration } from './lib/macosLlamacppDefaultMigration'
 import { runTurboquantDefaultMigration } from './lib/turboquantDefaultMigration'
 import { initSentryFrontend } from './lib/sentry'
-import { resetForcedOnboardingRun } from './lib/onboarding'
-import { isFirstLaunch, rememberFirstLaunch } from './lib/onboarding-telemetry'
-import { assignOnboardingCohort } from './lib/onboarding/experiment'
+import {
+  beginFirstLaunchOnboarding,
+  resetForcedOnboardingRun,
+} from './lib/onboarding'
+import { rememberFirstLaunch } from './lib/onboarding-telemetry'
 import { useGeneralSetting } from './hooks/useGeneralSetting'
 import { useModelProvider } from './hooks/useModelProvider'
 import { restoreThreadWindowModel } from './lib/thread-window-model'
@@ -134,13 +136,8 @@ runMacosLlamacppDefaultMigration()
 runTurboquantDefaultMigration()
 
 // `app_opened.is_first_launch` is about this launch as it began; the first
-// render can already mark setup done (a variant without a setup screen) and
-// What's New can mark the version seen before that event is sent.
+// render can mark setup done or the version seen before that event is sent.
 rememberFirstLaunch()
-
-// A new install joins the onboarding experiment here, before the home route
-// decides whether (and which) setup screen to show.
-assignOnboardingCohort({ firstLaunch: isFirstLaunch() })
 
 // Dev-only (`make dev-onboarding`): drop the persisted onboarding completion
 // flag so the forced run replays the whole flow — picker, 15s auto-exit, chat
@@ -148,6 +145,7 @@ assignOnboardingCohort({ firstLaunch: isFirstLaunch() })
 // before React mounts so the very first render of `routes/index.tsx` sees it.
 // No-op in every shipped build.
 resetForcedOnboardingRun()
+beginFirstLaunchOnboarding()
 
 // When "Preload model on startup" is disabled, don't let a *local* model
 // selection persisted from a previous session flash into the topbar or
