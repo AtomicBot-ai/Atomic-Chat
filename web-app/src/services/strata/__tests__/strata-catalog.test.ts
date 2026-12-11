@@ -4,8 +4,69 @@ import { modelEngineIds } from '@/lib/hub-model-engines'
 import { hubModelFacts } from '@/lib/hub-model-facts'
 import { groupStrataCatalogRows, strataCatalogRows } from '../catalog'
 import fixture from './fixtures/catalog.json'
+import qwen4 from './fixtures/qwen4-catalog.json'
 
 describe('Strata Hub catalog', () => {
+  it('shows the Qwen4 text card on every supported backend beside older Strata models', () => {
+    const models = strataCatalogRows({
+      ...fixture,
+      models: { ...fixture.models, ...qwen4.models },
+      collections: { ...fixture.collections, ...qwen4.collections },
+    })
+    const qwen4Rows = (backend?: string) =>
+      groupStrataCatalogRows(models, backend).filter(
+        ({ strata }) => strata?.family === 'qwen4'
+      )
+    expect(models.map(({ model_name }) => model_name)).toContain(
+      'strata/ud-q4-k-xl-mtp'
+    )
+    for (const backend of [
+      'macos-arm64-metal',
+      'windows-x64-cuda13',
+      'linux-x64-cuda13',
+    ]) {
+      expect(qwen4Rows(backend)).toMatchObject([
+        {
+          model_name: 'strata/qwen4-ud-q4-k-xl',
+          strata: {
+            capabilities: { vision: false, chat: true },
+            requirements: { download_bytes: 36239364384 },
+          },
+        },
+      ])
+    }
+    expect(qwen4Rows('linux-x64-cuda12')).toEqual([])
+    expect(qwen4Rows('windows-x64-hip-rdna3')).toEqual([])
+    expect(qwen4Rows()).toEqual([])
+  })
+
+  it('lets conf add a Qwen4 variation without changing the primary card', () => {
+    const catalog = structuredClone(qwen4)
+    const [main] = Object.values(catalog.models)
+    const collection = catalog.collections['strata-qwen4-v2-models']
+    const alternateId = 'qwen4-alternate'
+    const models = {
+      ...catalog.models,
+      [alternateId]: {
+        ...main,
+        variants: { [alternateId]: { family: 'qwen4' } },
+        definition: { ...main.definition, variant_id: alternateId },
+      },
+    }
+    collection.entries.unshift({ model: alternateId, variant: alternateId })
+    const rows = strataCatalogRows({ ...catalog, models, schema_version: 1 })
+
+    expect(groupStrataCatalogRows(rows, 'linux-x64-cuda13')).toMatchObject([
+      {
+        model_name: 'strata/qwen4-ud-q4-k-xl',
+        strataVariants: [
+          { variant_id: alternateId },
+          { variant_id: 'qwen4-ud-q4-k-xl' },
+        ],
+      },
+    ])
+  })
+
   it('keeps the recommended row ID and offers only quantizations for the selected backend', () => {
     const [base] = strataCatalogRows(fixture)
     const model = (variant_id: string, compatible_variants: string[]) => ({

@@ -9,12 +9,13 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-584 records, 2026-05-19 → 2026-12-11.
+585 records, 2026-05-19 → 2026-12-11.
 
 ---
 
 ## Load-bearing — read before touching platform / provider / agent code
 
+- **2026-12-11** — [Version the Qwen4 catalog entry for CUDA support](2026-12-11-version-strata-qwen4-catalog-entry.md)
 - **2026-12-07** — [Prefer compatible AtomicChat builds in engine discovery](2026-12-07-prefer-atomicchat-models-in-engine-discovery.md)
 - **2026-12-04** — [Add Atomic Engine as a local GGUF provider](2026-12-04-add-atomic-engine.md)
 - **2026-08-13** — [Mirror and sign upstream llama.cpp releases in atomic-chat-conf](2026-08-13-mirror-and-sign-upstream-llama-cpp-in-atomic-chat-conf.md)

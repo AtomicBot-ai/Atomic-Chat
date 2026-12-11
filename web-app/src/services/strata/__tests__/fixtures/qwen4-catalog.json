@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-11T00:00:00Z",
+  "models": {
+    "strata-qwen4-35b-a3b-ud-q4-k-xl": {
+      "kind": "strata-qwen4-v2",
+      "format": "strata",
+      "variants": {
+        "qwen4-ud-q4-k-xl": {
+          "family": "qwen4"
+        }
+      },
+      "definition": {
+        "family": "qwen4",
+        "variant_id": "qwen4-ud-q4-k-xl",
+        "profile_id": "qwen4-ud-q4-k-xl",
+        "name": "Qwen4-35B-A3B UD-Q4_K_XL (Strata)",
+        "license": "apache-2.0",
+        "gated": false,
+        "context_length": 8192,
+        "engine_release": "strata-0.1.77-r1",
+        "preparation_abi": "strata-v1",
+        "preparation_recipe_id": "strata-qwen4-v1",
+        "sources": [
+          {
+            "id": "unsloth",
+            "host": "huggingface",
+            "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+            "revision": "85a51187d937d87d799be9a10fa30732ee31432c"
+          }
+        ],
+        "files": [
+          {
+            "source": "unsloth",
+            "source_path": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+            "path": "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+            "size": 24719106144,
+            "sha256": "c70ce391c1a6bb464837e52c5c5648292cb48b7ab38fb01b2238ed0676b97cb8",
+            "role": "weights"
+          },
+          {
+            "source": "unsloth",
+            "source_path": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+            "path": "Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+            "size": 11520258240,
+            "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+            "role": "weights"
+          }
+        ],
+        "inputs": {
+          "weights": [
+            "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+            "Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf"
+          ],
+          "tokenizer_from": "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+          "chat_template_from": "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+          "drafting": "none"
+        },
+        "compatible_variants": [
+          "macos-arm64-metal",
+          "windows-x64-cuda13",
+          "linux-x64-cuda13"
+        ],
+        "capabilities": {
+          "chat": true,
+          "tools": false,
+          "reasoning": false,
+          "vision": false,
+          "structured_output": false
+        },
+        "capability_requirements": {
+          "vision": [
+            "compatible-picture-reader"
+          ],
+          "structured_output": [
+            "full-json-schema-validator"
+          ],
+          "drafting": [
+            "verified-family-profile"
+          ]
+        },
+        "requirements": {
+          "download_bytes": 36239364384,
+          "memory_accounting": "separate-ram-vram-or-unified",
+          "resource_estimator": "strata-qwen4-v1",
+          "disk_components": [
+            "sources",
+            "derivatives",
+            "temporary",
+            "previous-installation"
+          ],
+          "memory_components": [
+            "ram",
+            "vram",
+            "unified-memory"
+          ],
+          "memory_modes": [
+            "auto",
+            "ram"
+          ],
+          "requires_core_check": true
+        },
+        "qualification": {
+          "status": "upstream-supported",
+          "evidence": [
+            "https://github.com/Niko1221/Strata/releases/tag/v0.2.29"
+          ]
+        }
+      }
+    }
+  },
+  "collections": {
+    "strata-qwen4-v2-models": {
+      "header": {
+        "schema_version": 1
+      },
+      "entries": [
+        {
+          "model": "strata-qwen4-35b-a3b-ud-q4-k-xl",
+          "variant": "qwen4-ud-q4-k-xl"
+        }
+      ]
+    }
+  }
+}
