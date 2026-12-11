@@ -76,7 +76,7 @@
   },
   "version": "0.0.0",
   "atomicCore": {
-    "version": "0.25.3",
+    "version": "0.25.5",
     "repo": "AtomicBot-ai/atomic-chat-core"
   },
   "piAgent": {
