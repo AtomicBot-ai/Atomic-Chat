@@ -77,6 +77,19 @@ const EXPECTED_DESKTOP_ONLY = new Set([
   'atomic_fastflowlm_recover_mutations',
   'atomic_fastflowlm_remove_model',
   'atomic_fastflowlm_run_host_step',
+  // Splash manages pinned checkpoints and installation jobs on the desktop.
+  'atomic_splash_acquire',
+  'atomic_splash_cancel',
+  'atomic_splash_cleanup_drafts',
+  'atomic_splash_job_plan',
+  'atomic_splash_jobs',
+  'atomic_splash_list_local_checkpoint',
+  'atomic_splash_pause',
+  'atomic_splash_preview_source_removal',
+  'atomic_splash_probe_local_checkpoint_file',
+  'atomic_splash_probe_local_weights',
+  'atomic_splash_probe_snapshot_file',
+  'atomic_splash_remove_source',
   // Strata, the core's model runtime: the desktop app acquires its immutable
   // sources, tracks the transfers and publishes or removes the result for the
   // core. Mobile ships neither the core nor Strata.

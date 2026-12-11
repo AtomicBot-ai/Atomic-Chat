@@ -211,7 +211,9 @@ const atomicCards = new WeakMap<AtomicModelCatalog, Map<string, CatalogModel>>()
 /** Project the repository behind a card restricted to a collection variant. */
 export function catalogChatModel(repo: string, catalog = atomicModelCatalogSnapshot()) {
   const key = `chat:${repo}`
-  const entry = catalog.models[key] ?? (bundled ??= atomicModelCatalogBaseline()).models[key]
+  const from = (source: AtomicModelCatalog) =>
+    source.models[`${key}:llamacpp`] ?? source.models[key]
+  const entry = from(catalog) ?? from((bundled ??= atomicModelCatalogBaseline()))
   return entry?.kind === 'chat' ? managedChatModel(entry) : undefined
 }
 

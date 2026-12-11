@@ -452,6 +452,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@janhq/core@file:../../core/package.tgz::locator=%40atomic-chat%2Fsplash-extension%40workspace%3Asplash-extension":
+  version: 0.1.10
+  resolution: "@janhq/core@file:../../core/package.tgz#../../core/package.tgz::hash=f561a8&locator=%40atomic-chat%2Fsplash-extension%40workspace%3Asplash-extension"
+  dependencies:
+    rxjs: "npm:^7.8.1"
+    ulidx: "npm:^2.3.0"
+  peerDependencies:
+    react: 19.0.0
+  checksum: 10c0/2b5ef167c1a6a284732b95abad474b2fd822ee6e7e9abcc75605cefb3d223b1433285d754daec5db71eb5574cb35325bb6a1fc8a1db197df3e34b7ea5173341a
+  languageName: node
+  linkType: hard
+
 "@janhq/core@file:../../core/package.tgz::locator=%40atomic-chat%2Fstrata-extension%40workspace%3Astrata-extension":
   version: 0.1.10
   resolution: "@janhq/core@file:../../core/package.tgz#../../core/package.tgz::hash=f561a8&locator=%40atomic-chat%2Fstrata-extension%40workspace%3Astrata-extension"

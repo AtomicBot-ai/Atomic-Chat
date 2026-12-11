@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { invoke } from '@tauri-apps/api/core'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearMocks, mockIPC } from '@tauri-apps/api/mocks'
 import SplashExtension from '../../../../../extensions/splash-extension/src/index'
 
-vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
+const invoke = vi.fn()
 vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn() }))
 vi.mock('@janhq/core', () => ({ AIEngine: class {} }))
 
@@ -14,12 +14,15 @@ const active = {
 }
 
 beforeEach(() => {
-  vi.mocked(invoke).mockReset()
+  invoke.mockReset()
+  mockIPC(invoke)
 })
+
+afterEach(clearMocks)
 
 describe('Splash extension availability', () => {
   it('hides Splash when core rejects the host', async () => {
-    vi.mocked(invoke).mockResolvedValue({
+    invoke.mockResolvedValue({
       active: null,
       host_backend_id: null,
       host_reason: 'Splash requires an Apple M3 or later.',
@@ -33,7 +36,7 @@ describe('Splash extension availability', () => {
   })
 
   it('explains why an older core cannot offer Splash', async () => {
-    vi.mocked(invoke).mockRejectedValue({
+    invoke.mockRejectedValue({
       code: 'INVALID_ARGUMENT',
       message: 'Unknown engine',
     })
@@ -46,7 +49,7 @@ describe('Splash extension availability', () => {
   })
 
   it('keeps the active build available when an update fails and the manifest is unavailable', async () => {
-    vi.mocked(invoke).mockResolvedValueOnce({
+    invoke.mockResolvedValueOnce({
       active: null,
       host_backend_id: active.backend_id,
       manifest: { tag: active.tag },
@@ -59,7 +62,7 @@ describe('Splash extension availability', () => {
       body: {},
     })
 
-    vi.mocked(invoke).mockResolvedValueOnce({
+    invoke.mockResolvedValueOnce({
       active,
       host_backend_id: null,
       manifest_error: 'Manifest unavailable',
@@ -79,7 +82,7 @@ it('lists and reads capabilities by exact Splash launch ID for equal public mode
     ...first, launch_id: 'splash-binding:' + 'b'.repeat(64),
     owner: { provider: 'external', model_id: 'second' },
   }
-  vi.mocked(invoke).mockImplementation(async (_command, args) => {
+  invoke.mockImplementation(async (_command, args) => {
     if (args?.path === '/snapshot') return { splash_bindings: [first, second] }
     if (args?.path === `/models/splash/${encodeURIComponent(first.launch_id)}/capabilities`) return { vision: true }
     if (args?.path === `/models/splash/${encodeURIComponent(second.launch_id)}/capabilities`) return { tools: true }

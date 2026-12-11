@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import { page } from '@vitest/browser/context'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import i18n from '@/i18n/setup'
 import {
@@ -31,6 +31,7 @@ const items: DownloadRowProps[] = [
     total: 18.6 * GB,
     bytesPerSecond: 11.4 * MB,
     pausable: true,
+    onCancel: vi.fn(),
   },
   {
     id: 'AtomicChat/Ornith-1_5-9B-AD-IQ4_XS',
@@ -39,6 +40,7 @@ const items: DownloadRowProps[] = [
     total: 12.4 * GB,
     bytesPerSecond: 0,
     pausable: true,
+    onCancel: vi.fn(),
     paused: true,
   },
   {
