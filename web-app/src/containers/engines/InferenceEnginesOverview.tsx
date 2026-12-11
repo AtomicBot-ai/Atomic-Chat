@@ -43,6 +43,7 @@ import {
   type EngineUpdateOffer,
 } from '@/lib/engineUpdateOffer'
 import { InstalledEngineBuilds } from '@/containers/engines/InstalledEngineBuilds'
+import { extractModelErrorMessage } from '@/lib/modelErrorMessage'
 import { PlatformFeatures } from '@/lib/platform/const'
 import { PlatformFeature } from '@/lib/platform/types'
 import { sortProvidersForSettings } from '@/lib/providerOrder'
@@ -375,7 +376,7 @@ export function InferenceEnginesOverview({
     } catch (error) {
       console.error('Engine update failed:', error)
       toast.error(t('providers:overview.updateFailed'), {
-        description: error instanceof Error ? error.message : String(error),
+        description: extractModelErrorMessage(error),
       })
     } finally {
       setUpdating((held) => {

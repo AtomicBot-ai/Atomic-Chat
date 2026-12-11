@@ -1,6 +1,8 @@
 import { act, render, screen, within } from '@testing-library/react'
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { installEngineUpdate } from '@/hooks/useEngineUpdate'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import type { AudioStatus } from '@/services/audio/types'
 import type { EngineBuild, EngineVersions } from '@/services/engines/types'
@@ -11,6 +13,7 @@ vi.mock('@/i18n/react-i18next-compat', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('@/hooks/useEngineUpdate', () => ({ installEngineUpdate: vi.fn() }))
 vi.mock('@/hooks/useServiceHub', () => ({
   useServiceHub: () => ({
     providers: () => ({ getProviders: async () => [] }),
@@ -297,4 +300,45 @@ describe('the status of a language engine row', () => {
       'providers:overview.updateStatus.upToDate'
     )
   })
+})
+
+it('shows the message from a serialized Strata update error', async () => {
+  const toastError = vi.spyOn(toast, 'error')
+  try {
+    vi.mocked(installEngineUpdate).mockRejectedValueOnce({
+      code: 'ENGINE_INSTALL_FAILED',
+      message: 'Could not install the engine build.',
+    })
+    useModelProvider.setState({ providers: [engine('strata')] })
+    useEngineVersionsStore.setState({
+      engines: {
+        strata: {
+          ...versions('strata', [engineBuild('strata-0.1.59-r7', 'downloaded')], {
+            version: 'strata-0.1.59-r7',
+            variant: 'macos-arm64',
+          }),
+          kind: 'engine-build',
+          active_choice: 'core',
+          update: {
+            needed: true,
+            target: { version: 'strata-0.1.77-r2', variant: 'macos-arm64' },
+            apply: 'swap',
+          },
+        },
+      },
+      error: null,
+    })
+
+    render(<InferenceEnginesOverview />)
+    const row = screen.getByTestId('engine-row-strata')
+    await act(async () => {
+      within(row).getByRole('button', { name: 'providers:overview.updateEngine' }).click()
+    })
+
+    expect(toastError).toHaveBeenCalledWith('providers:overview.updateFailed', {
+      description: 'Could not install the engine build.',
+    })
+  } finally {
+    toastError.mockRestore()
+  }
 })
