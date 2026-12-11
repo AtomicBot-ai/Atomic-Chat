@@ -79,10 +79,60 @@ it('applies the assistant prompt and sampling to the provider payload while pres
   })
 })
 
+it('retries an unavailable planning tool once as text and restores read-only tools after settling', () => {
+  const file = join(scratch, 'integrations.json')
+  const activeTools = ['read', 'ask_user']
+  writeFileSync(
+    file,
+    JSON.stringify({ planMode: true, activeTools, skills: [], tools: [] })
+  )
+  vi.stubEnv('ATOMIC_PI_INTEGRATIONS', file)
+  const on = vi.fn()
+  const setActiveTools = vi.fn()
+  register({
+    on,
+    setActiveTools,
+    registerTool: vi.fn(),
+  } as unknown as Parameters<typeof register>[0])
+  const hook = (name: string) =>
+    on.mock.calls.find(([event]) => event === name)![1]
+  const ctx = { hasPendingMessages: () => false, abort: vi.fn() }
+  const message = {
+    role: 'assistant',
+    stopReason: 'length',
+    content: [{ type: 'toolCall', name: 'write', arguments: {} }],
+  }
+  expect(hook('message_end')({ message }, ctx).message.atomicContinue).toBe(
+    true
+  )
+  expect(hook('turn_end')({ message, entries: [] }, ctx).continue).toBe(true)
+  expect(setActiveTools).toHaveBeenLastCalledWith([])
+  const retry = hook('message_end')({ message }, ctx)
+  expect(retry.message.stopReason).toBe('error')
+  expect(ctx.abort).toHaveBeenCalledOnce()
+  expect(hook('turn_end')({ message, entries: [] }, ctx)).toBeUndefined()
+  hook('agent_settled')()
+  expect(setActiveTools).toHaveBeenLastCalledWith(activeTools)
+  expect(
+    hook('turn_end')(
+      { message, entries: [] },
+      { hasPendingMessages: () => true }
+    )
+  ).toBeUndefined()
+  const read = {
+    ...message,
+    stopReason: 'toolUse',
+    content: [{ type: 'toolCall', name: 'read' }],
+  }
+  expect(hook('turn_end')({ message: read, entries: [] }, ctx)).toBeUndefined()
+})
+
 it('leaves a stream interrupted inside a tool call for manual recovery', () => {
   vi.stubEnv('ATOMIC_PI_INTEGRATIONS', '')
   const on = vi.fn()
-  register({ on } as unknown as Parameters<typeof register>[0])
+  register({ on, registerTool: vi.fn() } as unknown as Parameters<
+    typeof register
+  >[0])
   const hook = (name: string) =>
     on.mock.calls.find(([event]) => event === name)![1]
   const ctx = { hasPendingMessages: () => false, abort: vi.fn() }
@@ -105,7 +155,9 @@ it('leaves a stream interrupted inside a tool call for manual recovery', () => {
 it('requires approval to list a local folder in a restricted session', async () => {
   vi.stubEnv('ATOMIC_PI_INTEGRATIONS', '')
   const on = vi.fn()
-  register({ on } as unknown as Parameters<typeof register>[0])
+  register({ on, registerTool: vi.fn() } as unknown as Parameters<
+    typeof register
+  >[0])
   const toolCall = on.mock.calls.find(([event]) => event === 'tool_call')![1]
   const select = vi
     .fn()
@@ -177,3 +229,60 @@ it.skipIf(process.platform === 'win32')(
     expect(await match('sh ./verify.sh alpha; pwd')).toBeUndefined()
   }
 )
+
+it('asks one grouped RPC question in a secure plan and preserves restrictions on other tools', async () => {
+  const file = join(scratch, 'integrations.json')
+  writeFileSync(
+    file,
+    JSON.stringify({
+      tools: [],
+      skills: [],
+      activeTools: ['ask_user'],
+      planMode: true,
+      secureProject: true,
+    })
+  )
+  vi.stubEnv('ATOMIC_PI_INTEGRATIONS', file)
+  const on = vi.fn()
+  const registerTool = vi.fn()
+  register({ on, registerTool } as unknown as Parameters<typeof register>[0])
+  const tool = registerTool.mock.calls.find(
+    ([tool]) => tool.name === 'ask_user'
+  )![0]
+  const hook = (event: string) =>
+    on.mock.calls.find(([name]) => name === event)![1]
+  const questions = [
+    { question: 'Platform?', options: ['Browser', 'Console'] },
+    { question: 'Genre?', options: ['Puzzle', 'Arcade'] },
+  ]
+  const rows = JSON.stringify([
+    { question: 'Platform?', answers: ['Browser'], status: 'answered' },
+    { question: 'Genre?', answers: [], status: 'skipped' },
+  ])
+  const ctx = {
+    hasUI: true,
+    ui: { input: vi.fn().mockResolvedValue(rows), select: vi.fn() },
+  }
+  const controller = new AbortController()
+  const execute = () =>
+    tool.execute('call', { questions }, controller.signal, undefined, ctx)
+  expect(await hook('tool_call')({ toolName: 'ask_user' }, ctx)).toBeUndefined()
+  expect(await hook('tool_call')({ toolName: 'bash' }, ctx)).toMatchObject({
+    block: true,
+  })
+  expect(ctx.ui.select).not.toHaveBeenCalled()
+  expect((await execute()).content).toEqual([{ type: 'text', text: rows }])
+  expect(ctx.ui.input).toHaveBeenCalledWith(
+    'atomic-chat-questions-v1',
+    JSON.stringify(questions),
+    { signal: controller.signal }
+  )
+  await expect(execute()).rejects.toThrow(/skipped/)
+  expect(ctx.ui.input).toHaveBeenCalledTimes(1)
+  hook('agent_settled')()
+  ctx.ui.input.mockResolvedValueOnce(undefined)
+  await expect(execute()).rejects.toThrow(/interrupted/)
+  controller.abort()
+  await expect(execute()).rejects.toThrow(/unavailable/)
+  expect(ctx.ui.input).toHaveBeenCalledTimes(2)
+})

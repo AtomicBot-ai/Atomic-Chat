@@ -118,7 +118,7 @@ export function AgentApprovalModeSelect({
           <button
             type="button"
             className={cn(
-              'flex shrink-0 cursor-pointer items-center rounded-md py-0.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-muted data-[state=open]:text-foreground',
+              'flex min-w-0 cursor-pointer items-center rounded-md [&>svg]:shrink-0 py-0.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-muted data-[state=open]:text-foreground',
               compact ? 'px-1' : 'gap-1.5 px-1.5'
             )}
             aria-label={selectedLabel}
@@ -126,7 +126,9 @@ export function AgentApprovalModeSelect({
             <SelectedIcon className="size-4" />
             {/* The label stays in the compact composer too: an icon alone
                 did not say which mode the next tool call runs under. */}
-            <span className={cn(compact && 'ml-1.5')}>{selectedLabel}</span>
+            <span className={cn('truncate', compact && 'ml-1.5')}>
+              {selectedLabel}
+            </span>
             <ChevronDown className="size-3.5 opacity-60" />
           </button>
         </DropdownMenuTrigger>

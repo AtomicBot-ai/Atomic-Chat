@@ -73,6 +73,12 @@ import { useSupportChatStore } from '@/stores/support-chat-store'
 import { resetAccountStore } from '@/stores/account-store'
 import { NavigationRail } from '../NavigationRail'
 
+it('leaves unvisited rail sections unmarked', () => {
+  const { container } = render(<NavigationRail section="chat" />)
+  expect(screen.getByTestId('rail-server')).toBeInTheDocument()
+  expect(container.querySelector('[data-feature-mark]')).toBeNull()
+})
+
 describe('NavigationRail help menu', () => {
   beforeEach(() => {
     open.mockReset()

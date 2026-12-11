@@ -1,9 +1,11 @@
 mod bridge;
 mod child_tree;
+mod clone_task;
 mod context;
 #[cfg(test)]
 mod integration_tests;
 mod journal;
+pub mod packages;
 mod process;
 mod profile;
 mod project;
@@ -91,6 +93,8 @@ pub async fn pi_agent_start<R: Runtime>(
             .connectors
             .extend(project::tools(request.secure_project));
     }
+    request.packages = packages::selected(&data, &request.package_ids)?;
+    request.restrict_plan_tools();
     let dispatch = bridge::dispatcher(app, request.thread_id.clone(), request.project_id.clone());
     if sessions.get(&request.thread_id).is_some_and(|s| s.exited()) {
         if let Some(closing) = sessions.remove(&request.thread_id) {
@@ -131,6 +135,106 @@ pub async fn pi_agent_start<R: Runtime>(
     let info = session.info.lock().unwrap().clone();
     sessions.insert(id, session);
     Ok(info)
+}
+
+// A clone must also see prompts submitted through another window. Keep
+// startup/replacement and in-flight RPC submissions outside the snapshot.
+async fn with_clone_snapshot<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, PiAgentState>,
+    thread_id: String,
+    apply: impl FnOnce(&Path, clone_task::Snapshot) -> Result<Value, String> + Send + 'static,
+) -> Result<Value, String> {
+    let sessions = state.0.lock().await;
+    let live = sessions.get(&thread_id).filter(|s| !s.exited());
+    let (guard, session_id) = match live {
+        Some(s) => {
+            let guard = s.snapshot_gate.try_write().map_err(|_| clone_task::WAIT)?;
+            if s.turn_active() {
+                return Err(clone_task::WAIT.into());
+            }
+            let state = s
+                .call(json!({"type":"get_state"}), Duration::from_secs(5))
+                .await?;
+            if state["isStreaming"] == true
+                || state["isCompacting"] == true
+                || state["pendingMessageCount"].as_u64().unwrap_or(0) > 0
+            {
+                return Err(clone_task::WAIT.into());
+            }
+            (Some(guard), Some(state["sessionId"].clone()))
+        }
+        None => (None, None),
+    };
+    let data = get_jan_data_folder_path(app);
+    let source = data.clone();
+    let snapshot = tokio::task::spawn_blocking(move || clone_task::load(&source, &thread_id))
+        .await
+        .map_err(|e| e.to_string())??;
+    if session_id
+        .as_ref()
+        .is_some_and(|id| id != snapshot.session_id())
+    {
+        return Err(clone_task::WAIT.into());
+    }
+    let last = snapshot.last_id()?;
+    let leaf = if let Some(s) = live {
+        // An open session can point at an earlier leaf without appending a record.
+        let changes = s
+            .call(
+                json!({"type":"get_entries","since":last}),
+                Duration::from_secs(5),
+            )
+            .await?;
+        if !changes["entries"].as_array().is_some_and(Vec::is_empty) {
+            return Err(clone_task::WAIT.into());
+        }
+        changes["leafId"]
+            .as_str()
+            .ok_or(clone_task::WAIT)?
+            .to_owned()
+    } else {
+        last.to_owned()
+    };
+    // The branch bytes and leaf are owned now. Other tasks can start while
+    // the copy is projected or written.
+    drop(guard);
+    drop(sessions);
+    tokio::task::spawn_blocking(move || apply(&data, snapshot.branch(leaf)?))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn pi_agent_clone_snapshot<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, PiAgentState>,
+    thread_id: String,
+    check_only: bool,
+) -> Result<Value, String> {
+    with_clone_snapshot(app, state, thread_id, move |_, snapshot| {
+        Ok(if check_only {
+            Value::Null
+        } else {
+            snapshot.preview()
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn pi_agent_clone_task<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, PiAgentState>,
+    thread_id: String,
+    revision: Value,
+    title: String,
+    messages: Vec<Value>,
+) -> Result<Value, String> {
+    with_clone_snapshot(app, state, thread_id, move |data, snapshot| {
+        clone_task::publish(data, snapshot, revision, title, messages)
+    })
+    .await
 }
 
 /// Reopening a chat attaches to a live child without creating a session.

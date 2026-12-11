@@ -50,13 +50,14 @@ export function ToolActivityGroup({
   // the timeline. Taking the newest part also avoids an older, stale input
   // state winning over a later completed call during streamed updates.
   const headlineTool = active && !working ? tools.at(-1) : undefined
-  // Completion is a turn-level state, not a tool-level state. While the turn
-  // is live, Working is reserved for the period before the first concrete
-  // call and explicit permission/folder-access waits.
+  // Completion follows the enclosing turn, including permission waits.
   const live = active
   // A live turn stays one stable row. The user can opt into the detailed
   // timeline, but new tool calls never expand it and shove the answer around.
   const [open, setOpen] = useState(false)
+
+  if (active && !loadingModel && !working && !tools.length && !errorMessage)
+    return null
 
   const summary = loadingModel
     ? t('activity.loadingModel')

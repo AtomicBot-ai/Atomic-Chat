@@ -182,6 +182,7 @@ async fn closing_rpc_releases_pending_calls_before_process_cleanup() {
         channel: Mutex::new(Channel::new(|_| Ok(()))),
         stdin: tokio::sync::Mutex::new(child.stdin.take()),
         pending: Mutex::new(HashMap::new()),
+        snapshot_gate: Default::default(),
         activity: Mutex::new(Activity { streaming: true, approvals: HashMap::new(), queue: None, last_used: Instant::now() }),
         shutdown, finished,
     });

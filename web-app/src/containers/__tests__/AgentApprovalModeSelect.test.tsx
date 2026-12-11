@@ -29,7 +29,7 @@ const COPY = {
   skipDescription: chat.agentApprovals.skipDescription,
   skipConfirmTitle: 'Enable Full access?',
   skipConfirmBody:
-    'No approval prompts: tool calls can modify or delete files, run commands, and use the internet. Enable it only for a task you trust.',
+    'Tools can modify or delete files, run commands, and use the internet without asking. New chats inherit this setting.',
   skipConfirmCancel: 'Cancel',
   skipConfirmAccept: 'I understand',
 }
@@ -315,7 +315,7 @@ describe('AgentApprovalModeSelect', () => {
     expect(body).toMatch(/modify or delete files/)
     expect(body).toMatch(/run commands/)
     expect(body).toMatch(/use the internet/)
-    expect(body).toMatch(/only for a task you trust/)
+    expect(body).toMatch(/New chats inherit this setting/)
     expect(body.length).toBeLessThanOrEqual(BODY_BUDGET)
   })
 })

@@ -34,6 +34,7 @@ type Reply = oneshot::Sender<Result<Value, String>>;
 
 pub struct Session {
     pub request: StartRequest,
+    pub(super) snapshot_gate: tokio::sync::RwLock<()>,
     dispatch: Option<super::bridge::Dispatch>,
     lifetime: CancellationToken,
     connector_turn: Mutex<CancellationToken>,
@@ -56,6 +57,11 @@ impl Session {
         let state = self.activity.lock().unwrap();
         (!state.streaming && state.approvals.is_empty() && self.pending.lock().unwrap().is_empty())
             .then(|| state.last_used.elapsed())
+    }
+
+    pub(super) fn turn_active(&self) -> bool {
+        let state = self.activity.lock().unwrap();
+        state.streaming || !state.approvals.is_empty()
     }
 
     pub fn reconnect(&self, channel: Channel<Value>) {
@@ -84,6 +90,11 @@ impl Session {
 
     pub async fn call(&self, mut command: Value, timeout: Duration) -> Result<Value, String> {
         let kind = command["type"].as_str().unwrap_or("unknown").to_owned();
+        let _guard = if kind.starts_with("get_") {
+            None
+        } else {
+            Some(self.snapshot_gate.read().await)
+        };
         if self.exited() {
             return Err("Agent session is closed".into());
         }
@@ -301,6 +312,18 @@ pub async fn launch(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
+    if !request.packages.is_empty() {
+        let data = dir
+            .parent()
+            .and_then(std::path::Path::parent)
+            .ok_or("Invalid Pi profile path")?;
+        super::packages::add_arguments(
+            &mut command,
+            &data.join("pi-packages"),
+            &request.packages,
+            request.secure_project || request.plan_mode,
+        );
+    }
     if let Some(path) = resume {
         command.arg("--session").arg(path);
     }
@@ -329,6 +352,7 @@ pub async fn launch(
         channel: Mutex::new(channel),
         stdin: tokio::sync::Mutex::new(child.stdin.take()),
         pending: Mutex::new(HashMap::new()),
+        snapshot_gate: Default::default(),
         activity: Mutex::new(Activity {
             streaming: false,
             approvals: HashMap::new(),

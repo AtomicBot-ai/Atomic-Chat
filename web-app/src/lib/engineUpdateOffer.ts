@@ -38,6 +38,7 @@ export const ENGINE_UPDATE_ORDER: readonly EngineId[] = [
   'geniex',
   'fastflowlm',
   'strata',
+  'splash',
   'atomic-engine',
   'tensorrt-llm',
   'vllm',

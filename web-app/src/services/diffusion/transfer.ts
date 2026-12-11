@@ -18,6 +18,7 @@ import {
 } from '@janhq/core'
 
 import { useProxyConfig } from '@/hooks/useProxyConfig'
+import type { SharedDraftProgress } from '@/hooks/useDownloadStore'
 
 /** What the Rust `download_files` command accepts per file. */
 export type TransferItem = {
@@ -117,13 +118,15 @@ export function emitTransferProgress(
   id: string,
   downloadType: 'Model' | 'Backend',
   transferred: number,
-  total: number
+  total: number,
+  sharedDraft?: SharedDraftProgress | null
 ): void {
   events.emit(DownloadEvent.onFileDownloadUpdate, {
     modelId: id,
     percent: total > 0 ? transferred / total : 0,
     size: { transferred, total },
     downloadType,
+    ...(sharedDraft !== undefined && { sharedDraft }),
   })
 }
 

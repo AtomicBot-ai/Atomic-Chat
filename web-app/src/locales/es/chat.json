@@ -1,4 +1,29 @@
 {
+  "githubStar": {
+    "title": "¿Te gusta Atomic Chat?",
+    "description": "Tu estrella ayuda a otras personas a descubrir el proyecto.",
+    "action": "Dar una estrella en GitHub"
+  },
+  "pi": {
+    "needsInput": "Espera respuesta",
+    "cloneTask": "Clonar tarea",
+    "cloneTitle": "Copia — {{title}}",
+    "cloneWait": "Espera a que termine el turno.",
+    "yourAnswer": "Tu respuesta",
+    "skipQuestions": "Omitir todas",
+    "questionSkipped": "Omitida",
+    "inputRequired": "El agente espera tu respuesta",
+    "composerActions": "Acciones del chat",
+    "openPlan": "Abrir el plan en el panel lateral",
+    "returnPlan": "Volver a mostrar el plan en el chat",
+    "downloadPlan": "Descargar Markdown",
+    "exportFailed": "No se pudo guardar el plan.",
+    "planChanges": "¿Qué quieres cambiar en el plan?",
+    "implementPrompt": "¿Ejecutar este plan?",
+    "planMode": "Plan",
+    "exitPlanMode": "Salir de la planificación",
+    "executePlan": "Ejecutar plan"
+  },
   "agentWorkspace": {
     "workingDirectory": "Carpeta de trabajo",
     "choose": "Elegir una carpeta"

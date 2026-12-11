@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { invoke } from '@tauri-apps/api/core'
+import { checkAtomicEngineModel } from '@/lib/hub-model-engines'
 import { Button } from '@/components/ui/button'
 import { route } from '@/constants/routes'
 import { engineSettingsLink } from '@/lib/engine-settings-link'
@@ -19,13 +19,6 @@ import { useEngineVersionsStore } from '@/stores/engine-versions-store'
 import { switchToModel } from '@/utils/switchModel'
 
 const engine = 'atomic-engine'
-const checkBuild = (modelId: string) =>
-  invoke<{ quants: string[] }>('atomic_core_call', {
-    method: 'POST',
-    path: '/models/atomic-engine/check',
-    body: { model_id: modelId },
-  })
-
 /** One action for the engine settings and the GGUF card. The card always opens the chosen provider. */
 export function AtomicEngineAction({
   modelIds,
@@ -48,7 +41,7 @@ export function AtomicEngineAction({
   useEffect(() => {
     if (!selectedId || !buildKey) return
     let active = true
-    void checkBuild(selectedId)
+    void checkAtomicEngineModel(selectedId)
       .then((result) => {
         if (active && Array.isArray(result?.quants))
           setChecked({ key: buildKey, quants: result.quants })

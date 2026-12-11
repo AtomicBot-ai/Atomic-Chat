@@ -1,3 +1,4 @@
+import { showForbiddenDownload } from '@/lib/downloadAccessError'
 import { Button } from '@/components/ui/button'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
@@ -191,6 +192,10 @@ export function DownloadButtonPlaceholder({
         wasDownloadCancellationRequested(modelId) ||
         isDownloadCancellationError(error)
       ) {
+        return
+      }
+      if (showForbiddenDownload(modelId, error, t)) {
+        clearResumableDownload(modelId)
         return
       }
       toast.error(t('hub:downloadFailed'), {

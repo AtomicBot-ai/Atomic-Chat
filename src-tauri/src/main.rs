@@ -7,6 +7,16 @@ fn main() {
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     }
 
+    // The bundled WebKit can leave the window blank on Hyprland even with
+    // DMA-BUF disabled. Keep native Wayland and use software compositing.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("APPIMAGE").is_some()
+        && std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some()
+        && std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").is_none()
+    {
+        std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+    }
+
     // The AppImage carries its own GStreamer, older than a rolling distro's.
     // Both default to ~/.cache/gstreamer-1.0/registry.<arch>.bin and rewrite
     // each other's cache in their own format, so ours gets a file of its own.

@@ -2154,6 +2154,9 @@ describe('llamacpp_extension', () => {
           catalogOf({ available: [], recommended: null, latest_by_type: {} })
         )
 
+        await extension.configureBackends()
+        expect(persistedValue()).toBe('none')
+        expect(extension['core'].installBackend).not.toHaveBeenCalled()
         await expect(extension.load('m')).rejects.toThrow(
           'TurboQuant publishes no engine build for this computer'
         )

@@ -391,6 +391,8 @@
   },
   "skills": "Keahlian",
   "pluginsMenu": {
+    "packages": "Paket",
+    "browsePackages": "Jelajahi paket",
     "title": "Plugin",
     "emptySkills": "Belum ada keahlian",
     "manageSkills": "Kelola keahlian"

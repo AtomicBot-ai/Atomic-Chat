@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { SplashRemovalPreview } from '@/services/splash/install'
 import { deleteLocalModel } from '../model-deletion'
 import { setManagedEnginesForTests, TENSORRT_LLM_ENGINE } from '@/lib/managed-engines'
 import { createMockServiceHub } from '@/test/service-hub'
@@ -7,6 +8,9 @@ import { useAppState } from '@/hooks/useAppState'
 import { useFavoriteModel } from '@/hooks/useFavoriteModel'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import type { ServiceHub } from '@/services'
+
+const splashRemoval = vi.hoisted(() => ({ removeSplashSource: vi.fn() }))
+vi.mock('@/services/splash/install', () => splashRemoval)
 
 type ModelsService = ReturnType<ServiceHub['models']>
 type ProvidersService = ReturnType<ServiceHub['providers']>
@@ -86,6 +90,71 @@ describe('deleteLocalModel', () => {
     expect(models.deleteModel).toHaveBeenCalledWith('qwen3', 'llamacpp')
     expect(useAppState.getState().activeModels).toEqual([])
     expect(useModelProvider.getState().providers[0].models).toEqual([])
+  })
+
+  it('preserves the active source and favorite when a Splash variant depends on the legacy alias', async () => {
+    const base = provider('llamacpp-upstream', ['owned-base'])
+    const splash = provider('splash', ['bound'])
+    splash.models[0].splash = {
+      model_id: 'bound', variant_id: 'q4', fingerprint: 'fixture', release_id: 'fixture',
+      owner: { provider: 'llamacpp', model_id: 'owned-base', variant_id: 'q4' },
+    }
+    const { serviceHub, models } = setup([base, splash])
+    useAppState.setState({ activeModels: ['owned-base'] })
+    useFavoriteModel.getState().addFavorite(base.models[0])
+
+    await expect(deleteLocalModel(serviceHub, 'owned-base', 'llamacpp-upstream'))
+      .rejects.toThrow('q4')
+    expect(models.stopModel).not.toHaveBeenCalled()
+    expect(models.deleteModel).not.toHaveBeenCalled()
+    expect(useAppState.getState().activeModels).toEqual(['owned-base'])
+    expect(useFavoriteModel.getState().isFavorite('owned-base')).toBe(true)
+  })
+
+  it('deletes the confirmed Splash source and every dependent binding, preserving unrelated models', async () => {
+    const base = provider('llamacpp-upstream', ['owned-base'])
+    const alias = provider('atomic-engine', ['owned-base'])
+    const unrelatedRegistry = provider('mlx', ['owned-base'])
+    const splash = { ...provider('splash', ['base-binding', 'other-binding', 'unrelated']), persist: true }
+    const dependencies = splash.models.map((model, index) => {
+      const binding = {
+        model_id: 'same-public-name', variant_id: 'q4', fingerprint: 'same-fingerprint',
+        release_id: 'fixture',
+        owner: { provider: 'llamacpp-upstream' as const, model_id: index ? model.id : 'owned-base', variant_id: 'q4' },
+      }
+      model.splash = { ...binding, launch_id: model.id }
+      return binding
+    }).slice(0, 2)
+    const preview: SplashRemovalPreview = {
+      source_version: 'fixture',
+      maintenance: {
+        action: 'remove', operation_id: 'fixture', request_id: 'fixture', revision: 1,
+        owner: { provider: 'llamacpp-upstream', model_id: 'owned-base', variant_id: 'model-removal' },
+        dependencies, phase: 'awaiting-confirmation', decision: null,
+      },
+    }
+    const { serviceHub, models } = setup([base, alias, unrelatedRegistry, splash])
+    useAppState.setState({ activeModels: ['owned-base', 'base-binding', 'other-binding', 'unrelated'] })
+    useModelProvider.setState({ selectedProvider: 'splash', selectedModel: splash.models[1] })
+    splash.models.forEach((model) => useFavoriteModel.getState().addFavorite(model))
+    splashRemoval.removeSplashSource.mockRejectedValueOnce(new Error('Could not stop Splash'))
+
+    await expect(deleteLocalModel(serviceHub, 'owned-base', 'llamacpp-upstream', preview))
+      .rejects.toThrow('Could not stop Splash')
+    expect(useModelProvider.getState().selectedModel?.id).toBe('other-binding')
+    expect(useFavoriteModel.getState().isFavorite('other-binding')).toBe(true)
+
+    splashRemoval.removeSplashSource.mockResolvedValueOnce(undefined)
+    await deleteLocalModel(serviceHub, 'owned-base', 'llamacpp-upstream', preview)
+
+    expect(splashRemoval.removeSplashSource).toHaveBeenLastCalledWith(preview)
+    expect(models.stopModel).not.toHaveBeenCalled()
+    expect(models.deleteModel).not.toHaveBeenCalled()
+    expect(useModelProvider.getState().providers.map(({ provider, models }) => [provider, models.map(({ id }) => id)]))
+      .toEqual([['llamacpp-upstream', []], ['atomic-engine', []], ['mlx', ['owned-base']], ['splash', ['unrelated']]])
+    expect(useModelProvider.getState().selectedModel).toBeNull()
+    expect(useFavoriteModel.getState().favoriteModels.map(({ id }) => id)).toEqual(['unrelated'])
+    expect(useAppState.getState().activeModels).toEqual(['owned-base', 'unrelated'])
   })
 
   it('keeps another provider’s model with the same id after Strata maintenance', async () => {

@@ -17,6 +17,8 @@
   "useAsDecisionModel": "Usar como modelo de decisión",
   "downloadModel": "Descargar modelo",
   "modelInfo": "Model information",
+  "downloadForbidden": "El servidor denegó el acceso al archivo (HTTP 403). Actualiza el catálogo de modelos y vuelve a intentarlo.",
+  "downloadGated": "Solicita acceso en la página del modelo en Hugging Face y añade un token con acceso en los ajustes.",
   "downloadFailed": "Failed to start download",
   "tools": "Herramientas",
   "searchPlaceholder": "Buscar modelos…",

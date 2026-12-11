@@ -1,3 +1,4 @@
+import { useGitHubStarPrompt } from '@/hooks/useGitHubStarPrompt'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, createFileRoute, useParams, useSearch, useNavigate } from '@tanstack/react-router'
 import { cn, getModelDisplayName } from '@/lib/utils'
@@ -21,6 +22,7 @@ import {
 } from '@/hooks/useInitialMessage'
 import { useOptimisticUserMessage } from '@/hooks/useOptimisticUserMessage'
 import { buildOptimisticUserMessage } from '@/lib/optimisticUserMessage'
+import { restoreFailedPrompt } from '@/hooks/usePrompt'
 import { useChat } from '@/hooks/use-chat'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { renderInstructions } from '@/lib/instructionTemplate'
@@ -771,6 +773,8 @@ function ThreadDetail() {
     disabledTools, // Re-run when tools are enabled/disabled
   ])
 
+  useGitHubStarPrompt(status === CHAT_STATUS.STREAMING)
+
   // Content growth does not emit a scroll event, so only actual reader
   // scrolling may pause tail-following. Token updates remain coalesced to one
   // layout write per animation frame.
@@ -984,8 +988,7 @@ function ThreadDetail() {
         } catch (error) {
           console.error('Failed to process attachments:', error)
           useOptimisticUserMessage.getState().clear(threadId)
-          // Don't send message if attachment processing failed
-          return
+          throw error
         }
       }
       ttftMark('beta')
@@ -1044,12 +1047,19 @@ function ThreadDetail() {
       // real bubble appear in the same position without a flicker.
       useOptimisticUserMessage.getState().clear(threadId)
       setIsChatRequestActive(true)
-      sendMessage({
+      const delivery = sendMessage({
         parts,
         id: messageId,
         metadata: userMessage.metadata,
       })
-      console.log('[processAndSendMessage] sendMessage called successfully')
+      // The SDK resolves with an error status for transport failures.
+      const session = useChatSessions.getState().sessions[threadId]?.chat
+      void Promise.resolve(delivery).then(
+        () => {
+          if (session?.status === 'error') restoreFailedPrompt(threadId, text)
+        },
+        () => restoreFailedPrompt(threadId, text)
+      )
 
       const chatAttachments = attachmentTelemetry(processedAttachments)
       turnContextRef.current = {
@@ -1146,6 +1156,7 @@ function ThreadDetail() {
           message.agentSkillName
         )
       } catch (error) {
+        restoreFailedPrompt(threadId, message.text)
         console.error('[ThreadPage] Failed to process initial message:', error)
       }
     })()
@@ -1889,7 +1900,7 @@ function ThreadDetail() {
       isGenerating={requestActive}
     >
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
-        <ConversationHeader mode="chat">
+        <ConversationHeader mode="chat" threadId={threadId}>
           <div className="flex items-center justify-end w-full pr-2">
             {/* The model is picked from the composer; the header keeps the
                 context gauge, which appears once the conversation has begun. */}
@@ -1987,9 +1998,7 @@ function ThreadDetail() {
                   {(inputStatus === CHAT_STATUS.SUBMITTED ||
                     isAutoIncreasingContext ||
                     threadContextActivity) && (
-                    <div className="flex flex-row items-center gap-2">
-                      {/* One indicator at a time: the context activity
-                      replaces the generic "Working" progress, never joins it. */}
+                    <div className="flex flex-row items-center gap-2 empty:hidden">
                       {pendingContinueMessage ||
                       isAutoIncreasingContext ||
                       threadContextActivity ? (

@@ -15,7 +15,11 @@ import {
 import { AnimatePresence, motion } from 'motion/react'
 import { PanelRight, SlidersHorizontal } from 'lucide-react'
 import { AgentWorkspaceFiles } from './AgentWorkspaceFiles'
-import { AgentWorkspacePreview } from './AgentWorkspacePreview'
+import {
+  AgentWorkspacePreview,
+  WorkspaceFilePreview,
+  WorkspacePlanPreview,
+} from './AgentWorkspacePreview'
 import { ArtifactPanel } from './ArtifactPanel'
 import { RunSettingsPanel } from './RunSettingsPanel'
 import { useLeftPanel } from '@/hooks/useLeftPanel'
@@ -104,6 +108,9 @@ export function AgentWorkspaceLayout({
   const { t } = useTranslation()
   const isDesktop = useDesktopScreen()
   const tabs = useWorkspacePreviewStore((state) => state.tabs)
+  const activeTab = useWorkspacePreviewStore((state) =>
+    state.tabs.find((tab) => tab.id === state.activeTabId)
+  )
   const artifactOpen = useArtifactStore((state) => state.isOpen)
   const artifactTitle = useArtifactStore((state) => state.title)
   const [filesOpen, setFilesOpen] = useState(false)
@@ -216,7 +223,8 @@ export function AgentWorkspaceLayout({
     setRightOverlayButtons(cornerButtonCount)
     return () => setRightOverlayButtons(0)
   }, [cornerButtonCount, setRightOverlayButtons])
-  const initialPreviewSize = hasPreview ? 24 : 0
+  const initialPreviewSize =
+    activeTab?.kind === 'plan' ? 45 : hasPreview ? 24 : 0
   const initialSidebarSize = rightPanel ? 24 : 0
   const initialChatSize = 100 - initialPreviewSize - initialSidebarSize
 
@@ -227,7 +235,7 @@ export function AgentWorkspaceLayout({
       sidebarPanelRef.current?.collapse()
     }
 
-    const previewSize = hasPreview ? 24 : 0
+    const previewSize = initialPreviewSize
     const workspaceWidth = workspaceRef.current?.getBoundingClientRect().width
     const sidebarWidthPx = cssLengthToPixels(sidebarWidth.current)
     const matchingSidebarSize =
@@ -247,7 +255,7 @@ export function AgentWorkspaceLayout({
       previewSize,
       sidebarSize,
     ])
-  }, [rightPanel, hasPreview, isDesktop])
+  }, [rightPanel, initialPreviewSize, isDesktop])
 
   const cornerButtons = (
     <div className="absolute top-[calc((var(--page-header-height)-2rem)/2)] right-3 z-30 flex items-center gap-2">
@@ -286,10 +294,32 @@ export function AgentWorkspaceLayout({
   )
 
   if (!docked) {
+    const file =
+      activeTab?.kind === 'plan'
+        ? undefined
+        : tabs.find((tab) => tab.kind === 'file')
     return (
       <main className="relative flex h-full w-full min-w-0 overflow-hidden">
         {children}
         <ArtifactPanel />
+        {activeTab?.kind === 'plan' && (
+          <WorkspacePlanPreview
+            key={activeTab.id}
+            tab={activeTab}
+            onClose={() =>
+              useWorkspacePreviewStore.getState().closeTab(activeTab.id)
+            }
+          />
+        )}
+        {file && !isGenerating && (
+          <WorkspaceFilePreview
+            key={file.id}
+            tab={file}
+            onClose={() =>
+              useWorkspacePreviewStore.getState().closeTab(file.id)
+            }
+          />
+        )}
         {offersRunSettingsWhenNarrow() &&
           (rightPanel === null ? (
             cornerButtons
@@ -337,6 +367,10 @@ export function AgentWorkspaceLayout({
           minSize={24}
           collapsedSize={0}
           collapsible
+          onCollapse={() => {
+            if (activeTab?.kind === 'plan')
+              useWorkspacePreviewStore.getState().closeTab(activeTab.id)
+          }}
           className="overflow-hidden"
         >
           <AnimatePresence initial={false}>

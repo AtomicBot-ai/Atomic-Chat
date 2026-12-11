@@ -26,6 +26,7 @@ import { OnboardingRuntime } from '@/containers/onboarding/OnboardingRuntime'
 import { isOnboardingOnScreen } from '@/lib/onboarding'
 import { AnalyticProvider } from '@/providers/AnalyticProvider'
 import { useLeftPanel } from '@/hooks/useLeftPanel'
+import { useApiGitHubStarPrompt } from '@/hooks/useGitHubStarPrompt'
 import { useTrayStatusSync } from '@/hooks/useTrayStatusSync'
 import { useRemoteAccessSync } from '@/hooks/useRemoteAccessSync'
 import { useAccountRemoteSync } from '@/hooks/useAccountRemoteSync'
@@ -71,6 +72,7 @@ export const Route = createRootRoute({
 })
 
 const AppLayout = () => {
+  useApiGitHubStarPrompt()
   const { showOnboardingModelReminder } = useOnboardingModelReminder()
   // The first-run flow takes the whole window, without the navigation, while
   // the providers below keep running for it: downloads, analytics and the

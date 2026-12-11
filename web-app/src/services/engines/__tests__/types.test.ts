@@ -17,6 +17,7 @@ describe('vendored engine lists', () => {
       'geniex',
       'fastflowlm',
       'strata',
+      'splash',
       'atomic-engine',
       'tensorrt-llm',
       'vllm',
@@ -51,6 +52,11 @@ describe('vendored engine lists', () => {
   it('lists Strata as a core-managed engine build and offers its updates', () => {
     expect(ENGINE_KINDS['strata']).toBe('engine-build')
     expect(ENGINE_UPDATE_ORDER).toContain('strata')
+  })
+
+  it('lists Splash as a core-managed engine build and offers its updates', () => {
+    expect(ENGINE_KINDS.splash).toBe('engine-build')
+    expect(ENGINE_UPDATE_ORDER).toContain('splash')
   })
 
   it('offers a Foundry Local update in the engine banner’s order', () => {

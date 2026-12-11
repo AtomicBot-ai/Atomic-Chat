@@ -1,4 +1,29 @@
 {
+  "githubStar": {
+    "title": "Atomic Chat は気に入りましたか？",
+    "description": "スターを付けると、ほかの人がこのプロジェクトを見つけやすくなります。",
+    "action": "GitHub でスターを付ける"
+  },
+  "pi": {
+    "needsInput": "入力待ち",
+    "cloneTask": "タスクを複製",
+    "cloneTitle": "コピー — {{title}}",
+    "cloneWait": "ターンが完了するまでお待ちください。",
+    "yourAnswer": "自分の回答",
+    "skipQuestions": "すべてスキップ",
+    "questionSkipped": "スキップ済み",
+    "inputRequired": "エージェントは回答を待っています",
+    "composerActions": "チャットの操作",
+    "openPlan": "サイドパネルで計画を開く",
+    "returnPlan": "計画をチャットに戻す",
+    "downloadPlan": "Markdown をダウンロード",
+    "exportFailed": "計画を保存できませんでした。",
+    "planChanges": "計画の変更点を入力…",
+    "implementPrompt": "この計画を実行しますか？",
+    "planMode": "計画",
+    "exitPlanMode": "計画モードを終了",
+    "executePlan": "計画を実行"
+  },
   "welcome": "こんにちは、何かお手伝いできることはありますか？",
   "description": "今日はどのようなご用件でしょうか？",
   "temporaryChat": "一時的なチャット",

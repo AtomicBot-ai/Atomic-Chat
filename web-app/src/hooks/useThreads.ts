@@ -7,6 +7,7 @@ import { useAgentMode } from '@/hooks/useAgentMode'
 import { usePrompt } from '@/hooks/usePrompt'
 import { ExtensionManager } from '@/lib/extension'
 import { ExtensionTypeEnum, VectorDBExtension } from '@janhq/core'
+import { setAgentInputStatus } from '@/stores/agent-input-status'
 import { useThreadReadStatus } from '@/stores/thread-read-store'
 import { LOCAL_LLAMACPP_PROVIDER } from '@/lib/utils'
 import { normalizeModelId } from '@/lib/telemetry'
@@ -16,6 +17,7 @@ type ThreadState = {
   threads: Record<string, Thread>
   currentThreadId?: string
   getCurrentThread: () => Thread | undefined
+  addPersistedThread: (thread: Thread) => void
   setThreads: (threads: Thread[]) => void
   getFavoriteThreads: () => Thread[]
   getThreadById: (threadId: string) => Thread | undefined
@@ -102,6 +104,11 @@ const cleanupVectorDB = async (threadId: string) => {
 export const useThreads = create<ThreadState>()((set, get) => ({
   threads: {},
   searchIndex: null,
+  addPersistedThread: (thread) =>
+    set((state) => {
+      const threads = { [thread.id]: thread, ...state.threads }
+      return { threads, searchIndex: buildSearchIndex(threads) }
+    }),
   setThreads: (threads) => {
     const threadMap = threads.reduce(
       (acc: Record<string, Thread>, thread) => {
@@ -204,6 +211,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
       // Clean up agent mode state
       useAgentMode.getState().removeThread(threadId)
       // A deleted chat's unsent draft goes with it, from memory and disk.
+      setAgentInputStatus(threadId)
       usePrompt.getState().clearDraft(threadId)
       // Clean up vector DB collection
       cleanupVectorDB(threadId)
@@ -237,6 +245,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
       threadsToDeleteIds.forEach((threadId) => {
         useAgentMode.getState().removeThread(threadId)
         useThreadReadStatus.getState().removeThread(threadId)
+        setAgentInputStatus(threadId)
         usePrompt.getState().clearDraft(threadId)
         cleanupVectorDB(threadId)
         getServiceHub().threads().deleteThread(threadId)
@@ -265,6 +274,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
       allThreadIds.forEach((threadId) => {
         useAgentMode.getState().removeThread(threadId)
         useThreadReadStatus.getState().removeThread(threadId)
+        setAgentInputStatus(threadId)
         usePrompt.getState().clearDraft(threadId)
         cleanupVectorDB(threadId)
         getServiceHub().threads().deleteThread(threadId)
@@ -293,6 +303,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
       toDeleteSet.forEach((threadId) => {
         useAgentMode.getState().removeThread(threadId)
         useThreadReadStatus.getState().removeThread(threadId)
+        setAgentInputStatus(threadId)
         usePrompt.getState().clearDraft(threadId)
         cleanupVectorDB(threadId)
         getServiceHub().threads().deleteThread(threadId)

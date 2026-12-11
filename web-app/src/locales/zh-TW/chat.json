@@ -1,4 +1,29 @@
 {
+  "githubStar": {
+    "title": "喜歡 Atomic Chat 嗎？",
+    "description": "給一顆星，讓更多人發現這個專案。",
+    "action": "在 GitHub 上給顆星"
+  },
+  "pi": {
+    "needsInput": "等待輸入",
+    "cloneTask": "複製任務",
+    "cloneTitle": "副本 — {{title}}",
+    "cloneWait": "請等待目前回合結束。",
+    "yourAnswer": "自訂回答",
+    "skipQuestions": "全部略過",
+    "questionSkipped": "已略過",
+    "inputRequired": "代理程式正在等候你的回答",
+    "composerActions": "聊天操作",
+    "openPlan": "在側邊面板開啟計畫",
+    "returnPlan": "將計畫移回聊天",
+    "downloadPlan": "下載 Markdown",
+    "exportFailed": "無法儲存計畫。",
+    "planChanges": "想如何調整計畫？",
+    "implementPrompt": "執行這個計畫？",
+    "planMode": "計畫",
+    "exitPlanMode": "退出規劃模式",
+    "executePlan": "執行計畫"
+  },
   "agentWorkspace": {
     "workingDirectory": "工作目錄",
     "choose": "選擇資料夾"

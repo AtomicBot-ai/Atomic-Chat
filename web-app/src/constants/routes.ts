@@ -53,6 +53,7 @@ export const route = {
   launch: {
     index: '/launch/',
   },
+  piPackages: '/settings/pi-packages',
   connectors: {
     index: '/connectors/',
   },

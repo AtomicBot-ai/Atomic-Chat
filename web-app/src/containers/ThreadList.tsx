@@ -1,5 +1,6 @@
 import { threadRoute } from '@/lib/pi/navigation'
 import {
+  Copy,
   Folder,
   MoreHorizontal,
   Pencil,
@@ -14,6 +15,8 @@ import { useMessages } from '@/hooks/useMessages'
 import { useThreadManagementStore } from '@/hooks/useThreadManagement'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import {
+  lazy,
+  Suspense,
   useEffect,
   useRef,
   type CSSProperties,
@@ -49,6 +52,7 @@ import { cn } from '@/lib/utils'
 import { ThreadMessage } from '@janhq/core'
 import { useChatSessions, isSessionBusy } from '@/stores/chat-session-store'
 import { useThreadReadStatus } from '@/stores/thread-read-store'
+import { isInputWaiting, useAgentInputStatus } from '@/stores/agent-input-status'
 import { ThreadStatusDot } from '@/components/left-sidebar/ThreadStatusDot'
 import {
   NavRowActivity,
@@ -58,6 +62,8 @@ import { collidingThreadIds } from '@/lib/sidebar-row-names'
 import { isPlatformTauri } from '@/lib/platform/utils'
 import { extractFilesFromPrompt } from '@/lib/fileMetadata'
 import { threadWindowUrl } from '@/lib/thread-window-model'
+
+const CloneAgentTaskItem = lazy(() => import('./CloneAgentTaskItem'))
 
 //* Welcome thread title: the new brand and the old string from previous versions
 const WELCOME_THREAD_TITLES = new Set([
@@ -228,6 +234,23 @@ export const ThreadItem = memo(
     )
     const showStatusDot = isBusy || isUnread
     const isTask = thread.metadata?.kind === 'agent'
+    const cloneLabel = isTask && menuOpen && (
+      <>
+        <Copy className="size-4" />
+        <span>{t('chat:pi.cloneTask')}</span>
+      </>
+    )
+    const waiting = useAgentInputStatus(
+      (state) => isTask && isInputWaiting(state.records[thread.id])
+    )
+    const inputBadge = waiting && (
+      <span
+        data-input-badge
+        className="shrink-0 whitespace-nowrap rounded-full bg-sidebar-foreground/10 px-1.5 py-px text-[0.7rem] font-medium leading-tight text-sidebar-foreground"
+      >
+        {t('chat:pi.needsInput')}
+      </span>
+    )
     const threadTitle = thread.title || t(isTask ? 'chat:pi.new' : 'common:newThread')
     // A title that starts like another chat's shows the same truncated text;
     // the row then also says when it was last active.
@@ -240,14 +263,14 @@ export const ThreadItem = memo(
     const MenuButtonWrapper = subItem ? SidebarMenuSubButton : SidebarMenuButton
 
     return (
-      // SidebarMenuSubItem is a bare <li>; give it its OWN positioning + hover
-      // group (distinct from the parent project's group/menu-item) so the "..."
-      // action anchors to this row and reveals only when THIS chat is hovered —
-      // not when hovering the project or sibling chats.
       <MenuItemWrapper
         ref={rowRef}
         style={rowStyle}
-        className={cn(subItem && 'group/menu-sub-item relative')}
+        data-menu-open={menuOpen || undefined}
+        className={cn(
+          !currentProjectId && 'sidebar-thread-row',
+          subItem && 'relative'
+        )}
         onContextMenu={(event: MouseEvent<HTMLLIElement>) => {
           event.preventDefault()
           setMenuOpen(true)
@@ -266,6 +289,7 @@ export const ThreadItem = memo(
             <span className="flex items-center gap-2 pr-14 min-w-0">
               {showStatusDot && <ThreadStatusDot pulsing={isBusy} />}
               <span className="truncate flex-1 min-w-0">{threadTitle}</span>
+              {inputBadge}
               <span className="text-xs text-muted-foreground">{t(isTask ? 'chat:pi.task' : 'chat:pi.chat')}</span>
             </span>
             {currentProjectId && lastUserMessageText && (
@@ -283,19 +307,22 @@ export const ThreadItem = memo(
             <MenuButtonWrapper
               asChild
               isActive={isActive}
-              // Room for the pin and "…" actions, and for the drag handle.
               className={cn(
-                'data-[active=true]:bg-sidebar-foreground/15 pr-14!',
+                'data-[active=true]:bg-sidebar-foreground/15',
                 dragHandle && 'pl-7'
               )}
             >
               <Link to={threadRoute(thread)} params={{ threadId: thread.id }}>
-                <span className="flex w-full items-center gap-2 min-w-0">
+                <span className="flex w-full items-center gap-1.5 min-w-0">
                   {showStatusDot && <ThreadStatusDot pulsing={isBusy} />}
-                  <span data-row-name className="truncate flex-1 min-w-0">
+                  <span
+                    data-row-name
+                    className={cn('min-w-0 truncate', !waiting && 'flex-1')}
+                  >
                     {threadTitle}
                   </span>
-                  {titleCollides && lastActivity !== undefined && (
+                  {inputBadge}
+                  {!waiting && titleCollides && lastActivity !== undefined && (
                     <NavRowActivity at={lastActivity} />
                   )}
                 </span>
@@ -304,7 +331,7 @@ export const ThreadItem = memo(
           </NavRowTooltip>
         )}
         <SidebarMenuAction
-          showOnHover={!subItem}
+          showOnHover={Boolean(currentProjectId)}
           aria-label={
             thread.isFavorite
               ? t('common:navigation.unpinChat')
@@ -319,8 +346,7 @@ export const ThreadItem = memo(
           className={cn(
             'right-7 hover:bg-sidebar-foreground/8 [&>svg]:size-3 [&>svg]:text-muted-foreground',
             currentProjectId && 'mt-4 mr-2',
-            subItem &&
-              'top-1 transition-opacity group-hover/menu-sub-item:opacity-100 group-focus-within/menu-sub-item:opacity-100 md:opacity-0'
+            subItem && 'top-1'
           )}
         >
           {thread.isFavorite ? <PinOff /> : <Pin />}
@@ -328,12 +354,11 @@ export const ThreadItem = memo(
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger asChild>
             <SidebarMenuAction
-              showOnHover={!subItem}
+              showOnHover={Boolean(currentProjectId)}
               className={cn(
                 'hover:bg-sidebar-foreground/8',
                 currentProjectId && 'mt-4 mr-2',
-                subItem &&
-                  'top-1 transition-opacity group-hover/menu-sub-item:opacity-100 group-focus-within/menu-sub-item:opacity-100 data-[state=open]:opacity-100 md:opacity-0'
+                subItem && 'top-1'
               )}
             >
               <MoreHorizontal />
@@ -353,6 +378,19 @@ export const ThreadItem = memo(
                 <SquareArrowOutUpRight className="size-4" />
                 <span>{t('common:openInNewWindow')}</span>
               </DropdownMenuItem>
+            )}
+            {cloneLabel && (
+              <Suspense
+                fallback={
+                  <DropdownMenuItem disabled title={t('chat:pi.cloneWait')}>
+                    {cloneLabel}
+                  </DropdownMenuItem>
+                }
+              >
+                <CloneAgentTaskItem thread={thread}>
+                  {cloneLabel}
+                </CloneAgentTaskItem>
+              </Suspense>
             )}
             <DropdownMenuItem onSelect={() => setRenameOpen(true)}>
               <Pencil className="size-4" />

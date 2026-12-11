@@ -1,5 +1,6 @@
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -21,6 +22,36 @@ pub struct ApiRequestObservation {
     pub upstream_status: Option<u16>,
     pub oom_detected: bool,
     pub ctx_overflow_detected: bool,
+}
+
+// The app window can mount after an API client has already used the server.
+// Keep the signal for this process independently of the analytics window.
+static SERVED_MODEL_REQUEST: AtomicBool = AtomicBool::new(false);
+
+#[tauri::command]
+pub fn has_served_model_request() -> bool {
+    SERVED_MODEL_REQUEST.load(Ordering::Relaxed)
+}
+
+fn is_model_activity(request: &ApiRequestObservation) -> bool {
+    request.method == "POST"
+        && (200..300).contains(&request.status)
+        && request.error_kind.is_none()
+        && matches!(
+            request.endpoint,
+            "chat/completions"
+                | "chat_completions"
+                | "responses"
+                | "messages"
+                | "completions"
+                | "embeddings"
+                | "messages/count_tokens"
+                | "images/generations"
+                | "videos"
+                | "audio/speech"
+                | "systemone"
+                | "router/score"
+        )
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -195,6 +226,24 @@ impl ApiRequestAggregator {
         }
     }
 
+    pub fn record_served<R: tauri::Runtime>(
+        &self,
+        app: &tauri::AppHandle<R>,
+        observation: ApiRequestObservation,
+    ) {
+        use tauri::Emitter;
+
+        if !has_served_model_request()
+            && is_model_activity(&observation)
+            && !SERVED_MODEL_REQUEST.swap(true, Ordering::Relaxed)
+        {
+            if let Err(error) = app.emit_to("main", "local-api://model-request-served", ()) {
+                log::debug!("Could not notify the main window of API activity: {error}");
+            }
+        }
+        self.record(observation);
+    }
+
     pub fn record(&self, observation: ApiRequestObservation) {
         self.window
             .lock()
@@ -361,6 +410,34 @@ mod tests {
             oom_detected: false,
             ctx_overflow_detected: false,
         }
+    }
+
+    #[test]
+    fn only_successful_model_work_counts_as_api_activity() {
+        let mut request = observation(200, 1);
+        for endpoint in [
+            "responses",
+            "embeddings",
+            "chat/completions",
+            "messages",
+            "images/generations",
+        ] {
+            request.endpoint = endpoint;
+            assert!(is_model_activity(&request));
+        }
+        for endpoint in ["models", "metrics", "other"] {
+            request.endpoint = endpoint;
+            assert!(!is_model_activity(&request));
+        }
+        request.endpoint = "videos";
+        request.method = "GET".into();
+        assert!(!is_model_activity(&request));
+        request.method = "POST".into();
+        request.status = 401;
+        assert!(!is_model_activity(&request));
+        request.status = 200;
+        request.error_kind = Some("upstream_error");
+        assert!(!is_model_activity(&request));
     }
 
     #[test]

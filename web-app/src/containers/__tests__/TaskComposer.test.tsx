@@ -1,3 +1,4 @@
+import { usePackageSelection } from '@/stores/pi-packages'
 import { StrictMode } from 'react'
 import { queuedCapture } from '@/lib/telemetry-queue'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -6,7 +7,12 @@ import { TaskWorkspacePicker } from '../TaskWorkspacePicker'
 import { TaskComposer } from '../TaskComposer'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { usePrompt } from '@/hooks/usePrompt'
-import { startNewChat, useChatMode, taskDraftKey } from '@/lib/pi/navigation'
+import {
+  startProjectChat,
+  startNewChat,
+  useChatMode,
+  taskDraftKey,
+} from '@/lib/pi/navigation'
 import { useInitialMessage } from '@/hooks/useInitialMessage'
 import type { SecureEnvironment } from '@/services/chat-exec/types'
 
@@ -80,7 +86,8 @@ const project = {
 beforeEach(() => {
   vi.clearAllMocks()
   useChatMode.getState().select('agent')
-  useAgentMode.setState({ workspaces: {}, approvalModes: {} })
+  useAgentMode.setState({ defaultApprovalMode: undefined })
+  useAgentMode.getState().clearAll()
   usePrompt.getState().setDraft('pi-agent-project:shared', '')
   create.mockResolvedValue({ id: 'task' })
   persist.mockResolvedValue(undefined)
@@ -128,6 +135,10 @@ describe('creating a task', () => {
     fireEvent.click(screen.getByRole('button'))
     await waitFor(() => expect(persist).toHaveBeenCalledWith('task'))
     expect(navigate).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'chat:activity.working'
+    )
+    expect(screen.getByRole('status')).not.toHaveClass('sr-only')
     expect(create).toHaveBeenCalledWith(
       { id: 'model', provider: 'strata' },
       'Review this project',
@@ -146,6 +157,51 @@ describe('creating a task', () => {
     expect(useInitialMessage.getState().consume('task')?.text).toBe(
       'Review this project'
     )
+  })
+
+  it('starts fresh home and project chats outside Plan with the remembered permissions', async () => {
+    const modes = useAgentMode.getState()
+    modes.setPlanMode('existing', true)
+    modes.setPlanMode(taskDraftKey(), true)
+    modes.setPlanMode(taskDraftKey(project.id), true)
+    modes.chooseApprovalMode('existing', 'skip')
+
+    expect(startNewChat()).toBe('/agent')
+    expect(useAgentMode.getState().planModes).toEqual({
+      existing: true,
+      [taskDraftKey(project.id)]: true,
+    })
+    startProjectChat(project.id, 'agent')
+    expect(useAgentMode.getState().planModes).toEqual({ existing: true })
+    render(<TaskComposer project={project} />)
+    fireEvent.click(screen.getByRole('button'))
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+    expect(modes.getApprovalMode('task')).toBe('skip')
+    expect(useAgentMode.getState().planModes).toEqual({ existing: true })
+  })
+
+  it('hands the draft package selection to the new task before navigation', async () => {
+    const draft = taskDraftKey(project.id)
+    usePackageSelection.setState({ byChat: { other: ['other-package'] } })
+    usePackageSelection.getState().setPackage(draft, 'reviewer', true)
+    render(<TaskComposer project={project} />)
+    fireEvent.click(screen.getByRole('button'))
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+    expect(usePackageSelection.getState().byChat).toEqual({
+      task: ['reviewer'],
+      other: ['other-package'],
+    })
+  })
+
+  it('moves planning from a project draft to its first turn only', async () => {
+    const draft = taskDraftKey(project.id)
+    useAgentMode.getState().setPlanMode(draft, true)
+    render(<TaskComposer project={project} />)
+    fireEvent.click(screen.getByRole('button'))
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+    expect(useAgentMode.getState().planModes).toEqual({ task: true })
+    await useAgentMode.persist.rehydrate()
+    expect(useAgentMode.getState().planModes).toEqual({ task: true })
   })
 
   it('can choose and reset the project folder from Files before starting a task', async () => {

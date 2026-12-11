@@ -1,21 +1,31 @@
-import { useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { ChevronDown, Heart } from 'lucide-react'
 import { IconDownload, IconHeart } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ModelLogo } from '@/containers/ModelLogo'
 import { DownloadOptionsSelect } from '@/containers/hub/DownloadOptionsSelect'
+import { SplashDownloadOptions } from '@/containers/hub/SplashDownloadOptions'
 import { PendingValue } from '@/containers/hub/PendingValue'
 import { HuggingFaceRepoLink } from './HuggingFaceRepoLink'
 import { FitBadge } from '@/containers/hub/FitBadge'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { HUB_FORMAT_LABELS, listedDeviceQuant, modelDownloadSizeText } from '@/lib/hub-filters'
 import {
+  atomicEngineCard,
   hubEngineLabel,
   isAtomicEngineFile,
   type HubEngineId,
 } from '@/lib/hub-model-engines'
-import { hubRepoId, type HubModelFacts } from '@/lib/hub-model-facts'
+import { hubModelFacts, hubRepoId, type HubModelFacts } from '@/lib/hub-model-facts'
+import { catalogChatModel } from '@/services/models/hf-catalog'
 import { foundryLocalOf } from '@/lib/foundry-local/hub'
 import { liteRtLmOf } from '@/lib/litert-lm/hub'
 import { geniexOf } from '@/lib/geniex/hub'
@@ -33,6 +43,9 @@ import type { CatalogModel } from '@/services/models/types'
  */
 function SourceLink({ model }: { model: CatalogModel }) {
   const { t } = useTranslation()
+  if (model.splashLibrary) {
+    return <span className="text-xs text-muted-foreground">Splash</span>
+  }
   if (model.strata) {
     return <span className="text-xs text-muted-foreground">Strata</span>
   }
@@ -93,6 +106,7 @@ function SourceLink({ model }: { model: CatalogModel }) {
 
 export type ModelDetailPanelProps = {
   atomicSelected?: boolean
+  splashSelected?: boolean
   model: CatalogModel
   onStrataVariantChange?: (id: string) => void
   /** The row's display name: the pick's title, the Foundry name or the repo's. */
@@ -120,6 +134,8 @@ export type ModelDetailPanelProps = {
   className?: string
 }
 
+type InstallationMode = 'standard' | 'atomic-engine' | 'splash'
+
 /**
  * The open row of the Hub's local models table: the model's name with its
  * heart and source, what is known about it, and what can be downloaded — or,
@@ -132,6 +148,7 @@ export type ModelDetailPanelProps = {
  */
 export function ModelDetailPanel({
   atomicSelected,
+  splashSelected = false,
   onFindLoras,
   onFindDspark,
   model,
@@ -151,24 +168,72 @@ export function ModelDetailPanel({
   className,
 }: ModelDetailPanelProps) {
   const { t, i18n } = useTranslation()
-  const [selectedQuantId, setSelectedQuantId] = useState<string>()
+  const [selectedQuant, setSelectedQuant] = useState<{ mode: InstallationMode; id?: string }>()
+  const [engineChoice, setEngineChoice] = useState<{ filter: InstallationMode; mode: InstallationMode }>()
+  const nativeEngines = engines.filter((engine) => engine !== 'splash' && engine !== 'atomic-engine')
+  const hasSplash = engines.includes('splash')
+  const hasAtomic = engines.includes('atomic-engine')
+  const nativeEngineLabel = nativeEngines.length === 1
+    ? hubEngineLabel(nativeEngines[0])
+    : nativeEngines.every((engine) => engine === 'llamacpp' || engine === 'llamacpp-upstream')
+      ? hubEngineLabel('llamacpp-upstream')
+      : t('hub:splash.otherEngines')
+  const engineOptions = [
+    ...(nativeEngines.length ? [{ mode: 'standard', label: nativeEngineLabel } as const] : []),
+    ...(hasAtomic ? [{ mode: 'atomic-engine', label: hubEngineLabel('atomic-engine') } as const] : []),
+    ...(hasSplash ? [{ mode: 'splash', label: hubEngineLabel('splash') } as const] : []),
+  ]
+  const canChooseEngine = engineOptions.length > 1 && !model.splashLibrary && !unserved
+  const filter = splashSelected ? 'splash' : atomicSelected ? 'atomic-engine' : 'standard'
+  const choice = canChooseEngine && engineChoice?.filter === filter ? engineChoice.mode : filter
+  const activeEngine = hasSplash && (model.splashLibrary || unserved)
+    ? engineOptions.find(({ mode }) => mode === 'splash')
+    : engineOptions.find(({ mode }) => mode === choice) ?? engineOptions[0]
+  const mode = activeEngine?.mode ?? 'standard'
+  const showAtomic = mode === 'atomic-engine'
+  const showSplash = mode === 'splash'
+  const repository = useMemo(
+    () => atomicSelected && !showAtomic ? catalogChatModel(hubRepoId(model)) : undefined,
+    [atomicSelected, showAtomic, model]
+  )
+  const downloadModel = useMemo(() => {
+    if (!showAtomic) return repository ?? model
+    const card = atomicEngineCard(model)
+    if (!card) return model
+    const { preferredQuantId } = model
+    return preferredQuantId && card.quants?.some(({ model_id }) => model_id === preferredQuantId)
+      ? { ...card, preferredQuantId }
+      : card
+  }, [model, repository, showAtomic])
+  const splashModel = useMemo(() => repository ? {
+    ...repository,
+    splashProfiles: model.splashProfiles,
+    splashBindings: model.splashBindings,
+    splashCandidate: model.splashCandidate,
+  } : model, [model, repository])
+  const downloadFacts = showAtomic || atomicSelected || splashSelected
+    ? hubModelFacts(downloadModel, { format: facts.format, budgetBytes })
+    : facts
+  const selectedQuantId = selectedQuant?.mode === mode ? selectedQuant.id : undefined
+  const changeQuant = useCallback((id?: string) => setSelectedQuant({ mode, id }), [mode])
   const quant =
-    model.quants?.find((q) => q.model_id === selectedQuantId) ??
-    listedDeviceQuant(model, budgetBytes)
-  const resident = residentWeightBytes(model, quant)
+    downloadModel.quants?.find((q) => q.model_id === selectedQuantId) ??
+    listedDeviceQuant(downloadModel, budgetBytes)
+  const resident = residentWeightBytes(downloadModel, quant)
   const supportsLlamaAddons =
-    !atomicSelected &&
+    !showSplash &&
+    !showAtomic &&
     facts.format === 'gguf' &&
     engines.includes('llamacpp-upstream')
-  const hasWeightEstimates = model.quants?.some((q) => q.residentWeightBytes)
+  const hasWeightEstimates = downloadModel.quants?.some((q) => q.residentWeightBytes)
   const selectedSize =
-    (atomicSelected || hasWeightEstimates) && quant
-      ? modelDownloadSizeText(model, quant)
-      : facts.sizeText
+    (showAtomic || hasWeightEstimates) && quant
+      ? modelDownloadSizeText(downloadModel, quant)
+      : downloadFacts.sizeText
   const fit =
-    (atomicSelected || hasWeightEstimates) && quant && budgetBytes > 0
-      ? quantFit(model, quant, budgetBytes)
-      : facts.fit
+    (showAtomic || hasWeightEstimates) && quant && budgetBytes > 0
+      ? quantFit(downloadModel, quant, budgetBytes)
+      : downloadFacts.fit
   const foundry = foundryLocalOf(model)
   const liteRt = liteRtLmOf(model)
   const geniex = geniexOf(model)
@@ -176,7 +241,7 @@ export function ModelDetailPanel({
   const pending = (width: string) => (
     <PendingValue className={cn('h-4', width)} />
   )
-  const engineText = engines.map(hubEngineLabel).join(', ')
+  const selectedEngines = mode === 'standard' ? nativeEngines.map(hubEngineLabel) : [activeEngine?.label]
   const updated = formatTimeAgo(
     model.last_modified ?? model.created_at,
     i18n.language
@@ -191,16 +256,22 @@ export function ModelDetailPanel({
         })
       : t('hub:safetensorsEngineUnavailable')
 
-  const items: [string, ReactNode][] = [
-    [
-      t('hub:table.column.parameters'),
-      facts.params ?? (paramsLoading ? pending('w-12') : unknown),
-    ],
-    [t('hub:table.column.format'), formatLabel],
-    [t('hub:table.column.engines'), engineText || unknown],
+  const parametersItem: [string, ReactNode] = [
+    t('hub:table.column.parameters'),
+    facts.params ?? (paramsLoading ? pending('w-12') : unknown),
+  ]
+  const engineItems: [string, ReactNode][] = canChooseEngine ? [] : [[
+    t('hub:table.column.engines'),
+    selectedEngines.join(', ') || unknown,
+  ]]
+  const nativeItems: [string, ReactNode][] = [
+    parametersItem,
+    [t('hub:table.column.format'), splashSelected ? HUB_FORMAT_LABELS[facts.format] : formatLabel],
+    ...engineItems,
     [
       t('hub:table.column.capabilities'),
-      facts.capabilities.map((cap) => cap.label).join(', ') ||
+      (showAtomic || repository ? downloadFacts.capabilities : facts.capabilities)
+        .map((cap) => cap.label).join(', ') ||
         t('hub:table.notSpecified'),
     ],
     [
@@ -226,6 +297,8 @@ export function ModelDetailPanel({
       ),
     ],
   ]
+  const items = showSplash ? [parametersItem, ...engineItems] : nativeItems
+  const engineLabel = t('hub:filters.engine')
 
   return (
     <div className={cn('min-w-0', className)} data-testid="model-detail-panel">
@@ -325,11 +398,11 @@ export function ModelDetailPanel({
           </div>
         ))}
       </dl>
-      {quant?.lazyTensorBytes !== undefined && resident !== undefined && (
+      {!showSplash && quant?.lazyTensorBytes !== undefined && resident !== undefined && (
         <p className="px-4 pb-3 text-xs text-muted-foreground">
           {t('hub:residentWeightsEstimate', {
             engine: hubEngineLabel(
-              atomicSelected && isAtomicEngineFile(model, quant.path)
+              showAtomic && isAtomicEngineFile(downloadModel, quant.path)
                 ? 'atomic-engine'
                 : 'llamacpp-upstream'
             ),
@@ -346,7 +419,40 @@ export function ModelDetailPanel({
         </p>
       )}
       <div className="p-4 pt-0">
-        {cardLoading ? (
+        {canChooseEngine && (
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-xs text-muted-foreground">{engineLabel}</span>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="w-44 max-w-full justify-between rounded-md"
+                  aria-label={`${engineLabel} ${activeEngine?.label}`}
+                >
+                  <span className="min-w-0 truncate">{activeEngine?.label}</span>
+                  <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width)">
+                <DropdownMenuRadioGroup
+                  value={mode}
+                  onValueChange={(value) => setEngineChoice({ filter, mode: value as InstallationMode })}
+                >
+                  {engineOptions.map(({ mode, label }) => (
+                    <DropdownMenuRadioItem key={mode} value={mode}>
+                      <span className="min-w-0 truncate">{label}</span>
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
+        {showSplash ? (
+          <SplashDownloadOptions model={splashModel} key={model.model_name} />
+        ) : cardLoading && !showAtomic ? (
           // The download options' own frame, so the card does not grow when they land.
           <section
             data-testid="download-options-pending"
@@ -367,18 +473,15 @@ export function ModelDetailPanel({
           >
             {unservedNote(unserved)}
           </p>
-        ) : (
+        ) : model.splashLibrary ? null : (
           <DownloadOptionsSelect
-            atomicAvailable={engines.includes('atomic-engine')}
-            atomicSelected={atomicSelected}
-            model={model}
+            key={mode}
+            atomicAvailable={showAtomic}
+            atomicSelected={showAtomic}
+            model={downloadModel}
             budgetBytes={budgetBytes}
             onStrataVariantChange={onStrataVariantChange}
-            onQuantChange={
-              atomicSelected || hasWeightEstimates
-                ? setSelectedQuantId
-                : undefined
-            }
+            onQuantChange={showAtomic || hasWeightEstimates ? changeQuant : undefined}
           />
         )}
       </div>

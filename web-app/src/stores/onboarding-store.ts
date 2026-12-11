@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
+import { ONBOARDING_FLOW } from '@/lib/onboarding/steps'
 import { localStorageKey } from '@/constants/localStorage'
 import type { OnboardingJob, OnboardingJobPhase } from '@/lib/onboarding/jobs'
 import type {
@@ -23,6 +24,11 @@ export type OnboardingDestination = 'chat' | 'endpoint' | 'agents'
 export type OnboardingChoiceSource = 'download' | 'library' | 'scan' | 'builtin'
 
 export type OnboardingChoice = {
+  /** The device build required by this Prism file; null when none was offered. */
+  prismBuild?: string | null
+  hardwareModels?: import('@/lib/onboarding/hardware-models').HardwareModel[]
+  pendingDownload?: import('@/lib/onboarding/start-download').OnboardingDownload
+  atomicEngineFile?: boolean
   source: OnboardingChoiceSource
   /** The provider the model answers from once it is ready. */
   provider: string
@@ -44,6 +50,8 @@ type OnboardingData = {
   step: OnboardingStepId | null
   startedAt: number | null
   choice: OnboardingChoice | null
+  selectedEngine: string | null
+  engineProvider: string | null
   selectedModelKey: string | null
   jobs: OnboardingJob[]
   permissions: Partial<Record<string, OnboardingPermissionResult>>
@@ -84,7 +92,9 @@ type OnboardingState = OnboardingData & {
 }
 
 const initialData: OnboardingData = {
-  variant: 'full',
+  variant: ONBOARDING_FLOW,
+  engineProvider: null,
+  selectedEngine: null,
   phase: 'idle',
   step: null,
   startedAt: null,
@@ -109,7 +119,8 @@ export const useOnboardingStore = create<OnboardingState>()(
             : state
         ),
       goTo: (step) => set({ step }),
-      choose: (choice) => set({ choice }),
+      choose: (choice) =>
+        set({ choice, engineProvider: null, selectedEngine: null }),
       selectModelOption: (selectedModelKey) => set({ selectedModelKey }),
       enqueue: (job) =>
         set((state) => {
@@ -168,7 +179,7 @@ export const useOnboardingStore = create<OnboardingState>()(
     {
       name: localStorageKey.onboarding,
       storage: createJSONStorage(() => localStorage),
-      version: 2,
+      version: 3,
       migrate: (persisted) => {
         const saved = persisted as OnboardingData & {
           modelEngine?: string
@@ -177,6 +188,14 @@ export const useOnboardingStore = create<OnboardingState>()(
         const { modelEngine, modelSelections, ...state } = saved
         return {
           ...state,
+          variant: ONBOARDING_FLOW,
+          step:
+            state.phase === 'active' || state.phase === 'handedOff'
+              ? state.choice
+                ? 'engine'
+                : 'model'
+              : null,
+          engineProvider: null,
           selectedModelKey:
             saved.selectedModelKey ??
             (modelEngine ? modelSelections?.[modelEngine] : null) ??
@@ -185,6 +204,8 @@ export const useOnboardingStore = create<OnboardingState>()(
       },
       partialize: (state): OnboardingData => ({
         variant: state.variant,
+        engineProvider: state.engineProvider,
+        selectedEngine: state.selectedEngine,
         phase: state.phase,
         step: state.step,
         startedAt: state.startedAt,

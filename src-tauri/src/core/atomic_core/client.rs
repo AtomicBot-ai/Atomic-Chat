@@ -131,15 +131,29 @@ pub struct ControlClient {
 
 impl ControlClient {
     pub fn new(base_url: impl Into<String>, token: impl Into<String>) -> Result<Self, CoreError> {
-        let http = reqwest::Client::builder()
+        Self::with_connection_reuse(base_url, token, !cfg!(target_os = "windows"))
+    }
+
+    fn with_connection_reuse(
+        base_url: impl Into<String>,
+        token: impl Into<String>,
+        reuse: bool,
+    ) -> Result<Self, CoreError> {
+        let builder = reqwest::Client::builder()
             // The control API is on loopback. An HTTP_PROXY in the user's
             // environment — common on corporate machines — would otherwise send
             // these requests, token and all, to the proxy.
-            .no_proxy()
-            .build()
-            .map_err(|e| {
-                CoreError::unreachable("Could not create an HTTP client", e.to_string())
-            })?;
+            .no_proxy();
+        // On Windows, Bun can stall reading a POST body on the socket just
+        // used for the health probe. Keep the loopback control calls independent.
+        let builder = if reuse {
+            builder
+        } else {
+            builder.pool_max_idle_per_host(0)
+        };
+        let http = builder.build().map_err(|e| {
+            CoreError::unreachable("Could not create an HTTP client", e.to_string())
+        })?;
         Ok(Self {
             base_url: base_url.into(),
             token: token.into(),
@@ -396,6 +410,9 @@ fn control_call_timeout(method: &reqwest::Method, path: &str) -> Option<Duration
                 || ((path.starts_with("/backends/") || path.starts_with("/engine-builds/"))
                     && path.ends_with("/install"))
                 || (path.starts_with("/engines/") && path.ends_with("/update"))
+                || (path.starts_with("/models/splash/maintenance/")
+                    && (path.ends_with("/stage") || path.ends_with("/confirm")
+                        || path.ends_with("/decide") || path.ends_with("/finish")))
                 || path == "/loras/import"
                 || path == "/diffusion/model/load"
                 || path == "/audio/model/load"
@@ -699,6 +716,16 @@ mod tests {
 
         assert_eq!(error.code, "CORE_PROTOCOL_MISMATCH");
         assert!(error.message.contains("protocol 1"), "{}", error.message);
+    }
+
+    #[tokio::test]
+    async fn windows_registration_uses_a_new_socket_after_health() {
+        let core = FakeCore::start().await;
+        let client =
+            ControlClient::with_connection_reuse(core.base_url(), core.token(), false).unwrap();
+        client.health().await.unwrap();
+        client.register("atomic-chat-app", 42).await.unwrap();
+        assert_eq!(core.connection_count(), 2);
     }
 
     #[tokio::test]

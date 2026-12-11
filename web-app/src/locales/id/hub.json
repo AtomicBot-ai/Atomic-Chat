@@ -17,6 +17,8 @@
   "useAsDecisionModel": "Gunakan sebagai model decision",
   "downloadModel": "Unduh model",
   "modelInfo": "Model information",
+  "downloadForbidden": "Server menolak akses ke file ini (HTTP 403). Muat ulang katalog model dan coba lagi.",
+  "downloadGated": "Minta akses di halaman model di Hugging Face dan masukkan token yang memiliki akses di Pengaturan.",
   "downloadFailed": "Failed to start download",
   "tools": "Alat",
   "searchPlaceholder": "Cari model…",

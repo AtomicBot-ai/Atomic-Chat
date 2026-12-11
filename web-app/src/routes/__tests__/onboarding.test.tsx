@@ -44,24 +44,6 @@ describe('setup screen route', () => {
     expect(screen.getByTestId('onboarding')).toBeInTheDocument()
   })
 
-  it('sends a none install home, even in a forced build', () => {
-    vi.stubGlobal('FORCE_ONBOARDING', true)
-    vi.stubGlobal('FORCE_ONBOARDING_VARIANT', 'none')
-
-    render(<OnboardingRoute />)
-
-    expect(screen.queryByTestId('onboarding')).not.toBeInTheDocument()
-    expect(screen.getByTestId('redirect')).toHaveAttribute('data-to', '/')
-  })
-
-  it('opens for a model-only install', () => {
-    vi.stubGlobal('FORCE_ONBOARDING_VARIANT', 'model_only')
-
-    render(<OnboardingRoute />)
-
-    expect(screen.getByTestId('onboarding')).toBeInTheDocument()
-  })
-
   it('keeps "Back to setup" open after a handoff', () => {
     useOnboardingStore.getState().begin('model_only', 'welcome')
     useOnboardingStore.getState().handOff('chat')

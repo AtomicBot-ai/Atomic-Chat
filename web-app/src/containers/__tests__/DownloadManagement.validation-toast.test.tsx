@@ -3,15 +3,39 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DownloadEvent } from '@janhq/core'
 import { Toaster, toast } from 'sonner'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
+import { useModelProvider } from '@/hooks/useModelProvider'
+
+const splash = vi.hoisted(() => ({
+  list: vi.fn(),
+  getProviders: vi.fn(),
+  jobChanged: undefined as ((event: { payload: unknown }) => void) | undefined,
+}))
+vi.mock('@/services/splash/install', async (original) => ({
+  ...(await original<typeof import('@/services/splash/install')>()),
+  collectUnusedSplashDrafts: vi.fn(),
+  listSplashJobs: splash.list,
+}))
+vi.mock('@tauri-apps/api/event', async (original) => ({
+  ...(await original<typeof import('@tauri-apps/api/event')>()),
+  listen: vi.fn(async (name: string, handler: (event: { payload: unknown }) => void) => {
+    if (name === 'atomic-splash-job-changed') splash.jobChanged = handler
+    return () => {
+      if (splash.jobChanged === handler) splash.jobChanged = undefined
+    }
+  }),
+}))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('@/i18n/react-i18next-compat', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
-vi.mock('@/hooks/useServiceHub', () => ({
-  useServiceHub: () => ({ models: () => ({ abortDownload: vi.fn() }) }),
-  getServiceHub: () => ({}),
-}))
+vi.mock('@/hooks/useServiceHub', () => {
+  const serviceHub = {
+    models: () => ({ abortDownload: vi.fn() }),
+    providers: () => ({ getProviders: splash.getProviders }),
+  }
+  return { useServiceHub: () => serviceHub, getServiceHub: () => serviceHub }
+})
 // One object for every render: the component mirrors it into state from an
 // effect keyed on its identity.
 const appUpdater = vi.hoisted(() => ({
@@ -90,6 +114,82 @@ describe('DownloadManagement — the "verifying…" toast', () => {
     expect(screen.getByText(FINISHING)).toBeInTheDocument()
   })
 
+  it('shows only the Splash job validation and closes it when the job finishes', async () => {
+    const id = '00000000-0000-4000-8000-000000000001'
+    const draft = 'f'.repeat(64)
+    const task = `splash-${id}`
+    const previous = useModelProvider.getState().providers
+    useModelProvider.setState({ providers: [{ provider: 'splash' } as ModelProvider] })
+    splash.list.mockResolvedValue([{ id, draft_key: draft, phase: 'transferring', running: true }])
+    try {
+      await act(async () => { renderWithToaster() })
+      act(() => {
+        emit(DownloadEvent.onModelValidationStarted, { modelId: draft, downloadType: 'Model' })
+        emit(DownloadEvent.onModelValidationStarted, { modelId: task, downloadType: 'Model' })
+      })
+      const verifyingFiles = 'hub:splash.verifyingFiles'
+      expect(await screen.findByText(verifyingFiles)).toBeVisible()
+      expect(screen.queryByText('common:toast.modelValidationStarted.title')).not.toBeInTheDocument()
+
+      act(() => emit(DownloadEvent.onFileDownloadSuccess, { modelId: task, downloadType: 'Model' }))
+      await waitFor(() => expect(screen.queryByText(verifyingFiles)).not.toBeInTheDocument())
+    } finally {
+      act(() => useModelProvider.setState({ providers: previous }))
+    }
+  })
+
+  it('refreshes Splash bindings for an installation that finished after the webview lost its reply', async () => {
+    const previous = useModelProvider.getState().providers
+    const published = {
+      model_id: 'atomic/fixture-text-adapter',
+      variant_id: 'fixture-text-adapter',
+      owner: { provider: 'llamacpp-upstream', model_id: 'atomic-splash-fixture-text', variant_id: 'fixture' },
+    }
+    const launchId = 'splash-binding:' + 'a'.repeat(64)
+    useModelProvider.setState({ providers: [{ provider: 'splash', models: [], settings: [] } as ModelProvider] })
+    splash.list.mockResolvedValue([{ ...published, phase: 'installed', running: false }])
+    splash.getProviders.mockResolvedValue([{
+      provider: 'splash', settings: [], models: [{ id: launchId, splash: { ...published, launch_id: launchId } }],
+    }])
+    try {
+      await act(async () => { renderWithToaster() })
+      expect(splash.getProviders).toHaveBeenCalledTimes(1)
+      expect(useModelProvider.getState().providers.find(({ provider }) => provider === 'splash')?.models)
+        .toEqual([expect.objectContaining({ id: launchId })])
+    } finally {
+      act(() => useModelProvider.setState({ providers: previous }))
+    }
+  })
+
+  it.each(['preparing', 'installed'] as const)('closes the Splash validation toast when the native job advances to %s without a download reply', async (phase) => {
+    const id = '00000000-0000-4000-8000-000000000002'
+    const modelId = `splash-${id}`
+    const binding = { model_id: 'atomic/fixture', variant_id: 'fixture' }
+    const previous = useModelProvider.getState().providers
+    useModelProvider.setState({
+      providers: [{ provider: 'splash', models: [{ id: 'fixture', splash: binding }] } as ModelProvider],
+    })
+    splash.list.mockResolvedValue([{ id, phase: 'transferring', running: true }])
+    const loading = vi.spyOn(toast, 'loading')
+    try {
+      await act(async () => { renderWithToaster() })
+      const startValidation = () =>
+        emit(DownloadEvent.onModelValidationStarted, { modelId, downloadType: 'Model' })
+      act(startValidation)
+      const verifyingFiles = 'hub:splash.verifyingFiles'
+      expect(await screen.findByText(verifyingFiles)).toBeVisible()
+
+      act(() => splash.jobChanged?.({ payload: { id, phase, running: phase === 'preparing', ...binding } }))
+      await waitFor(() => expect(screen.queryByText(verifyingFiles)).not.toBeInTheDocument())
+
+      act(startValidation)
+      expect(loading).toHaveBeenCalledTimes(1)
+    } finally {
+      loading.mockRestore()
+      act(() => useModelProvider.setState({ providers: previous }))
+    }
+  })
+
   it.each([
     'Remote file changed: expected 8 bytes, server reports 6 bytes.',
     'Server rejected the saved download offset 6: HTTP 416.',
@@ -113,6 +213,57 @@ describe('DownloadManagement — the "verifying…" toast', () => {
       expect(useDownloadStore.getState().resumableDownloads.has(TASK)).toBe(
         true
       )
+    }
+  )
+
+  it.each([
+    ['<Error><Code>AccessDenied</Code></Error>', 'hub:downloadForbidden'],
+    ['Access to model org/model is restricted.', 'hub:downloadGated'],
+  ])('explains a 403 based on the server response (%s)', async (body, key) => {
+    renderWithToaster()
+    act(() =>
+      emit(DownloadEvent.onFileDownloadError, {
+        modelId: TASK,
+        downloadType: 'Model',
+        error: 'Failed to download: HTTP status 403 Forbidden, ' + body,
+      })
+    )
+    expect(await screen.findByText(key)).toBeVisible()
+    expect(screen.queryByText(/Accept model license/i)).toBeNull()
+  })
+
+  it('explains a restricted repository on HTTP 401 and links to Settings', async () => {
+    renderWithToaster()
+    act(() =>
+      emit(DownloadEvent.onFileDownloadError, {
+        modelId: TASK,
+        error:
+          'HTTP status 401 Unauthorized, Access to model org/repo is restricted.',
+      })
+    )
+    expect(await screen.findByText('hub:downloadGated')).toBeVisible()
+    expect(screen.getByText('settings:shortcuts.goToSettings')).toBeVisible()
+  })
+
+  it.each([
+    '[disk_full] Not enough free disk space: 28.2 GB needed, 20.4 GB available',
+    'Not enough free disk space to install the engine: 2.8 GB needed, 2.4 GB free.',
+  ])(
+    'offers the data folder setting for a model or engine space refusal (%s)',
+    async (error) => {
+      renderWithToaster()
+      act(() =>
+        emit(DownloadEvent.onFileDownloadError, { modelId: TASK, error })
+      )
+      expect(
+        await screen.findByText('common:toast.downloadDiskFull.title')
+      ).toBeVisible()
+      expect(
+        screen.getByText('hub:prismBlocker_insufficient_disk_space')
+      ).toBeVisible()
+      expect(
+        screen.getByText('common:toast.downloadWontFit.changeFolder')
+      ).toBeVisible()
     }
   )
 

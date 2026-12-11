@@ -6,6 +6,7 @@
  * verdict (fit, the core's managed and Foundry checks), never the file format's.
  */
 
+import { invoke } from '@tauri-apps/api/core'
 import { atomicEngineCards, atomicEngineDiscoveryCards } from '@/services/models/hf-catalog'
 import { parseHubFileUrl } from '@/lib/model-setup'
 import { getProviderTitle } from '@/lib/utils'
@@ -27,7 +28,8 @@ export const HUB_ENGINES = [
   { id: 'fastflowlm', format: 'fastflowlm' },
   { id: 'atomic-engine', format: 'gguf' },
   { id: 'strata', format: 'strata' },
-] as const satisfies readonly { id: string; format: ModelFormat }[]
+  { id: 'splash', format: null },
+] as const satisfies readonly { id: string; format: ModelFormat | null }[]
 
 export type HubEngine = (typeof HUB_ENGINES)[number]
 export type HubEngineId = HubEngine['id']
@@ -48,6 +50,13 @@ export function atomicEngineCard(model: CatalogModel) {
   return atomicEngineDiscoveryCards().get(modelRepo(model).toLowerCase())
 }
 
+export const checkAtomicEngineModel = (modelId: string) =>
+  invoke<{ quants: string[] }>('atomic_core_call', {
+    method: 'POST',
+    path: '/models/atomic-engine/check',
+    body: { model_id: modelId },
+  })
+
 export function isAtomicEngineFile(model: CatalogModel, url: string) {
   const source = parseHubFileUrl(url)
   const card = atomicEngineCards().get(modelRepo(model).toLowerCase())
@@ -62,11 +71,25 @@ export function isAtomicEngineFile(model: CatalogModel, url: string) {
 const PRISM_NAME = /prism[- ]?ml|bonsai/i
 const PRISM_QUANT = /(?:PQ2_0|PTQ1_0)/i
 
+export function isPrismGguf(name: string, file: string) {
+  return PRISM_NAME.test(name) || PRISM_QUANT.test(file)
+}
+
 /**
  * The engines that may run `model`, listed under `format` (the format the Hub shows). A managed
  * checkpoint is one for every managed engine, so it reads as the managed format on screen.
  */
 export function modelEngineIds(
+  model: CatalogModel,
+  format?: ModelFormat
+): HubEngineId[] {
+  const existing = nativeModelEngineIds(model, format)
+  return model.splashProfiles?.length || model.splashBindings?.length || model.splashCandidate
+    ? [...existing, 'splash']
+    : existing
+}
+
+function nativeModelEngineIds(
   model: CatalogModel,
   format?: ModelFormat
 ): HubEngineId[] {
@@ -86,10 +109,7 @@ export function modelEngineIds(
   const files = (model.quants ?? [])
     .map((quant) => `${quant.model_id} ${quant.path}`)
     .join(' ')
-  if (
-    PRISM_NAME.test(`${model.model_name} ${model.developer ?? ''}`) ||
-    PRISM_QUANT.test(files)
-  ) {
+  if (isPrismGguf(`${model.model_name} ${model.developer ?? ''}`, files)) {
     return ['atomic-prism']
   }
   if (

@@ -16,6 +16,7 @@ import { EMBEDDING_MODEL_ID } from '@/constants/models'
 import { managedEngines } from '@/lib/managed-engines'
 import { sanitizeModelId } from '@/lib/utils'
 import type { CatalogModel } from '@/services/models/types'
+import type { SplashBinding } from '@atomic-chat/core/contracts'
 
 /**
  * Every llama.cpp provider registers downloads: the fork, the upstream build
@@ -324,6 +325,10 @@ export function collectInstalledModels(
 ): CatalogModel[] {
   const { local, managed, foundry, liteRt, geniex, fastFlowLm, strata } =
     collectLocalModels(providers)
+  const splash =
+    providers
+      .find(({ provider }) => provider === 'splash')
+      ?.models.flatMap(({ splash }) => (splash ? [splash] : [])) ?? []
   if (
     local.size === 0 &&
     managed.size === 0 &&
@@ -331,13 +336,45 @@ export function collectInstalledModels(
     liteRt.size === 0 &&
     geniex.size === 0 &&
     fastFlowLm.size === 0 &&
-    strata.size === 0
+    strata.size === 0 &&
+    splash.length === 0
   ) {
     return []
   }
 
   const claimed = { local: new Set<string>(), managed: new Set<string>() }
   const rows: CatalogModel[] = []
+  const splashByOwner = new Map<string, SplashBinding[]>()
+  const key = (provider: string, modelId: string) =>
+    JSON.stringify([provider === 'llamacpp' ? 'llamacpp-upstream' : provider, modelId])
+  for (const binding of splash) {
+    const owner = key(binding.owner.provider, binding.owner.model_id)
+    const bindings = splashByOwner.get(owner) ?? []
+    bindings.push(binding)
+    splashByOwner.set(owner, bindings)
+  }
+  const registeredOwners = new Set<string>()
+  if (splashByOwner.size) {
+    for (const { provider, models } of providers) {
+      for (const { id } of models) {
+        const owner = key(provider, id)
+        if (splashByOwner.has(owner)) registeredOwners.add(owner)
+      }
+    }
+  }
+  const attach = (row: CatalogModel, ids: string[], engines: readonly string[]) => {
+    if (!registeredOwners.size) return row
+    const matches = ids.flatMap((id) =>
+      engines.flatMap((engine) => {
+        const owner = key(engine, id)
+        if (!registeredOwners.delete(owner)) return []
+        const bindings = splashByOwner.get(owner) ?? []
+        splashByOwner.delete(owner)
+        return bindings
+      })
+    )
+    return matches.length ? { ...row, splashBindings: matches } : row
+  }
 
   for (const entry of catalog) {
     // A Foundry Local, LiteRT-LM or GenieX model is never claimed by a catalog entry: it is listed
@@ -357,7 +394,7 @@ export function collectInstalledModels(
     const matches = candidateIds(entry).filter((id) => installed.has(id))
     if (matches.length === 0) continue
     for (const id of matches) taken.add(id)
-    rows.push(entry)
+    rows.push(entry.is_managed ? entry : attach(entry, matches, LOCAL_PROVIDERS))
   }
 
   for (const [installed, taken] of [
@@ -371,10 +408,28 @@ export function collectInstalledModels(
   ] as const) {
     for (const [id, model] of installed) {
       if (taken.has(id)) continue
-      rows.push(synthesizeEntry(id, model))
+      const engines = model.kind === 'gguf'
+        ? LLAMACPP_PROVIDERS
+        : model.kind === 'mlx'
+          ? [MLX_PROVIDER]
+          : model.kind === 'strata' ? ['strata'] : []
+      rows.push(attach(synthesizeEntry(id, model), [id], engines))
     }
   }
 
+  for (const splashBindings of splashByOwner.values()) {
+    const binding = splashBindings[0]
+    rows.push({
+      model_name: binding.launch_id
+        ? 'splash-owner:' + encodeURIComponent(key(binding.owner.provider, binding.owner.model_id))
+        : binding.model_id,
+      splashLibrary: { name: binding.model_id },
+      description: binding.owner.model_id,
+      downloads: 0,
+      is_mlx: binding.owner.provider === 'mlx',
+      splashBindings,
+    })
+  }
   return rows
 }
 
@@ -390,6 +445,9 @@ export function filterInstalledBySearch(
   const query = searchValue.trim().toLowerCase()
   if (query.length === 0) return [...models]
   return models.filter((model) =>
-    `${model.model_name} ${model.developer ?? ''} ${model.displayName ?? ''}`.toLowerCase().includes(query)
+    [
+      model.model_name, model.developer, model.displayName, model.splashLibrary?.name,
+      ...model.splashBindings?.map(({ owner, variant_id }) => `${owner.model_id} ${variant_id}`) ?? [],
+    ].join(' ').toLowerCase().includes(query)
   )
 }

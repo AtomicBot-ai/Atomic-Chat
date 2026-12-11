@@ -150,6 +150,24 @@ describe('DownloadPanel width', () => {
     expect(screen.getByRole('region')).toHaveClass(PANEL_WIDTH_CLASS)
   })
 
+  it('counts shared Splash draft bytes once when a paused job and its successor both report them', () => {
+    render(<DownloadPanel items={[
+      row('splash-paused', {
+        paused: true, current: 40, total: 100,
+        sharedDraft: { key: 'pinned-draft', current: 30, total: 60 },
+      }),
+      row('splash-active', {
+        current: 70, total: 100,
+        sharedDraft: { key: 'pinned-draft', current: 40, total: 60 },
+      }),
+    ]} />)
+
+    fireEvent.click(screen.getByLabelText('common:downloadPanel.collapse'))
+    const pill = screen.getByLabelText('common:downloadPanel.expand')
+    expect(within(pill).getByText('57%')).toBeInTheDocument()
+    expect(within(pill).getByText('2')).toBeInTheDocument()
+  })
+
   it('shows a preparation without inventing byte progress in the row or pill', () => {
     render(
       <DownloadPanel

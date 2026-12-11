@@ -26,6 +26,7 @@ const FIXED_PROVIDERS: ReadonlySet<string> = new Set([
 ])
 const RESTART_PROVIDERS: ReadonlySet<string> = new Set([
   'strata',
+  'splash',
   'atomic-engine',
   'fastflowlm',
   'geniex',

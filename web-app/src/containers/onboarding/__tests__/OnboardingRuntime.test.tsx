@@ -579,6 +579,19 @@ describe('OnboardingRuntime', () => {
       ).toEqual({ provider: 'llamacpp-upstream', model: chat.taskId })
     })
 
+    it('does not auto-select the incompatible model when its download completes after a confirmed skip', () => {
+      startRun([chat])
+      const run = useOnboardingStore.getState()
+      run.choose({ ...run.choice!, provider: 'mlx' })
+      useOnboardingStore.setState({ engineProvider: 'llamacpp-upstream' })
+      downloadingChat()
+      render(<OnboardingRuntime />)
+      setProviders([{ ...local([chat.taskId]), provider: 'mlx' }])
+      expect(phaseOf(chat.key)).toBe('done')
+      expect(useModelProvider.getState().selectedModel).toBeNull()
+      expect(screen.queryByTestId('onboarding-handoff')).not.toBeInTheDocument()
+    })
+
     it('never replaces a model the user picked meanwhile', () => {
       startRun([chat])
       downloadingChat()

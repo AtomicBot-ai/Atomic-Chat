@@ -1,4 +1,29 @@
 {
+  "githubStar": {
+    "title": "喜欢 Atomic Chat 吗？",
+    "description": "点一颗星，让更多人发现这个项目。",
+    "action": "在 GitHub 上点个星"
+  },
+  "pi": {
+    "needsInput": "等待输入",
+    "cloneTask": "克隆任务",
+    "cloneTitle": "副本 — {{title}}",
+    "cloneWait": "请等待当前轮次结束。",
+    "yourAnswer": "自定义回答",
+    "skipQuestions": "全部跳过",
+    "questionSkipped": "已跳过",
+    "inputRequired": "智能体正在等待你的回答",
+    "composerActions": "聊天操作",
+    "openPlan": "在侧边栏打开计划",
+    "returnPlan": "返回聊天查看计划",
+    "downloadPlan": "下载 Markdown",
+    "exportFailed": "无法保存计划。",
+    "planChanges": "想对计划做哪些调整？",
+    "implementPrompt": "执行此计划？",
+    "planMode": "计划",
+    "exitPlanMode": "退出规划模式",
+    "executePlan": "执行计划"
+  },
   "agentWorkspace": {
     "workingDirectory": "工作目录",
     "choose": "选择文件夹"

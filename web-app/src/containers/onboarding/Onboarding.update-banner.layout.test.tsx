@@ -12,7 +12,6 @@ import { settle, withTranslations } from '@/test/layout'
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
   useRouter: () => ({ state: { location: { pathname: '/' } } }),
-  // The server step reaches the Server pages' model picker, which links out.
   Link: ({ children }: { children?: React.ReactNode }) => <a>{children}</a>,
 }))
 
@@ -20,23 +19,12 @@ vi.mock('posthog-js', () => ({
   default: { capture: vi.fn() },
 }))
 
-// Welcome and Model only: the steps that depend on the machine have nothing
-// to do with how the shell stacks against the banner.
-vi.mock('@/containers/onboarding/useStepContext', () => ({
-  useStepContext: () => ({
-    winOrLinux: false,
-    backendStepDone: false,
-    permissionRows: 0,
-    cloudProviders: 0,
-    mediaCards: 0,
-    localApiServer: false,
-    accounts: false,
-  }),
+vi.mock('@/containers/onboarding/steps/ModelStep', () => ({
+  ModelStep: () => <button>Choose model</button>,
 }))
 
-// Never drawn on Welcome; mocked so its catalog stores stay unimported.
-vi.mock('@/containers/onboarding/steps/ModelStep', () => ({
-  ModelStep: () => null,
+vi.mock('@/containers/onboarding/DownloadStrip', () => ({
+  DownloadStrip: () => null,
 }))
 
 describe('onboarding notification stacking', () => {
@@ -76,8 +64,8 @@ describe('onboarding notification stacking', () => {
     const { rerender } = render(app(false))
     const shell = await screen.findByTestId('onboarding')
     const banner = await screen.findByTestId('app-update-banner')
-    const skip = screen.getByRole('button', { name: /Skip setup/ })
-    const primary = screen.getByRole('button', { name: /get set up/ })
+    const skip = screen.getByRole('button', { name: /Skip model selection/ })
+    const primary = screen.getByRole('button', { name: /Choose model/ })
     await settle(document.body)
 
     // The flow covers the whole window at z-30; the banner sits in the corner

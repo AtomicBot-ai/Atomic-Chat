@@ -472,6 +472,8 @@
   },
   "skills": "스킬",
   "pluginsMenu": {
+    "packages": "패키지",
+    "browsePackages": "패키지 둘러보기",
     "title": "플러그인",
     "emptySkills": "아직 스킬이 없습니다",
     "manageSkills": "스킬 관리"

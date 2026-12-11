@@ -937,6 +937,7 @@ pub async fn _download_files_internal(
     cancel_token: CancellationToken,
 ) -> Result<(), String> {
     log::info!("Start download task: {task_id}");
+    let cancel_token = cancel_token.child_token();
 
     let header_map = _convert_headers(headers).map_err(err_to_string)?;
 
@@ -1076,8 +1077,11 @@ pub async fn _download_files_internal(
 
     // Wait for all downloads to complete
     let mut validation_tasks = Vec::new();
+    let mut failure = None;
     for (task, item) in download_tasks.into_iter().zip(items.iter()) {
-        let result = task.await.map_err(|e| format!("Task join error: {e}"))?;
+        let result = task
+            .await
+            .unwrap_or_else(|error| Err(format!("Task join error: {error}")));
 
         match result {
             // A finished copy found on disk was checked on the way in.
@@ -1103,7 +1107,10 @@ pub async fn _download_files_internal(
                 });
                 validation_tasks.push((validation_task, downloaded_path, item.clone()));
             }
-            Err(e) => return Err(e),
+            Err(error) => {
+                failure.get_or_insert(error);
+                cancel_token.cancel();
+            }
         }
     }
 
@@ -1126,14 +1133,13 @@ pub async fn _download_files_internal(
             .iter()
             .any(|item| item.sha256.is_some() || item.size.is_some())
     {
-        app.emit(
+        let _ = app.emit(
             "onModelValidationStarted",
             serde_json::json!({
                 "modelId": model_id,
                 "downloadType": "Model",
             }),
-        )
-        .unwrap();
+        );
         log::info!("Starting validation for model: {model_id}");
     }
 
@@ -1141,9 +1147,13 @@ pub async fn _download_files_internal(
     for (validation_task, save_path, _item) in validation_tasks {
         let validation_result = validation_task
             .await
-            .map_err(|e| format!("Validation task join error: {e}"))?;
+            .unwrap_or_else(|error| Err(format!("Validation task join error: {error}")));
 
         if let Err(validation_error) = validation_result {
+            if cancel_token.is_cancelled() {
+                failure.get_or_insert(validation_error);
+                continue;
+            }
             // Clean up the file if validation fails. Logged at warn: this is a
             // deletion of user data (several GB of it, for a model file), and
             // when a report says "the app removed my model" this line is what
@@ -1162,8 +1172,12 @@ pub async fn _download_files_internal(
                 let _ = tokio::fs::remove_dir(parent).await;
             }
 
-            return Err(validation_error);
+            failure.get_or_insert(validation_error);
+            cancel_token.cancel();
         }
+    }
+    if let Some(error) = failure {
+        return Err(error);
     }
 
     // Emit final progress

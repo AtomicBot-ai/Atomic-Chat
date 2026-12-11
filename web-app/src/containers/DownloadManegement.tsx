@@ -1,17 +1,22 @@
+import { showForbiddenDownload } from '@/lib/downloadAccessError'
 import { isStrataTaskId } from '@/services/strata/install'
+import { collectUnusedSplashDrafts, isSplashJobTask, listSplashJobs, splashJobIdFromTask, splashJobTask, type SplashJob } from '@/services/splash/install'
 import { isFastFlowLmDownloadId } from '@/lib/fastflowlm/download-id'
 import {
   useDownloadStore,
   type DownloadProgressProps,
   type DownloadStage,
+  type SharedDraftProgress,
 } from '@/hooks/useDownloadStore'
 import { useProxyConfig } from '@/hooks/useProxyConfig'
 import { useServiceHub } from '@/hooks/useServiceHub'
+import { useModelProvider } from '@/hooks/useModelProvider'
 import { DownloadEvent, DownloadState, events } from '@janhq/core'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useNavigate } from '@tanstack/react-router'
+import { listen } from '@tauri-apps/api/event'
 import { route } from '@/constants/routes'
 import { DownloadPanel } from '@/containers/downloads/DownloadPanel'
 import type { DownloadRowProps } from '@/containers/downloads/DownloadProgressRow'
@@ -19,6 +24,7 @@ import {
   cancelDownload,
   clearDownloadCancellationRequested,
   isDownloadCancellationError,
+  isDownloadShutdown,
   wasDownloadCancellationRequested,
 } from '@/lib/downloadCancellation'
 import {
@@ -143,7 +149,7 @@ function downloadRowName(
     (isFoundryLocalDownloadId(id) && origins[id]) ||
     (isLiteRtLmDownloadId(id) && origins[id]) ||
     (isGeniexDownloadId(id) && origins[id]) ||
-    ((isFastFlowLmDownloadId(id) || isStrataTaskId(id)) && origins[id]) ||
+    ((isFastFlowLmDownloadId(id) || isStrataTaskId(id) || isSplashJobTask(id)) && origins[id]) ||
     (isEmbeddingDownloadTaskId(id) &&
       embeddingCatalog.models.find(
         (model) => embeddingDownloadTaskId(model.id) === id
@@ -229,7 +235,87 @@ export function DownloadManagement({
   // The downloads that reported progress and have not ended yet, for
   // `notifyDownloadFinished`.
   const inFlight = useRef(new Set<string>())
+  const splashDrafts = useRef(new Set<string>())
+  const splashJobs = useRef(new Map<string, SplashJob>())
   const serviceHub = useServiceHub()
+  const splashAvailable = useModelProvider((state) => state.providers.some(({ provider }) => provider === 'splash'))
+  useEffect(() => {
+    if (!splashAvailable) return
+    let active = true
+    const rememberJob = (job: SplashJob) => {
+      const task = splashJobTask(job.id)
+      splashJobs.current.set(task, job)
+      if (job.phase !== 'transferring' || job.running === false)
+        toast.dismiss(`model-validation-started-${task}`)
+      const { draft_key } = job
+      if (!draft_key || splashDrafts.current.has(draft_key)) return
+      splashDrafts.current.add(draft_key)
+      // Splash publishes the terminal event for the job UUID, while the
+      // nested downloader identifies this validation by its draft key.
+      toast.dismiss(`model-validation-started-${draft_key}`)
+    }
+    const refreshPublishedBindings = (jobs: SplashJob[]) => {
+      const state = useModelProvider.getState()
+      const bindings = state.providers.find(({ provider }) => provider === 'splash')?.models ?? []
+      if (!jobs.some((job) => job.phase === 'installed' && !bindings.some(({ splash }) =>
+        splash?.model_id === job.model_id && splash.variant_id === job.variant_id &&
+        (!job.owner || (
+          splash.owner.provider === job.owner.provider && splash.owner.model_id === job.owner.model_id &&
+          splash.owner.variant_id === job.owner.variant_id
+        ))
+      ))) return
+      void serviceHub.providers().getProviders().then((providers) => {
+        if (active) state.setProviders(providers)
+      }).catch(console.warn)
+    }
+    const changed = new Set<string>()
+    const unlisten = Promise.allSettled([
+      listen<SplashJob>('atomic-splash-job-changed', ({ payload }) => {
+        if (!active) return
+        changed.add(payload.id)
+        rememberJob(payload)
+        refreshPublishedBindings([payload])
+      }),
+      listen('atomic-splash-source-removal-recovered', () => {
+        if (!active) return
+        void serviceHub.providers().getProviders().then((providers) => {
+          if (active) useModelProvider.getState().setProviders(providers)
+        }).catch(console.warn)
+      }),
+      listen('atomic-splash-draft-idle', () => { if (active) collectUnusedSplashDrafts() }),
+      listen<{ provider?: string }>('atomic-core://session:unloaded', ({ payload }) => {
+        if (active && payload.provider === 'splash') collectUnusedSplashDrafts()
+      }),
+    ])
+    void unlisten.then(() => active ? listSplashJobs() : []).then((jobs) => {
+      if (!active) return
+      const store = useDownloadStore.getState()
+      for (const job of jobs) {
+        if (changed.has(job.id)) continue
+        rememberJob(job)
+        if (job.running || job.phase === 'installed' || job.phase === 'cancelled') continue
+        const id = splashJobTask(job.id)
+        store.setDownloadOrigin(id, job.name)
+        if (!store.downloads[id]) store.updateProgress(id, 0, job.name, 0, 0)
+        if (job.phase === 'awaiting-confirmation') {
+          store.updateStage(id, { kind: 'splash-confirmation', attempt: 0, maxAttempts: 0 })
+        } else {
+          store.markPausedDownload(id)
+        }
+        store.markResumableDownload(id)
+      }
+      refreshPublishedBindings(jobs)
+      collectUnusedSplashDrafts()
+    }).catch(console.warn)
+    return () => {
+      active = false
+      void unlisten.then((listeners) => {
+        for (const listener of listeners) {
+          if (listener.status === 'fulfilled') listener.value()
+        }
+      })
+    }
+  }, [splashAvailable, serviceHub])
   const imageCatalog = useImageGenerationStore((state) => state.catalog)
   const {
     downloads,
@@ -268,7 +354,7 @@ export function DownloadManagement({
         // Early progress events can arrive before the backend fills `name` or
         // even the mirrored `id`. The store key is still the requested model,
         // so use it rather than rendering a nameless percentage-only row.
-        const modelId = download.id || download.name || downloadKey
+        const modelId = isSplashJobTask(downloadKey) ? downloadKey : download.id || download.name || downloadKey
         return {
           id: modelId,
           name: rowName(modelId),
@@ -277,6 +363,7 @@ export function DownloadManagement({
           total: download.total,
           bytesPerSecond: download.speed?.bytesPerSecond ?? 0,
           stage: download.stage,
+          sharedDraft: download.sharedDraft,
         }
       }
     )
@@ -294,6 +381,7 @@ export function DownloadManagement({
         current: 0,
         total: 0,
         bytesPerSecond: 0,
+        stage: undefined,
       }))
 
     return [...downloadsWithProgress, ...localDownloadsWithoutProgress]
@@ -366,7 +454,10 @@ export function DownloadManagement({
       // The downloader also emits status-only updates while its retry ladders
       // run (`stage`), which carry no byte counts. Feeding those through
       // `updateProgress` would publish 0/0 and rewind the bar (#290).
-      const stage = (state as unknown as { stage?: DownloadStage }).stage
+      const { stage, sharedDraft } = state as DownloadState & {
+        stage?: DownloadStage
+        sharedDraft?: SharedDraftProgress | null
+      }
       if (stage) {
         updateStage(state.modelId, stage)
         return
@@ -376,7 +467,8 @@ export function DownloadManagement({
         state.percent,
         state.modelId,
         state.size?.transferred,
-        state.size?.total
+        state.size?.total,
+        sharedDraft
       )
     },
     [updateProgress, updateStage]
@@ -399,6 +491,16 @@ export function DownloadManagement({
       // cancelled check) used to leave that toast spinning forever next to a
       // download that had already ended.
       toast.dismiss(`model-validation-started-${state.modelId}`)
+
+      // Shutdown interrupts transfers without a user cancellation. Leave the
+      // row and its resume parameters available to startup recovery.
+      if (
+        isDownloadShutdown(err) &&
+        !wasDownloadCancellationRequested(state.modelId)
+      ) {
+        inFlight.current.delete(state.modelId)
+        return
+      }
 
       // Stopping a diffusion transfer for Pause rejects its in-flight
       // download promise. Keep the row and its last progress intact; a real
@@ -454,6 +556,11 @@ export function DownloadManagement({
         }
       )
 
+      if (showForbiddenDownload(state.modelId, err, t)) {
+        clearResumableDownload(state.modelId)
+        return
+      }
+
       if (err.includes('HTTP status 401')) {
         clearResumableDownload(state.modelId)
         toast.error('Hugging Face token required', {
@@ -464,16 +571,6 @@ export function DownloadManagement({
             label: 'Open Settings',
             onClick: () => navigate({ to: route.settings.general }),
           },
-        })
-        return
-      }
-
-      if (err.includes('HTTP status 403')) {
-        clearResumableDownload(state.modelId)
-        toast.error('Accept model license on Hugging Face', {
-          id: 'download-failed',
-          description:
-            'You must accept the model’s license on its Hugging Face page before downloading.',
         })
         return
       }
@@ -536,10 +633,26 @@ export function DownloadManagement({
       const diskKey = diskToastKey[diskReason]
       if (diskKey) {
         markResumableDownload(state.modelId)
+        const space =
+          diskReason === 'disk_full' &&
+          err.match(
+            /(\d+(?:\.\d+)? [KMGT]?i?B) needed, (\d+(?:\.\d+)? [KMGT]?i?B) (?:free|available)\b/i
+          )
         toast.error(t(`${diskKey}.title`), {
           id: 'download-failed',
-          description: t(`${diskKey}.description`),
+          description: space
+            ? t('hub:prismBlocker_insufficient_disk_space', {
+                needed: space[1],
+                free: space[2],
+              })
+            : t(`${diskKey}.description`),
           duration: 30000,
+          ...(diskReason === 'disk_full' && {
+            action: {
+              label: t('common:toast.downloadWontFit.changeFolder'),
+              onClick: () => navigate({ to: route.settings.general }),
+            },
+          }),
         })
         return
       }
@@ -604,6 +717,17 @@ export function DownloadManagement({
 
   const onModelValidationStarted = useCallback(
     (event: { modelId: string; downloadType: string }) => {
+      if (splashDrafts.current.has(event.modelId)) return
+      if (isSplashJobTask(event.modelId)) {
+        const job = splashJobs.current.get(event.modelId)
+        if (job && (job.phase !== 'transferring' || job.running === false)) return
+        toast.loading(t('hub:splash.verifyingFiles'), {
+          id: `model-validation-started-${event.modelId}`,
+          description: t('hub:splash.verifyingFilesDescription'),
+          duration: Infinity,
+        })
+        return
+      }
       console.debug('onModelValidationStarted', event)
 
       const diffusion = describeDiffusionDownloadToast(
@@ -907,6 +1031,7 @@ export function DownloadManagement({
     for (const download of downloadProcesses) {
       // An engine build reads as the engine and its release, not its task id.
       const engine = engineDownloadLabel(download.id)
+      const splashJob = splashJobIdFromTask(download.id)
       rows.push({
         ...download,
         ...(engine && {
@@ -914,11 +1039,15 @@ export function DownloadManagement({
           name: engine.name,
           detail: engine.version,
         }),
+        ...(splashJob && { onOpen: () => void navigate({
+          to: route.hub.index,
+          search: { provider: 'splash', splashJob },
+        }) }),
         paused: pausedDownloads.has(download.id),
-        pausable: isPausableDownload(download.id),
+        pausable: download.stage?.kind !== 'splash-confirmation' && isPausableDownload(download.id),
         onPause: () => handlePauseDownload(download),
         onResume: () => handleResumeDownload(download),
-        onCancel: () => handleCancelDownload(download),
+        onCancel: download.stage?.kind === 'splash-publishing' ? undefined : () => handleCancelDownload(download),
       })
     }
 
@@ -929,6 +1058,7 @@ export function DownloadManagement({
     handlePauseDownload,
     handleResumeDownload,
     handleCancelDownload,
+    navigate,
   ])
 
   const visibleItems = useMemo(

@@ -65,7 +65,56 @@ function tokenCounter(providerId: string): 'llamacpp' | 'core' | 'none' {
   return compactsHistory(providerId) ? 'core' : 'none'
 }
 
-/** The thread's messages as the core measures them: text only, like the chat's own measure. */
+const asText = (value: unknown): string =>
+  value == null ? '' : typeof value === 'string' ? value : JSON.stringify(value)
+
+/** A tool exchange as text, so the meter counts what the model was sent. */
+function toolExchangeText(
+  name: unknown,
+  input: unknown,
+  output: unknown
+): string {
+  return [
+    `${typeof name === 'string' ? name : 'tool'}(${asText(input)})`,
+    asText(output),
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+/**
+ * Tool calls and their results, counted as text alongside the message text.
+ * Stored thread messages keep them in `metadata.tool_calls` (lib/messages.ts);
+ * converted messages may carry them as `tool_call` content parts.
+ */
+export function withToolCallsAsText(message: ThreadMessage): ThreadMessage {
+  const stored = (message.metadata as { tool_calls?: unknown } | undefined)
+    ?.tool_calls
+  const hasParts = message.content.some((c) => c.type === ContentType.ToolCall)
+  if (!hasParts && !Array.isArray(stored)) return message
+  const textPart = (value: string) => ({
+    type: ContentType.Text,
+    text: { value, annotations: [] },
+  })
+
+  const content = hasParts
+    ? message.content.map((part) =>
+        part.type === ContentType.ToolCall
+          ? textPart(toolExchangeText(part.tool_name, part.input, part.output))
+          : part
+      )
+    : [...message.content]
+  if (!hasParts && Array.isArray(stored)) {
+    for (const call of stored) {
+      if (!call?.tool?.function) continue
+      const { name, arguments: args } = call.tool.function
+      content.push(textPart(toolExchangeText(name, args, call.response)))
+    }
+  }
+  return { ...message, content }
+}
+
+/** The thread's messages as the core measures them: text plus tool exchanges. */
 function toMeasureMessages(messages: ThreadMessage[]): ContextChatMessage[] {
   return messages
     .map((message) => ({
@@ -135,12 +184,45 @@ export const useTokensCount = (
     return [summary, ...messages.slice(start)]
   }, [messages, rawCompaction, selectedProvider])
 
+  // Tool results can fill most of the window. Serialize the saved history
+  // once when it changes instead of rebuilding it on every draft keystroke.
+  const countedHistory = useMemo(() => {
+    return sentMessages.map((e) => {
+      // Pull inline file contents stored on the message metadata
+      const inlineFileContents = getInlineFileContents(e.metadata)
+
+      const buildInlineText = (base: string) => {
+        if (!inlineFileContents.length) return base
+        const formatted = inlineFileContents
+          .map((f) => `File: ${f.name || 'attachment'}\n${f.content ?? ''}`)
+          .join('\n\n')
+        return base ? `${base}\n\n${formatted}` : formatted
+      }
+
+      return withToolCallsAsText({
+        ...e,
+        content: e.content.map((c) => ({
+          ...c,
+          text:
+            c.type === 'text'
+              ? {
+                  value: removeReasoningContent(
+                    buildInlineText(c.text?.value ?? '.')
+                  ),
+                  annotations: [],
+                }
+              : c.text,
+        })),
+      })
+    })
+  }, [sentMessages])
+
   // Create messages with current prompt for live calculation.
   // This mirrors the payload sent to token counting by appending the draft
   // user message (text plus any uploaded images) to the existing thread
   // history so the model sees the full context that will be submitted.
   const messagesWithPrompt = useMemo(() => {
-    const result = [...sentMessages]
+    const result = [...countedHistory]
     if (prompt.trim() || (uploadedFiles && uploadedFiles.length > 0)) {
       const content = []
 
@@ -172,35 +254,8 @@ export const useTokensCount = (
         } as ThreadMessage)
       }
     }
-    return result.map((e) => {
-      // Pull inline file contents stored on the message metadata
-      const inlineFileContents = getInlineFileContents(e.metadata)
-
-      const buildInlineText = (base: string) => {
-        if (!inlineFileContents.length) return base
-        const formatted = inlineFileContents
-          .map((f) => `File: ${f.name || 'attachment'}\n${f.content ?? ''}`)
-          .join('\n\n')
-        return base ? `${base}\n\n${formatted}` : formatted
-      }
-
-      return {
-        ...e,
-        content: e.content.map((c) => ({
-          ...c,
-          text:
-            c.type === 'text'
-              ? {
-                  value: removeReasoningContent(
-                    buildInlineText(c.text?.value ?? '.')
-                  ),
-                  annotations: [],
-                }
-              : c.text,
-        })),
-      }
-    })
-  }, [sentMessages, prompt, uploadedFiles])
+    return result
+  }, [countedHistory, prompt, uploadedFiles])
 
   const getMaxTokens = useCallback(() => {
     const maxTokensValue =

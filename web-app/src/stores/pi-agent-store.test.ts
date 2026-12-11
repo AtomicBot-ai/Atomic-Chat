@@ -1,15 +1,28 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { usePackageSelection, usePiPackages } from './pi-packages'
+import { savedAgentInput } from './agent-input-status'
 import { queuedCapture } from '@/lib/telemetry-queue'
 import { heldModels, resetModelLifecycleForTests } from '@/lib/model-lifecycle'
+import { useAgentMode } from '@/hooks/useAgentMode'
 import { usePrompt } from '@/hooks/usePrompt'
 import {
   agentAction,
+  cloneAgentTask,
   emptyView,
+  executeAgentPlan,
   reconnectAgent,
   sendAgent,
   usePiStore,
 } from './pi-agent-store'
-import { attachPi, callPi, startPi } from '@/services/pi-agent/tauri'
+import {
+  attachPi,
+  callPi,
+  cloneSnapshot,
+  persistAgentClone,
+  servedSessionWindow,
+  splashAgentCapabilities,
+  startPi,
+} from '@/services/pi-agent/tauri'
 import { getSamplingParamsForThread } from '@/lib/samplingParams'
 import { ensureServedModelRunning } from '@/utils/servedModel'
 
@@ -23,11 +36,22 @@ const { getActiveModels, pendingSwitch, captureStreamError, served } =
 vi.mock('@/utils/switchModel', () => ({ pendingModelSwitch: pendingSwitch }))
 vi.mock('@/lib/sentry', () => ({ captureHandledError: captureStreamError }))
 vi.mock('@/lib/telemetry-queue', () => ({ queuedCapture: vi.fn() }))
+vi.mock('@/services/provider-registry', async (original) => {
+  const { BASELINE_PROVIDERS } = await import('@/constants/providers')
+  return {
+    ...(await original<typeof import('@/services/provider-registry')>()),
+    getProvidersOrFallback: async () => ({ providers: BASELINE_PROVIDERS, source: 'baseline' }),
+  }
+})
+
 vi.mock('@/services/pi-agent/tauri', () => ({
   callPi: vi.fn(),
+  cloneSnapshot: vi.fn(),
+  persistAgentClone: vi.fn(),
   startPi: vi.fn(),
   attachPi: vi.fn(),
-  strataSessionWindow: async () => 65536,
+  splashAgentCapabilities: vi.fn(),
+  servedSessionWindow: vi.fn(),
 }))
 const { threads } = vi.hoisted(() => ({
   threads: { task: { metadata: { agent: { cwd: '/work' } } } } as Record<
@@ -49,6 +73,9 @@ vi.mock('@/hooks/useThreads', () => ({
   useThreads: {
     getState: () => ({
       threads,
+      addPersistedThread: (copy: Thread) => {
+        threads[copy.id] = copy
+      },
       awaitThreadPersistence: async () => {},
       updateThread: (id: string, changes: Partial<Thread>) => {
         threads[id].metadata = { ...threads[id].metadata, ...changes.metadata }
@@ -63,7 +90,10 @@ vi.mock('@/utils/servedModel', () => ({
 vi.mock('@/hooks/useModelProvider', () => ({
   useModelProvider: {
     getState: () => ({
-      getProviderByName: () => ({ models: [{ id: 'test' }, { id: 'next' }] }),
+      getProviderByName: (provider: string) => ({
+        provider,
+        models: [{ id: 'test' }, { id: 'next' }, { id: served()?.model }],
+      }),
     }),
   },
 }))
@@ -83,9 +113,10 @@ vi.mock('@/lib/model-sampling', () => ({ modelSamplingParams: () => ({}) }))
 
 beforeEach(() => {
   vi.resetAllMocks()
+  useAgentMode.getState().clearAll()
   resetModelLifecycleForTests()
   served.mockReturnValue({ provider: 'strata', model: 'test' })
-  getActiveModels.mockResolvedValue(['test'])
+  getActiveModels.mockImplementation(async () => [served()?.model ?? 'test'])
   vi.mocked(getSamplingParamsForThread).mockReturnValue({
     params: {},
     overridden: false,
@@ -97,11 +128,131 @@ beforeEach(() => {
     sessionFile: 'session',
     model: 'test',
   })
+  vi.mocked(servedSessionWindow).mockResolvedValue(65536)
   vi.mocked(callPi).mockImplementation(async (_id, command) =>
     command === 'get_entries'
       ? { entries: [] }
       : { commands: [], thinkingLevel: 'off' }
   )
+})
+
+it('remembers an answered written question even if the saved transcript still ends at that question', async () => {
+  const receiveHistory = [
+    {
+      id: 'question',
+      type: 'message',
+      message: {
+        role: 'assistant',
+        timestamp: 42,
+        content: 'Please choose.\nWhich platform? (Browser, Desktop)',
+      },
+    },
+  ]
+  vi.mocked(callPi).mockImplementation(async (_, command) =>
+    command === 'get_entries'
+      ? { entries: receiveHistory }
+      : { commands: [], thinkingLevel: 'off' }
+  )
+  vi.mocked(attachPi).mockResolvedValue(true)
+  await reconnectAgent('task')
+  expect(
+    usePiStore.getState().threads.task.writtenQuestion?.questions
+  ).toHaveLength(1)
+  await sendAgent('task', 'Desktop', undefined, (key) => key)
+  expect(savedAgentInput('task')).toEqual({ kind: 'dismissed', at: 42 })
+  usePiStore.setState({ threads: {} })
+  await reconnectAgent('task')
+  expect(usePiStore.getState().threads.task.writtenQuestion).toBeUndefined()
+})
+
+it('marks a submitted prompt pending immediately and launches with the installed package selection', async () => {
+  usePiPackages.setState({ loaded: true })
+  usePackageSelection.setState({ byChat: {}, installedIds: ['calculator'] })
+  try {
+    const send = sendAgent('task', 'calculate', undefined, (key) => key)
+    expect(usePiStore.getState().threads.task).toMatchObject({
+      starting: true,
+      pendingPrompt: { text: 'calculate' },
+    })
+    await send
+    expect(startPi).toHaveBeenCalledWith(
+      expect.objectContaining({ packageIds: ['calculator'] }),
+      expect.any(Function)
+    )
+  } finally {
+    usePiPackages.setState({ loaded: false })
+    usePackageSelection.setState({ byChat: {}, installedIds: undefined })
+  }
+})
+
+it('keeps task cloning out of slash suggestions before and after reconnecting', async () => {
+  expect(emptyView.commands).not.toContain('clone')
+  await sendAgent('task', 'hello', undefined, (key) => key)
+  expect(usePiStore.getState().threads.task.commands).not.toContain('clone')
+  vi.mocked(attachPi).mockResolvedValue(true)
+  await reconnectAgent('task')
+  expect(usePiStore.getState().threads.task.commands).not.toContain('clone')
+})
+
+it('starts Agent with the capabilities and context of the exact running Splash binding', async () => {
+  const launch = 'splash-binding:' + 'a'.repeat(64)
+  served.mockReturnValue({ provider: 'splash', model: launch })
+  vi.mocked(splashAgentCapabilities).mockResolvedValue({
+    tools: true, reasoning: true, vision: false, contextPlan: { maxCtx: 40960 },
+  })
+
+  await sendAgent('task', 'fixture prompt', undefined, (key) => key)
+
+  expect(splashAgentCapabilities).toHaveBeenCalledExactlyOnceWith(launch)
+  expect(startPi).toHaveBeenCalledWith(
+    expect.objectContaining({ provider: 'splash', model: launch, contextWindow: 40960, vision: false }),
+    expect.any(Function)
+  )
+})
+
+it('preserves the prompt when the running Splash context is too short for Agent', async () => {
+  served.mockReturnValue({ provider: 'splash', model: 'test' })
+  vi.mocked(splashAgentCapabilities).mockResolvedValue({
+    tools: true, reasoning: false, vision: false, contextPlan: { maxCtx: 8192 },
+  })
+
+  await sendAgent('task', 'fixture prompt', undefined, (key) => key)
+
+  expect(startPi).not.toHaveBeenCalled()
+  expect(usePiStore.getState().threads.task.error).toContain('chat:pi.splashContext')
+  expect(usePrompt.getState().getDraft('task')).toBe('fixture prompt')
+})
+
+it.each(['fastflowlm', 'mlx', 'foundry-local', 'geniex', 'litert-lm', 'vllm', 'sglang', 'tensorrt-llm', 'atomic-engine', 'strata'])(
+  'starts Agent at the reported window of the running %s model',
+  async (provider) => {
+    served.mockReturnValue({ provider, model: 'exact-model' })
+    vi.mocked(servedSessionWindow).mockResolvedValue(40960)
+
+    await sendAgent('task', 'fixture prompt', undefined, (key) => key)
+
+    expect(servedSessionWindow).toHaveBeenCalledWith(
+      expect.stringMatching(/^http:\/\/127\.0\.0\.1:/), expect.anything(), 'exact-model', provider
+    )
+    expect(startPi).toHaveBeenCalledWith(
+      expect.objectContaining({ provider, model: 'exact-model', contextWindow: 40960 }),
+      expect.any(Function)
+    )
+  }
+)
+
+it.each([
+  ['fastflowlm', 'chat:pi.fastFlowLmContext'],
+  ['vllm', 'chat:pi.sessionContextTooShort'],
+])('preserves the draft when the %s session reports fewer than 32K tokens', async (provider, error) => {
+  served.mockReturnValue({ provider, model: 'test' })
+  vi.mocked(servedSessionWindow).mockResolvedValue(8192)
+
+  await sendAgent('task', 'fixture prompt', undefined, (key) => key)
+
+  expect(startPi).not.toHaveBeenCalled()
+  expect(usePiStore.getState().threads.task.error).toContain(error)
+  expect(usePrompt.getState().getDraft('task')).toBe('fixture prompt')
 })
 
 it.each(['loading', 'handshake'] as const)(
@@ -472,4 +623,99 @@ it('protects the current turn through tool work and submits after the next model
       .mock.calls.filter(([, kind]) => kind === 'prompt')
       .map(([, , args]) => args?.message)
   ).toEqual(['first', 'second'])
+})
+
+it('sends planMode on the first planning turn', async () => {
+  useAgentMode.getState().setPlanMode('task', true)
+  await sendAgent('task', 'Investigate', undefined, (key) => key)
+  expect(threads.task.metadata?.agent?.sessionFile).toBe('session')
+  expect(startPi).toHaveBeenCalledWith(
+    expect.objectContaining({ planMode: true, connectors: [] }),
+    expect.any(Function)
+  )
+})
+
+it('executes only the latest finished plan once and preserves the draft after a failed start', async () => {
+  useAgentMode.getState().setPlanMode('task', true)
+  const plan = 'Review the configuration'
+  const view = {
+    ...emptyView,
+    historyLoaded: true,
+    messages: [
+      {
+        role: 'assistant' as const,
+        id: 'latest',
+        metadata: { proposedPlan: true },
+        parts: [{ type: 'text' as const, text: plan }],
+      },
+    ],
+  }
+  usePiStore.setState({ threads: { task: view } })
+  const run = (text: string) => executeAgentPlan('task', text, (key) => key)
+  await run('Earlier version')
+  expect(startPi).not.toHaveBeenCalled()
+  vi.mocked(startPi).mockRejectedValueOnce(new Error('Cannot start'))
+  usePrompt.getState().setDraft('task', 'Another idea')
+  await run(plan)
+  expect(useAgentMode.getState().planModes.task).toBe(true)
+  expect(usePrompt.getState().getDraft('task')).toBe('Another idea')
+  await Promise.all([run(plan), run(plan)])
+  expect(startPi).toHaveBeenCalledTimes(2)
+  expect(callPi).toHaveBeenCalledWith('task', 'prompt', {
+    message: 'chat:pi.executePlan\n\n' + plan,
+    images: [],
+  })
+  expect(
+    vi.mocked(callPi).mock.calls.filter(([, type]) => type === 'prompt')
+  ).toHaveLength(1)
+  expect(vi.mocked(startPi).mock.lastCall?.[0].planMode).toBe(false)
+  expect(useAgentMode.getState().planModes.task).toBeUndefined()
+})
+
+it('publishes the projected history once and keeps planning on the original chat', async () => {
+  threads.task.metadata = {
+    kind: 'agent',
+    agent: { cwd: '', sessionFile: 'original' },
+  }
+  useAgentMode.getState().setPlanMode('task', true)
+  vi.mocked(cloneSnapshot).mockResolvedValue({
+    revision: ['s', 'a'],
+    entries: [
+      {
+        type: 'message',
+        id: 'a',
+        message: { role: 'assistant', timestamp: 2, content: 'Result' },
+      },
+    ],
+  })
+  vi.mocked(persistAgentClone).mockResolvedValue({
+    id: 'copy',
+    title: 'Copy',
+    updated: 2,
+  })
+  const results = await Promise.all([
+    cloneAgentTask('task'),
+    cloneAgentTask('task'),
+  ])
+  expect(results).toEqual(['copy', undefined])
+  expect(persistAgentClone).toHaveBeenCalledTimes(1)
+  expect(vi.mocked(persistAgentClone).mock.calls[0][3][0]).toMatchObject({
+    id: 'a',
+    role: 'assistant',
+    content: [{ type: 'text', text: { value: 'Result' } }],
+  })
+  expect(useAgentMode.getState().planModes).toEqual({ task: true })
+  expect(threads.copy.title).toBe('Copy')
+  expect(startPi).not.toHaveBeenCalled()
+})
+
+it.each([
+  { streaming: true },
+  { saving: true },
+  { dialogs: [{ id: '1', method: 'confirm' }] },
+])('waits for settlement before cloning %o', async (busy) => {
+  threads.task.metadata = { agent: { cwd: '', sessionFile: 'original' } }
+  usePiStore.setState({ threads: { task: { ...emptyView, ...busy } } })
+  expect(await cloneAgentTask('task')).toBeUndefined()
+  expect(cloneSnapshot).not.toHaveBeenCalled()
 })

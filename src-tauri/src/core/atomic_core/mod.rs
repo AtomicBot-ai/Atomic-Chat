@@ -26,6 +26,12 @@ pub mod cloud;
 pub mod commands;
 pub mod fastflowlm_models;
 pub mod strata_models;
+pub mod splash_models;
+pub mod splash_snapshot;
+mod splash_drafts;
+#[cfg(target_os = "macos")]
+mod splash_draft_cache;
+pub(crate) mod splash_write;
 pub mod fastflowlm_host_step;
 pub mod host_step;
 #[cfg(windows)]

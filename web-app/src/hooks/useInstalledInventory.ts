@@ -9,6 +9,8 @@ import {
   decisionDownloadTaskId,
   deleteDecisionModel,
 } from '@/lib/decision/models'
+import { detachSplashBinding, type SplashRemovalPreview } from '@/services/splash/install'
+import { pauseDownload } from '@/lib/downloadControls'
 import { cancelDownload } from '@/lib/downloadCancellation'
 import { resumeDownload } from '@/lib/downloadResume'
 import {
@@ -97,7 +99,8 @@ export async function removeInventoryItem(
     serviceHub: ServiceHub
     removeVoice: () => Promise<void>
     rescan?: () => Promise<void>
-  }
+  },
+  preview?: SplashRemovalPreview
 ): Promise<void> {
   const removal = item.removal
   if (!removal || item.notRemovableReason) {
@@ -110,8 +113,12 @@ export async function removeInventoryItem(
     case 'lora':
       await loras.remove(removal.adapterId)
       return
+    case 'splash-binding':
+      await detachSplashBinding(removal.binding)
+      useModelProvider.getState().setProviders(await deps.serviceHub.providers().getProviders())
+      return
     case 'model':
-      await deleteLocalModel(deps.serviceHub, removal.modelId, removal.provider)
+      await deleteLocalModel(deps.serviceHub, removal.modelId, removal.provider, ...(preview ? [preview] as const : []))
       return
     case 'artifact':
       await useImageGenerationStore
@@ -223,9 +230,10 @@ export type InstalledInventory = {
   loading: boolean
   /** Bytes on disk across the installed items, shared files counted once. */
   totalBytes: number
-  remove: (item: InventoryItem) => Promise<void>
+  remove: (item: InventoryItem, preview?: SplashRemovalPreview) => Promise<void>
   /** Cancel a running download, as the download panel does. */
   cancel: (item: InventoryItem) => void
+  pause: (item: InventoryItem) => void
   /** Resume a paused download, as the download panel does. */
   resume: (item: InventoryItem) => void
 }
@@ -459,8 +467,8 @@ export function useInstalledInventory(): InstalledInventory {
 
   const removeVoice = voice.remove
   const remove = useCallback(
-    async (item: InventoryItem) => {
-      await removeInventoryItem(item, { serviceHub, removeVoice, rescan })
+    async (item: InventoryItem, preview?: SplashRemovalPreview) => {
+      await removeInventoryItem(item, { serviceHub, removeVoice, rescan }, preview)
       if (item.removal?.type === 'dspark') refreshDrafters()
     },
     [serviceHub, removeVoice, rescan, refreshDrafters]
@@ -473,6 +481,13 @@ export function useInstalledInventory(): InstalledInventory {
         { id: item.download.id, name: item.download.name },
         serviceHub
       )
+    },
+    [serviceHub]
+  )
+
+  const pause = useCallback(
+    (item: InventoryItem) => {
+      if (item.download) return pauseDownload(item.download, serviceHub)
     },
     [serviceHub]
   )
@@ -491,5 +506,5 @@ export function useInstalledInventory(): InstalledInventory {
   const loading =
     !draftersRead || !loraRead || !diskRead || !embeddingRead || !decisionRead
 
-  return { items, loading, totalBytes, remove, cancel, resume }
+  return { items, loading, totalBytes, remove, cancel, pause, resume }
 }

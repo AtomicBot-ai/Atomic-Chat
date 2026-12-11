@@ -11,12 +11,12 @@ export function engineContext(
   const id = provider.provider
   const managed = isManagedProvider(id)
   const key =
-    managed || id === 'strata' || id === 'atomic-engine'
+    managed || id === 'strata' || id === 'atomic-engine' || id === 'splash'
       ? 'context_length'
       : 'ctx_len'
   if (
     !managed &&
-    !['atomic-engine', 'strata', 'fastflowlm', 'geniex', 'litert-lm'].includes(
+    !['atomic-engine', 'strata', 'splash', 'fastflowlm', 'geniex', 'litert-lm'].includes(
       id
     )
   )

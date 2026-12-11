@@ -27,10 +27,6 @@ import {
 } from '@/lib/telemetry-queue'
 import { restoreInstallDistinctId } from '@/lib/telemetry-identity'
 import {
-  captureOnboardingCohort,
-  registerOnboardingCohort,
-} from '@/lib/onboarding/experiment'
-import {
   setSentryConsent,
   setSentryTags,
   setSentryUser,
@@ -217,9 +213,9 @@ export function AnalyticProvider() {
             telemetry_schema: TELEMETRY_SCHEMA,
           })
           markTelemetryIdentityReady()
-          // The onboarding experiment's cohort, on the person and on every
-          // event from here on, the replayed startup events included.
-          registerOnboardingCohort(posthog)
+          // Previously persisted super-properties would tag new events after the experiment ended.
+          posthog.unregister('onboarding_experiment')
+          posthog.unregister('onboarding_variant')
 
           // ATO-111: register hardware/OS/backend super-properties BEFORE
           // app_opened so they attach to it and every subsequent event. Bounded
@@ -241,11 +237,6 @@ export function AnalyticProvider() {
           }
 
           if (cancelled) return
-
-          // The assignment is persisted before React mounts. Send it under
-          // the restored identity, at its original time, including on upgrades
-          // from builds that lost it before PostHog was initialized.
-          captureOnboardingCohort(posthog)
 
           // Everything captured during startup was held back, because
           // `opt_out_capturing_by_default` makes posthog-js drop rather than

@@ -130,6 +130,11 @@ export function planStartupBackendUpgrade(
   now = Date.now(),
   attempt = readUpgradeAttempt()
 ): string | null {
+  if (
+    localStorage.getItem(localStorageKey.llamacppOnboardingDone) ===
+    'keep_bundled'
+  )
+    return null
   if (record?.provider !== 'llamacpp-upstream') return null
   if (record.detectionKind !== 'gpu') return null
 

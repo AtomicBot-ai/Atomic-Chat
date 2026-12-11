@@ -1,10 +1,10 @@
 import { renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const mockOnDragDropEvent = vi.fn()
+const mockListen = vi.fn()
 
 vi.mock('@tauri-apps/api/webview', () => ({
-  getCurrentWebview: () => ({ onDragDropEvent: mockOnDragDropEvent }),
+  getCurrentWebview: () => ({ listen: mockListen }),
 }))
 
 vi.mock('@/lib/platform/utils', () => ({
@@ -28,7 +28,7 @@ describe('useTauriDragDrop', () => {
   it('detaches a listener that resolves after unmount', async () => {
     let detachments = 0
     let resolveRegistration: (fn: () => void) => void = () => {}
-    mockOnDragDropEvent.mockReturnValue(
+    mockListen.mockResolvedValue(vi.fn()).mockReturnValueOnce(
       new Promise<() => void>((resolve) => {
         resolveRegistration = resolve
       })
@@ -43,18 +43,25 @@ describe('useTauriDragDrop', () => {
     await vi.waitFor(() => expect(detachments).toBe(1))
   })
 
-  it('never detaches the same listener twice', async () => {
-    let detachments = 0
-    mockOnDragDropEvent.mockResolvedValue(() => {
-      detachments += 1
-    })
-
+  it('handles a stale native listener while detaching every listener once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const teardowns = Array.from({ length: 4 }, () => vi.fn(async () => {}))
+    teardowns[1].mockRejectedValue(new Error('listener already removed'))
+    for (const teardown of teardowns) mockListen.mockResolvedValueOnce(teardown)
     const { unmount } = renderHook(() => useTauriDragDrop(options))
-    await vi.waitFor(() => expect(mockOnDragDropEvent.mock.calls.length).toBe(1))
+    const drop = mockListen.mock.calls.find(
+      ([event]) => event === 'tauri://drag-drop'
+    )![1]
+    drop({ payload: { paths: ['fixture.png'] } })
     unmount()
+    drop({ payload: { paths: ['late.png'] } })
+    expect(options.onDrop.mock.calls).toEqual([[['fixture.png']]])
     unmount()
-
-    await vi.waitFor(() => expect(detachments).toBe(1))
-    expect(detachments).toBe(1)
+    await vi.waitFor(() => {
+      for (const teardown of teardowns)
+        expect(teardown).toHaveBeenCalledTimes(1)
+      expect(warn).toHaveBeenCalled()
+    })
+    warn.mockRestore()
   })
 })

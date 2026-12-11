@@ -414,7 +414,7 @@ describe('MessageItem tool calls', () => {
     ]
     const { rerender } = render(renderTurn(initialReasoning, true))
     expect(screen.getByText('activity.thinkingFor 1')).toBeInTheDocument()
-    expectLive('activity.working')
+    expect(screen.queryByTestId('tool-activity-group')).toBeNull()
     expect(screen.queryByText(/activity\.thoughtFor/)).not.toBeInTheDocument()
 
     const firstRunning: UIMessage['parts'] = [
@@ -583,7 +583,7 @@ describe('MessageItem tool calls', () => {
       within(screen.getByTestId('tool-activity-group')).getByRole('button')
 
     const { rerender } = render(item([]))
-    expect(activity()).toHaveTextContent('activity.working')
+    expect(screen.queryByTestId('tool-activity-group')).toBeNull()
 
     rerender(item([searchRunning]))
     expect(activity()).toHaveTextContent('toolCall.withContext')

@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLayoutEffect, type ReactNode } from 'react'
 import ChatInput from '../ChatInput'
+import * as fileBytes from '@/lib/readFileBytes'
 import { getModelCapabilities } from '@/lib/models'
 import { TEMPORARY_CHAT_ID } from '@/constants/chat'
 import { useChatAttachments } from '@/hooks/useChatAttachments'
@@ -127,9 +128,17 @@ vi.mock('@/hooks/useAgentSkills', () => ({
 
 vi.mock('@/hooks/useAgentMode', () => {
   const state = {
+    planModes: {},
     approvalModes: {} as Record<string, string>,
     workspaces: {} as Record<string, unknown>,
-    setApprovalMode: vi.fn(),
+    chooseApprovalMode: vi.fn(),
+    transferThreadState: vi.fn(),
+    getDraftState(id: string) {
+      return { approvalMode: this.getDraftApprovalMode(id), workspace: this.workspaces[id] }
+    },
+    getDraftApprovalMode(id: string): string | undefined {
+      return this.approvalModes[id]
+    },
   }
   const useAgentMode = (selector: (value: typeof state) => unknown) =>
     selector(state)
@@ -168,6 +177,7 @@ vi.mock('@/components/ui/dropdown-menu', async () => {
     DropdownMenu: passthrough,
     DropdownMenuContent: passthrough,
     DropdownMenuTrigger: passthrough,
+    DropdownMenuCheckboxItem: passthrough,
     DropdownMenuItem: ({
       children,
       onClick,
@@ -314,6 +324,18 @@ describe('ChatInput', () => {
       selectedProvider: 'openai',
       selectedModel: model,
     })
+  })
+
+  it('submits a typed /clone as ordinary text in an agent task', async () => {
+    const onSubmit = vi.fn()
+    render(<ChatInput mode="agent" threadId="shown-task" onSubmit={onSubmit} />)
+    const input = screen.getByTestId('chat-input')
+    fireEvent.change(input, { target: { value: '/clone' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith('/clone', undefined, undefined)
+    )
+    expect(input).toHaveValue('')
   })
 
   it('renders the production input with its translated placeholder', () => {
@@ -502,6 +524,34 @@ describe('ChatInput', () => {
       expect(screen.queryByTestId('send-control')).not.toBeInTheDocument()
     )
     unmount()
+  })
+
+  it('restores a rejected submission for retry', async () => {
+    const onSubmit = vi.fn().mockRejectedValue(new Error('send failed'))
+    render(<ChatInput onSubmit={onSubmit} />)
+    const input = screen.getByTestId('chat-input')
+    fireEvent.change(input, { target: { value: 'Keep my long prompt' } })
+    fireEvent.click(
+      document.querySelector('[data-test-id="send-message-button"]')!
+    )
+    await waitFor(() => expect(input).toHaveValue('Keep my long prompt'))
+  })
+
+  it('keeps a newer draft when the previous send fails', async () => {
+    let reject!: (error: Error) => void
+    const onSubmit = () =>
+      new Promise<void>((_, fail) => {
+        reject = fail
+      })
+    render(<ChatInput onSubmit={onSubmit} />)
+    const input = screen.getByTestId('chat-input')
+    fireEvent.change(input, { target: { value: 'First prompt' } })
+    fireEvent.click(
+      document.querySelector('[data-test-id="send-message-button"]')!
+    )
+    fireEvent.change(input, { target: { value: 'New draft' } })
+    await act(async () => reject(new Error('send failed')))
+    expect(input).toHaveValue('New draft')
   })
 
   it('keeps an unsent draft with its own composer instead of every chat', () => {
@@ -1700,6 +1750,47 @@ describe('ChatInput', () => {
       })
     )
     unmount()
+  })
+
+  it('accepts a WAV from the paperclip for an upstream audio projector', async () => {
+    const model = {
+      id: 'Rumble-2-Flash-Q8_0',
+      capabilities: ['audio_to_text'],
+      settings: {},
+    } as Model
+    useModelProvider.setState({
+      selectedProvider: 'llamacpp-upstream',
+      selectedModel: model,
+      providers: [
+        {
+          provider: 'llamacpp-upstream',
+          active: true,
+          models: [model],
+          settings: [],
+        } as ModelProvider,
+      ],
+    })
+    const path = 'C:/Audio/clip.wav'
+    seedPicker([path])
+    const read = vi.spyOn(fileBytes, 'readFileBytes').mockResolvedValue({
+      bytes: new Uint8Array([1, 2, 3]),
+      size: 3,
+    })
+    try {
+      render(<ChatInput />)
+      fireEvent.click(screen.getByTestId('composer-attach'))
+      await waitFor(() =>
+        expect(useChatAttachments.getState().getAttachments()).toEqual([
+          expect.objectContaining({
+            type: 'audio',
+            name: 'clip.wav',
+            dataUrl: 'data:audio/wav;base64,AQID',
+          }),
+        ])
+      )
+    } finally {
+      read.mockRestore()
+    }
   })
 
   it('opens no picker while attachments are off in Settings', async () => {

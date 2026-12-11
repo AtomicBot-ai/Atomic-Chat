@@ -17,6 +17,8 @@
   "useAsDecisionModel": "用作 decision 模型",
   "downloadModel": "下載模型",
   "modelInfo": "Model information",
+  "downloadForbidden": "伺服器拒絕存取此檔案（HTTP 403）。請重新整理模型目錄後再試一次。",
+  "downloadGated": "請在 Hugging Face 模型頁面申請存取權，並在設定中填入有權存取的權杖。",
   "downloadFailed": "Failed to start download",
   "tools": "工具",
   "searchPlaceholder": "搜尋模型…",

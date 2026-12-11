@@ -60,6 +60,9 @@ it('switches between the two start pages', () => {
   const { rerender } = render(<ConversationHeader mode="chat" showModeSwitch />)
   const [chat, agent] = screen.getAllByRole('button')
   expect(chat).toHaveAttribute('aria-pressed', 'true')
+  expect(
+    screen.getByRole('group').querySelector('[data-feature-mark]')
+  ).toBeNull()
   fireEvent.click(agent)
   expect(navigate).toHaveBeenLastCalledWith({ to: '/agent' })
   rerender(<ConversationHeader mode="agent" showModeSwitch />)

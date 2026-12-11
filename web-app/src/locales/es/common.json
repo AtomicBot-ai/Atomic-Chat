@@ -464,6 +464,8 @@
   },
   "skills": "Habilidades",
   "pluginsMenu": {
+    "packages": "Paquetes",
+    "browsePackages": "Explorar paquetes",
     "title": "Plugins",
     "emptySkills": "Aún no hay habilidades",
     "manageSkills": "Gestionar habilidades"

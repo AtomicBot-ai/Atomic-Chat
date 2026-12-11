@@ -214,13 +214,20 @@ tauri-plugin-os = { version = "2.2.1", default-features = false }
 tauri-plugin-shell = { version = "2.2.0", default-features = false }
 tauri-plugin-store = { version = "2", default-features = false }
 
+# A debug build still verifies production-sized downloads.
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.jan-utils]
+opt-level = 3
+
 # Release profile optimizations for minimal binary size
 [profile.release]
 opt-level = "z"     # Optimize for size
 lto = "fat"         # Aggressive Link Time Optimization
 strip = "symbols"   # Strip debug symbols from the SHIPPED binary (kept small)
 codegen-units = 1   # Reduce parallel codegen for better optimization
-panic = "abort"     # Don't unwind on panic, saves space (panic hook runs first)
+panic = "unwind"    # The PDF parser catches library panics at the attachment boundary.
 overflow-checks = false  # Disable overflow checks for size
 # ATO-113: emit debug info into a SEPARATE file (macOS .dSYM / Linux .dwp /
 # Windows .pdb) so `sentry-cli debug-files upload` can symbolicate Rust crash
@@ -230,3 +237,9 @@ split-debuginfo = "packed"
 debug-assertions = false  # No debug assertions
 incremental = false # Disable incremental compilation for release
 rpath = false       # Don't include rpath
+
+[profile.release.package.sha2]
+opt-level = 3
+
+[profile.release.package.jan-utils]
+opt-level = 3

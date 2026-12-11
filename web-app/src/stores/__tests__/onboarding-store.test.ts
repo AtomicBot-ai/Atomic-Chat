@@ -229,3 +229,50 @@ it('migrates a pre-FastFlowLM state with no engine choice to no selected model, 
     jobs: [chat],
   })
 })
+
+it.each(['full', 'model_only', 'none'])(
+  'resumes a confirmed legacy %s choice at engines with the original job',
+  async (variant) => {
+    const choice = {
+      source: 'download',
+      provider: 'mlx',
+      modelId: chat.taskId,
+      matchIds: [chat.taskId],
+      title: chat.title,
+    }
+    localStorage.setItem(
+      localStorageKey.onboarding,
+      JSON.stringify({
+        version: 2,
+        state: {
+          phase: 'active',
+          step: 'account',
+          variant,
+          choice,
+          jobs: [chat],
+        },
+      })
+    )
+    await useOnboardingStore.persist.rehydrate()
+    expect(useOnboardingStore.getState()).toMatchObject({
+      variant: 'model_engine',
+      step: 'engine',
+      choice,
+      jobs: [chat],
+    })
+  }
+)
+it.each(['handedOff', 'finished'])(
+  'preserves the %s phase of a legacy profile',
+  async (phase) => {
+    localStorage.setItem(
+      localStorageKey.onboarding,
+      JSON.stringify({
+        version: 2,
+        state: { phase, variant: 'none', choice: null },
+      })
+    )
+    await useOnboardingStore.persist.rehydrate()
+    expect(useOnboardingStore.getState().phase).toBe(phase)
+  }
+)

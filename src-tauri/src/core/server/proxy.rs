@@ -1871,21 +1871,24 @@ async fn proxy_request<R: Runtime>(
     }
 
     if !state.skip_emit {
-        api_request_aggregator.record(ApiRequestObservation {
-            endpoint: state.endpoint.unwrap_or("other"),
-            method: method_str,
-            model_id: state.model_id.clone(),
-            backend: state.backend,
-            provider: state.provider.clone(),
-            stream: state.stream,
-            status: response.status().as_u16(),
-            latency_ms: start.elapsed().as_millis() as u64,
-            is_anthropic_fallback: state.is_anthropic_fallback,
-            error_kind: state.error_kind,
-            upstream_status: state.upstream_status,
-            oom_detected: state.oom_detected,
-            ctx_overflow_detected: state.ctx_overflow_detected,
-        });
+        api_request_aggregator.record_served(
+            &app_handle,
+            ApiRequestObservation {
+                endpoint: state.endpoint.unwrap_or("other"),
+                method: method_str,
+                model_id: state.model_id.clone(),
+                backend: state.backend,
+                provider: state.provider.clone(),
+                stream: state.stream,
+                status: response.status().as_u16(),
+                latency_ms: start.elapsed().as_millis() as u64,
+                is_anthropic_fallback: state.is_anthropic_fallback,
+                error_kind: state.error_kind,
+                upstream_status: state.upstream_status,
+                oom_detected: state.oom_detected,
+                ctx_overflow_detected: state.ctx_overflow_detected,
+            },
+        );
     }
 
     Ok(response)

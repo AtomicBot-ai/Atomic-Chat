@@ -1,6 +1,7 @@
 /** FastFlowLM's separate preparation and maintenance protocol, through the authenticated Rust relay. */
 import { invoke } from '@tauri-apps/api/core'
 import type {
+  FastFlowLmAccelerators,
   FastFlowLmCheckRequest,
   FastFlowLmCheckResult,
   FastFlowLmConsent,
@@ -24,6 +25,8 @@ const operationPath = (id: string) => `${operations}/${encodeURIComponent(id)}`
 const maintenancePath = (id: string) =>
   `${maintenance}/${encodeURIComponent(id)}`
 
+export const fastFlowLmAccelerators = () =>
+  call<FastFlowLmAccelerators>('GET', '/runtimes/fastflowlm/accelerators')
 export const probeFastFlowLm = () =>
   call<FastFlowLmProbePlan>('POST', '/runtimes/fastflowlm/probe', {})
 export const checkFastFlowLmModel = (request: FastFlowLmCheckRequest) =>

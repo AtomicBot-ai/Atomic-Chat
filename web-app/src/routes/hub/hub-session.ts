@@ -1,5 +1,6 @@
 import type { HubEngineId } from '@/lib/hub-model-engines'
 import type { ModelFormat } from '@/lib/model-card'
+import type { HubFilterState } from '@/lib/hub-filters'
 
 let searchQuery = ''
 
@@ -35,4 +36,14 @@ export function getHubEngine() {
 
 export function setHubEngine(engine: HubEngineId | null) {
   hubEngine = engine
+}
+
+let splashFormat: HubFilterState['splashFormat']
+
+export function getSplashHubFormat() {
+  return splashFormat
+}
+
+export function setSplashHubFormat(format: HubFilterState['splashFormat']) {
+  splashFormat = format
 }

@@ -8,6 +8,7 @@ import {
   groupPiSteps,
   historyFromEntries,
   messageToUi,
+  proposedPlan,
   reducePiEvent,
   type PiEvent,
 } from './protocol'
@@ -261,5 +262,120 @@ it('opens the selected home and preserves the project identity in either mode', 
     to: '/project/$projectId',
     params: { projectId: 'shared' },
     search: { mode: 'agent' },
+  })
+})
+
+it('exposes only complete plans from a successful planning turn', () => {
+  const block = '<proposed_plan>\n1. Review\n2. Test\n</proposed_plan>'
+  const plan = {
+    role: 'assistant',
+    timestamp: 42,
+    content: block,
+    atomicPlanning: true,
+    stopReason: 'stop',
+  }
+  const projectedPlan = (message: typeof plan) =>
+    proposedPlan(messageToUi(message, 'p'))
+  expect(projectedPlan(plan)).toBe('1. Review\n2. Test')
+  for (const change of [
+    { role: 'user' },
+    { atomicPlanning: false },
+    { stopReason: 'length' },
+    { stopReason: 'aborted' },
+    { content: 'Which file?' },
+    { content: block.slice(0, -1) },
+  ]) {
+    expect(projectedPlan({ ...plan, ...change })).toBeUndefined()
+  }
+})
+
+it('restores executable Markdown verbatim from stored plan content', () => {
+  const markdown = 'Review the <think> tag in the parser.'
+  const live = messageToUi(
+    {
+      role: 'assistant',
+      timestamp: 1,
+      atomicPlanning: true,
+      stopReason: 'stop',
+      content: '<proposed_plan>\n' + markdown + '\n</proposed_plan>',
+    },
+    'ready-plan'
+  )!
+  const restored = convertThreadMessageToUIMessage({
+    id: live.id,
+    thread_id: 'task',
+    object: 'thread.message',
+    role: 'assistant',
+    created_at: 1,
+    completed_at: 1,
+    status: MessageStatus.Ready,
+    content: extractContentPartsFromUIMessage(live),
+    metadata: live.metadata as Record<string, unknown>,
+  })
+  expect(proposedPlan(restored ?? undefined)).toBe(markdown)
+  const steps = messageToUi(
+    {
+      role: 'assistant',
+      content: [{ type: 'thinking', thinking: 'Check the parser first' }],
+    },
+    'steps'
+  )!
+  const groups = groupPiSteps([steps, restored!])
+  expect(groups.map(proposedPlan)).toEqual([undefined, markdown])
+  expect(groups[1].id).toBe(live.id)
+})
+
+it('restores a completed question between assistant messages in its original position', () => {
+  const question = { question: 'Platform?', options: ['Browser', 'Console'] }
+  const answers = [
+    { question: 'Platform?', answers: ['Browser'], status: 'answered' },
+  ]
+  const history = historyFromEntries([
+    {
+      id: 'a',
+      type: 'message',
+      message: {
+        role: 'assistant',
+        timestamp: 1,
+        content: [
+          { type: 'text', text: 'Checking requirements' },
+          {
+            type: 'toolCall',
+            id: 'q',
+            name: 'ask_user',
+            arguments: { questions: [question] },
+          },
+        ],
+      },
+    },
+    {
+      id: 'b',
+      type: 'message',
+      message: {
+        role: 'toolResult',
+        timestamp: 2,
+        toolCallId: 'q',
+        content: JSON.stringify(answers),
+      },
+    },
+    {
+      id: 'c',
+      type: 'message',
+      message: {
+        role: 'assistant',
+        timestamp: 3,
+        content: 'Building for the browser',
+      },
+    },
+  ])
+  const groups = groupPiSteps(history)
+  expect(groups.map((g) => g.parts[0].type)).toEqual([
+    'text',
+    'tool-ask_user',
+    'text',
+  ])
+  expect(groups[1].parts[0]).toMatchObject({
+    state: 'output-available',
+    output: JSON.stringify(answers),
   })
 })

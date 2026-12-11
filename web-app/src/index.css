@@ -425,6 +425,29 @@
 .app-shell :is(button, a)[data-size='icon-lg'] {
   width: var(--control-height-large);
 }
+/* Touch layouts keep both actions available. On a pointer-driven desktop the
+ * name and badge use that space until this particular row reveals its actions. */
+.sidebar-thread-row > a {
+  padding-right: 3.5rem;
+  transition-property: background-color;
+}
+
+@media (min-width: 48rem) and (hover: hover) {
+  .sidebar-thread-row:not(:hover, :focus-within, [data-menu-open]) {
+    > a {
+      padding-right: 0.5rem;
+    }
+    > [data-sidebar='menu-action'] {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  .sidebar-thread-row:is(:hover, :focus-within, [data-menu-open]) [data-input-badge] {
+    @apply sr-only;
+  }
+}
+
 /* The title bar row is 42px; its sidebar toggle matches the 28px new-chat
  * control beside it. */
 .app-shell [data-window-titlebar] [data-sidebar='trigger'][data-size] {

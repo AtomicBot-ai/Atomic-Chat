@@ -126,6 +126,12 @@ export const useBackendMismatch = () => {
   const pendingPair = pending ? mismatchPairKey(pending) : null
   const shouldPrompt =
     !!pendingPair &&
+    !(
+      pending?.provider === 'llamacpp-upstream' &&
+      pending.mismatch.kind === 'suboptimal-config' &&
+      localStorage.getItem(localStorageKey.llamacppOnboardingDone) ===
+        'keep_bundled'
+    ) &&
     !shownThisSession.includes(pendingPair) &&
     !suppressedPairs.includes(pendingPair)
 

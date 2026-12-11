@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-557 records, 2026-05-19 → 2026-12-07.
+584 records, 2026-05-19 → 2026-12-11.
 
 ---
 
@@ -98,9 +98,20 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-02** — [Add a `/v1/responses` translation shim to the local proxy so Codex CLI works on llama.cpp models](2026-06-02-add-a-v1-responses-translation-shim-to-the-local-proxy-so-codex.md)
 - **2026-06-01** — [Add a "Launch" page to install + configure external coding agents / assistants against the local OpenAI-compatible API](2026-06-01-add-a-launch-page-to-install-configure-external-coding-agents.md)
 
-## Agent mode — autonomous loop, tools, skills, workspace (58)
+## Agent mode — autonomous loop, tools, skills, workspace (63)
 
+- **2026-12-09** — [Snapshot local Pi package imports](2026-12-09-import-custom-pi-packages.md)
+- **2026-12-10** — [Enable installed Pi packages by default](2026-12-10-enable-installed-pi-packages.md)
+- **2026-12-09** — [Load selected Pi packages per chat](2026-12-09-load-selected-pi-packages.md)
+- **2026-12-08** — [Clone a settled Pi branch](2026-12-08-clone-a-settled-pi-branch.md)
+- **2026-12-08** — [Restore unanswered agent questions across launches](2026-12-08-restore-unanswered-agent-questions.md)
+- **2026-12-08** — [Share pending agent input with the sidebar](2026-12-08-share-pending-agent-input-with-the-sidebar.md)
+- **2026-12-08** — [Use the task composer for pending questions](2026-12-08-use-the-task-composer-for-pending-questions.md)
+- **2026-12-08** — [Render written clarification choices in settled tasks](2026-12-08-render-written-clarification-choices.md)
+- **2026-12-08** — [Group agent questions in the transcript](2026-12-08-group-agent-questions-in-the-transcript.md)
+- **2026-12-08** — [Enforce read-only planning in Pi sessions](2026-12-08-enforce-read-only-planning-in-pi-sessions.md)
 - **2026-12-07** — [Bound individual Pi generations and preserve interrupted turns](2026-12-07-bound-pi-generations-and-preserve-interrupted-turns.md)
+- **2026-12-10** — [Use the reported local session window in Agent](2026-12-10-use-the-reported-local-session-window-in-agent.md)
 - **2026-12-01** — [Deliver Pi clarifications and scope approvals to one task](2026-12-01-deliver-pi-clarifications-and-task-approvals.md)
 - **2026-11-27** — [Use the chat run settings for pi tasks](2026-11-27-use-chat-run-settings-for-pi-tasks.md)
 - **2026-11-27** — [Share projects between Chat and Agent](2026-11-27-share-projects-between-chat-and-agent.md)
@@ -427,7 +438,10 @@ decision is reversed, add a new one that says which record it supersedes.
 ## UI / UX (2)
 - **2026-10-20** — [Show hosted providers on Cloud and the user's own servers on Custom Endpoint](2026-10-20-show-hosted-providers-on-cloud-and-own-servers-on-custom-endpoint.md)
 - **2026-10-20** — [List everything downloaded on a Downloads page](2026-10-20-list-everything-downloaded-on-a-downloads-page.md)
-## UI / UX (134)
+## UI / UX (135)
+
+- **2026-12-11** — [Recommend hardware-specific models on first run](2026-12-11-recommend-hardware-models-on-first-run.md)
+- **2026-12-10** — [Choose a model and engine on first run](2026-12-10-choose-model-and-engine-on-first-run.md)
 - **2026-11-05** — [Link to an engine's settings on its unfolded row](2026-11-05-link-to-an-engines-settings-on-its-unfolded-row.md) — the picker's gear, Logs, Hub install and update links open Inference engines with the row unfolded; the engine's page keeps only its models; supersedes in part 2026-10-20.
 - **2026-11-04** — [Name the model a send without a selection will start, and give composer actions full-size targets](2026-11-04-name-the-model-a-send-without-a-selection-will-start.md) — "Send with {{model}}" from the same pick as the auto-start; 36/40 px invisible targets on 28 px controls.
 - **2026-10-29** — [Leave the first run's downloads to the download panel after setup](2026-10-29-leave-the-first-runs-downloads-to-the-download-panel-after-setup.md) — the handoff panel shows only an interrupted download, the model ready or the way back; supersedes in part 2026-10-22.
@@ -600,6 +614,26 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-09-15** — [Sign the core with JIT entitlements and verify the universal artifact](2026-09-15-sign-the-core-with-jit-entitlements.md)
 - **2026-09-15** — [Pin the core version in the app and reject protocol mismatches](2026-09-15-pin-the-core-version-and-reject-mismatches.md)
 
+## Splash (17)
+
+- **2026-12-10** — [Remove Splash bindings with their source model](2026-12-10-remove-splash-bindings-with-their-source-model.md)
+- **2026-12-10** — [Keep compatible installation choices visible under a Hub filter](2026-12-10-keep-compatible-installation-choices-visible-under-a-hub-filter.md)
+- **2026-12-10** — [Show Splash package choices and readable model names](2026-12-10-show-splash-package-choices-and-readable-model-names.md)
+- **2026-12-10** — [Follow the native Splash job for validation status](2026-12-10-follow-the-native-splash-job-for-validation-status.md)
+- **2026-12-10** — [Use the running Splash session for Agent](2026-12-10-use-the-running-splash-session-for-agent.md)
+- **2026-12-10** — [Choose the engine before installing a Splash-capable model](2026-12-10-choose-the-engine-before-installing-a-splash-capable-model.md)
+- **2026-12-10** — [Replay Splash preparation and recover local paths](2026-12-10-replay-splash-preparation-and-recover-local-paths.md)
+- **2026-12-10** — [Verify unlisted Splash checkpoints by object identity](2026-12-10-verify-unlisted-splash-checkpoints-by-object.md)
+- **2026-12-10** — [Pin third-party Splash GGUF before transfer](2026-12-10-pin-third-party-splash-gguf-before-transfer.md)
+- **2026-12-10** — [Replay all Splash registry records from one decision](2026-12-10-replay-all-splash-registry-records.md)
+- **2026-12-10** — [Reclaim Splash drafts only after all holds end](2026-12-10-reclaim-splash-drafts-only-after-all-holds-end.md)
+- **2026-12-10** — [Switch compatible Splash bindings together](2026-12-10-switch-compatible-splash-bindings-together.md)
+- **2026-12-10** — [Keep the old Splash generation available until confirmation](2026-12-10-keep-the-old-splash-generation-until-confirmation.md)
+- **2026-12-09** — [Share Splash draft transfers by pinned content](2026-12-09-share-splash-draft-transfers-by-content.md)
+- **2026-12-09** — [Hold a core lease for legacy writes to Splash sources](2026-12-09-lease-legacy-splash-source-writes.md)
+- **2026-12-09** — [Publish the first Splash model after core decides](2026-12-09-publish-splash-after-core-decides.md)
+- **2026-12-09** — [Filter Splash across model formats](2026-12-09-filter-splash-across-model-formats.md)
+
 ## Strata (3)
 
 - **2026-11-16** — [Group Strata quantizations in the Hub](2026-11-16-group-strata-quantizations-in-the-hub.md)
@@ -658,3 +692,4 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-11-19** — [Group configured Strata models by weights repository](2026-11-19-reuse-strata-profiles-from-the-model-catalog.md)
 - **2026-11-23** — [Compact chat history instead of growing the window](2026-11-23-compact-chat-history-instead-of-growing-the-window.md)
 - **2026-11-24** — [Let the core size the default window](2026-11-24-let-the-core-size-the-default-window.md) (supersedes 2026-06-15 MLX 16K default)
+- **2026-12-11** — [Recover PDF extractor panics in release builds](2026-12-11-recover-pdf-extractor-panics.md)

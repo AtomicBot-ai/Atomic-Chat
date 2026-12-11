@@ -1,3 +1,4 @@
+import { usePackageSelection } from '@/stores/pi-packages'
 import { usePiScreenView } from '@/hooks/usePiScreenView'
 import { capturePiFailure } from '@/lib/pi/telemetry'
 import { useRef, useState } from 'react'
@@ -47,8 +48,11 @@ export function TaskComposer({
     setSubmitting(true)
     setError('')
     const modes = useAgentMode.getState()
+    const selection = usePackageSelection.getState()
+    const packageIds = selection.byChat[composer]
     const workspace = modes.workspaces[composer]
-    const approvalMode = modes.getApprovalMode(composer)
+    const planning = Boolean(modes.planModes[composer])
+    const approvalMode = modes.getDraftApprovalMode(composer) ?? 'manual'
     try {
       const folder = environment
         ? secureFolder && {
@@ -91,6 +95,9 @@ export function TaskComposer({
         modes.addExternalRoot(thread.id, root)
       }
       modes.setApprovalMode(thread.id, approvalMode)
+      selection.handoff(composer, thread.id, packageIds)
+      modes.setPlanMode(thread.id, planning)
+      if (planning) modes.setPlanMode(composer, false)
       useInitialMessage.getState().set(thread.id, { text, files })
       await navigate({
         to: '/agent/$threadId',
@@ -106,12 +113,7 @@ export function TaskComposer({
     }
   }
   return (
-    <>
-      {submitting && (
-        <p role="status" className="mb-2 text-sm text-muted-foreground">
-          {t('chat:activity.working')}
-        </p>
-      )}
+    <div className="relative">
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -119,11 +121,20 @@ export function TaskComposer({
       )}
       <ChatInput
         mode="agent"
+        planModeLocked={submitting}
         composerKey={composer}
         projectId={project?.id}
         containerClassName={containerClassName}
         onSubmit={submit}
       />
-    </>
+      {submitting && (
+        <p
+          role="status"
+          className="absolute inset-x-0 top-full mt-1 text-center text-sm text-muted-foreground"
+        >
+          {t('chat:activity.working')}
+        </p>
+      )}
+    </div>
   )
 }

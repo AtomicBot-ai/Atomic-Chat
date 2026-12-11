@@ -1,4 +1,5 @@
 import { pauseStrata, isStrataTaskId } from '@/services/strata/install'
+import { isSplashJobTask, pauseSplashJob } from '@/services/splash/install'
 import { pauseFastFlowLmDownload } from '@/services/fastflowlm/install'
 import { isFastFlowLmDownloadId } from '@/lib/fastflowlm/download-id'
 import type { ServiceHub } from '@/services'
@@ -31,7 +32,15 @@ import { isEngineUpdateTaskId } from '@/services/engines/update'
  * so are Foundry Local variants (change add-foundry-local), LiteRT-LM ones
  * (change add-litert-lm-runtime) and GenieX models (change add-geniex-runtime).
  */
+export function isSplashTransferStage(stage?: string): boolean {
+  return !stage || !['splash-queued', 'splash-preparing', 'splash-publishing', 'splash-confirmation'].includes(stage)
+}
+
 export function isPausableDownload(id: string): boolean {
+  if (isSplashJobTask(id)) {
+    const stage = useDownloadStore.getState().downloads[id]?.stage?.kind
+    return isSplashTransferStage(stage)
+  }
   return (
     !id.startsWith('lora:') &&
     !id.startsWith('dspark:') &&
@@ -59,6 +68,10 @@ export function pauseDownload(
   download: { id: string; name: string },
   serviceHub: ServiceHub
 ): void {
+  if (isSplashJobTask(download.id)) {
+    void pauseSplashJob(download.id).catch(console.warn)
+    return
+  }
   const { markPausedDownload, markResumableDownload } =
     useDownloadStore.getState()
   markPausedDownload(download.id)

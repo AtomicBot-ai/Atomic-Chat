@@ -1,25 +1,19 @@
 import '@/test/telemetry-ready'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import posthog from 'posthog-js'
 
+import * as hardware from '@/lib/onboarding/hardware-models'
+import * as installer from '@/lib/onboarding/install-hardware-model'
+import { strataCatalogRows } from '@/services/strata/catalog'
+import strataFixture from '@/services/strata/__tests__/fixtures/catalog.json'
 import { localStorageKey } from '@/constants/localStorage'
 import { useModelProvider } from '@/hooks/useModelProvider'
-import type { StepContext } from '@/lib/onboarding/steps'
 import { useOnboardingStore } from '@/stores/onboarding-store'
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
-  context: {
-    winOrLinux: false,
-    backendStepDone: false,
-    permissionRows: 0,
-    cloudProviders: 0,
-    mediaCards: 0,
-    localApiServer: false,
-    accounts: false,
-  } as StepContext,
 }))
 
 vi.mock('posthog-js', () => ({
@@ -34,12 +28,9 @@ vi.mock('@/i18n/react-i18next-compat', () => ({
       vars ? `${key} ${Object.values(vars).join(' ')}` : key,
   }),
 }))
-vi.mock('@/hooks/useServiceHub', () => ({ useServiceHub: () => ({}) }))
-vi.mock('../useStepContext', () => ({
-  useStepContext: () => ({
-    ...mocks.context,
-    backendStepDone: Boolean(localStorage.getItem('llama_cpp_onboarding_done')),
-  }),
+vi.mock('@/hooks/useServiceHub', () => ({
+  useServiceHub: () => ({}),
+  getServiceHub: () => ({}),
 }))
 // The model list has screens and tests of its own (ModelStep.test).
 vi.mock('../steps/ModelStep', () => ({
@@ -50,19 +41,6 @@ vi.mock('../steps/ModelStep', () => ({
     </>
   ),
 }))
-// Asking the OS needs the service hub; only reaching the step matters here.
-vi.mock('../steps/PermissionsStep', () => ({
-  PermissionsStep: () => <h1 tabIndex={-1}>permissions step</h1>,
-}))
-// Detecting the GPU needs the llama.cpp extension; its outcomes are enough.
-vi.mock('@/containers/SetupBackendStep', () => ({
-  default: ({
-    onDone,
-  }: {
-    onDone: (status: 'downloaded' | 'skipped') => void
-  }) => <button onClick={() => onDone('skipped')}>stay on CPU</button>,
-}))
-
 import { Onboarding } from '../Onboarding'
 
 const events = () =>
@@ -80,122 +58,129 @@ describe('first-run flow', () => {
   beforeEach(() => {
     vi.mocked(posthog.capture).mockClear()
     mocks.navigate.mockClear()
-    mocks.context = { ...mocks.context, winOrLinux: false }
     localStorage.clear()
     useOnboardingStore.getState().reset()
     useModelProvider.setState({ providers: [] } as never)
   })
 
-  it('starts a run on Welcome', () => {
-    render(<Onboarding />)
+  it('opens chat with the native variant ID after a verified Strata selection', async () => {
+    const descriptor = strataCatalogRows(strataFixture)[0]!.strata!
+    const entry = { provider: 'strata', descriptor } as const
+    const eligibility = vi
+      .spyOn(hardware, 'hardwareChoiceAvailable')
+      .mockResolvedValue(true)
+    const prepare = vi
+      .spyOn(installer, 'prepareHardwareModel')
+      .mockImplementation(async () => {
+        useModelProvider.setState({
+          providers: [
+            {
+              provider: 'strata',
+              active: true,
+              settings: [],
+              models: [{ id: descriptor.variant_id }],
+            },
+          ],
+        } as never)
+        return 'ready'
+      })
+    try {
+      useModelProvider.setState({
+        providers: [{ provider: 'strata', active: true, models: [] }],
+      } as never)
+      const store = useOnboardingStore.getState()
+      store.begin('full', 'model')
+      store.choose({
+        source: 'download',
+        provider: 'llamacpp-upstream',
+        modelId: 'original-gguf',
+        matchIds: ['original-gguf'],
+        title: descriptor.name,
+        hardwareModels: [entry],
+      })
+      store.goTo('engine')
+      render(<Onboarding />)
+      const row = await screen.findByRole('button', {
+        name: /onboarding:engine.strata/,
+      })
+      expect(row).toHaveAttribute('aria-pressed', 'true')
+      await act(async () =>
+        fireEvent.click(
+          screen.getByRole('button', { name: 'onboarding:engine.prepareModel' })
+        )
+      )
+      expect(prepare).toHaveBeenCalledOnce()
+      expect(mocks.navigate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          search: {
+            threadModel: { provider: 'strata', id: descriptor.variant_id },
+          },
+        })
+      )
+    } finally {
+      prepare.mockRestore()
+      eligibility.mockRestore()
+    }
+  })
 
+  it('starts on models, goes back from engines, then hands off once', () => {
+    render(<Onboarding />)
+    expect(screen.getByRole('heading', { name: 'model step' })).toHaveFocus()
+    fireEvent.click(screen.getByText('pick a model'))
     expect(
-      screen.getByRole('heading', { name: 'onboarding:welcome.title' })
+      screen.getByRole('heading', { name: 'onboarding:engine.title' })
     ).toHaveFocus()
-    expect(useOnboardingStore.getState()).toMatchObject({
-      phase: 'active',
-      variant: 'full',
-      step: 'welcome',
-    })
-    expect(screen.queryByText(/onboarding:stepOf/)).not.toBeInTheDocument()
-    expect(named('onboarding_step_shown')).toEqual([
+    fireEvent.click(screen.getByText('onboarding:back'))
+    expect(useOnboardingStore.getState().step).toBe('model')
+    fireEvent.click(screen.getByText('pick a model'))
+    fireEvent.click(screen.getByTestId('onboarding-use-bundled'))
+    expect(mocks.navigate).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ to: '/', replace: true })
+    )
+    expect(named('onboarding_completed')).toEqual([
       expect.objectContaining({
-        step: 'welcome',
-        step_index: 1,
-        step_count: 2,
-        onboarding_variant: 'full',
+        step_reached: 'engine',
+        onboarding_variant: 'model_engine',
       }),
     ])
   })
 
-  it('goes on to the model, with no step counter, and back again', () => {
-    render(<Onboarding />)
-
-    fireEvent.click(screen.getByRole('button', { name: /welcome.start/ }))
-
-    expect(screen.getByRole('heading', { name: 'model step' })).toHaveFocus()
-    expect(screen.queryByText(/onboarding:stepOf/)).not.toBeInTheDocument()
-    expect(named('onboarding_step_left')[0]).toMatchObject({
-      step: 'welcome',
-      step_action: 'next',
+  it('requires explicit consent to leave an incompatible model downloading', () => {
+    const store = useOnboardingStore.getState()
+    store.begin('model_engine', 'engine')
+    store.choose({
+      source: 'download',
+      provider: 'mlx',
+      modelId: 'mlx-id',
+      title: 'MLX model',
+      matchIds: ['mlx-id'],
     })
-
-    fireEvent.click(screen.getByRole('button', { name: /onboarding:back/ }))
-
-    expect(useOnboardingStore.getState().step).toBe('welcome')
-    expect(named('onboarding_step_left')[1]).toMatchObject({
-      step: 'model',
-      step_action: 'back',
+    store.enqueue({
+      key: 'chat',
+      kind: 'chat',
+      title: 'MLX model',
+      taskId: 'mlx-id',
+      phase: 'running',
     })
-  })
-
-  it('hands off to the chat past the last step', () => {
-    useOnboardingStore.getState().begin('full', 'model')
     render(<Onboarding />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'pick a model' }))
-
-    expect(useOnboardingStore.getState().phase).toBe('handedOff')
-    expect(localStorage.getItem(localStorageKey.setupCompleted)).toBe('true')
-    expect(mocks.navigate).toHaveBeenCalledWith(
-      expect.objectContaining({ to: '/', replace: true })
+    fireEvent.click(screen.getByTestId('onboarding-use-bundled'))
+    expect(screen.getByRole('dialog')).toHaveTextContent('MLX model')
+    fireEvent.click(screen.getByText('onboarding:engine.stay'))
+    expect(mocks.navigate).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('onboarding-use-bundled'))
+    fireEvent.click(screen.getByText('onboarding:engine.openAnyway'))
+    expect(mocks.navigate).toHaveBeenCalledExactlyOnceWith({
+      to: '/',
+      replace: true,
+      search: {},
+    })
+    expect(useOnboardingStore.getState()).toMatchObject({
+      engineProvider: 'llamacpp-upstream',
+      jobs: [{ taskId: 'mlx-id', phase: 'running' }],
+    })
+    expect(localStorage.getItem(localStorageKey.llamacppOnboardingDone)).toBe(
+      'keep_bundled'
     )
-    expect(named('onboarding_step_left')[0]).toMatchObject({
-      step: 'model',
-      step_action: 'download',
-    })
-  })
-
-  it('leaves from any step with Skip setup', () => {
-    render(<Onboarding />)
-
-    fireEvent.click(screen.getByTestId('onboarding-skip'))
-
-    expect(useOnboardingStore.getState().phase).toBe('handedOff')
-    expect(named('onboarding_completed')[0]).toMatchObject({
-      exit_path: 'dismissed',
-      step_reached: 'welcome',
-    })
-    expect(named('onboarding_step_left')[0].step_action).toBe('skip_setup')
-  })
-
-  describe('on Windows and Linux', () => {
-    beforeEach(() => {
-      mocks.context = { ...mocks.context, winOrLinux: true }
-    })
-
-    it('offers the GPU backend before the model, with its own way out', () => {
-      useOnboardingStore.getState().begin('full', 'backend')
-      render(<Onboarding />)
-
-      expect(
-        screen.getByRole('heading', { name: 'setup:backendStep.title' })
-      ).toBeInTheDocument()
-      expect(screen.queryByTestId('onboarding-skip')).not.toBeInTheDocument()
-      expect(screen.queryByText(/onboarding:stepOf/)).not.toBeInTheDocument()
-
-      fireEvent.click(screen.getByRole('button', { name: 'stay on CPU' }))
-
-      expect(localStorage.getItem(localStorageKey.llamacppOnboardingDone)).toBe(
-        'skipped'
-      )
-      expect(screen.getByRole('heading', { name: 'model step' })).toBeVisible()
-      expect(named('onboarding_step_left')[0]).toMatchObject({
-        step: 'backend',
-        step_action: 'backend_skipped',
-      })
-    })
-
-    // A downloaded backend relaunches the app with the flag already set.
-    it('resumes on the model after the relaunch', () => {
-      useOnboardingStore.getState().begin('full', 'backend')
-      localStorage.setItem(localStorageKey.llamacppOnboardingDone, 'downloaded')
-
-      render(<Onboarding />)
-
-      expect(screen.getByRole('heading', { name: 'model step' })).toBeVisible()
-      expect(useOnboardingStore.getState().step).toBe('model')
-    })
   })
 
   it('comes back to an active run after "Back to setup"', () => {
@@ -256,90 +241,51 @@ describe('first-run flow', () => {
   })
 })
 
-describe('the model-only variant', () => {
-  const nothingElse = {
-    permissionRows: 0,
-    cloudProviders: 0,
-    mediaCards: 0,
-    localApiServer: false,
-    accounts: false,
-  }
-
-  beforeEach(() => {
-    vi.mocked(posthog.capture).mockClear()
-    mocks.navigate.mockClear()
+it('keeps the engine screen on installer failure and retries the same model', async () => {
+  const versions = await import('@/stores/engine-versions-store')
+  const mlx = await import('@/services/engine-builds/mlx')
+  const refresh = vi
+    .spyOn(versions.useEngineVersionsStore.getState(), 'refresh')
+    .mockResolvedValue()
+  const install = vi
+    .spyOn(mlx, 'installMlxEngine')
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce({ installed: true } as never)
+  vi.stubGlobal('IS_MACOS', true)
+  vi.stubGlobal('IS_ARM64', true)
+  try {
     localStorage.clear()
-    useOnboardingStore.getState().reset()
-    useModelProvider.setState({ providers: [] } as never)
-    vi.stubGlobal('FORCE_ONBOARDING_VARIANT', 'model_only')
-    // Everything the full flow would go on to is on offer.
-    mocks.context = {
-      ...mocks.context,
-      winOrLinux: false,
-      permissionRows: 2,
-      cloudProviders: 5,
-      mediaCards: 2,
-      localApiServer: true,
-      accounts: false,
-    }
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    mocks.context = { ...mocks.context, ...nothingElse }
-  })
-
-  it('runs Welcome and the model, then hands off to the chat', () => {
+    const run = useOnboardingStore.getState()
+    run.reset()
+    run.begin('model_engine', 'engine')
+    run.choose({
+      source: 'library',
+      provider: 'mlx',
+      modelId: 'qwen',
+      title: 'Qwen',
+      matchIds: ['qwen'],
+    })
+    versions.useEngineVersionsStore.setState({
+      engines: {
+        mlx: { latest: { version: 'v2', variant: 'metal' } },
+      } as never,
+    })
+    useModelProvider.setState({
+      providers: [{ provider: 'mlx', models: [{ id: 'qwen' }] }],
+    } as never)
     render(<Onboarding />)
-
-    expect(useOnboardingStore.getState()).toMatchObject({
-      phase: 'active',
-      variant: 'model_only',
-      step: 'welcome',
-    })
-
-    fireEvent.click(screen.getByRole('button', { name: /welcome.start/ }))
-    expect(screen.queryByText(/onboarding:stepOf/)).not.toBeInTheDocument()
-    // What reports the run as abandoned if the app closes here.
-    expect(
-      JSON.parse(localStorage.getItem(localStorageKey.onboardingInFlight)!)
-    ).toMatchObject({ step: 'model', variant: 'model_only' })
-
-    fireEvent.click(screen.getByRole('button', { name: 'pick a model' }))
-
-    expect(useOnboardingStore.getState()).toMatchObject({
-      phase: 'handedOff',
-      destination: 'chat',
-    })
-    expect(mocks.navigate).toHaveBeenCalledWith(
-      expect.objectContaining({ to: '/', replace: true })
+    fireEvent.click(screen.getByText('onboarding:engine.install'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('offline')
+    expect(useOnboardingStore.getState().phase).toBe('active')
+    fireEvent.click(screen.getByText('onboarding:engine.install'))
+    await vi.waitFor(() =>
+      expect(useOnboardingStore.getState().phase).toBe('handedOff')
     )
-    expect(named('onboarding_completed')).toEqual([
-      expect.objectContaining({
-        step_reached: 'model',
-        onboarding_variant: 'model_only',
-      }),
-    ])
-    // Every event of the run names the variant it ran.
-    const stepEvents = [
-      ...named('onboarding_step_shown'),
-      ...named('onboarding_step_left'),
-    ]
-    expect(stepEvents).toHaveLength(4)
-    for (const props of stepEvents) {
-      expect(props.onboarding_variant).toBe('model_only')
-    }
-  })
-
-  it('keeps a run under way on the variant it began with', () => {
-    useOnboardingStore.getState().begin('full', 'model')
-
-    render(<Onboarding />)
-    fireEvent.click(screen.getByRole('button', { name: 'pick a model' }))
-
-    expect(
-      screen.getByRole('heading', { name: 'permissions step' })
-    ).toBeVisible()
-    expect(named('onboarding_step_left')[0].onboarding_variant).toBe('full')
-  })
+    expect(install).toHaveBeenCalledTimes(2)
+    expect(useModelProvider.getState().selectedProvider).toBe('mlx')
+  } finally {
+    refresh.mockRestore()
+    install.mockRestore()
+    vi.unstubAllGlobals()
+  }
 })

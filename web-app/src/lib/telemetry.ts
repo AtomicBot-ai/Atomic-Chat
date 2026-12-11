@@ -226,6 +226,8 @@ export function classifyDownloadFailure(
   // aborted…"), and that read as a user cancel.
   const tagged = diskFaultTag(err)
   if (tagged) return tagged
+  if (e.includes('not enough free disk space to install the engine:'))
+    return 'disk_full'
 
   if (/\b(abort|aborted|cancel|cancelled|canceled|stopped|interrupt)\b/.test(e))
     return 'cancelled'

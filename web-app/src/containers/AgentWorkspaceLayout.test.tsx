@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { forwardRef, useImperativeHandle, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { seedServiceHub } from '@/test/service-hub'
+import { PlanCard } from './PlanCard'
 import { AgentWorkspaceLayout } from './AgentWorkspaceLayout'
 import { useArtifactStore } from '@/stores/artifact-store'
 import { useWorkspacePreviewStore } from '@/stores/workspace-preview-store'
@@ -26,6 +28,10 @@ vi.mock('@/hooks/useMediaQuery', () => ({
 
 vi.mock('@/services/agent/tauri', () => ({
   listAgentWorkspace: vi.fn(async () => []),
+  readAgentWorkspaceText: vi.fn(async () => ({
+    content: 'Workspace notes',
+    truncated: false,
+  })),
 }))
 
 vi.mock('react-resizable-panels', () => ({
@@ -99,12 +105,14 @@ vi.mock('./RunSettingsPanel', () => ({
   ),
 }))
 
-vi.mock('./ArtifactPanel', () => ({
+vi.mock('./ArtifactPanel', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./ArtifactPanel')>()),
   ArtifactPanel: () => <div>Artifact panel</div>,
 }))
 
 describe('AgentWorkspaceLayout', () => {
   beforeEach(() => {
+    seedServiceHub()
     media.desktop = true
     panelLayouts.values = []
     useArtifactStore.getState().close()
@@ -112,6 +120,47 @@ describe('AgentWorkspaceLayout', () => {
     useHeaderOverlay.getState().setRightOverlayButtons(0)
     useRunSettingsPanel.getState().close()
   })
+
+  it.each([true, false])(
+    'returns a plan to its card when its preview closes (docked: %s)',
+    async (desktop) => {
+      media.desktop = desktop
+      render(
+        <AgentWorkspaceLayout
+          threadId="task"
+          workspace={agentWorkspace}
+          onAddExternal={onAddExternal}
+          refreshKey={0}
+          isGenerating
+        >
+          <PlanCard
+            id="plan:task:1"
+            markdown={'# Inspect parser\n\n- Read input'}
+          />
+        </AgentWorkspaceLayout>
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'chat:pi.openPlan' }))
+      const heading = await screen.findByRole('heading', {
+        name: 'Inspect parser',
+      })
+      expect(
+        heading.closest('section[aria-label="chat:pi.planMode"]')
+      ).toBeNull()
+      const close = desktop
+        ? screen.getAllByRole('button', { name: 'chat:pi.returnPlan' }).at(-1)!
+        : screen.getByRole('button', { name: 'Close' })
+      fireEvent.click(close)
+      await waitFor(() =>
+        expect(useWorkspacePreviewStore.getState().activeTabId).toBeNull()
+      )
+      expect(
+        await screen.findByRole('button', { name: 'chat:pi.openPlan' })
+      ).toBeVisible()
+      expect(
+        screen.getByRole('region', { name: 'chat:pi.planMode' })
+      ).toHaveTextContent('Inspect parser')
+    }
+  )
 
   it.each([true, false])(
     'opens and closes run settings for pi on a desktop window (docked: %s)',
@@ -245,6 +294,17 @@ describe('AgentWorkspaceLayout', () => {
     expect(screen.getByText('Artifact panel')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Open files sidebar' }))
     expect(await screen.findByText('Files')).toBeVisible()
+    act(() => {
+      useWorkspacePreviewStore.getState().openFile({
+        rootId: 'primary',
+        rootPath: '/workspace',
+        relativePath: 'notes.txt',
+      })
+    })
+    expect(await screen.findByRole('dialog')).toHaveAccessibleName('notes.txt')
+    expect(await screen.findByText('Workspace notes')).toBeInTheDocument()
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   // F-03: a chat opened in a new window starts at 1000px, below the workspace

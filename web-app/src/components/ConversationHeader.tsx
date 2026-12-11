@@ -5,7 +5,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import {
   homeFor,
-  projectDestination,
+  startProjectChat,
   useChatMode,
   type ChatMode,
 } from '@/lib/pi/navigation'
@@ -32,17 +32,17 @@ function ModeSwitch({
           key={value}
           aria-pressed={mode === value}
           className={cn(
-            'min-w-0 truncate rounded-full px-4 py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-w-20',
+            'relative min-w-0 truncate rounded-full px-4 py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-w-20',
             mode === value && 'bg-background text-foreground shadow-sm'
           )}
-          onClick={() =>
-            mode !== value &&
-            void navigate(
-              projectId
-                ? projectDestination(projectId, value, 'new')
-                : { to: homeFor(value) }
-            )
-          }
+          onClick={() => {
+            if (mode !== value)
+              void navigate(
+                projectId
+                  ? startProjectChat(projectId, value)
+                  : { to: homeFor(value) }
+              )
+          }}
         >
           {t(`chat:pi.${value}`)}
         </button>
@@ -54,18 +54,20 @@ function ModeSwitch({
 export default function ConversationHeader({
   children,
   mode,
+  threadId,
   showModeSwitch = false,
   projectId,
 }: {
   children?: ReactNode
+  threadId?: string
   mode: ChatMode
   projectId?: string
   showModeSwitch?: boolean
 }) {
   const desktop = Boolean(currentDesktopPlatform())
   useEffect(() => {
-    if (desktop) useChatMode.getState().select(mode)
-  }, [desktop, mode])
+    useChatMode.getState().select(mode, threadId)
+  }, [mode, threadId])
   return (
     <HeaderPage
       center={

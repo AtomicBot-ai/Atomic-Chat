@@ -995,7 +995,8 @@ jobs:
           else
             echo "No sha256 published for $ASSET; skipping integrity check"
           fi
-          unzip -o /tmp/llamacpp-upstream-backend.zip -d "$DIR"
+          BACKEND_ZIP="$(cygpath -w /tmp/llamacpp-upstream-backend.zip)" BACKEND_DIR="$DIR" \
+            pwsh -NoProfile -NonInteractive -Command 'Expand-Archive -LiteralPath $env:BACKEND_ZIP -DestinationPath $env:BACKEND_DIR -Force -ErrorAction Stop'
           rm -f /tmp/llamacpp-upstream-backend.zip
           if [ ! -f "$DIR/build/bin/llama-server.exe" ] && [ -f "$DIR/llama-server.exe" ]; then
             echo "Relocating flat-extracted binaries into build/bin/..."
@@ -1510,7 +1511,8 @@ jobs:
           else
             echo "No sha256 published for $ASSET; skipping integrity check"
           fi
-          unzip -o /tmp/llamacpp-upstream-backend.zip -d "$DIR"
+          BACKEND_ZIP="$(cygpath -w /tmp/llamacpp-upstream-backend.zip)" BACKEND_DIR="$DIR" \
+            pwsh -NoProfile -NonInteractive -Command 'Expand-Archive -LiteralPath $env:BACKEND_ZIP -DestinationPath $env:BACKEND_DIR -Force -ErrorAction Stop'
           rm -f /tmp/llamacpp-upstream-backend.zip
           if [ ! -f "$DIR/build/bin/llama-server.exe" ] && [ -f "$DIR/llama-server.exe" ]; then
             echo "Relocating flat-extracted binaries into build/bin/..."

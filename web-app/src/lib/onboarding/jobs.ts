@@ -173,6 +173,20 @@ export type ChatModelRef = { provider: string; matchIds: readonly string[] }
  * The provider model the chosen chat model registered as, once it can answer:
  * downloaded, imported or already in the library.
  */
+export function chatChoiceForEngine<T extends ChatModelRef>(
+  choice: T | null,
+  provider: string | null
+): T | null {
+  if (!choice || !provider || choice.provider === provider) return choice
+  // Atomic Engine also registers qualified files from the shared GGUF library.
+  if (
+    !['llamacpp', 'llamacpp-upstream'].includes(choice.provider) ||
+    !['llamacpp', 'llamacpp-upstream', 'atomic-engine'].includes(provider)
+  )
+    return null
+  return { ...choice, provider }
+}
+
 export function findChatModel(
   choice: ChatModelRef | null,
   providers: readonly ProviderLike[]

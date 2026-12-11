@@ -10,6 +10,7 @@ import {
   engineBuildTaskId,
   installEngineBuildWithProgress,
 } from '@/services/engine-builds/install'
+import { useOnboardingStore } from '@/stores/onboarding-store'
 import { useEngineVersionsStore } from '@/stores/engine-versions-store'
 import { useUpdateBannerSlot } from '@/stores/update-banner-store'
 
@@ -18,6 +19,7 @@ const engine = 'atomic-engine'
 export default function AtomicEngineInstallBanner() {
   const { t } = useTranslation()
   const versions = useEngineVersionsStore((state) => state.engines[engine])
+  const choseEngine = useOnboardingStore((state) => !!state.engineProvider)
   const latest = versions?.latest
   const taskId = latest && engineBuildTaskId(engine, latest.version)
   const downloading = useDownloadStore(
@@ -27,6 +29,7 @@ export default function AtomicEngineInstallBanner() {
   const mayRender = useUpdateBannerSlot(
     'install',
     isFirstLaunch() &&
+      !choseEngine &&
       !!latest &&
       !versions.error &&
       !versions.active &&

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { TauriEvent, type EventCallback } from '@tauri-apps/api/event'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 
 import { isPlatformTauri } from '@/lib/platform/utils'
@@ -43,41 +44,46 @@ export const useTauriDragDrop = ({
   useEffect(() => {
     if (!enabled || !isPlatformTauri()) return
 
-    let cancelled = false
-    let detach: (() => Promise<void>) | null = null
+    const detachments: Array<() => Promise<void>> = []
+    let closed = false
+    const cleanup = () => {
+      closed = true
+      for (const detach of detachments.splice(0)) void detach()
+    }
 
+    // The SDK's onDragDropEvent discards its four unlisten promises. Own each
+    // registration so late registrations and rejected teardowns are handled.
     const setup = async () => {
-      try {
-        const unlisten = await getCurrentWebview().onDragDropEvent((event) => {
-          const payload = event.payload
-          switch (payload.type) {
-            case 'enter':
-            case 'over':
-              onDragOverRef.current()
-              break
-            case 'drop':
-              onDragLeaveRef.current()
-              if (payload.paths.length > 0) {
-                onDropRef.current([...payload.paths])
-              }
-              break
-            case 'leave':
-              onDragLeaveRef.current()
-              break
-          }
-        })
-        detach = createSafeUnlisten(unlisten)
-        if (cancelled) await detach()
-      } catch (e) {
-        console.error('Failed to attach Tauri drag-drop listener', e)
+      const webview = getCurrentWebview()
+      const register = async <T>(
+        event: TauriEvent,
+        handler: EventCallback<T>
+      ) => {
+        const detach = createSafeUnlisten(await webview.listen(event, handler))
+        if (closed) await detach()
+        else detachments.push(detach)
       }
+      const over = () => {
+        if (!closed) onDragOverRef.current()
+      }
+      await Promise.all([
+        register(TauriEvent.DRAG_ENTER, over),
+        register(TauriEvent.DRAG_OVER, over),
+        register(TauriEvent.DRAG_LEAVE, () => {
+          if (!closed) onDragLeaveRef.current()
+        }),
+        register<{ paths: string[] }>(TauriEvent.DRAG_DROP, ({ payload }) => {
+          if (closed) return
+          onDragLeaveRef.current()
+          if (payload.paths.length) onDropRef.current([...payload.paths])
+        }),
+      ])
     }
+    void setup().catch((error) => {
+      cleanup()
+      console.error('Failed to attach Tauri drag-drop listener', error)
+    })
 
-    void setup()
-
-    return () => {
-      cancelled = true
-      void detach?.()
-    }
+    return cleanup
   }, [enabled])
 }

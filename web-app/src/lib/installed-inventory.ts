@@ -1,3 +1,6 @@
+import type { SplashBinding } from '@atomic-chat/core/contracts'
+import { isSplashJobTask } from '@/services/splash/install'
+import { splashSourceBindings } from '@/services/splash/bindings'
 /**
  * What the app has put on this computer, for the Downloads page: every local
  * model file, image and video checkpoint, audio, embedding and decision model,
@@ -142,6 +145,7 @@ export type InventoryKind =
 /** What removing an item asks of its owner; one entry per owner. */
 export type InventoryRemoval =
   | { type: 'model'; modelId: string; provider: string }
+  | { type: 'splash-binding'; binding: SplashBinding }
   | { type: 'lora'; adapterId: string }
   | { type: 'dspark'; id: string }
   | { type: 'artifact'; artifactId: string }
@@ -204,6 +208,7 @@ export type InventoryItem = {
   files?: { path: string; bytes: number }[]
   /** `null` for a download still running. */
   removal: InventoryRemoval | null
+  splashDependents?: SplashBinding[]
   /** Set when the owner refuses removal; the core's reason for an engine build. */
   notRemovableReason?: EngineNotRemovableReason
   /** Set while removal would break something running: a draft MLX may load. */
@@ -279,6 +284,7 @@ export function providerModelItems(
         seen.add(model.id)
         if (model.id === EMBEDDING_MODEL_ID) continue
         if (provider === VOICE_PROVIDER && model.id === VOICE_MODEL_ID) continue
+        const dependents = splashSourceBindings(providers, provider, model.id)
         items.push({
           key: `model:${group}:${model.id}`,
           category: 'local',
@@ -291,9 +297,25 @@ export function providerModelItems(
           details: [getProviderTitle(provider)],
           bytes: validBytes(model.sizeBytes),
           removal: { type: 'model', modelId: model.id, provider },
+          ...(dependents.length && { splashDependents: dependents }),
         })
       }
     }
+  }
+  for (const model of modelsOf('splash')) {
+    if (!model.splash) continue
+    const binding = model.splash
+    items.push({
+      key: `splash-binding:${binding.launch_id ?? JSON.stringify([binding.model_id, binding.variant_id, binding.owner])}`,
+      category: 'local',
+      kind: 'model',
+      ...readableModel(binding.model_id, givenName(model)),
+      details: ['Splash', binding.variant_id],
+      bytes: null,
+      removal: binding.owner.provider === 'splash'
+        ? { type: 'model', modelId: binding.owner.model_id, provider: 'splash' }
+        : { type: 'splash-binding', binding },
+    })
   }
   return items
 }
@@ -597,6 +619,9 @@ function describeDownload(
   id: string,
   sources: DownloadSources
 ): Pick<InventoryItem, 'category' | 'kind' | 'name' | 'details'> {
+  if (isSplashJobTask(id)) {
+    return { category: 'local', kind: 'model', name: sources.downloadOriginByModelId[id] ?? id, details: ['Splash'] }
+  }
   if (id.startsWith('dspark:'))
     return { category: 'local', kind: 'draft', name: id, details: ['DSpark'] }
   if (id.startsWith('lora:'))
@@ -686,7 +711,7 @@ export function downloadItems(sources: DownloadSources): InventoryItem[] {
   const items: InventoryItem[] = []
   const seen = new Set<string>()
   for (const [storeKey, entry] of Object.entries(sources.downloads)) {
-    const id = entry.id || entry.name || storeKey
+    const id = isSplashJobTask(storeKey) ? storeKey : entry.id || entry.name || storeKey
     if (seen.has(id)) continue
     seen.add(id)
     items.push({

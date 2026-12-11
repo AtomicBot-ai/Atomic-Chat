@@ -9,7 +9,11 @@ import {
   captureSetupSkipped,
   type OnboardingExitPath,
 } from '@/lib/onboarding-telemetry'
-import { findChatModel, type OnboardingJob } from '@/lib/onboarding/jobs'
+import {
+  chatChoiceForEngine,
+  findChatModel,
+  type OnboardingJob,
+} from '@/lib/onboarding/jobs'
 import type { OnboardingStepId } from '@/lib/onboarding/steps'
 import {
   useOnboardingStore,
@@ -103,7 +107,8 @@ export function handOffOnboarding({
     exitPath === 'cloud_provider'
       ? cloudExitOf(store.clouds, models.providers)
       : null
-  const local = findChatModel(store.choice, models.providers)
+  const target = chatChoiceForEngine(store.choice, store.engineProvider)
+  const local = findChatModel(target, models.providers)
   // Select up front, so the picker's "first local model" fallback cannot
   // override the provider the user just connected.
   const ready =
@@ -118,11 +123,11 @@ export function handOffOnboarding({
       localStorageKey.lastUsedModel,
       JSON.stringify({ provider: ready.provider, model: ready.modelId })
     )
-  } else if (!store.choice) {
+  } else if (!target || store.engineProvider) {
     // Leaving with nothing chosen: keep startup preload from putting the
     // first installed model in the picker behind the user's back.
     useModelLoad.getState().deferModelSelection()
-    models.selectModelProvider('', '')
+    models.selectModelProvider(store.engineProvider ?? '', '')
     localStorage.removeItem(localStorageKey.lastUsedModel)
   }
 

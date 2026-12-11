@@ -10,6 +10,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useModelProvider } from '@/hooks/useModelProvider'
+import { useSplashSourceRemoval } from '@/hooks/useSplashSourceRemoval'
+import { splashSourceBindings } from '@/services/splash/bindings'
+import { SplashSourceWarning } from '@/containers/hub/SplashSourceWarning'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { isManagedProvider, managedEngines } from '@/lib/managed-engines'
@@ -39,14 +43,17 @@ export function DeleteModelAction({
 }: DeleteModelActionProps) {
   const { t } = useTranslation()
   const serviceHub = useServiceHub()
+  const providers = useModelProvider((state) => state.providers)
+  const dependents = splashSourceBindings(providers, provider, modelId)
 
   const [open, setOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const { preview, loading, error: previewError } = useSplashSourceRemoval(open, provider, modelId)
 
   const handleDelete = useCallback(async () => {
     setDeleting(true)
     try {
-      const report = await deleteLocalModel(serviceHub, modelId, provider)
+      const report = await deleteLocalModel(serviceHub, modelId, provider, ...(preview ? [preview] as const : []))
       onDeleted?.()
       toast.success(t('common:deleteModel.title', { modelId }), {
         id: `delete-model-${modelId}`,
@@ -68,10 +75,10 @@ export function DeleteModelAction({
     } finally {
       setDeleting(false)
     }
-  }, [modelId, onDeleted, provider, serviceHub, t])
+  }, [modelId, onDeleted, preview, provider, serviceHub, t])
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(next) => !deleting && setOpen(next)}>
       <Button
         type="button"
         variant="ghost"
@@ -92,6 +99,12 @@ export function DeleteModelAction({
             {t('common:deleteModel.description')}
           </DialogDescription>
         </DialogHeader>
+        <SplashSourceWarning
+          bindings={preview?.maintenance.dependencies ?? dependents}
+          included={!!preview}
+          loading={loading}
+          error={previewError}
+        />
         {isManagedProvider(provider) && (
           // One copy in the shared store serves every managed engine (spec `vllm-desktop`).
           <p className="text-sm text-muted-foreground">
@@ -115,7 +128,8 @@ export function DeleteModelAction({
             variant="destructive"
             size="sm"
             autoFocus
-            disabled={deleting}
+            disabled={deleting || loading || !!previewError || (!preview && dependents.length > 0)}
+            aria-busy={deleting}
             onClick={handleDelete}
           >
             {t('common:deleteModel.delete')}

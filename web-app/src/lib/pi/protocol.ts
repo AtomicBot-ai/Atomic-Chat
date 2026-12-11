@@ -18,6 +18,7 @@ export type PiMessage = {
   isError?: boolean
   usage?: { totalTokens?: number; output?: number }
   atomicStreamError?: string
+  atomicPlanning?: boolean
   atomicContinue?: boolean
   atomicLimits?: { outputLimit?: number; reasoningBudget?: number }
   stopReason?: string
@@ -131,6 +132,17 @@ function userSkillText(text: string) {
     : text
 }
 
+/** Only a finalized planning response may supply the executable text. */
+export function proposedPlan(message?: UIMessage): string | undefined {
+  if (
+    message?.role !== 'assistant' ||
+    !(message.metadata as { proposedPlan?: boolean } | undefined)?.proposedPlan
+  )
+    return
+  const part = message.parts.find((part) => part.type === 'text')
+  return part?.text
+}
+
 export function messageToUi(
   message: PiMessage,
   id: string
@@ -142,6 +154,26 @@ export function messageToUi(
       : (message.content ?? [])
           .map(part)
           .filter((p): p is Part => p !== undefined)
+  let plan: string | undefined
+  if (
+    message.role === 'assistant' &&
+    message.atomicPlanning &&
+    message.stopReason === 'stop'
+  ) {
+    const visible = parts.filter((p) => p.type === 'text')
+    const text = visible
+      .map((p) => p.text)
+      .join('')
+      .trim()
+    const block =
+      /^<proposed_plan>[^\S\n]*\n([\s\S]+?)\n<\/proposed_plan>$/.exec(text)
+    if (block && !/<\/?proposed_plan>/.test(block[1])) plan = block[1].trim()
+    if (plan) {
+      const first = parts.indexOf(visible[0])
+      for (const part of visible.slice(1)) parts.splice(parts.indexOf(part), 1)
+      parts[first] = { type: 'text', text: plan }
+    }
+  }
   return {
     id,
     role: message.role,
@@ -151,7 +183,10 @@ export function messageToUi(
             p.type === 'text' ? { ...p, text: userSkillText(p.text) } : p
           )
         : parts,
-    metadata: { createdAt: message.timestamp },
+    metadata: {
+      createdAt: message.timestamp,
+      ...(plan && { proposedPlan: true }),
+    },
   }
 }
 function output(
@@ -189,17 +224,37 @@ export function groupPiSteps(messages: UIMessage[]): UIMessage[] {
   const result: UIMessage[] = []
   let steps: UIMessage | undefined
   for (const message of messages) {
-    if (message.role !== 'assistant') {
+    // Keep a finished plan's identity and metadata when it follows tool-only steps.
+    if (message.role !== 'assistant' || proposedPlan(message)) {
       steps = undefined
       result.push(message)
       continue
     }
-    if (!steps) {
+    if (!steps && !message.parts.length) {
       steps = { ...message, parts: [] }
       result.push(steps)
     }
     let hasReply = false
     for (const [index, item] of message.parts.entries()) {
+      // Question results occupy their own place in both the live and saved transcript.
+      if (item.type === 'tool-ask_user') {
+        result.push({
+          ...message,
+          id: 'pi-question-' + item.toolCallId,
+          parts: [item],
+        })
+        steps = undefined
+        hasReply = false
+        continue
+      }
+      if (!steps) {
+        steps = {
+          ...message,
+          id: index ? message.id + '-step-' + index : message.id,
+          parts: [],
+        }
+        result.push(steps)
+      }
       const visible =
         item.type === 'file' ||
         (item.type === 'text' && Boolean(item.text.trim()))

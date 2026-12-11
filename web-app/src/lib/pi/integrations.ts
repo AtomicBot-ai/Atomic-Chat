@@ -18,7 +18,7 @@ export function piModelAvailable(
   return Boolean(
     provider &&
       model?.capabilities?.includes('tools') &&
-      (provider.provider === 'strata' || !agentProviderBlockReason(provider)) &&
+      !agentProviderBlockReason(provider) &&
       !agentModelBlockReason(provider.provider, model)
   )
 }

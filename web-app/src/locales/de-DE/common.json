@@ -391,6 +391,8 @@
   },
   "skills": "Skills",
   "pluginsMenu": {
+    "packages": "Pakete",
+    "browsePackages": "Pakete durchsuchen",
     "title": "Plugins",
     "emptySkills": "Noch keine Skills",
     "manageSkills": "Skills verwalten"

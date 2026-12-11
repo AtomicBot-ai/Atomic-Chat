@@ -3,13 +3,14 @@ use super::{
     commands::AtomicCoreClient,
     fastflowlm_models::{owned, read_document, write_document},
     host_step::{claim, is_claimed},
+    splash_write::with_splash_write,
 };
 use crate::core::downloads::{
     commands::download_files,
     disk::{ensure_free_space, rename_retrying},
     models::{DownloadItem, DownloadTask, HuggingFaceAuthorization, ProxyConfig},
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{HashMap, HashSet},
@@ -441,21 +442,25 @@ pub async fn atomic_strata_acquire<R: Runtime>(
             {
                 previous.supersede();
             }
-            let result = copy_import(
-                Path::new(folder),
-                &stage,
-                &root,
-                &items,
-                &transfer.cancel_token,
-                |transferred| {
-                    let _ = app.emit(
-                        &format!("download-{task_id}"),
-                        json!({
-                            "transferred": transferred,
-                            "total": plan["descriptor"]["requirements"]["download_bytes"],
-                        }),
-                    );
-                },
+            let result = with_splash_write(
+                &app,
+                std::slice::from_ref(&stage),
+                copy_import(
+                    Path::new(folder),
+                    &stage,
+                    &root,
+                    &items,
+                    &transfer.cancel_token,
+                    |transferred| {
+                        let _ = app.emit(
+                            &format!("download-{task_id}"),
+                            json!({
+                                "transferred": transferred,
+                                "total": plan["descriptor"]["requirements"]["download_bytes"],
+                            }),
+                        );
+                    },
+                ),
             )
             .await;
             let mut manager = state.download_manager.lock().await;
@@ -491,45 +496,57 @@ pub async fn atomic_strata_acquire<R: Runtime>(
         let weight = d["inputs"]["weights"][0]
             .as_str()
             .ok_or("Missing Strata first weight.")?;
-        write_document(&stage.join("model.yml"), &json!({
+        let marker = stage.join("model.yml");
+        let record = json!({
             "name": d["name"], "size_bytes": d["requirements"]["download_bytes"], "model_path": format!("strata/models/{model_id}/{weight}"),
             "strata": { "schema_version": 1, "source_digest": plan["source_digest"], "descriptor": d }
-        })).await?;
+        });
+        with_splash_write(
+            &app,
+            std::slice::from_ref(&marker),
+            write_document(&marker, &record),
+        )
+        .await?;
         job["state"] = json!("publishing");
         write_document(&journal, &job).await?;
     }
 
     if job["state"] == "publishing" {
-        let active = read_document(&installed.join("model.yml")).await?;
-        let active_digest = active
-            .as_ref()
-            .and_then(|value| value["strata"]["source_digest"].as_str());
-        if active_digest != plan["source_digest"].as_str() {
-            if installed.exists() {
-                if active_digest.is_none() {
-                    return Err("The existing Strata folder is not an app installation.".into());
+        let paths = [installed.clone(), previous.clone(), stage.clone()];
+        with_splash_write(&app, &paths, async {
+            let active = read_document(&installed.join("model.yml")).await?;
+            let active_digest = active
+                .as_ref()
+                .and_then(|value| value["strata"]["source_digest"].as_str());
+            if active_digest != plan["source_digest"].as_str() {
+                if installed.exists() {
+                    if active_digest.is_none() {
+                        return Err("The existing Strata folder is not an app installation.".into());
+                    }
+                    let guard = begin_guard(
+                        &client,
+                        &model_id,
+                        &format!("{request}:replace"),
+                        "replace",
+                        Some(&plan["source_digest"]),
+                    )
+                    .await?;
+                    job["maintenance_id"] = json!(guard);
+                    write_document(&journal, &job).await?;
+                    move_directory(&installed, &previous).await?;
                 }
-                let guard = begin_guard(
-                    &client,
-                    &model_id,
-                    &format!("{request}:replace"),
-                    "replace",
-                    Some(&plan["source_digest"]),
-                )
-                .await?;
-                job["maintenance_id"] = json!(guard);
-                write_document(&journal, &job).await?;
-                move_directory(&installed, &previous).await?;
+                move_directory(&stage, &installed).await?;
+            } else if stage.is_dir() {
+                owned(&stage)?;
+                tokio::fs::remove_dir_all(&stage)
+                    .await
+                    .map_err(|e| e.to_string())?;
             }
-            move_directory(&stage, &installed).await?;
-        } else if stage.is_dir() {
-            owned(&stage)?;
-            tokio::fs::remove_dir_all(&stage)
-                .await
-                .map_err(|e| e.to_string())?;
-        }
-        job["state"] = json!("files-ready");
-        write_document(&journal, &job).await?;
+            job["state"] = json!("files-ready");
+            write_document(&journal, &job).await?;
+            Ok(())
+        })
+        .await?;
     }
     Ok(job)
 }
@@ -550,9 +567,11 @@ pub async fn atomic_strata_jobs(client: State<'_, AtomicCoreClient>) -> Result<V
         }
         if let Some(mut job) = read_document(&entry.path().join("job.json")).await? {
             job["running"] = json!(is_claimed(&key(field(&job, "model_id")?)));
-            job["removing"] = json!(read_document(&entry.path().join("remove.json"))
-                .await?
-                .is_some());
+            job["removing"] = json!(
+                read_document(&entry.path().join("remove.json"))
+                    .await?
+                    .is_some()
+            );
             jobs.push(job);
         }
     }
@@ -584,9 +603,12 @@ pub async fn atomic_strata_finish_install<R: Runtime>(
         let previous = directory.join("previous");
         owned(&previous)?;
         if previous.exists() {
-            tokio::fs::remove_dir_all(previous)
-                .await
-                .map_err(|e| e.to_string())?;
+            with_splash_write(&app, std::slice::from_ref(&previous), async {
+                tokio::fs::remove_dir_all(&previous)
+                    .await
+                    .map_err(|e| e.to_string())
+            })
+            .await?;
         }
     }
     let check = call(
@@ -639,22 +661,27 @@ pub async fn atomic_strata_remove_model<R: Runtime>(
             request
         }
     };
-    let guard = begin_guard(
-        &client,
-        &model_id,
-        field(&request, "request_id")?,
-        "remove",
-        None,
-    )
+    let paths = [target.clone(), transfer.clone()];
+    with_splash_write(&app, &paths, async {
+        let guard = begin_guard(
+            &client,
+            &model_id,
+            field(&request, "request_id")?,
+            "remove",
+            None,
+        )
+        .await?;
+        if target.exists() {
+            move_directory(&target, &removed).await?;
+        }
+        complete_guard(&client, &guard).await?;
+        owned(&transfer)?;
+        tokio::fs::remove_dir_all(transfer)
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    })
     .await?;
-    if target.exists() {
-        move_directory(&target, &removed).await?;
-    }
-    complete_guard(&client, &guard).await?;
-    owned(&transfer)?;
-    tokio::fs::remove_dir_all(transfer)
-        .await
-        .map_err(|e| e.to_string())?;
     let _ = app.emit("atomic-strata-models-changed", ());
     Ok(())
 }
@@ -716,16 +743,18 @@ mod tests {
             .unwrap();
         let mut pinned = plan("model.gguf");
         let items = plan_items(&pinned, &stage, "strata-model").unwrap();
-        assert!(copy_import(
-            &source,
-            &stage,
-            &root.join("managed"),
-            &items,
-            &CancellationToken::new(),
-            |_| {},
-        )
-        .await
-        .is_err());
+        assert!(
+            copy_import(
+                &source,
+                &stage,
+                &root.join("managed"),
+                &items,
+                &CancellationToken::new(),
+                |_| {},
+            )
+            .await
+            .is_err()
+        );
         assert_eq!(
             tokio::fs::read(source.join("model.gguf")).await.unwrap(),
             b"abc"

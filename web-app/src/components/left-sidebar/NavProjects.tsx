@@ -60,7 +60,7 @@ import type { ThreadFolder } from '@/services/projects/types'
 import AddProjectDialog from '@/containers/dialogs/AddProjectDialog'
 import { DeleteProjectDialog } from '@/containers/dialogs/DeleteProjectDialog'
 import ThreadList from '@/containers/ThreadList'
-import { projectDestination, useChatMode } from '@/lib/pi/navigation'
+import { projectDestination, startProjectChat, useChatMode } from '@/lib/pi/navigation'
 import { cn } from '@/lib/utils'
 import {
   FoldersIcon,
@@ -233,14 +233,14 @@ const ProjectItem = memo(function ProjectItem({
               className={cn(projectActionClass, '[&>svg]:size-3')}
               title={t('common:newChat')}
               aria-label={t('common:newChat')}
-              onClick={() => navigate(projectDestination(item.id, mode, 'new'))}
+              onClick={() => navigate(startProjectChat(item.id, mode))}
             >
               <SquarePen className="text-muted-foreground" />
             </SidebarMenuAction>
           </div>
           <CollapsibleContent className={collapsiblePanelAnimation}>
             {threads.length > 0 && (
-              <SidebarMenuSub>
+              <SidebarMenuSub className="gap-0.5">
                 <ThreadList threads={threads} subItem />
               </SidebarMenuSub>
             )}

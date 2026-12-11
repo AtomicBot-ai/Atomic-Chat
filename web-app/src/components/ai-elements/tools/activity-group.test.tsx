@@ -38,7 +38,7 @@ describe('ToolActivityGroup completed headline', () => {
     i18n.language = original
   })
 
-  it('shows the model load while an active agent turn waits, then returns to Working', () => {
+  it('shows the model load while an active agent turn waits, then hides the empty activity row', () => {
     i18n.language = 'en'
     useModelProvider.setState({
       selectedProvider: 'llamacpp-upstream',
@@ -56,7 +56,7 @@ describe('ToolActivityGroup completed headline', () => {
     )
     expect(screen.getByRole('button')).toHaveTextContent('Loading model…')
     act(() => useAppState.getState().updateLoadingModel(false))
-    expect(screen.getByRole('button')).toHaveTextContent('Working')
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('uses the singular for one action and the plural otherwise', () => {

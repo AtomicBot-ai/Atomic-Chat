@@ -144,7 +144,7 @@ export function NavPinned() {
             items={pinnedIds}
             strategy={verticalListSortingStrategy}
           >
-            <SidebarMenu>
+            <SidebarMenu className="gap-0.5">
               {pinned.map((thread) => (
                 <PinnedRow
                   key={thread.id}

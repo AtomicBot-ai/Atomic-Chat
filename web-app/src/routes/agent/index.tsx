@@ -1,16 +1,19 @@
+import { usePackageSelection } from '@/stores/pi-packages'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { ConversationHome } from '@/components/ConversationHome'
 import { useThreads } from '@/hooks/useThreads'
-import { AGENT_HOME_DRAFT, resetStandaloneWorkspace } from '@/lib/pi/navigation'
+import { AGENT_HOME_DRAFT, resetStandaloneDraft } from '@/lib/pi/navigation'
 import { currentDesktopPlatform } from '@/constants/integrations'
 import { TaskComposer } from '@/containers/TaskComposer'
+
+import { returningFromPackageCatalog } from '@/stores/pi-packages'
 
 export const Route = createFileRoute('/agent/')({
   beforeLoad: () => {
     if (!currentDesktopPlatform()) throw redirect({ to: '/' })
   },
-  onEnter: resetStandaloneWorkspace,
+  onEnter: () => { if (!returningFromPackageCatalog()) { resetStandaloneDraft(); usePackageSelection.getState().clearChat(AGENT_HOME_DRAFT) } },
   component: AgentHome,
 })
 function AgentHome() {

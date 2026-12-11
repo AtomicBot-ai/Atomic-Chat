@@ -65,7 +65,7 @@ pub fn ingest<R: Runtime>(app: &AppHandle<R>, name: &str, payload: &Value) -> bo
     }
     if payload.get("phase").and_then(Value::as_str) == Some("finished") {
         if let Some(observation) = payload.get("observation").and_then(observation_from_core) {
-            aggregator(app).record(observation);
+            aggregator(app).record_served(app, observation);
         }
     }
     if let Some(state) = app.try_state::<AppState>() {

@@ -1,9 +1,18 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
-import { page } from '@vitest/browser/context'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
+import { page, userEvent } from '@vitest/browser/context'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CSSProperties } from 'react'
 
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { useChatMode } from '@/lib/pi/navigation'
+import { setAgentInputStatus } from '@/stores/agent-input-status'
 import { useThreads } from '@/hooks/useThreads'
 import { useThreadManagementStore } from '@/hooks/useThreadManagement'
 import {
@@ -22,7 +31,13 @@ import {
   settle,
   withTranslations,
 } from '@/test/layout'
+import { checkCloneReady } from '@/services/pi-agent/tauri'
 import { LeftSidebar } from '.'
+
+vi.mock('@/services/pi-agent/tauri', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/pi-agent/tauri')>()),
+  checkCloneReady: vi.fn(),
+}))
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -160,7 +175,9 @@ function Shell({ sidebarWidth }: { sidebarWidth?: string }) {
 }
 
 const rowFor = (title: string) =>
-  screen.getByText(title).closest('a') as HTMLAnchorElement
+  screen
+    .getByText(title, { selector: '[data-row-name]' })
+    .closest('a') as HTMLAnchorElement
 const contextOf = (row: HTMLElement) => row.querySelector('time')
 
 beforeEach(() => {
@@ -208,7 +225,9 @@ describe.each(['light', 'dark'] as const)(
           for (const context of [contextA!, contextB!]) {
             expect(context.getBoundingClientRect().width).toBeGreaterThan(0)
             expectOneLine(context)
-            // It sits before the row's action column (pin and "…").
+            // Focus reveals the action column beside the date.
+            await act(async () => context.closest('a')!.focus())
+            await settle()
             const row = context.closest('a')!.getBoundingClientRect()
             expect(context.getBoundingClientRect().right).toBeLessThanOrEqual(
               row.right - 56 + 1
@@ -339,4 +358,94 @@ describe('full names', () => {
     await settle()
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
+})
+
+it('uses the action space for a pending badge until the row is hovered or focused', async () => {
+  await page.viewport(1280, 800)
+  setFontSize(XL_FONT_SIZE)
+  const task = { ...THREADS[0], metadata: { kind: 'agent' as const } }
+  useThreads.getState().setThreads([task])
+  useChatMode.setState({ mode: 'agent' })
+  setAgentInputStatus(task.id, { kind: 'waiting' })
+  try {
+    render(<Shell />)
+    const row = rowFor(task.title)
+    const badge = screen.getByText('Needs input')
+    await settle(row)
+    expect(row.contains(badge)).toBe(true)
+    expectOneLine(badge)
+    const bounds = row.getBoundingClientRect()
+    const title = row.querySelector('[data-row-name]')!
+    const pin = row.parentElement!.querySelector<HTMLElement>(
+      '[data-sidebar="menu-action"]'
+    )!
+    const inset = parseFloat(getComputedStyle(row).paddingLeft)
+    expect(
+      bounds.right - badge.getBoundingClientRect().right
+    ).toBeLessThanOrEqual(inset + 1)
+    expect(title.getBoundingClientRect().width).toBeGreaterThan(0)
+
+    const expectActions = () => {
+      expect(getComputedStyle(pin).opacity).toBe('1')
+      expect(badge.getBoundingClientRect().width).toBeLessThanOrEqual(1)
+      expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(
+        pin.getBoundingClientRect().left
+      )
+      expect(row.getBoundingClientRect().height).toBe(bounds.height)
+    }
+    await userEvent.hover(row)
+    await settle(row)
+    expectActions()
+    await userEvent.unhover(row)
+    await settle(row)
+    expect(badge.getBoundingClientRect().width).toBeGreaterThan(1)
+    await act(async () => pin.focus())
+    await settle(row)
+    expectActions()
+  } finally {
+    act(() => {
+      setAgentInputStatus(task.id)
+      useChatMode.setState({ mode: 'chat' })
+    })
+  }
+})
+
+it('keeps Clone task and Rename in place from the first frame of the task menu', async () => {
+  await page.viewport(1280, 800)
+  const task = { ...THREADS[0], metadata: { kind: 'agent' as const } }
+  useThreads.getState().setThreads([task])
+  useChatMode.setState({ mode: 'agent' })
+  const { promise, resolve } = Promise.withResolvers<void>()
+  vi.mocked(checkCloneReady).mockReturnValueOnce(promise)
+  try {
+    render(<Shell />)
+    const more = within(rowFor(task.title).closest('li')!).getByRole('button', {
+      name: 'More',
+    })
+    fireEvent.pointerDown(more, {
+      button: 0,
+      pointerType: 'mouse',
+      ctrlKey: false,
+    })
+    const menu = screen.getByRole('menu')
+    const clone = () =>
+      within(menu).getByRole('menuitem', { name: 'Clone task' })
+    expect(clone()).toHaveAttribute('aria-disabled', 'true')
+    // Layout offsets exclude the menu's opening scale animation.
+    const rename = within(menu).getByRole('menuitem', { name: 'Rename' })
+    const cloneTop = clone().offsetTop
+    const renameTop = rename.offsetTop
+    expect(renameTop).toBeGreaterThan(cloneTop)
+
+    await waitFor(() => expect(checkCloneReady).toHaveBeenCalledWith(task.id))
+    await act(async () => resolve())
+    await waitFor(() =>
+      expect(clone()).not.toHaveAttribute('aria-disabled', 'true')
+    )
+    expect(clone().offsetTop).toBe(cloneTop)
+    expect(rename.offsetTop).toBe(renameTop)
+  } finally {
+    resolve()
+    act(() => useChatMode.setState({ mode: 'chat' }))
+  }
 })

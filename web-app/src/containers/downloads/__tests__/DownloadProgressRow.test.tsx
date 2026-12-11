@@ -208,7 +208,7 @@ describe('DownloadProgressRow readout line', () => {
   })
 
   it('keeps pause and cancel in a slot that never shrinks', () => {
-    render(<DownloadProgressRow {...transfer} pausable />)
+    render(<DownloadProgressRow {...transfer} pausable onCancel={vi.fn()} />)
 
     const slot = screen.getByLabelText('common:cancelDownload').parentElement
     expect(slot).toHaveClass('shrink-0')

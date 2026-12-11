@@ -1,8 +1,11 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { page } from '@vitest/browser/context'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ChatInput from './ChatInput'
 import { TaskComposer } from './TaskComposer'
+import { useAgentMode } from '@/hooks/useAgentMode'
+import i18n from '@/i18n/setup'
+import { useMCPServers } from '@/hooks/useMCPServers'
 import { useThreads } from '@/hooks/useThreads'
 import { usePrompt } from '@/hooks/usePrompt'
 import { seedServiceHub } from '@/test/service-hub'
@@ -73,7 +76,14 @@ vi.mock('@/containers/VoiceInputToggle', () => ({
     />
   ),
 }))
-vi.mock('@/containers/DropdownPlugins', () => ({ default: () => null }))
+vi.mock('@/containers/DropdownPlugins', () => ({
+  default: ({
+    children,
+  }: Pick<
+    React.ComponentProps<typeof import('./DropdownPlugins').default>,
+    'children'
+  >) => children(false, 0, 0),
+}))
 vi.mock('@/containers/ReplyModelGate', () => ({ ReplyModelGate: () => null }))
 vi.mock('@/components/TokenCounter', () => ({ TokenCounter: () => null }))
 
@@ -91,6 +101,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  i18n.changeLanguage('en')
   await page.viewport(1280, 800)
 })
 
@@ -118,6 +129,213 @@ const cases = [1280, 1024, 360].flatMap((width) =>
 )
 
 describe('Composer toolbar and Send reveal (Chromium)', () => {
+  it.each(['16px', XL_FONT_SIZE])(
+    'sizes empty lines to the input font at %s',
+    async (size) => {
+      setFontSize(size)
+      renderComposer(1024)
+      const input = screen.getByTestId('chat-input')
+      await typeMessage('First line\nSecond line\n')
+      await settle()
+      const style = getComputedStyle(input)
+      const line = parseFloat(style.lineHeight)
+      expect(line).toBeLessThanOrEqual(parseFloat(style.fontSize) * 1.45)
+      expect(input.clientHeight).toBeCloseTo(3 * line, -1)
+    }
+  )
+
+  it.each([360, 1280])(
+    'keeps the plan decision inside the editable composer at %s px',
+    async (width) => {
+      await page.viewport(width, 800)
+      setFontSize(XL_FONT_SIZE)
+      const onExecute = vi.fn()
+      const onSkip = vi.fn()
+      const composer = (show: boolean) =>
+        withTranslations(
+          <div style={{ maxWidth: width - 32 }}>
+            <ChatInput
+              mode="agent"
+              composerKey="decision"
+              planDecision={show ? { onExecute, onSkip } : undefined}
+            />
+          </div>
+        )
+      const view = render(composer(false))
+      await settle()
+      const input = screen.getByTestId('chat-input')
+      const shell = input.closest<HTMLElement>('[data-drop-zone]')!
+      const regularHeight = shell.getBoundingClientRect().height
+      view.rerender(composer(true))
+      await settle()
+      const choice = within(shell).getByRole('button', { name: 'Execute plan' })
+      expect(shell.getBoundingClientRect().height).toBeGreaterThan(
+        regularHeight
+      )
+      expect(choice.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        input.getBoundingClientRect().top
+      )
+      expect(input).toHaveAttribute(
+        'placeholder',
+        'Describe what you’d like to change…'
+      )
+      expectNoHorizontalOverflow(shell)
+      fireEvent.click(choice)
+      expect(onExecute).toHaveBeenCalledOnce()
+      await typeMessage('Change the verification step')
+      expect(choice).toBeDisabled()
+      fireEvent.click(within(shell).getByRole('button', { name: 'Skip' }))
+      expect(onSkip).toHaveBeenCalledOnce()
+      view.rerender(composer(false))
+      expect(input).toHaveValue('Change the verification step')
+      expect(screen.queryByRole('button', { name: 'Execute plan' })).toBeNull()
+    }
+  )
+
+  it('opens agent actions from the keyboard and keeps the draft usable in plan mode', async () => {
+    await page.viewport(360, 800)
+    setFontSize(XL_FONT_SIZE)
+    const { container } = render(
+      withTranslations(<ChatInput mode="agent" composerKey="plan-layout" />)
+    )
+    await typeMessage('Research this change')
+    const actions = screen.getByRole('button', { name: 'Composer actions' })
+    fireEvent.keyDown(actions, { key: 'Enter' })
+    const toggle = await screen.findByRole('menuitemcheckbox', {
+      name: 'Plan',
+    })
+    fireEvent.keyDown(toggle, { key: 'Enter' })
+    const plan = await within(
+      screen.getByTestId('composer-toolbar')
+    ).findByRole('button', { name: 'Exit Plan' })
+    await settle()
+    expectNoHorizontalOverflow(
+      container.querySelector<HTMLElement>('[data-composer-anchor]')!
+    )
+    expect(screen.getByTestId('chat-input')).toHaveValue('Research this change')
+    fireEvent.click(plan)
+    expect(screen.getByTestId('chat-input')).toHaveValue('Research this change')
+    expect(screen.queryByRole('button', { name: 'Exit Plan' })).toBeNull()
+    const pick = vi.spyOn(
+      container.querySelector<HTMLInputElement>('input[type=file]')!,
+      'click'
+    )
+    fireEvent.keyDown(actions, { key: 'Enter' })
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Attach files' })
+    )
+    expect(pick).toHaveBeenCalledOnce()
+  })
+
+  it.each(cases)(
+    'fits active Plan, model and Send at $width / $fontSize / $theme',
+    async ({ width, fontSize, theme }) => {
+      await page.viewport(width, 800)
+      setFontSize(fontSize)
+      setTheme(theme)
+      motionPrefs.reduced = true
+      i18n.changeLanguage(theme === 'dark' ? 'ru' : 'en')
+      const previousServers = useMCPServers.getState().mcpServers
+      useMCPServers.setState({
+        mcpServers: { exa: { command: '', args: [], env: {}, active: false } },
+      })
+      useAgentMode.getState().setPlanMode('plan-fit', true)
+      render(
+        withTranslations(<ChatInput mode="agent" composerKey="plan-fit" />)
+      )
+      await typeMessage('Research this change')
+      const toolbar = screen.getByTestId('composer-toolbar')
+      const plan = within(toolbar).getByRole('button', {
+        name: i18n.t('chat:pi.exitPlanMode'),
+      })
+      await settle()
+      expectOneLine(within(plan).getByText(i18n.t('chat:pi.planMode')))
+      const access = within(toolbar)
+        .getByRole('button', {
+          name: i18n.t('chat:agentApprovals.manualSelected'),
+        })
+        .getBoundingClientRect()
+      const active = plan.getBoundingClientRect()
+      const plugins = within(toolbar).getByRole('button', {
+        name: i18n.t('common:tools'),
+      })
+      const search = within(toolbar).getByRole('button', {
+        name: i18n.t('common:webSearchToggleDisabled'),
+      })
+      const stable = [
+        plugins,
+        search,
+        screen.getByTestId('model-pill'),
+        screen.getByTestId('send-control'),
+      ]
+      const bounds = () =>
+        stable.map((element) => element.getBoundingClientRect().toJSON())
+      const before = bounds()
+      expect(plugins.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+        access.right
+      )
+      expect(search.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+        plugins.getBoundingClientRect().right
+      )
+      expect(active.left).toBeGreaterThanOrEqual(
+        search.getBoundingClientRect().right
+      )
+      expect(active.top).toBeLessThan(access.bottom)
+      const model = screen.getByTestId('model-pill').getBoundingClientRect()
+      const send = screen.getByTestId('send-control').getBoundingClientRect()
+      expect(model.left >= active.right || model.top >= active.bottom).toBe(
+        true
+      )
+      expect(send.left).toBeGreaterThanOrEqual(model.right)
+      expect(send.right).toBeLessThanOrEqual(
+        toolbar.getBoundingClientRect().right
+      )
+      expectNoHorizontalOverflow(toolbar)
+      expect(
+        screen.getByTestId('chat-input').getBoundingClientRect().bottom
+      ).toBeLessThanOrEqual(active.top)
+      fireEvent.click(plan)
+      await settle()
+      expect(bounds()).toEqual(before)
+      useMCPServers.setState({ mcpServers: previousServers })
+    }
+  )
+
+  it('uses the last confirmed permissions on New Chat and keeps Plan on its original chat', async () => {
+    useAgentMode.setState({
+      defaultApprovalMode: undefined,
+      approvalModes: {},
+      planModes: {},
+    })
+    const thread = 'permission-test'
+    useAgentMode.getState().setPlanMode(thread, true)
+    const chat = withTranslations(<ChatInput mode="agent" threadId={thread} />)
+    const view = render(chat)
+    const pick = async (current: string, next: RegExp) => {
+      fireEvent.keyDown(await screen.findByRole('button', { name: current }), {
+        key: 'Enter',
+      })
+      fireEvent.keyDown(await screen.findByRole('menuitem', { name: next }), {
+        key: 'Enter',
+      })
+    }
+    await pick('Restricted', /Full access/)
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    expect(useAgentMode.getState().defaultApprovalMode).toBeUndefined()
+    await pick('Restricted', /Full access/)
+    fireEvent.click(await screen.findByRole('button', { name: 'I understand' }))
+    await screen.findByRole('button', { name: 'Full access' })
+    view.rerender(
+      withTranslations(<ChatInput mode="agent" composerKey="pi-agent-home" />)
+    )
+    expect(screen.queryByRole('button', { name: 'Exit Plan' })).toBeNull()
+    await pick('Full access', /Restricted/)
+    await screen.findByRole('button', { name: 'Restricted' })
+    view.rerender(chat)
+    expect(screen.getByRole('button', { name: 'Exit Plan' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Full access' })).toBeVisible()
+  })
+
   it('keeps the start input in place when a project is selected', async () => {
     await page.viewport(1920, 900)
     setFontSize('16px')

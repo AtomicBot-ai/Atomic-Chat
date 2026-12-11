@@ -1129,41 +1129,42 @@ export default class llamacpp_upstream_extension extends AIEngine {
       let catalog: coreRuntime.CoreBackendCatalog | null = null
 
       try {
-        logger.info('[configureBackends] Fetching the backend catalog from the core...')
+        logger.info(
+          '[configureBackends] Fetching the backend catalog from the core...'
+        )
         // `refresh`: the packs on disk may have changed since the last answer (a backend installed
         // from a file never passes through the core), and this method decides from what is installed.
-        catalog = await loadCatalog({ refresh: true, appVersion: await appVersion() })
+        catalog = await loadCatalog({
+          refresh: true,
+          appVersion: await appVersion(),
+        })
         version_backends = [...catalog.available]
         logger.info(
           `[configureBackends] Got ${version_backends.length} backends: ${version_backends.map((b) => `${b.version}/${b.backend}`).join(', ')}`
         )
-        if (version_backends.length === 0) {
-          throw new Error(
-            'No supported backend binaries found for this system. Backend selection and auto-update will be unavailable.'
-          )
-        } else {
-          version_backends.sort((a, b) => (b.order ?? 0) - (a.order ?? 0))
-        }
+        version_backends.sort((a, b) => (b.order ?? 0) - (a.order ?? 0))
         latestEntries = latestEntriesOf(catalog.static_variants)
       } catch (error) {
         catalog = null
-        if (bundledBackendString) {
-          logger.warn(
-            `Failed to fetch supported backends (${
-              error instanceof Error ? error.message : error
-            }), continuing with bundled backend: ${bundledBackendString}`
-          )
-          const [bVer, bBack] = bundledBackendString.split('/')
-          if (bVer && bBack) {
-            version_backends = [{ version: bVer, backend: bBack, order: 0 }]
-          }
-        } else {
+        if (!bundledBackendString) {
           throw new Error(
             `Failed to fetch supported backends: ${
               error instanceof Error ? error.message : error
             }`
           )
         }
+        logger.warn(
+          'Failed to fetch supported backends, using bundled build:',
+          error
+        )
+      }
+
+      // An empty hardware-filtered catalog is valid. Finish registering
+      // settings, including locally installed packs and the saved selection.
+      if (version_backends.length === 0 && bundledBackendString) {
+        const [version, backend] = bundledBackendString.split('/')
+        if (version && backend)
+          version_backends = [{ version, backend, order: 0 }]
       }
 
       // Disk recovery (see `persistedMissing` above): the settings arrived
@@ -1203,7 +1204,7 @@ export default class llamacpp_upstream_extension extends AIEngine {
       // Calculate the "best" backend first, as it's used for fallback and
       // defaults. The core ranks the catalog; without a catalog the bundled
       // build is the only candidate.
-      bestAvailableBackendString = catalog
+      bestAvailableBackendString = catalog?.available.length
         ? (catalog.recommended ?? '')
         : version_backends[0]
           ? `${version_backends[0].version}/${version_backends[0].backend}`
@@ -4398,8 +4399,21 @@ export default class llamacpp_upstream_extension extends AIEngine {
     try {
       return await coreRuntime.getLoadedModels()
     } catch (e) {
-      logger.error(e)
-      throw new Error(e)
+      const message = formatLoadError(e)
+      if (
+        !(
+          coreRuntime.isCoreError(e) &&
+          e.code === 'CORE_NOT_RUNNING' &&
+          e.message === 'Atomic Chat is shutting down.'
+        )
+      ) {
+        logger.error(
+          'Failed to list loaded models:',
+          coreRuntime.isCoreError(e) ? e.code : message
+        )
+      }
+      if (e instanceof Error) throw e
+      throw Object.assign(new Error(message), { cause: e })
     }
   }
 

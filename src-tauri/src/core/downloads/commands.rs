@@ -1,11 +1,12 @@
-use super::disk::{free_space_report, FreeSpaceReport};
+use super::disk::{FreeSpaceReport, free_space_report};
 use super::helpers::{
     _download_files_internal, create_proxy_from_config, err_to_string, should_bypass_proxy,
     validate_proxy_config,
 };
 use super::models::{DownloadItem, DownloadTask, ProxyConfig};
-use super::volume::{disk_space_info, DiskSpaceInfo};
+use super::volume::{DiskSpaceInfo, disk_space_info};
 use crate::core::app::commands::get_jan_data_folder_path;
+use crate::core::atomic_core::splash_write::with_splash_write;
 use crate::core::state::AppState;
 use jan_utils::normalize_path;
 use std::collections::HashMap;
@@ -34,13 +35,22 @@ pub async fn download_files<R: Runtime>(
             .cancel_tokens
             .insert(task_id.to_string(), task.clone());
     }
-    let result = _download_files_internal(
-        app.clone(),
-        &items,
-        &headers,
-        task_id,
-        resume,
-        cancel_token.clone(),
+    let data = get_jan_data_folder_path(app.clone());
+    let paths = items
+        .iter()
+        .map(|item| normalize_path(&data.join(&item.save_path)))
+        .collect::<Vec<_>>();
+    let result = with_splash_write(
+        &app,
+        &paths,
+        _download_files_internal(
+            app.clone(),
+            &items,
+            &headers,
+            task_id,
+            resume,
+            cancel_token.clone(),
+        ),
     )
     .await;
 

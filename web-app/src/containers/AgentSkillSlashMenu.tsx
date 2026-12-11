@@ -1,25 +1,24 @@
 import { IconLoader2 } from '@tabler/icons-react'
 import { FileTextIcon } from '@/components/animated-icon/file-text'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import type { AgentSkill } from '@/services/agent/skills'
 
-type AgentSkillSlashMenuProps = {
-  skills: AgentSkill[]
+type AgentSkillSlashMenuProps<T extends { name: string }> = {
+  skills: T[]
   activeIndex: number
   loading: boolean
   open: boolean
-  onSelect: (skill: AgentSkill) => void
+  onSelect: (skill: T) => void
   onActiveIndexChange: (index: number) => void
 }
 
-export function AgentSkillSlashMenu({
+export function AgentSkillSlashMenu<T extends { name: string }>({
   skills,
   activeIndex,
   loading,
   open,
   onSelect,
   onActiveIndexChange,
-}: AgentSkillSlashMenuProps) {
+}: AgentSkillSlashMenuProps<T>) {
   const { t } = useTranslation()
 
   if (!open) return null

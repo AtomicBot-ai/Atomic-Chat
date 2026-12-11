@@ -105,11 +105,12 @@ pub(super) async fn request_guarded(
             .host_str()
             .ok_or_else(|| ToolOutcome::error("URL has no host"))?
             .to_owned();
-        let mut builder = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none());
-        for address in addresses {
-            builder = builder.resolve(&host, address);
-        }
-        let client = builder
+        // A separate resolve() per address replaces the previous override.
+        // Supply all validated addresses so reqwest can try a reachable one.
+        let addresses = transport_addresses(&url, addresses)?;
+        let client = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .resolve_to_addrs(&host, &addresses)
             .build()
             .map_err(|error| ToolOutcome::error(format!("Could not build HTTP client: {error}")))?;
         let response = client
@@ -149,6 +150,20 @@ pub(super) async fn request_guarded(
         url = redirected;
     }
     Err(ToolOutcome::error("HTTP redirect resolution failed"))
+}
+
+fn transport_addresses(
+    url: &Url,
+    mut addresses: Vec<std::net::SocketAddr>,
+) -> Result<Vec<std::net::SocketAddr>, ToolOutcome> {
+    if url.as_str() == super::web_exa::EXA_MCP_URL {
+        // The keyless endpoint rejects IPv6. Other hosts retain dual-stack fallback.
+        addresses.retain(std::net::SocketAddr::is_ipv4);
+        if addresses.is_empty() {
+            return Err(ToolOutcome::error("Keyless Exa requires IPv4"));
+        }
+    }
+    Ok(addresses)
 }
 
 fn apply_redirect_policy(
@@ -278,6 +293,25 @@ fn is_blocked_ipv6(ip: Ipv6Addr) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keeps_all_validated_addresses_but_uses_ipv4_for_keyless_exa() {
+        let v4 = "1.1.1.1:443".parse().unwrap();
+        let other_v4 = "8.8.8.8:443".parse().unwrap();
+        let v6 = "[2606:4700:4700::1111]:443".parse().unwrap();
+        let addresses = vec![v4, other_v4, v6];
+        let exa = Url::parse(super::super::web_exa::EXA_MCP_URL).unwrap();
+        assert_eq!(
+            transport_addresses(&exa, addresses.clone()).unwrap(),
+            vec![v4, other_v4]
+        );
+        assert!(transport_addresses(&exa, vec![v6]).is_err());
+        let ordinary = Url::parse("https://example.com").unwrap();
+        assert_eq!(
+            transport_addresses(&ordinary, addresses.clone()).unwrap(),
+            addresses
+        );
+    }
 
     #[test]
     fn blocks_private_and_special_addresses() {

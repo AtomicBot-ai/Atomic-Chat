@@ -1,4 +1,29 @@
 {
+  "githubStar": {
+    "title": "Atomic Chat이 마음에 드시나요?",
+    "description": "스타를 남기면 더 많은 사람이 이 프로젝트를 발견할 수 있어요.",
+    "action": "GitHub에서 스타 주기"
+  },
+  "pi": {
+    "needsInput": "입력 대기",
+    "cloneTask": "작업 복제",
+    "cloneTitle": "사본 — {{title}}",
+    "cloneWait": "현재 턴이 끝날 때까지 기다려 주세요.",
+    "yourAnswer": "직접 입력",
+    "skipQuestions": "모두 건너뛰기",
+    "questionSkipped": "건너뜀",
+    "inputRequired": "에이전트가 답변을 기다리고 있습니다",
+    "composerActions": "채팅 작업",
+    "openPlan": "측면 패널에서 계획 열기",
+    "returnPlan": "채팅에 계획 다시 표시",
+    "downloadPlan": "Markdown 다운로드",
+    "exportFailed": "계획을 저장할 수 없습니다.",
+    "planChanges": "계획에서 변경할 점을 입력하세요…",
+    "implementPrompt": "이 계획을 실행할까요?",
+    "planMode": "계획",
+    "exitPlanMode": "계획 모드 종료",
+    "executePlan": "계획 실행"
+  },
   "agentWorkspace": {
     "workingDirectory": "작업 디렉터리",
     "choose": "폴더 선택"

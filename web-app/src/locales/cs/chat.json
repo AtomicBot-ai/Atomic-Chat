@@ -1,4 +1,29 @@
 {
+  "githubStar": {
+    "title": "Líbí se vám Atomic Chat?",
+    "description": "Vaše hvězda pomůže ostatním objevit tento projekt.",
+    "action": "Dát hvězdu na GitHubu"
+  },
+  "pi": {
+    "needsInput": "Čeká na odpověď",
+    "cloneTask": "Klonovat úlohu",
+    "cloneTitle": "Kopie — {{title}}",
+    "cloneWait": "Počkejte na dokončení tahu.",
+    "yourAnswer": "Vlastní odpověď",
+    "skipQuestions": "Přeskočit vše",
+    "questionSkipped": "Přeskočeno",
+    "inputRequired": "Agent čeká na vaši odpověď",
+    "composerActions": "Akce zprávy",
+    "openPlan": "Otevřít plán v bočním panelu",
+    "returnPlan": "Vrátit plán do chatu",
+    "downloadPlan": "Stáhnout Markdown",
+    "exportFailed": "Plán se nepodařilo uložit.",
+    "planChanges": "Co chcete v plánu změnit?",
+    "implementPrompt": "Provést tento plán?",
+    "planMode": "Plán",
+    "exitPlanMode": "Ukončit plánování",
+    "executePlan": "Provést plán"
+  },
   "agentWorkspace": {
     "workingDirectory": "Pracovní složka",
     "choose": "Vybrat složku"

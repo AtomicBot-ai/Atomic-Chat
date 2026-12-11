@@ -113,7 +113,10 @@ const manifest = projectAtomicModelCollection(
   'recommended'
 ) as unknown as RegistryManifest
 const cards = new Map(
-  unifiedChatModels(catalog).map((model) => [model.model_name, model])
+  unifiedChatModels(catalog).map((model) => [
+    `${model.model_name}@${model.revision}`,
+    model,
+  ])
 )
 
 function useCatalogTier(tier: keyof NonNullable<RegistryManifest['tiers']>) {
@@ -127,7 +130,7 @@ function useCatalogTier(tier: keyof NonNullable<RegistryManifest['tiers']>) {
       quant: entry.quant,
       mmprojQuant: entry.mmproj_quant,
     },
-    model: cards.get(entry.model_name),
+    model: cards.get(`${entry.model_name}@${entry.revision}`),
   }))
   return configured
 }

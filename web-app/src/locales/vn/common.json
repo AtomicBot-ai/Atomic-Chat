@@ -391,6 +391,8 @@
   },
   "skills": "Kỹ năng",
   "pluginsMenu": {
+    "packages": "Gói",
+    "browsePackages": "Duyệt các gói",
     "title": "Plugin",
     "emptySkills": "Chưa có kỹ năng nào",
     "manageSkills": "Quản lý kỹ năng"

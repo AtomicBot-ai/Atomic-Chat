@@ -48,10 +48,10 @@ describe('PromptProgress', () => {
     }
   )
 
-  it('shows Working before the engine reports how far it has read', () => {
+  it('keeps an ordinary send quiet before the engine reports progress', () => {
     mockUseAppState.mockReturnValue(undefined)
-    render(<PromptProgress />)
-    expect(screen.getByText('Working')).toBeVisible()
+    const { container } = render(<PromptProgress />)
+    expect(container).toBeEmptyDOMElement()
   })
 
   it('shows the reading percentage in its label, and the bar on demand', async () => {
@@ -87,7 +87,7 @@ describe('PromptProgress', () => {
 
     render(<PromptProgress />)
 
-    expect(screen.getByRole('button', { name: /working/i })).toBeDisabled()
+    expect(screen.queryByText('Working')).toBeNull()
     expect(screen.queryByText(/reading/i)).not.toBeInTheDocument()
   })
 })

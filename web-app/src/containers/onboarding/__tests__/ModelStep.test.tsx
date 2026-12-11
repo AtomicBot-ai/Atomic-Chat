@@ -10,6 +10,9 @@ import '@testing-library/jest-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import posthog from 'posthog-js'
 
+import * as hardwareOptions from '../useHardwareModels'
+import { strataCatalogRows } from '@/services/strata/catalog'
+import strataFixture from '@/services/strata/__tests__/fixtures/catalog.json'
 import type { LocalModelCandidate } from '@/services/models/localScan'
 import type { CatalogModel, ModelQuant } from '@/services/models/types'
 import { installFastFlowLmEngine } from '@/services/engine-builds/fastflowlm'
@@ -185,6 +188,37 @@ describe('model step', () => {
     localStorage.clear()
     useOnboardingStore.getState().reset()
     useOnboardingStore.getState().begin('full', 'model')
+  })
+
+  it('offers Strata first and defers the ordinary GGUF transfer until the engine is chosen', async () => {
+    withOptions({})
+    const descriptor = strataCatalogRows(strataFixture)[0]!.strata!
+    const entry = { provider: 'strata', descriptor } as const
+    const hook = vi
+      .spyOn(hardwareOptions, 'useHardwareModels')
+      .mockReturnValue({
+        models: [entry],
+        matchingWeights: () => Promise.resolve([entry]),
+      })
+    try {
+      render(<ModelStep next={next} />)
+      const first = screen.getAllByRole('radio')[0]!
+      expect(first).toHaveAttribute('aria-checked', 'true')
+      expect(first).toHaveTextContent(descriptor.name)
+      fireEvent.click(screen.getByRole('radio', { name: /Qwen3.5 4B/ }))
+      fireEvent.click(
+        screen.getByRole('button', { name: /onboarding:continue/ })
+      )
+      await waitFor(() => expect(next).toHaveBeenCalledWith('download'))
+      expect(mocks.startGguf).not.toHaveBeenCalled()
+      expect(useOnboardingStore.getState().choice).toMatchObject({
+        provider: 'llamacpp-upstream',
+        hardwareModels: [entry],
+        pendingDownload: { taskId: 'Qwen3.5-4B-Q4_K_M' },
+      })
+    } finally {
+      hook.mockRestore()
+    }
   })
 
   it('describes the machine and leads with the best fit, each row with its tagline', () => {

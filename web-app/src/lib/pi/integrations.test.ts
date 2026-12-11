@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { useToolAvailable } from '@/hooks/useToolAvailable'
 import { useMCPServers } from '@/hooks/useMCPServers'
 import { invoke } from '@tauri-apps/api/core'
-import { strataSessionWindow } from '@/services/pi-agent/tauri'
+import { servedSessionWindow } from '@/services/pi-agent/tauri'
 import {
   connectorEnabled,
   piModelAvailable,
@@ -15,6 +15,16 @@ vi.mock('@tauri-apps/api/core', async (load) => ({
 }))
 
 describe('pi uses the app configuration', () => {
+  it('accepts a Splash model with native tool calling and rejects one without tools', () => {
+    const provider = { provider: 'splash', api_key: '' } as ModelProvider
+    expect(piModelAvailable(provider, { capabilities: ['tools'] } as Model)).toBe(true)
+    expect(piModelAvailable(provider, { capabilities: [] } as Model)).toBe(false)
+  })
+  it('accepts FastFlowLM models with tools even without an API key', () => {
+    const provider = { provider: 'fastflowlm', api_key: '' } as ModelProvider
+    expect(piModelAvailable(provider, { capabilities: ['tools'] } as Model)).toBe(true)
+    expect(piModelAvailable(provider, { capabilities: ['reasoning'] } as Model)).toBe(false)
+  })
   it('accepts a Strata model with native tool calling and rejects text-only sessions', () => {
     const provider = { provider: 'strata' } as ModelProvider
     expect(
@@ -56,15 +66,16 @@ describe('pi uses the app configuration', () => {
     })
     expect(connectorEnabled('other', 'records', 'lookup')).toBe(false)
   })
-  it('reads the served Strata window from the selected model and provider', async () => {
+  it('reads the served window from the selected model and provider', async () => {
     const models = [
       { id: 'same', owned_by: 'llamacpp', context_length: 65536 },
       { id: 'same', owned_by: 'strata', context_length: 40960 },
+      { id: 'flm-model', owned_by: 'fastflowlm', context_length: 32768 },
       { id: 'auto', owned_by: 'strata' },
     ]
     vi.mocked(invoke).mockResolvedValue(JSON.stringify({ data: models }))
     const base = 'http://127.0.0.1:1337/v1'
-    await expect(strataSessionWindow(base, 'fixture', 'same')).resolves.toBe(
+    await expect(servedSessionWindow(base, 'fixture', 'same', 'strata')).resolves.toBe(
       40960
     )
     expect(invoke).toHaveBeenCalledWith('get_local_http', {
@@ -73,10 +84,16 @@ describe('pi uses the app configuration', () => {
       timeoutSecs: 5,
     })
     await expect(
-      strataSessionWindow(base, undefined, 'auto')
+      servedSessionWindow(base, undefined, 'flm-model', 'fastflowlm')
+    ).resolves.toBe(32768)
+    await expect(
+      servedSessionWindow(base, undefined, 'same', 'fastflowlm')
     ).resolves.toBeUndefined()
     await expect(
-      strataSessionWindow(base, undefined, 'absent')
+      servedSessionWindow(base, undefined, 'auto', 'strata')
+    ).resolves.toBeUndefined()
+    await expect(
+      servedSessionWindow(base, undefined, 'absent', 'strata')
     ).resolves.toBeUndefined()
   })
   it('moves an explicitly picked skill to the native pi command position', () => {

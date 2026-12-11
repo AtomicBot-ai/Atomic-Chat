@@ -1,4 +1,29 @@
 {
+  "githubStar": {
+    "title": "Bạn thích Atomic Chat chứ?",
+    "description": "Một ngôi sao giúp nhiều người biết đến dự án hơn.",
+    "action": "Tặng sao trên GitHub"
+  },
+  "pi": {
+    "needsInput": "Chờ trả lời",
+    "cloneTask": "Nhân bản tác vụ",
+    "cloneTitle": "Bản sao — {{title}}",
+    "cloneWait": "Hãy chờ lượt hiện tại kết thúc.",
+    "yourAnswer": "Câu trả lời của bạn",
+    "skipQuestions": "Bỏ qua tất cả",
+    "questionSkipped": "Đã bỏ qua",
+    "inputRequired": "Tác nhân đang chờ câu trả lời của bạn",
+    "composerActions": "Thao tác trò chuyện",
+    "openPlan": "Mở kế hoạch trong bảng bên",
+    "returnPlan": "Đưa kế hoạch về cuộc trò chuyện",
+    "downloadPlan": "Tải xuống Markdown",
+    "exportFailed": "Không thể lưu kế hoạch.",
+    "planChanges": "Bạn muốn thay đổi gì trong kế hoạch?",
+    "implementPrompt": "Thực hiện kế hoạch này?",
+    "planMode": "Kế hoạch",
+    "exitPlanMode": "Thoát chế độ lập kế hoạch",
+    "executePlan": "Thực hiện kế hoạch"
+  },
   "agentWorkspace": {
     "workingDirectory": "Thư mục làm việc",
     "choose": "Chọn thư mục"

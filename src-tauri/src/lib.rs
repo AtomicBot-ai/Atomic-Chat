@@ -201,6 +201,7 @@ pub fn run() {
         core::server::commands::start_server,
         core::server::commands::stop_server,
         core::server::commands::get_server_status,
+        core::server::api_request_analytics::has_served_model_request,
         core::server::commands::get_api_request_log,
         core::server::commands::set_api_inspector_enabled,
         core::server::commands::clear_api_request_log,
@@ -225,10 +226,16 @@ pub fn run() {
         core::secure_env::secure_env_list,
         core::secure_env::secure_env_set,
         core::foundry_template::foundry_local_repair_chat_template,
+        core::pi_agent::packages::pi_packages_list,
+        core::pi_agent::packages::pi_packages_import_folder,
+        core::pi_agent::packages::pi_packages_install,
+        core::pi_agent::packages::pi_packages_remove,
         core::pi_agent::pi_agent_status,
         core::pi_agent::pi_agent_start,
         core::pi_agent::pi_agent_attach,
         core::pi_agent::pi_agent_call,
+        core::pi_agent::pi_agent_clone_snapshot,
+        core::pi_agent::pi_agent_clone_task,
         core::pi_agent::pi_agent_ui_respond,
         core::pi_agent::pi_agent_stop,
         core::workspace_files::agent_workspace_list,
@@ -340,6 +347,18 @@ pub fn run() {
         core::atomic_core::strata_models::atomic_strata_jobs,
         core::atomic_core::strata_models::atomic_strata_finish_install,
         core::atomic_core::strata_models::atomic_strata_remove_model,
+        core::atomic_core::splash_models::atomic_splash_acquire,
+        core::atomic_core::splash_snapshot::atomic_splash_probe_snapshot_file,
+        core::atomic_core::splash_snapshot::atomic_splash_probe_local_weights,
+        core::atomic_core::splash_snapshot::atomic_splash_list_local_checkpoint,
+        core::atomic_core::splash_snapshot::atomic_splash_probe_local_checkpoint_file,
+        core::atomic_core::splash_models::atomic_splash_jobs,
+        core::atomic_core::splash_models::removal::atomic_splash_preview_source_removal,
+        core::atomic_core::splash_models::removal::atomic_splash_remove_source,
+        core::atomic_core::splash_models::atomic_splash_job_plan,
+        core::atomic_core::splash_models::atomic_splash_cleanup_drafts,
+        core::atomic_core::splash_models::atomic_splash_pause,
+        core::atomic_core::splash_models::atomic_splash_cancel,
         // The progress bar's "restart now" (Windows) / "sign out now" (Linux) for a managed setup.
         core::atomic_core::commands::atomic_core_finish_session_step,
     ]);
@@ -433,6 +452,7 @@ pub fn run() {
         core::server::commands::start_server,
         core::server::commands::stop_server,
         core::server::commands::get_server_status,
+        core::server::api_request_analytics::has_served_model_request,
         core::server::commands::get_api_request_log,
         core::server::commands::set_api_inspector_enabled,
         core::server::commands::clear_api_request_log,
@@ -582,71 +602,7 @@ pub fn run() {
             }
 
             let log_dir = get_jan_data_folder_path(app.handle().clone()).join("logs");
-            // The plugin's defaults are 40 KB per file with
-            // `RotationStrategy::KeepOne`, and `KeepOne` does not archive
-            // anything — it `remove_file`s `app.log` and starts over. At
-            // `Debug` (where `reqwest` / `hyper` alone produce a line per
-            // connection) that budget is spent in minutes, so a bug report
-            // filed even shortly after an incident carried none of it, and the
-            // file appeared to erase itself while the app was still running.
-            // 10 MB across 5 generations covers a long session, and the noisy
-            // HTTP crates are dropped to `warn` so app-level events aren't
-            // pushed out by transport chatter.
-            const LOG_MAX_FILE_SIZE: u128 = 10 * 1024 * 1024;
-            const LOG_GENERATIONS: usize = 5;
-            let log_builder = tauri_plugin_log::Builder::default();
-            // UTC set explicitly, not inherited from the plugin's default: the time format is
-            // shared with the core's `core.log`, and the Logs window merges the two files by it.
-            // The line format is set after `timezone_strategy`, which installs a format of its
-            // own with the level and target columns swapped. Mobile keeps the plugin's own.
-            #[cfg(desktop)]
-            let log_builder = log_builder
-                .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseUtc)
-                .format(|out, message, record| {
-                    out.finish(format_args!(
-                        "{}{message}",
-                        core::logs::line_header(
-                            chrono::Utc::now(),
-                            record.target(),
-                            record.level()
-                        )
-                    ))
-                });
-            let log_builder = log_builder
-                .level(log::LevelFilter::Debug)
-                .level_for("reqwest", log::LevelFilter::Warn)
-                .level_for("hyper", log::LevelFilter::Warn)
-                .level_for("hyper_util", log::LevelFilter::Warn)
-                .level_for("rustls", log::LevelFilter::Warn)
-                .level_for("h2", log::LevelFilter::Warn)
-                .max_file_size(LOG_MAX_FILE_SIZE)
-                .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepSome(
-                    LOG_GENERATIONS,
-                ))
-                .targets([
-                    tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Stdout),
-                    tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Webview),
-                    tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Folder {
-                        path: log_dir.clone(),
-                        file_name: Some("app".to_string()),
-                    }),
-                ]);
-
-            // ATO-113: on desktop, chain the plugin's logger through Sentry's
-            // SentryLogger so `log::error!` becomes a Sentry event (info/warn ->
-            // breadcrumbs) while stdout / webview / `app.log` still work. We use
-            // `split` (instead of `build`) so we, not the plugin, install the
-            // global logger. Mobile keeps the plain plugin logger (no Sentry).
-            #[cfg(not(any(target_os = "ios", target_os = "android")))]
-            {
-                let (plugin, max_level, logger) = log_builder.split(app.handle())?;
-                let _ = log::set_boxed_logger(crate::core::telemetry::wrap_logger(logger));
-                log::set_max_level(max_level);
-                app.handle().plugin(plugin)?;
-                crate::core::telemetry::set_log_path(log_dir.join("app.log"));
-            }
-            #[cfg(any(target_os = "ios", target_os = "android"))]
-            app.handle().plugin(log_builder.build())?;
+            core::logs::setup(app.handle(), &log_dir)?;
 
             // Reap backend processes orphaned by a previous *abnormal* exit
             // (crash / OOM / Force Quit / SIGKILL — none of which run our
@@ -688,12 +644,11 @@ pub fn run() {
                 .plugin(tauri_plugin_updater::Builder::new().build())?;
 
             // Start migration
-            let mut store_path = get_jan_data_folder_path(app.handle().clone());
-            store_path.push("store.json");
+            let store_path = get_jan_data_folder_path(app.handle().clone()).join("store.json");
             let store = app
                 .handle()
-                .store(store_path)
-                .expect("Store not initialized");
+                .store(&store_path)
+                .map_err(|error| format!("Failed to open {}: {error}", store_path.display()))?;
             let stored_version = store
                 .get("version")
                 .and_then(|v| v.as_str().map(String::from))
@@ -731,7 +686,9 @@ pub fn run() {
 
             // Store the new app version
             store.set("version", serde_json::json!(app_version));
-            store.save().expect("Failed to save store");
+            store
+                .save()
+                .map_err(|error| format!("Failed to save {}: {error}", store_path.display()))?;
             // Migration completed
 
             // Tray icon: always on for macOS (matches menu-bar product conventions);

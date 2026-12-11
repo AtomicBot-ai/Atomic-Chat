@@ -1270,7 +1270,8 @@ export default class mlx_extension extends AIEngine {
       const parentDir = modelPath.substring(0, modelPath.lastIndexOf('/'))
       // Only delete if it's different from modelDir (i.e., not the same folder)
       if (parentDir !== modelDir) {
-        await fs.rm(parentDir)
+        await fs.rm(parentDir, modelDir)
+        return
       }
     }
 

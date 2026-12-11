@@ -11,6 +11,7 @@ import { useToolAvailable } from '@/hooks/useToolAvailable'
 import { seedServiceHub } from '@/test/service-hub'
 import {
   expectNoHorizontalOverflow,
+  expectOneLine,
   expectVerticallyCentered,
   setFontSize,
   setTheme,
@@ -47,6 +48,40 @@ describe('Plugins connector icon geometry', () => {
   })
 
   for (const width of [1024, 1280]) {
+    it(`expands Packages with the keyboard at ${width}px`, async () => {
+      await page.viewport(width, 800)
+      setFontSize(width === 1024 ? '20px' : '13px')
+      render(
+        withTranslations(
+          <DropdownPlugins agent skills={[]}>
+            {() => <button>Plugins</button>}
+          </DropdownPlugins>
+        )
+      )
+      await act(async () => {
+        screen.getByRole('button', { name: 'Plugins' }).focus()
+        await userEvent.keyboard('{ArrowDown}')
+      })
+      const packages = await screen.findByRole('menuitem', { name: 'Packages' })
+      expect(packages).toHaveFocus()
+      expect(packages).toHaveAttribute('aria-expanded', 'false')
+      await act(async () => {
+        await userEvent.keyboard('{Enter}')
+      })
+      const browse = await screen.findByRole('menuitem', {
+        name: 'Browse packages',
+      })
+      await settle()
+      expect(packages).toHaveAttribute('aria-expanded', 'true')
+      expectOneLine(screen.getByText('Browse packages'))
+      expectNoHorizontalOverflow(browse)
+      expectNoHorizontalOverflow(screen.getByRole('menu'))
+      await act(async () => {
+        await userEvent.click(packages)
+      })
+      expect(packages).toHaveAttribute('aria-expanded', 'false')
+    })
+
     for (const font of ['16px', '20px']) {
       for (const theme of ['light', 'dark'] as const) {
         it(`${width}px / ${font} / ${theme}: keeps connector tiles square with modest corners`, async () => {

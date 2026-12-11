@@ -23,7 +23,7 @@ async fn completion(request: Request<Body>) -> Result<Response<Body>, Infallible
         );
         assert!(chat["tools"]
             .as_array()
-            .is_some_and(|tools| !tools.is_empty()));
+            .is_some_and(|tools| tools.iter().any(|tool| tool["function"]["name"] == "write")));
     }
     if let Some(model @ ("cut" | "cut-recover" | "limited" | "recover" | "empty")) =
         chat["model"].as_str()
@@ -62,13 +62,56 @@ async fn completion(request: Request<Body>) -> Result<Response<Body>, Infallible
             .body(Body::from(stream))
             .unwrap());
     }
-    let finished = chat["messages"].as_array().unwrap().last().unwrap()["role"] == "tool";
-    let (delta, reason) = if finished {
+    let messages = chat["messages"].as_array().unwrap();
+    let last_message = messages.last().unwrap();
+    let finished = last_message["role"] == "tool";
+    let planning = chat["model"] == "planning";
+    let plan_retry = planning
+        && last_message["content"]
+            .to_string()
+            .contains("Planning is read-only");
+    if planning {
+        let prompt = messages.first().unwrap()["content"].to_string();
+        assert!(
+            prompt.contains("planning assistant"),
+            "missing planning role"
+        );
+        assert!(prompt.contains("<proposed_plan>"), "missing plan format");
+        let names: std::collections::BTreeSet<_> = chat["tools"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|tool| tool["function"]["name"].as_str())
+            .collect();
+        if plan_retry {
+            assert!(names.is_empty(), "the recovery request must be text-only");
+        } else {
+            assert_eq!(names, ["ask_user", "read", "find", "grep", "ls"].into());
+        }
+    }
+    let (delta, reason) = if planning
+        && !finished
+        && last_message["content"]
+            .to_string()
+            .contains("Choose the platform")
+    {
+        (
+            json!({"role":"assistant","tool_calls":[{"index":0,"id":"platform-choice","type":"function","function":{
+                "name":"ask_user","arguments":json!({"questions":[{"question":"Which platform?", "options":["Desktop","Browser"]}]}).to_string()
+            }}]}),
+            "tool_calls",
+        )
+    } else if plan_retry || (planning && finished) {
+        (
+            json!({"role":"assistant","content":"<proposed_plan>\nReview the marker.\n</proposed_plan>"}),
+            "stop",
+        )
+    } else if finished {
         (json!({"role":"assistant","content":"Finished"}), "stop")
     } else {
         (
             json!({"role":"assistant","tool_calls":[{"index":0,"id":"call-one","type":"function","function":{"name":"write","arguments":r#"{"path":"marker","content":"approved"}"#}}]}),
-            "tool_calls",
+            if planning { "length" } else { "tool_calls" },
         )
     };
     let mut stream = String::new();
@@ -176,6 +219,68 @@ async fn shipped_pi_replays_approval_and_resumes_after_model_change() {
     req.model = "second".into();
     req.provider = "strata".into();
     req.session_file = Some(session_file.clone().into());
+    let mut planning = req.clone();
+    planning.model = "planning".into();
+    planning.plan_mode = true;
+    let (sink, mut events) = channel();
+    let planner = process::launch(binary.clone(), dir.clone(), planning, sink, None)
+        .await
+        .unwrap();
+    planner
+        .call(
+            json!({"type":"prompt","message":"Plan the marker change"}),
+            timeout,
+        )
+        .await
+        .unwrap();
+    next(&mut events, "agent_settled").await;
+    assert!(!workspace.join("marker").exists());
+    let history = planner
+        .call(json!({"type":"get_entries"}), timeout)
+        .await
+        .unwrap();
+    assert!(
+        history["entries"].as_array().unwrap().iter().any(|entry| {
+            entry["type"] == "custom_message" && entry["customType"] == "atomic-plan-as-text"
+        }),
+        "an unavailable write must be followed by the plan recovery request"
+    );
+    let last = &history["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .rev()
+        .find(|e| e["message"]["role"] == "assistant")
+        .unwrap()["message"];
+    assert_eq!(last["atomicPlanning"], true);
+    assert!(last["content"].to_string().contains("Review the marker."));
+    planner
+        .call(
+            json!({"type":"prompt","message":"Choose the platform"}),
+            timeout,
+        )
+        .await
+        .unwrap();
+    let question = next(&mut events, "extension_ui_request").await;
+    assert_eq!(question["title"], "atomic-chat-questions-v1");
+    assert_eq!(question["method"], "input");
+    let answers =
+        json!([{"question":"Which platform?", "status":"answered", "answers":["Browser"]}]);
+    planner
+        .respond(
+            json!({"type":"extension_ui_response","id":question["id"],"value":answers.to_string()}),
+        )
+        .await
+        .unwrap();
+    let result = next(&mut events, "tool_execution_end").await;
+    assert_eq!(result["isError"], false);
+    assert_eq!(
+        serde_json::from_str::<Value>(result["result"]["content"][0]["text"].as_str().unwrap())
+            .unwrap(),
+        answers
+    );
+    next(&mut events, "agent_settled").await;
+    planner.stop().await;
     let (fresh, mut events) = channel();
     let resumed = process::launch(binary.clone(), dir.clone(), req, fresh, None)
         .await
@@ -299,7 +404,11 @@ async fn shipped_pi_distinguishes_length_from_an_interrupted_reasoning_stream() 
         if model == "empty" {
             assert_eq!(replies.len(), 1);
         } else {
-            assert_eq!(replies.len(), 2, "one bounded continuation for {model}: {history}");
+            assert_eq!(
+                replies.len(),
+                2,
+                "one bounded continuation for {model}: {history}"
+            );
             assert_eq!(replies[0]["atomicContinue"], true);
             assert!(replies[1].get("atomicContinue").is_none());
             assert_eq!(

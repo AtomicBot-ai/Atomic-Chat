@@ -210,6 +210,13 @@ describe('startup tier upgrade', () => {
     }
   }
 
+  it('preserves the explicit decision to use bundled llama.cpp', () => {
+    localStorage.setItem(localStorageKey.llamacppOnboardingDone, 'keep_bundled')
+    expect(
+      planStartupBackendUpgrade(upstreamRecords()['llamacpp-upstream'], NOW)
+    ).toBeNull()
+  })
+
   it('picks the detected tier for upstream', () => {
     expect(planStartupBackendUpgrade(upstreamRecords()['llamacpp-upstream'], NOW)).toBe(
       'b10405/win-cuda-13.3-x64'

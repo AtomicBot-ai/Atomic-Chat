@@ -1,4 +1,29 @@
 {
+  "githubStar": {
+    "title": "Suka Atomic Chat?",
+    "description": "Bintang Anda membantu orang lain menemukan proyek ini.",
+    "action": "Beri bintang di GitHub"
+  },
+  "pi": {
+    "needsInput": "Perlu masukan",
+    "cloneTask": "Kloning tugas",
+    "cloneTitle": "Salinan — {{title}}",
+    "cloneWait": "Tunggu hingga giliran selesai.",
+    "yourAnswer": "Jawaban Anda",
+    "skipQuestions": "Lewati semua",
+    "questionSkipped": "Dilewati",
+    "inputRequired": "Agen menunggu jawaban Anda",
+    "composerActions": "Tindakan percakapan",
+    "openPlan": "Buka rencana di panel samping",
+    "returnPlan": "Kembalikan rencana ke obrolan",
+    "downloadPlan": "Unduh Markdown",
+    "exportFailed": "Rencana gagal disimpan.",
+    "planChanges": "Apa yang ingin Anda ubah dari rencana ini?",
+    "implementPrompt": "Jalankan rencana ini?",
+    "planMode": "Rencana",
+    "exitPlanMode": "Keluar dari mode perencanaan",
+    "executePlan": "Jalankan rencana"
+  },
   "agentWorkspace": {
     "workingDirectory": "Direktori kerja",
     "choose": "Pilih folder"

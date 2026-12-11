@@ -1476,6 +1476,15 @@ describe('llamacpp_extension', () => {
     })
   })
 
+  it('preserves the core error when listing loaded models fails', async () => {
+    const failure = { code: 'IO_ERROR', message: 'Cannot read sessions' }
+    vi.mocked(invoke).mockRejectedValueOnce(failure)
+    await expect(extension.getLoadedModels()).rejects.toMatchObject({
+      message: 'Cannot read sessions [IO_ERROR]',
+      cause: failure,
+    })
+  })
+
   describe('getLoadedModels', () => {
     it('returns the models the core serves for this provider', async () => {
       vi.mocked(invoke).mockResolvedValue({
@@ -1607,6 +1616,29 @@ describe('llamacpp_extension', () => {
       vi.mocked(mapOldBackendToNew).mockImplementation(async (b: string) => b)
       extension['getSettings'] = vi.fn().mockResolvedValue([])
       extension['updateSettings'] = vi.fn().mockResolvedValue(undefined)
+    })
+
+    it('keeps a local build selectable when the catalog has no available releases', async () => {
+      vi.stubGlobal('IS_MAC', true)
+      vi.stubGlobal('IS_WINDOWS', false)
+      vi.stubGlobal('IS_LINUX', false)
+      const saved = 'b10344/macos-arm64'
+      extension['config'] = { version_backend: saved } as any
+      extension['tryInstallBundledBackend'] = vi.fn().mockResolvedValue(null)
+      vi.mocked(loadCatalog).mockResolvedValue(catalogOf())
+      vi.mocked(getLocalInstalledBackends).mockResolvedValue([
+        { version: 'b10344', backend: 'macos-arm64' },
+      ])
+      vi.mocked(isBackendInstalled).mockResolvedValue(true)
+      stubStoredType(null)
+      extension['getSetting'] = vi.fn().mockResolvedValue(saved)
+      const register = vi.fn()
+      extension['registerSettings'] = register
+      await extension.configureBackends()
+      expect(registeredOptions(register).options).toContainEqual(
+        expect.objectContaining({ value: saved })
+      )
+      expect(extension['config'].version_backend).toBe(saved)
     })
 
     it('offers the saved release even when neither the manifest nor the disk has it', async () => {
