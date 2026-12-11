@@ -587,17 +587,14 @@ echo review > "$root/prompts/review.md"
             let mut command = tokio::process::Command::new("fixture");
             add_arguments(&mut command, &root, std::slice::from_ref(&pkg), restricted);
             let args: Vec<_> = command.as_std().get_args().collect();
-            if restricted {
-                assert_eq!(
-                    args,
-                    [
-                        "--prompt-template".as_ref(),
-                        dir.join("prompts/review.md").as_os_str()
-                    ]
-                );
+            let (expected_flag, expected_path) = if restricted {
+                ("--prompt-template", dir.join("prompts").join("review.md"))
             } else {
-                assert_eq!(args, ["-e".as_ref(), dir.as_os_str()]);
-            }
+                ("-e", dir.clone())
+            };
+            assert_eq!(args.len(), 2);
+            assert_eq!(args[0], expected_flag);
+            assert_eq!(Path::new(args[1]), expected_path);
         }
         fs::write(dir.join("package.json"), "{}").unwrap();
         assert!(inspect(&dir, &mut pkg).is_err());
