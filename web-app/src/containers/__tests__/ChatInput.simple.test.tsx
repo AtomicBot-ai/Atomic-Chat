@@ -526,6 +526,34 @@ describe('ChatInput', () => {
     unmount()
   })
 
+  it('restores a rejected submission for retry', async () => {
+    const onSubmit = vi.fn().mockRejectedValue(new Error('send failed'))
+    render(<ChatInput onSubmit={onSubmit} />)
+    const input = screen.getByTestId('chat-input')
+    fireEvent.change(input, { target: { value: 'Keep my long prompt' } })
+    fireEvent.click(
+      document.querySelector('[data-test-id="send-message-button"]')!
+    )
+    await waitFor(() => expect(input).toHaveValue('Keep my long prompt'))
+  })
+
+  it('keeps a newer draft when the previous send fails', async () => {
+    let reject!: (error: Error) => void
+    const onSubmit = () =>
+      new Promise<void>((_, fail) => {
+        reject = fail
+      })
+    render(<ChatInput onSubmit={onSubmit} />)
+    const input = screen.getByTestId('chat-input')
+    fireEvent.change(input, { target: { value: 'First prompt' } })
+    fireEvent.click(
+      document.querySelector('[data-test-id="send-message-button"]')!
+    )
+    fireEvent.change(input, { target: { value: 'New draft' } })
+    await act(async () => reject(new Error('send failed')))
+    expect(input).toHaveValue('New draft')
+  })
+
   it('keeps an unsent draft with its own composer instead of every chat', () => {
     const previousThreadId = useThreads.getState().currentThreadId
     try {

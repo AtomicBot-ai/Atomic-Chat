@@ -204,6 +204,9 @@ export function createHoldingFetch(
  */
 interface LlamaCppTimings {
   prompt_n?: number
+  // Prompt tokens reused from the slot's KV cache (not re-processed). The
+  // context the request occupies is prompt_n + cache_n.
+  cache_n?: number
   predicted_n?: number
   predicted_per_second?: number
   prompt_per_second?: number
@@ -251,7 +254,10 @@ const buildFromUsage = (usage: MlxVlmUsage): NormalizedMetrics => ({
 })
 
 const buildFromTimings = (timings: LlamaCppTimings): NormalizedMetrics => ({
-  promptTokens: timings.prompt_n ?? null,
+  promptTokens:
+    timings.prompt_n == null && timings.cache_n == null
+      ? null
+      : (timings.prompt_n ?? 0) + (timings.cache_n ?? 0),
   completionTokens: timings.predicted_n ?? null,
   tokensPerSecond: timings.predicted_per_second ?? null,
   promptPerSecond: timings.prompt_per_second ?? null,

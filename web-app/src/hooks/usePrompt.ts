@@ -219,3 +219,9 @@ export const usePrompt = create<PromptStoreState>((set, get) => ({
     writeStoredDraft(key, '')
   },
 }))
+
+/** Recover the failed submission only while its own composer is still empty. */
+export function restoreFailedPrompt(key: string, text: string) {
+  const drafts = usePrompt.getState()
+  if (!drafts.getDraft(key)) drafts.setDraft(key, text)
+}

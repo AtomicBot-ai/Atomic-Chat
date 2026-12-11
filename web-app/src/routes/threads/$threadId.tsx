@@ -22,6 +22,7 @@ import {
 } from '@/hooks/useInitialMessage'
 import { useOptimisticUserMessage } from '@/hooks/useOptimisticUserMessage'
 import { buildOptimisticUserMessage } from '@/lib/optimisticUserMessage'
+import { restoreFailedPrompt } from '@/hooks/usePrompt'
 import { useChat } from '@/hooks/use-chat'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { renderInstructions } from '@/lib/instructionTemplate'
@@ -987,8 +988,7 @@ function ThreadDetail() {
         } catch (error) {
           console.error('Failed to process attachments:', error)
           useOptimisticUserMessage.getState().clear(threadId)
-          // Don't send message if attachment processing failed
-          return
+          throw error
         }
       }
       ttftMark('beta')
@@ -1047,12 +1047,19 @@ function ThreadDetail() {
       // real bubble appear in the same position without a flicker.
       useOptimisticUserMessage.getState().clear(threadId)
       setIsChatRequestActive(true)
-      sendMessage({
+      const delivery = sendMessage({
         parts,
         id: messageId,
         metadata: userMessage.metadata,
       })
-      console.log('[processAndSendMessage] sendMessage called successfully')
+      // The SDK resolves with an error status for transport failures.
+      const session = useChatSessions.getState().sessions[threadId]?.chat
+      void Promise.resolve(delivery).then(
+        () => {
+          if (session?.status === 'error') restoreFailedPrompt(threadId, text)
+        },
+        () => restoreFailedPrompt(threadId, text)
+      )
 
       const chatAttachments = attachmentTelemetry(processedAttachments)
       turnContextRef.current = {
@@ -1149,6 +1156,7 @@ function ThreadDetail() {
           message.agentSkillName
         )
       } catch (error) {
+        restoreFailedPrompt(threadId, message.text)
         console.error('[ThreadPage] Failed to process initial message:', error)
       }
     })()

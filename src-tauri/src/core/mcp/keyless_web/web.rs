@@ -633,6 +633,7 @@ fn annotate_fallback(
             Ok(outcome)
         }
         Err(mut outcome) => {
+            log::warn!("Keyless web fallback {provider} failed after Exa {}", exa_failure.reason());
             add_fallback_details(&mut outcome, provider, exa_failure);
             Err(outcome)
         }

@@ -25,24 +25,14 @@ const PDFTOTEXT_TIMEOUT_SECS: u64 = 20;
 
 pub fn parse_pdf(file_path: &str) -> Result<String, RagError> {
     let bytes = fs::read(file_path)?;
-    // pdf-extract can panic on some malformed PDFs; guard to avoid crashing the app
-    let text = match catch_unwind(AssertUnwindSafe(|| {
-        pdf_extract::extract_text_from_mem(&bytes)
-    })) {
-        Ok(Ok(t)) => t,
-        Ok(Err(e)) => return Err(RagError::ParseError(format!("PDF parse error: {}", e))),
-        Err(payload) => {
-            let reason = if let Some(s) = payload.downcast_ref::<&str>() {
-                *s
-            } else if let Some(s) = payload.downcast_ref::<String>() {
-                s.as_str()
-            } else {
-                "unknown parser panic"
-            };
-            return Err(RagError::ParseError(format!(
-                "PDF parsing failed unexpectedly: {}",
-                reason
-            )));
+    let text = match extract_pdf_text(&bytes) {
+        Ok(text) => text,
+        Err(error) => {
+            // Poppler can handle color spaces unsupported by pdf-extract.
+            // Preserve the parser error when the optional converter is unavailable.
+            return run_pdftotext(file_path)
+                .filter(|text| !text.trim().is_empty())
+                .ok_or(error);
         }
     };
 
@@ -87,6 +77,30 @@ pub fn parse_pdf(file_path: &str) -> Result<String, RagError> {
 
     Ok(text)
 }
+
+fn extract_pdf_text(bytes: &[u8]) -> Result<String, RagError> {
+    // pdf-extract can panic on some malformed PDFs; guard to avoid crashing the app
+    match catch_unwind(AssertUnwindSafe(|| {
+        pdf_extract::extract_text_from_mem(bytes)
+    })) {
+        Ok(Ok(t)) => Ok(t),
+        Ok(Err(e)) => Err(RagError::ParseError(format!("PDF parse error: {}", e))),
+        Err(payload) => {
+            let reason = if let Some(s) = payload.downcast_ref::<&str>() {
+                *s
+            } else if let Some(s) = payload.downcast_ref::<String>() {
+                s.as_str()
+            } else {
+                "unknown parser panic"
+            };
+            Err(RagError::ParseError(format!(
+                "PDF parsing failed unexpectedly: {}",
+                reason
+            )))
+        }
+    }
+}
+
 
 /// Runs `pdftotext <file> -` with a timeout. Returns None when the binary is not on
 /// PATH, exits non-zero, or exceeds the timeout — callers treat all of these as
@@ -849,6 +863,13 @@ fn read_text_auto(file_path: &str) -> Result<String, RagError> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn device_n_parser_panic_is_an_attachment_error() {
+        let pdf = include_bytes!("../tests/fixtures/device-n.pdf");
+        let error = super::extract_pdf_text(pdf).unwrap_err();
+        assert!(error.to_string().contains("DeviceN"), "{error}");
+    }
+
     use super::*;
     use std::io::Write;
     use std::path::{Path, PathBuf};

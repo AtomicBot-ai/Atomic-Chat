@@ -62,10 +62,23 @@ type LatestTokenUsage = {
   totalTokens: number
 }
 
-function getLatestTokenUsage(messages: ThreadMessage[]): LatestTokenUsage {
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
+export function getLatestTokenUsage(
+  messages: ThreadMessage[],
+  sinceMessageId?: string,
+  sinceTime?: number
+): LatestTokenUsage {
+  // Usage reported before a compaction boundary describes the old, longer
+  // context; only usage from requests after it is current.
+  const boundary = sinceMessageId
+    ? messages.findIndex((m) => m.id === sinceMessageId)
+    : -1
+  for (let index = messages.length - 1; index > boundary; index -= 1) {
     const message = messages[index]
-    if (message.role !== 'assistant') continue
+    if (
+      message.role !== 'assistant' ||
+      (sinceTime && message.created_at < sinceTime)
+    )
+      continue
 
     const metadata = message.metadata as Record<string, unknown> | undefined
     const usage = metadata?.usage as
@@ -219,12 +232,34 @@ export function ContextSizeControl({
   uploadedFiles = [],
 }: ContextSizeControlProps) {
   const tokenData = useTokensCount(messages, uploadedFiles)
-  const latestUsage = getLatestTokenUsage(messages)
+  const providerId = useModelProvider((state) => state.selectedProvider)
+  const rawCompaction = useThreads((state) =>
+    state.currentThreadId
+      ? state.threads[state.currentThreadId]?.metadata?.[
+          COMPACTION_METADATA_KEY
+        ]
+      : undefined
+  )
+  const compaction = compactsHistory(providerId)
+    ? appliedCompaction(
+        messages,
+        readThreadCompaction({ [COMPACTION_METADATA_KEY]: rawCompaction })
+      )
+    : undefined
+  const latestUsage = getLatestTokenUsage(
+    messages,
+    compaction?.upToMessageId,
+    compaction?.createdAt
+  )
   const measuredTokens = tokenData.tokenCount + additionalTokens
-  const totalTokens =
-    measuredTokens > 0
-      ? measuredTokens
-      : latestUsage.totalTokens + additionalTokens
+  // The engine's reported usage (prompt_n + cache_n + generated) is ground
+  // truth for what the slot holds; the estimate can miss content (tool
+  // exchanges, templates). Show whichever is larger instead of letting any
+  // nonzero estimate win.
+  const totalTokens = Math.max(
+    measuredTokens,
+    latestUsage.totalTokens + additionalTokens
+  )
   const completionTokens = Math.min(totalTokens, latestUsage.outputTokens)
   const promptTokens = Math.max(0, totalTokens - completionTokens)
   const {

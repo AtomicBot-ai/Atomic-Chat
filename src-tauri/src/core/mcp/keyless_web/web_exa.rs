@@ -9,7 +9,7 @@ use url::Url;
 use super::web::web_request;
 use super::web_search::WebSearchResult;
 
-const EXA_MCP_URL: &str = "https://mcp.exa.ai/mcp";
+pub(super) const EXA_MCP_URL: &str = "https://mcp.exa.ai/mcp";
 const EXA_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_EXA_RESPONSE_BYTES: usize = 2 * 1024 * 1024;
 
@@ -91,6 +91,10 @@ async fn call_tool(name: &str, arguments: Value) -> Result<String, ExaFailure> {
         .await
         .map_err(|_| ExaFailure::new("transport_error"))?;
     if !response.status().is_success() {
+        log::warn!(
+            "Keyless Exa {name} returned HTTP {}",
+            response.status().as_u16()
+        );
         return Err(ExaFailure::new("http_error"));
     }
     let body = read_body_limited(response).await?;

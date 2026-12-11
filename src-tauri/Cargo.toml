@@ -220,7 +220,7 @@ opt-level = "z"     # Optimize for size
 lto = "fat"         # Aggressive Link Time Optimization
 strip = "symbols"   # Strip debug symbols from the SHIPPED binary (kept small)
 codegen-units = 1   # Reduce parallel codegen for better optimization
-panic = "abort"     # Don't unwind on panic, saves space (panic hook runs first)
+panic = "unwind"    # The PDF parser catches library panics at the attachment boundary.
 overflow-checks = false  # Disable overflow checks for size
 # ATO-113: emit debug info into a SEPARATE file (macOS .dSYM / Linux .dwp /
 # Windows .pdb) so `sentry-cli debug-files upload` can symbolicate Rust crash

@@ -9,7 +9,7 @@ import {
   getModelDisplayName,
 } from '@/lib/utils'
 import { imageAttachmentsAllowed } from '@/lib/managed-engine/chat'
-import { selectDraft, usePrompt } from '@/hooks/usePrompt'
+import { restoreFailedPrompt, selectDraft, usePrompt } from '@/hooks/usePrompt'
 import { useThreads } from '@/hooks/useThreads'
 import {
   useCallback,
@@ -230,9 +230,9 @@ type ChatInputProps = {
     text: string,
     files?: InitialMessageFile[],
     agentSkillName?: string
-  ) => void
+  ) => void | Promise<void>
   onInputError?: (message: string) => void
-  onFollowUp?: (text: string, files?: InitialMessageFile[]) => void
+  onFollowUp?: (text: string, files?: InitialMessageFile[]) => void | Promise<void>
   onStop?: () => void
   chatStatus?: ChatStatus
 }
@@ -1058,23 +1058,7 @@ const ChatInput = memo(function ChatInput({
     }
   }, [composerThreadKey])
 
-  const handleSendMessage = async (
-    submitted: string,
-    afterResponse = false
-  ) => {
-    let prompt = submitted
-    // Flush the tail phrase first, or pressing Enter mid-sentence drops the
-    // last few words the user just spoke. `stop()` resolves only once that
-    // phrase has actually been transcribed, so the value has to be recomputed
-    // afterwards — `submitted` was captured before those words existed.
-    if (isVoiceActive) {
-      await useVoiceInput.getState().stop()
-      const { anchor, committed, lastOutcome } = useVoiceInput.getState()
-      if (anchor && lastOutcome !== 'cancelled') {
-        prompt = mergeDictation(anchor, committed).value
-        setPrompt(prompt)
-      }
-    }
+  const sendFromComposer = async (prompt: string, afterResponse: boolean) => {
     if (!prompt.trim()) {
       return
     }
@@ -1157,16 +1141,21 @@ const ChatInput = memo(function ChatInput({
         }))
 
       const submit = afterResponse && onFollowUp ? onFollowUp : onSubmit
-      submit(
+      setPrompt('')
+      await submit(
         mode === 'agent'
           ? piSkillPrompt(prompt, selectedAgentSkill?.name)
           : prompt,
         files.length > 0 ? files : undefined,
         selectedAgentSkill?.name
       )
-      setPrompt('')
       setSelectedAgentSkill(null)
-      clearAttachmentsForThread(attachmentsKey)
+      if (
+        useChatAttachments.getState().getAttachments(attachmentsKey) ===
+        attachments
+      ) {
+        clearAttachmentsForThread(attachmentsKey)
+      }
     } else {
       // No onSubmit provided - create a new thread and navigate to it
       // Store the initial message in sessionStorage for the thread page to read
@@ -1262,7 +1251,7 @@ const ChatInput = memo(function ChatInput({
         useAgentMode
           .getState()
           .transferThreadState(composerThreadKey, TEMPORARY_CHAT_ID, draftState)
-        router.navigate({
+        await router.navigate({
           to: route.threadsDetail,
           params: { threadId: TEMPORARY_CHAT_ID },
         })
@@ -1370,11 +1359,36 @@ const ChatInput = memo(function ChatInput({
         // #region agent log
         ttftPreBegin('before-navigate', { newThreadId: newThread.id })
         // #endregion
-        router.navigate({
+        await router.navigate({
           to: route.threadsDetail,
           params: { threadId: newThread.id },
         })
       }
+    }
+  }
+
+  const handleSendMessage = async (
+    submitted: string,
+    afterResponse = false
+  ) => {
+    let prompt = submitted
+    try {
+      // Flush the tail phrase first, or pressing Enter mid-sentence drops the
+      // last few words the user just spoke. `stop()` resolves only once that
+      // phrase has actually been transcribed, so the value has to be recomputed
+      // afterwards — `submitted` was captured before those words existed.
+      if (isVoiceActive) {
+        await useVoiceInput.getState().stop()
+        const { anchor, committed, lastOutcome } = useVoiceInput.getState()
+        if (anchor && lastOutcome !== 'cancelled') {
+          prompt = mergeDictation(anchor, committed).value
+          setPrompt(prompt)
+        }
+      }
+      await sendFromComposer(prompt, afterResponse)
+    } catch (error) {
+      restoreFailedPrompt(composerThreadKey, prompt)
+      setMessage(error instanceof Error ? error.message : String(error))
     }
   }
 

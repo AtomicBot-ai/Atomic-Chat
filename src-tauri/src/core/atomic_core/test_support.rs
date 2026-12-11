@@ -46,6 +46,7 @@ struct CoreState {
     /// models the ambiguous failure where the core committed an operation but
     /// the client never received the acknowledgement.
     applied_mutations: AtomicU64,
+    connections: AtomicU64,
     /// How long every control request waits before it is answered: a core that is alive but
     /// swapping. Open event streams are not affected.
     slow: Mutex<std::time::Duration>,
@@ -87,6 +88,7 @@ impl FakeCore {
             force_resync: Mutex::new(false),
             sessions: Mutex::new(json!([])),
             applied_mutations: AtomicU64::new(0),
+            connections: AtomicU64::new(0),
             slow: Mutex::new(std::time::Duration::ZERO),
             heartbeat_interval_ms: AtomicU64::new(15_000),
         });
@@ -94,6 +96,7 @@ impl FakeCore {
         let (shutdown_tx, shutdown_rx) = oneshot::channel();
         let service_state = Arc::clone(&state);
         let make_service = make_service_fn(move |_| {
+            service_state.connections.fetch_add(1, Ordering::SeqCst);
             let state = Arc::clone(&service_state);
             async move {
                 Ok::<_, Infallible>(service_fn(move |request| {
@@ -126,6 +129,10 @@ impl FakeCore {
 
     pub(crate) fn token(&self) -> String {
         self.state.token.clone()
+    }
+
+    pub(crate) fn connection_count(&self) -> u64 {
+        self.state.connections.load(Ordering::SeqCst)
     }
 
     pub(crate) fn client(&self) -> ControlClient {

@@ -310,65 +310,85 @@ describe('CustomChatTransport production harness', () => {
     ).toEqual(['Hello ', ' ', 'world'])
   })
 
-  it('repairs malformed streamed tool input through the production boundary', async () => {
-    useAppState.setState({
-      tools: [
-        {
-          name: 'search',
-          server: 'fixture',
-          description: 'Search',
-          inputSchema: {
-            type: 'object',
-            properties: { query: { type: 'string' } },
-            required: ['query'],
+  it.each([
+    {
+      input: '{"query":"alpha",}',
+      finishReason: 'tool-calls' as const,
+      offered: true,
+    },
+    {
+      input: '{"query":"alpha"',
+      finishReason: 'length' as const,
+      offered: false,
+    },
+  ])(
+    'only offers complete streamed tool input ($finishReason)',
+    async ({ input, finishReason, offered }) => {
+      useAppState.setState({
+        tools: [
+          {
+            name: 'search',
+            server: 'fixture',
+            description: 'Search',
+            inputSchema: {
+              type: 'object',
+              properties: { query: { type: 'string' } },
+              required: ['query'],
+            },
           },
+        ],
+        mcpToolNames: new Set(['search']),
+      })
+      useModelProvider.setState((state) => ({
+        selectedModel: {
+          ...state.selectedModel!,
+          capabilities: ['tools'],
         },
-      ],
-      mcpToolNames: new Set(['search']),
-    })
-    useModelProvider.setState((state) => ({
-      selectedModel: {
-        ...state.selectedModel!,
-        capabilities: ['tools'],
-      },
-    }))
-    vi.spyOn(ModelFactory, 'createModel').mockResolvedValue(
-      fakeStreamingModel([
-        { type: 'stream-start', warnings: [] },
-        {
-          type: 'tool-call',
+      }))
+      vi.spyOn(ModelFactory, 'createModel').mockResolvedValue(
+        fakeStreamingModel([
+          { type: 'stream-start', warnings: [] },
+          {
+            type: 'tool-call',
+            toolCallId: 'call-1',
+            toolName: 'search',
+            input,
+          },
+          {
+            type: 'finish',
+            finishReason,
+            usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
+          },
+        ])
+      )
+      const transport = new CustomChatTransport()
+
+      const chunks = await readChunks(
+        (await transport.sendMessages({
+          chatId: 'chat-1',
+          messages: [userMessage],
+          abortSignal: undefined,
+          trigger: 'submit-message',
+          messageId: undefined,
+        })) as ReadableStream<Record<string, unknown>>
+      )
+
+      if (!offered) {
+        expect(
+          chunks.some((chunk) => chunk.type === 'tool-input-available')
+        ).toBe(false)
+        return
+      }
+      expect(chunks).toContainEqual(
+        expect.objectContaining({
+          type: 'tool-input-available',
           toolCallId: 'call-1',
           toolName: 'search',
-          input: '{"query":"alpha"',
-        },
-        {
-          type: 'finish',
-          finishReason: 'tool-calls',
-          usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
-        },
-      ])
-    )
-    const transport = new CustomChatTransport()
-
-    const chunks = await readChunks(
-      (await transport.sendMessages({
-        chatId: 'chat-1',
-        messages: [userMessage],
-        abortSignal: undefined,
-        trigger: 'submit-message',
-        messageId: undefined,
-      })) as ReadableStream<Record<string, unknown>>
-    )
-
-    expect(chunks).toContainEqual(
-      expect.objectContaining({
-        type: 'tool-input-available',
-        toolCallId: 'call-1',
-        toolName: 'search',
-        input: { query: 'alpha' },
-      })
-    )
-  })
+          input: { query: 'alpha' },
+        })
+      )
+    }
+  )
 })
 
 /**
