@@ -4,7 +4,9 @@ import {
   modelVariantDetails,
   prettyModelName,
   qualifiedModelDisplayName,
+  splashModelDisplay,
 } from './model-display-name'
+import type { SplashJob } from '@/services/splash/install'
 
 describe('prettyModelName', () => {
   it('drops the author, the format, the quantization and the tuning suffix', () => {
@@ -91,6 +93,58 @@ describe('compactModelDisplayName', () => {
         displayName: 'My Ornith',
       } as Model)
     ).toBe('My Ornith')
+  })
+
+  it('displays the Splash variant label for an opaque binding ID', () => {
+    const id = 'splash-binding:' + 'a'.repeat(64)
+    const name = 'Qwen4 35B A3B · Q4_K_M'
+    const model = { id, name, splash: { launch_id: id } } as Model
+
+    expect(compactModelDisplayName(model)).toBe(name)
+    expect(qualifiedModelDisplayName(model)).toBe(name)
+  })
+
+  it('uses the installed Splash package metadata for the exact owner and generation', () => {
+    const binding = {
+      model_id: 'atomic/qwen4-uncensored-text-looped',
+      variant_id: 'qwen4-uncensored-text-looped',
+      owner: { provider: 'llamacpp-upstream', model_id: 'atomic-splash-qwen4-uncensored-text', variant_id: 'qwen4-uncensored' },
+      fingerprint: 'a'.repeat(64),
+      release_id: 'fixture',
+    } as const
+    const installed: SplashJob = {
+      ...binding,
+      id: 'fixture-job',
+      name: 'Qwen4-35B-A3B Q4_K_M',
+      phase: 'installed',
+      display: {
+        source_repo: 'AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF',
+        quant: 'Q4_K_M',
+        loop: true,
+        fingerprint: binding.fingerprint,
+      },
+    }
+    const display = splashModelDisplay(binding, [
+      { ...installed, owner: { ...binding.owner, model_id: 'other-owner' } },
+      { ...installed, display: { fingerprint: 'b'.repeat(64), quant: 'IQ3_S' } },
+      installed,
+    ])
+    const model = { id: 'splash-binding:' + 'c'.repeat(64), splash: binding, splashDisplay: display }
+    expect(compactModelDisplayName(model)).toBe('Qwen4 35B A3B Uncensored')
+    expect(modelVariantDetails(model).quant).toBe('Q4_K_M')
+    expect(display.loop).toBe(true)
+    expect(compactModelDisplayName({ ...model, displayName: 'My Qwen' })).toBe('My Qwen')
+  })
+
+  it('does not use a generated Splash snapshot folder as the model name', () => {
+    const snapshot = 'snapshot-' + 'a'.repeat(32)
+    expect(splashModelDisplay({
+      model_id: `atomic/${snapshot}-text`,
+      variant_id: `${snapshot}-text`,
+      owner: { provider: 'splash', model_id: `atomic-splash-${snapshot}-text`, variant_id: snapshot },
+      fingerprint: 'b'.repeat(64),
+      release_id: 'fixture',
+    }, []).name).toBe('Splash')
   })
 })
 

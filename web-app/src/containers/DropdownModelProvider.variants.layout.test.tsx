@@ -33,6 +33,20 @@ vi.mock('@/containers/ReasoningEffortPanel', () => ({ default: () => null }))
 vi.mock('@/hooks/useReasoningEffort', () => ({
   useReasoningEffort: () => ({ levelLabel: '' }),
 }))
+vi.mock('@/services/provider-registry', async (original) => {
+  const { BASELINE_PROVIDERS } = await import('@/constants/providers')
+  return {
+    ...(await original<typeof import('@/services/provider-registry')>()),
+    getProvidersOrFallback: async () => ({ providers: BASELINE_PROVIDERS, source: 'baseline' }),
+  }
+})
+vi.mock('@/services/model-catalog-registry', async (original) => ({
+  ...(await original<typeof import('@/services/model-catalog-registry')>()),
+  getBundledSeedCatalog: async () => null,
+  getBundledSeedIndex: async () => null,
+  getCatalogOrFallback: async () => ({ manifest: { models: [] }, source: 'baseline' }),
+  getIndexOrFallback: async () => ({ payload: null, source: 'baseline' }),
+}))
 
 /**
  * QA 09 (2.2.23): the installed models the audit saw, with the variants that
@@ -183,6 +197,44 @@ beforeEach(() => {
 })
 
 describe('model picker rows tell installed variants apart', () => {
+  it.each([
+    [1024, XL_FONT_SIZE, 'dark'],
+    [1280, DEFAULT_FONT_SIZE, 'light'],
+  ] as const)('shows readable Splash names and variant details at %ipx', async (width, font, theme) => {
+    const models = [
+      {
+        id: 'splash-binding:' + 'a'.repeat(64),
+        name: 'atomic-splash-qwen4-uncensored-text · qwen4-uncensored-text-sliderforthewin-looped-qwen4-35b-a3b',
+        splash: { model_id: 'atomic/qwen4-uncensored-text-looped' },
+        splashDisplay: { name: 'Qwen4 35B A3B Uncensored', quant: 'Q4_K_M', loop: true },
+      },
+      {
+        id: 'splash-binding:' + 'b'.repeat(64),
+        name: 'atomic-splash-snapshot-9356103364690d0c9e5883d6914f711a-text · snapshot-9356103364690d0c9e5883d6914f711a-text',
+        splash: { model_id: 'atomic/snapshot-9356103364690d0c9e5883d6914f711a-text' },
+        splashDisplay: { name: 'Inkling 2 Mini GSQ RCO', quant: 'IQ3_S' },
+      },
+    ] as Model[]
+    const splash = { provider: 'splash', active: true, models, settings: [] } as ModelProvider
+    useModelProvider.setState({
+      providers: [splash],
+      selectedProvider: 'splash',
+      selectedModel: models[0],
+    })
+    await page.viewport(width, 800)
+    setFontSize(font)
+    setTheme(theme)
+    const panel = await openModelList()
+    for (const model of models) {
+      const row = option(panel, model.id)
+      expectTextShown(row, model.splashDisplay!.name)
+      expectTextShown(row, model.splashDisplay!.quant!)
+      expectNoHorizontalOverflow(row)
+    }
+    expectTextShown(option(panel, models[0].id), 'Loop adapter')
+    expectNoHorizontalOverflow(panel)
+  })
+
   for (const width of [1024, 1280]) {
     for (const font of [DEFAULT_FONT_SIZE, XL_FONT_SIZE]) {
       for (const theme of ['light', 'dark'] as const) {

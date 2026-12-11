@@ -164,6 +164,7 @@ function PickerModelOption({
   showProvider = false,
   onSelect,
 }: PickerModelOptionProps) {
+  const { t } = useTranslation()
   const { model } = item
   const name = compactModelDisplayName(model)
   const { quant, owner } = modelVariantDetails(model)
@@ -171,6 +172,7 @@ function PickerModelOption({
   // "ollama/…" found by the Ollama scan: the badge already says where.
   const details = [
     quant,
+    model.splashDisplay?.loop ? t('hub:splash.adapter') : undefined,
     owner?.toLowerCase() === source?.toLowerCase() ? undefined : owner,
   ].filter((part): part is string => !!part)
   const spoken = [name, ...details, source].filter(Boolean).join(', ')

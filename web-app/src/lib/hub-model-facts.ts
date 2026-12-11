@@ -35,6 +35,7 @@ import type {
 
 /** The name a row shows: a Foundry, LiteRT-LM or GenieX model's own, the pick's title, or the repo's. */
 export function hubModelName(model: CatalogModel, pick?: StaffPick): string {
+  const splashCard = model.splashProfiles?.find(({ card }) => 'title' in card)?.card
   return (
     foundryLocalOf(model)?.name ||
     liteRtLmOf(model)?.name ||
@@ -44,6 +45,8 @@ export function hubModelName(model: CatalogModel, pick?: StaffPick): string {
     (model.is_fastflowlm ? model.description : undefined) ||
     pick?.title ||
     model.displayName ||
+    (splashCard && 'title' in splashCard ? splashCard.title : undefined) ||
+    model.splashLibrary?.name ||
     extractModelName(model.model_name) ||
     model.model_name
   )

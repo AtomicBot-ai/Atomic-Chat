@@ -199,6 +199,7 @@ const LOCAL_INFERENCE_PROVIDERS = new Set<string>([
   'litert-lm',
   'geniex',
   'strata',
+  'splash',
   'atomic-engine',
 ])
 

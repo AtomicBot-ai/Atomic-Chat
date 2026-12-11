@@ -25,7 +25,9 @@ import { useTranslation } from '@/i18n/react-i18next-compat'
 import {
   HUB_FORMAT_LABELS,
   HUB_SORT_KEYS,
+  SPLASH_HUB_FORMATS,
   hubFormats,
+  parseSplashHubFormat,
   type HubFilterState,
   type HubSortKey,
 } from '@/lib/hub-filters'
@@ -111,7 +113,8 @@ export function HubFilters({
     (key) => key !== 'likes' || showLikesSort
   )
   // Without a memory reading the checkbox could not filter anything.
-  const canFilterByFit = budgetBytes > 0 && state.engine !== 'atomic-engine'
+  const splashSelected = state.engine === 'splash'
+  const canFilterByFit = budgetBytes > 0 && state.engine !== 'atomic-engine' && !splashSelected
 
   const selectedFormat = state.formats[0] ?? 'gguf'
   const activeCount = [
@@ -155,7 +158,8 @@ export function HubFilters({
                   onChange({
                     ...state,
                     engine: engine?.id,
-                    formats: engine ? [engine.format] : state.formats,
+                    splashFormat: undefined,
+                    formats: engine?.format ? [engine.format] : state.formats,
                   })
                 }}
               >
@@ -171,7 +175,24 @@ export function HubFilters({
               <DropdownMenuSeparator />
             </>
           )}
-          {availableFormats.length > 1 && (
+          {splashSelected ? (
+            <>
+              <DropdownMenuLabel>{t('hub:filters.format')}</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={state.splashFormat ?? 'all'}
+                onValueChange={(format) => onChange({
+                  ...state,
+                  splashFormat: parseSplashHubFormat(format),
+                })}
+              >
+                <DropdownMenuRadioItem value="all">{t('hub:splash.allFormats')}</DropdownMenuRadioItem>
+                {Object.entries(SPLASH_HUB_FORMATS).map(([format, label]) => (
+                  <DropdownMenuRadioItem key={format} value={format}>{label}</DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+            </>
+          ) : availableFormats.length > 1 && (
             <>
               <DropdownMenuLabel>{t('hub:filters.format')}</DropdownMenuLabel>
               <DropdownMenuRadioGroup
@@ -254,6 +275,7 @@ export function HubFilters({
               onChange({
                 ...state,
                 engine: undefined,
+                splashFormat: undefined,
                 uncensored: false,
                 onlyFitting: false,
               })

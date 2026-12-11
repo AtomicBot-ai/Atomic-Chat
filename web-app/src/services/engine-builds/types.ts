@@ -21,6 +21,7 @@ export type EngineBuildId =
   | 'fastflowlm'
   | 'atomic-engine'
   | 'strata'
+  | 'splash'
 
 /**
  * `downloaded` — installed by the core under its data folder, removable;

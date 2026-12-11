@@ -24,6 +24,9 @@ vi.mock('sonner', () => ({
 
 import { DeleteModelAction } from '../DeleteModelAction'
 
+const native = vi.hoisted(() => ({ invoke: vi.fn() }))
+vi.mock('@tauri-apps/api/core', () => native)
+
 const deleteModel = vi.fn()
 const stopModel = vi.fn()
 const getProviders = vi.fn()
@@ -66,6 +69,28 @@ describe('DeleteModelAction', () => {
       favoriteModels: [{ id: 'Qwen3-4B-Q4_K_M' } as Model],
     })
     useAppState.setState({ activeModels: [] })
+  })
+
+  it('confirms the Splash dependencies of a model directly from Model Hub', async () => {
+    const id = 'Qwen3-4B-Q4_K_M'
+    const owner = { provider: 'llamacpp' as const, model_id: id, variant_id: 'model-removal' }
+    const binding = {
+      owner, model_id: 'fixture', variant_id: 'splash-dflash', release_id: 'fixture', fingerprint: 'fixture',
+    }
+    const splash = { ...llamacpp([]), provider: 'splash', models: [{ id: 'fixture', splash: binding }] as Model[] }
+    useModelProvider.setState({ providers: [llamacpp([id]), splash] })
+    const preview = { source_version: 'fixture', maintenance: { owner, action: 'remove', dependencies: [binding] } }
+    native.invoke.mockImplementation(async (command: string) =>
+      command === 'atomic_splash_preview_source_removal' ? preview : undefined
+    )
+    render(<DeleteModelAction modelId={id} provider="llamacpp" />)
+
+    const { user, confirm } = await openConfirm()
+    expect(await screen.findByText('splash-dflash')).toBeInTheDocument()
+    expect(native.invoke).not.toHaveBeenCalledWith('atomic_splash_remove_source', expect.anything())
+    await user.click(confirm)
+    await waitFor(() => expect(native.invoke).toHaveBeenCalledWith('atomic_splash_remove_source', { preview }))
+    expect(deleteModel).not.toHaveBeenCalled()
   })
 
   it('only deletes after the confirmation is accepted', async () => {

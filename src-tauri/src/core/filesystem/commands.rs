@@ -2,42 +2,52 @@
 // It's added to ensure the legacy implementation from frontend still functions before removal.
 use super::helpers::resolve_path;
 use super::models::{DialogOpenOptions, FileStat};
+use crate::core::atomic_core::splash_write::with_splash_write;
 use rfd::AsyncFileDialog;
 use std::fs;
 use tauri::Runtime;
 
 #[tauri::command]
-pub fn rm<R: Runtime>(app_handle: tauri::AppHandle<R>, args: Vec<String>) -> Result<(), String> {
-    if args.is_empty() || args[0].is_empty() {
+pub async fn rm<R: Runtime>(
+    app_handle: tauri::AppHandle<R>,
+    args: Vec<String>,
+) -> Result<(), String> {
+    if args.is_empty() || args.iter().any(String::is_empty) {
         return Err("rm error: Invalid argument".to_string());
     }
 
     let jan_data_folder = crate::core::app::commands::get_jan_data_folder_path(app_handle.clone());
-    let path = resolve_path(app_handle, &args[0]);
     let canonical_data = jan_data_folder.canonicalize().unwrap_or(jan_data_folder);
-    let canonical_path = path.canonicalize().unwrap_or_else(|_| path.clone());
-    if !canonical_path.starts_with(&canonical_data) {
-        return Err(format!(
-            "rm error: path {} is not under jan data folder {}",
-            canonical_path.display(),
-            canonical_data.display()
-        ));
-    }
-
-    if path.is_file() {
-        log::info!("rm: removing file {}", path.display());
-        fs::remove_file(&path).map_err(|e| e.to_string())?;
-    } else if path.is_dir() {
-        // Recursive, frontend-initiated, and irreversible — the one call that
-        // can take a model directory with it. Recorded at warn so an "it
-        // deleted my model" report can be traced to the caller that asked.
-        log::warn!("rm: recursively removing directory {}", path.display());
-        fs::remove_dir_all(&path).map_err(|e| e.to_string())?;
-    } else {
-        return Err("rm error: Path does not exist".to_string());
-    }
-
-    Ok(())
+    let paths = args
+        .iter()
+        .map(|arg| jan_utils::normalize_path(&resolve_path(app_handle.clone(), arg)))
+        .collect::<Vec<_>>();
+    with_splash_write(&app_handle, &paths, async {
+        let mut validated = Vec::new();
+        for path in &paths {
+            let canonical_path = path.canonicalize().unwrap_or_else(|_| path.clone());
+            if !canonical_path.starts_with(&canonical_data) {
+                return Err(format!(
+                    "rm error: path {} is not under jan data folder {}",
+                    canonical_path.display(),
+                    canonical_data.display()
+                ));
+            }
+            let metadata = fs::symlink_metadata(path).map_err(|e| e.to_string())?;
+            validated.push((path, metadata.is_dir()));
+        }
+        for (path, directory) in validated {
+            if directory {
+                log::warn!("rm: recursively removing directory {}", path.display());
+                fs::remove_dir_all(path).map_err(|e| e.to_string())?;
+            } else {
+                log::info!("rm: removing file {}", path.display());
+                fs::remove_file(path).map_err(|e| e.to_string())?;
+            }
+        }
+        Ok(())
+    })
+    .await
 }
 
 #[tauri::command]
@@ -51,19 +61,23 @@ pub fn mkdir<R: Runtime>(app_handle: tauri::AppHandle<R>, args: Vec<String>) -> 
 }
 
 #[tauri::command]
-pub fn mv<R: Runtime>(app_handle: tauri::AppHandle<R>, args: Vec<String>) -> Result<(), String> {
+pub async fn mv<R: Runtime>(
+    app_handle: tauri::AppHandle<R>,
+    args: Vec<String>,
+) -> Result<(), String> {
     if args.len() < 2 || args[0].is_empty() || args[1].is_empty() {
         return Err("mv error: Invalid argument - source and destination required".to_string());
     }
 
-    let source = resolve_path(app_handle.clone(), &args[0]);
-    let destination = resolve_path(app_handle, &args[1]);
-
-    if !source.exists() {
-        return Err("mv error: Source path does not exist".to_string());
-    }
-
-    fs::rename(&source, &destination).map_err(|e| e.to_string())
+    let source = jan_utils::normalize_path(&resolve_path(app_handle.clone(), &args[0]));
+    let destination = jan_utils::normalize_path(&resolve_path(app_handle.clone(), &args[1]));
+    with_splash_write(&app_handle, &[source.clone(), destination.clone()], async {
+        if !source.exists() {
+            return Err("mv error: Source path does not exist".to_string());
+        }
+        fs::rename(&source, &destination).map_err(|e| e.to_string())
+    })
+    .await
 }
 
 #[tauri::command]
@@ -170,7 +184,7 @@ pub fn read_file_chunk<R: Runtime>(
 }
 
 #[tauri::command]
-pub fn write_file_sync<R: Runtime>(
+pub async fn write_file_sync<R: Runtime>(
     app_handle: tauri::AppHandle<R>,
     args: Vec<String>,
 ) -> Result<(), String> {
@@ -178,9 +192,12 @@ pub fn write_file_sync<R: Runtime>(
         return Err("write_file_sync error: Invalid argument".to_string());
     }
 
-    let path = resolve_path(app_handle, &args[0]);
+    let path = jan_utils::normalize_path(&resolve_path(app_handle.clone(), &args[0]));
     let content = &args[1];
-    fs::write(&path, content).map_err(|e| e.to_string())
+    with_splash_write(&app_handle, std::slice::from_ref(&path), async {
+        fs::write(&path, content).map_err(|e| e.to_string())
+    })
+    .await
 }
 
 /// Returns the current OS user's real home directory (e.g. `/Users/<name>` or
@@ -240,13 +257,24 @@ pub fn get_env_vars(keys: Vec<String>) -> std::collections::HashMap<String, Stri
 /// Parent directories of `link` are created as needed. Never copies blobs —
 /// callers should skip the model if this fails.
 #[tauri::command]
-pub fn create_symlink(target: String, link: String) -> Result<String, String> {
+pub async fn create_symlink<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    target: String,
+    link: String,
+) -> Result<String, String> {
+    let path = jan_utils::normalize_path(std::path::Path::new(&link));
+    with_splash_write(&app, std::slice::from_ref(&path), async {
+        replace_link(&target, &path)
+    })
+    .await
+}
+
+fn replace_link(target: &str, link_path: &std::path::Path) -> Result<String, String> {
     use std::path::Path;
     let target_path = Path::new(&target);
     if !target_path.exists() {
         return Err(format!("create_symlink: target does not exist: {target}"));
     }
-    let link_path = Path::new(&link);
     if let Some(parent) = link_path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
@@ -313,10 +341,14 @@ pub async fn write_yaml<R: Runtime>(
             jan_data_folder.to_string_lossy(),
         ));
     }
-    let file = fs::File::create(&save_path).map_err(|e| e.to_string())?;
-    let mut writer = std::io::BufWriter::new(file);
-    serde_yaml::to_writer(&mut writer, &data).map_err(|e| e.to_string())?;
-    Ok(())
+    with_splash_write(&app, std::slice::from_ref(&save_path), async {
+        use std::io::Write;
+        let file = fs::File::create(&save_path).map_err(|e| e.to_string())?;
+        let mut writer = std::io::BufWriter::new(file);
+        serde_yaml::to_writer(&mut writer, &data).map_err(|e| e.to_string())?;
+        writer.flush().map_err(|e| e.to_string())
+    })
+    .await
 }
 
 #[tauri::command]
@@ -561,7 +593,9 @@ pub async fn open_dialog<R: Runtime>(
     // desktop of whoever runs it; an end-to-end build answers with what the
     // runner queued, or "cancelled" when it queued nothing.
     #[cfg(feature = "e2e")]
-    return Ok(crate::core::e2e::take_dialog_answer(&crate::core::e2e::data_root()));
+    return Ok(crate::core::e2e::take_dialog_answer(
+        &crate::core::e2e::data_root(),
+    ));
 
     // Owned by the calling window: on Windows an ownerless picker opens
     // behind the app (it cannot take the foreground from a worker thread), so
@@ -633,8 +667,10 @@ pub async fn save_dialog<R: Runtime>(
     options: Option<DialogOpenOptions>,
 ) -> Result<Option<String>, String> {
     #[cfg(feature = "e2e")]
-    return Ok(crate::core::e2e::take_dialog_answer(&crate::core::e2e::data_root())
-        .and_then(|answer| answer.as_str().map(str::to_string)));
+    return Ok(
+        crate::core::e2e::take_dialog_answer(&crate::core::e2e::data_root())
+            .and_then(|answer| answer.as_str().map(str::to_string)),
+    );
 
     // Owned by the calling window, like `open_dialog`.
     let mut dialog = AsyncFileDialog::new().set_parent(&window);

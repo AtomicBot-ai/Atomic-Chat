@@ -203,3 +203,78 @@ select a folder containing the complete source set. Atomic Chat manages the
 bundled Python, prepares the model locally, and shows it in chat when core
 reports it ready. Resume interrupted acquisition or preparation from the
 model card or Downloads.
+
+## Splash desktop development
+
+For the released dependency, install the pinned SDK and run `make download-core`.
+The app checks both executables against the version pinned in `package.json`.
+
+To test an unreleased candidate, use the SDK and both executables from the same
+local `atomic-chat-core` build.
+Link the built SDK at `web-app/node_modules/@atomic-chat/core`, then run
+`make download-core` with `ATOMIC_CORE_VERSION`, `ATOMIC_CORE_LOCAL`, and
+`ATOMIC_APP_CORE_LOCAL` set to the candidate version and absolute binary paths.
+Keep `ATOMIC_CORE_VERSION` in the environment when building Tauri so its
+handshake expects the candidate. Start the development app from a shell with
+these two source overrides:
+
+```bash
+export ATOMIC_SPLASH_MANIFEST_URL=file:///absolute/atomic-chat-conf/backends/splash-manifest.json
+export ATOMIC_MODEL_CATALOG_URL=file:///absolute/atomic-chat-conf/models/catalog.json
+```
+
+Tauri passes both values to core. Vite also uses the model catalog override
+for the Hub. Use a separate data folder for candidate testing. The application
+release pins continue to select the published SDK and binaries.
+
+For a pinned catalog profile, the Splash section in the Hub shows available
+packages, the selected files, and projected disk usage. Select a local folder
+if it already contains the pinned target files at the repository-relative
+paths. Splash validates those files, and the original folder continues to own
+them.
+When the library already carries the same single-file GGUF, the Hub offers
+its registered weights. Preparation verifies them against the catalog SHA-256.
+For third-party GGUF and safetensors, **Check snapshot** verifies the
+immutable revision and bounded weight headers before queuing the selected
+checkpoint and draft. Safetensors uses its configuration, index and tokenizer
+files to select the layout. The job records SHA-256 from the Hub's LFS object
+or from verified Git blob bytes. Choose a local folder if the remote source
+cannot supply a verifiable object. Splash checks model compatibility during
+local preparation.
+
+Installed Splash variants have stable launch IDs derived from the owner and
+variant. Chat and capabilities use the exact selection even if two entries
+share the same public model ID.
+If an external folder moves, expand its Installed entry and select **Locate
+source files**. Choose the folder containing the same target and vision files
+at their original relative paths. Preparation compares the original SHA-256
+pins before restoring the binding and retains its launch ID.
+
+The Download Manager and the model card act on the same job. A paused or
+interrupted job can resume its saved plan even if the catalog changes. Select
+the queue row's title to open its exact variant and saved controls.
+The transfer journal lives under `splash/transfers/` in the data folder.
+Shared draft downloads occupy `splash/auxiliary/`. The owner library keeps each
+downloaded target in its reserved generation and receives `model.yml` after
+the core has verified the candidate and committed to publication. Each running
+job can pause or cancel independently. A shared draft transfer keeps going while
+any active job still needs it. Bytes from an interrupted transfer stay available
+when the job resumes. Cleanup reclaims only app-owned draft files after the
+last binding, unfinished job and active reader release them. Cancelling during
+preparation keeps the completed downloads for retry. **Discard saved download**
+releases the hold. After a rollback, Atomic Chat removes a managed generation's
+downloaded target files only when the core grants a filesystem lease.
+
+If a legacy engine refuses to change or remove weights used by Splash, open
+the installed model in the Hub and confirm detaching each affected variant.
+Detaching stops the variant and removes its Splash binding. The source weights
+and their legacy model record remain available.
+
+For a registered, catalog-backed Splash model, **Prepare replacement** builds
+a new generation beside the old files. **Confirm replacement** lists the
+affected Splash variants before the core stops their sessions and switches
+the registry. Compatible variants retain their public model IDs, drafts and
+adapters. When several records refer to the same verified weight and optional
+projector, the guard stays active until every record has been switched.
+The download queue reports one replacement job and awaits confirmation for
+the entire group.

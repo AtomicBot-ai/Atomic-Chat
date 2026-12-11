@@ -1,6 +1,7 @@
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { isFastFlowLmDownloadId } from '@/lib/fastflowlm/download-id'
 import { isStrataTaskId, resumeStrata } from '@/services/strata/install'
+import { isSplashJobTask, resumeSplashJob } from '@/services/splash/install'
 import { resumeFastFlowLmDownload } from '@/services/fastflowlm/install'
 import { IconCheck } from '@tabler/icons-react'
 import { toast } from 'sonner'
@@ -42,6 +43,13 @@ export function resumeDownload(
   const imageCatalog = useImageGenerationStore.getState().catalog
   const huggingfaceToken = useGeneralSetting.getState().huggingfaceToken
 
+  if (isSplashJobTask(download.id)) {
+    clearPausedDownload(download.id)
+    void resumeSplashJob(download.id, huggingfaceToken)
+      .then(async () => useModelProvider.getState().setProviders(await serviceHub.providers().getProviders()))
+      .catch((error) => toast.error(String(error)))
+    return
+  }
   if (isStrataTaskId(download.id)) {
     clearPausedDownload(download.id)
     void resumeStrata(download.id, huggingfaceToken).catch((error) => toast.error(String(error)))

@@ -28,7 +28,8 @@ export const HUB_ENGINES = [
   { id: 'fastflowlm', format: 'fastflowlm' },
   { id: 'atomic-engine', format: 'gguf' },
   { id: 'strata', format: 'strata' },
-] as const satisfies readonly { id: string; format: ModelFormat }[]
+  { id: 'splash', format: null },
+] as const satisfies readonly { id: string; format: ModelFormat | null }[]
 
 export type HubEngine = (typeof HUB_ENGINES)[number]
 export type HubEngineId = HubEngine['id']
@@ -79,6 +80,16 @@ export function isPrismGguf(name: string, file: string) {
  * checkpoint is one for every managed engine, so it reads as the managed format on screen.
  */
 export function modelEngineIds(
+  model: CatalogModel,
+  format?: ModelFormat
+): HubEngineId[] {
+  const existing = nativeModelEngineIds(model, format)
+  return model.splashProfiles?.length || model.splashBindings?.length || model.splashCandidate
+    ? [...existing, 'splash']
+    : existing
+}
+
+function nativeModelEngineIds(
   model: CatalogModel,
   format?: ModelFormat
 ): HubEngineId[] {

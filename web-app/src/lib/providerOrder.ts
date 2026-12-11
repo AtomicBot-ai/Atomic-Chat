@@ -32,6 +32,7 @@ const PROVIDER_PRIORITY: Record<string, number> = {
   'geniex': 8,
   'fastflowlm': 9,
   'strata': 10,
+  'splash': 11,
 }
 
 /**

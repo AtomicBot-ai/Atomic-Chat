@@ -152,6 +152,31 @@ describe('HubFilters', () => {
     )
   })
 
+  it('lets Splash narrow its formats and then restores the previous GGUF filter', async () => {
+    const user = userEvent.setup()
+    withProviders('llamacpp-upstream', 'splash')
+    renderFilters()
+    let menu = await openFilters(user)
+    await user.click(within(menu).getByRole('menuitemradio', { name: 'Splash' }))
+
+    menu = await openFilters(user)
+    expect(within(menu).getByRole('menuitemradio', { name: 'hub:splash.allFormats' })).toBeChecked()
+    await user.click(within(menu).getByRole('menuitemradio', { name: 'MLX' }))
+
+    menu = await openFilters(user)
+    expect(within(menu).getByRole('menuitemradio', { name: 'Splash' })).toBeChecked()
+    expect(within(menu).getByRole('menuitemradio', { name: 'MLX' })).toBeChecked()
+    await user.click(within(menu).getByRole('menuitemradio', { name: 'hub:splash.allFormats' }))
+
+    menu = await openFilters(user)
+    expect(within(menu).getByRole('menuitemradio', { name: 'hub:splash.allFormats' })).toBeChecked()
+    await user.click(within(menu).getByRole('menuitemradio', { name: 'hub:filters.allEngines' }))
+
+    menu = await openFilters(user)
+    expect(within(menu).getByRole('menuitemradio', { name: 'hub:filters.allEngines' })).toBeChecked()
+    expect(within(menu).queryByRole('menuitemradio', { name: 'hub:splash.allFormats' })).not.toBeInTheDocument()
+  })
+
   it('offers registered FastFlowLM before installation and couples its engine and format filters', async () => {
     const user = userEvent.setup()
     withProviders('llamacpp-upstream', 'fastflowlm')

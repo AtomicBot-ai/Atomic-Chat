@@ -17,6 +17,8 @@ export interface DownloadStage {
   maxAttempts: number
 }
 
+export type SharedDraftProgress = { key: string; current: number; total: number }
+
 export interface DownloadProgressProps {
   id: string
   progress: number
@@ -27,6 +29,7 @@ export interface DownloadProgressProps {
   // retry ladders with no bytes and no events, which rendered as a permanent
   // "Preparing". The stage is the only thing the row can show in that window.
   stage?: DownloadStage
+  sharedDraft?: SharedDraftProgress
   // ATO-462: speed and ETA are the two numbers the panel needs and the app
   // never had. They live here rather than in the panel so the Hub card, the
   // onboarding screen and the panel all quote the same figure, and so the
@@ -102,7 +105,8 @@ export type DownloadState = {
     progress: number,
     name?: string,
     current?: number,
-    total?: number
+    total?: number,
+    sharedDraft?: SharedDraftProgress | null
   ) => void
   updateStage: (id: string, stage: DownloadStage) => void
   addLocalDownloadingModel: (modelId: string) => void
@@ -143,7 +147,7 @@ export const useDownloadStore = create<DownloadState>((set) => ({
       return { downloads: rest }
     }),
 
-  updateProgress: (id, progress, name, current, total) =>
+  updateProgress: (id, progress, name, current, total, sharedDraft) =>
     set((state) => {
       const previous = state.downloads[id]
       // `??` (not `||`) so explicit zero values — e.g. a restarted or
@@ -163,6 +167,7 @@ export const useDownloadStore = create<DownloadState>((set) => ({
             progress,
             current: nextCurrent,
             total: total ?? previous?.total ?? 0,
+            ...(sharedDraft !== undefined && { sharedDraft: sharedDraft ?? undefined }),
             speed: advanceSpeedSample(previous?.speed, nextCurrent),
             transferStart,
             // Bytes moved, so whatever the ladder was reporting is stale.

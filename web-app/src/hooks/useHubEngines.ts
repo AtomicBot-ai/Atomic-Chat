@@ -17,14 +17,18 @@ export function useHubEngines(
   const hasAtomic = useModelProvider((state) =>
     state.providers.some((p) => p.provider === 'atomic-engine')
   )
+  const hasSplash = useModelProvider((state) =>
+    state.providers.some((provider) => provider.provider === 'splash')
+  )
   const formats = availableFormats.join(',')
   return useMemo(() => {
     const offered = formats.split(',')
-    return HUB_ENGINES.filter(
-      (engine) =>
-        offered.includes(engine.format) &&
-        (engine.id !== 'atomic-engine' || hasAtomic) &&
-        (engine.id !== 'llamacpp' || hasTurboQuant)
+    return HUB_ENGINES.filter((engine) =>
+      engine.id === 'splash'
+        ? hasSplash
+        : offered.includes(engine.format) &&
+          (engine.id !== 'atomic-engine' || hasAtomic) &&
+          (engine.id !== 'llamacpp' || hasTurboQuant)
     )
-  }, [formats, hasTurboQuant, hasAtomic])
+  }, [formats, hasTurboQuant, hasAtomic, hasSplash])
 }

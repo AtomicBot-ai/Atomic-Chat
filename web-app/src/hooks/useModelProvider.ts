@@ -45,6 +45,22 @@ const WITHDRAWN_PROVIDERS: ReadonlySet<string> = new Set(['foundation-models'])
 const aliasLocalLlamacppProvider = (providerName: string): string =>
   providerName
 
+export function findProviderModel(models: Model[], id: string): Model | undefined {
+  const exact = models.find((model) => model.id === id)
+  if (exact) return exact
+  const matching = models.filter((model) => model.splash?.model_id === id)
+  return matching.length === 1 ? matching[0] : undefined
+}
+
+function matchesProviderModel(left: Model, right: Model) {
+  if (!left.splash || !right.splash) return left.id === right.id && left.splash === right.splash
+  const a = left.splash
+  const b = right.splash
+  return a.model_id === b.model_id && a.variant_id === b.variant_id &&
+    a.owner.provider === b.owner.provider && a.owner.model_id === b.owner.model_id &&
+    a.owner.variant_id === b.owner.variant_id
+}
+
 /**
  * Rebind an existing model selection to the provider's current model object.
  * A cloud provider without credentials/catalogue is no longer selectable even
@@ -56,7 +72,9 @@ const resolveSelectedModel = (
 ): Model | null => {
   if (!provider || provider.active === false) return null
   if (isCloudProvider(provider) && !isProviderConnected(provider)) return null
-  const model = provider.models.find((model) => model.id === selectedModel.id)
+  const model = selectedModel.splash
+    ? provider.models.find((model) => matchesProviderModel(model, selectedModel))
+    : findProviderModel(provider.models, selectedModel.id)
   // A selection persisted while project indexing could still pick the
   // embedding model (AC-01) is dropped on the next provider refresh.
   if (!model || isEmbeddingOnlyModel(model)) return null
@@ -96,7 +114,7 @@ export const useModelProvider = create<ModelProviderState>()(
           (provider) => provider.provider === get().selectedProvider
         )
         if (!provider) return undefined
-        return provider.models.find((model) => model.id === modelId)
+        return findProviderModel(provider.models, modelId)
       },
       setProviders: (providers) =>
         set((state) => {
@@ -161,20 +179,21 @@ export const useModelProvider = create<ModelProviderState>()(
               const persistedModels =
                 legacyModels && legacyModels.length > 0 ? legacyModels : models
               const persistedModel =
-                persistedModels.find((m) => m.id === model.id) ??
-                persistedModels.find(
+                persistedModels.find((saved) => matchesProviderModel(saved, model)) ??
+                (!model.splash ? persistedModels.find(
                   (m) =>
                     m.id
                       .split(':')
                       .slice(0, 2)
                       .join(getServiceHub().path().sep()) === model.id
-                )
+                ) : undefined)
               const settings = persistedModel?.settings || model.settings
-              const existingModel = models.find((m) => m.id === model.id)
+              const existingModel = models.find((saved) => matchesProviderModel(saved, model))
               const mergedCapabilities = [
                 ...(model.capabilities || []),
                 ...(provider.provider === 'strata' ||
-                provider.provider === 'atomic-engine'
+                provider.provider === 'atomic-engine' ||
+                provider.provider === 'splash'
                   ? []
                   : (existingModel?.capabilities || []).filter(
                       (cap) => !(model.capabilities || []).includes(cap)
@@ -310,7 +329,7 @@ export const useModelProvider = create<ModelProviderState>()(
         let modelObject: Model | undefined = undefined
 
         if (provider && provider.models) {
-          modelObject = provider.models.find((model) => model.id === modelName)
+          modelObject = findProviderModel(provider.models, modelName)
         }
 
         // An embedding model cannot chat (AC-01: project indexing loads one,

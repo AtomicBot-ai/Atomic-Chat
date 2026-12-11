@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -21,6 +21,16 @@ import i18n from '@/i18n/setup'
 import { strataCatalogRows } from '@/services/strata/catalog'
 import strataFixture from '@/services/strata/__tests__/fixtures/catalog.json'
 import { LocalModelTable, type LocalModelTableItem } from './LocalModelTable'
+import { ModelDetailPanel } from './ModelDetailPanel'
+import { hubModelFacts } from '@/lib/hub-model-facts'
+
+vi.mock('@/services/provider-registry', async (original) => {
+  const { BASELINE_PROVIDERS } = await import('@/constants/providers')
+  return {
+    ...(await original<typeof import('@/services/provider-registry')>()),
+    getProvidersOrFallback: async () => ({ providers: BASELINE_PROVIDERS, source: 'baseline' }),
+  }
+})
 
 // The open row's download options are measured by their own layout tests;
 // here they are a block of their usual height.
@@ -30,6 +40,9 @@ vi.mock('@/containers/hub/DownloadOptionsSelect', () => ({
       {model.strata?.variant_id}
     </section>
   ),
+}))
+vi.mock('@/containers/hub/SplashDownloadOptions', () => ({
+  SplashDownloadOptions: () => <section className="h-24 rounded-lg border border-border" />,
 }))
 // Parameter counts come from Hugging Face for names that carry none; none here.
 vi.mock('@/lib/model-card', async () => {
@@ -161,6 +174,51 @@ describe('LocalModelTable layout', () => {
   })
   afterEach(() => {
     setFontSize(DEFAULT_FONT_SIZE)
+  })
+
+  it.each([
+    [1024, XL_FONT_SIZE, 'dark'],
+    [1280, DEFAULT_FONT_SIZE, 'light'],
+  ] as const)('fits the three installation choices at %ipx', async (width, size, theme) => {
+    const repo = 'AtomicChat/Qwen4-35B-A3B-GGUF'
+    const model = gguf(repo, '33.60 GB', { splashCandidate: 'Qwen4-35B-A3B' })
+    setFontSize(size)
+    setTheme(theme)
+    render(withTranslations(
+      <div data-testid="list" style={{ width: listWidth(width) }}>
+        <ModelDetailPanel
+          model={model}
+          name="Qwen4 35B A3B"
+          facts={hubModelFacts(model, { budgetBytes: 0 })}
+          atomicSelected
+          engines={['llamacpp-upstream', 'llamacpp', 'atomic-engine', 'splash']}
+          budgetBytes={24 * GB}
+          liked={false}
+          onToggleLike={() => {}}
+          onCollapse={() => {}}
+        />
+      </div>
+    ))
+    await settle()
+
+    const list = screen.getByTestId('list')
+    const picker = screen.getByRole('button', { name: 'Engine Atomic Engine' })
+    expectFits(picker, list)
+    expectNoHorizontalOverflow(list)
+
+    fireEvent.keyDown(picker, { key: 'Enter' })
+    await act(settle)
+    const menu = screen.getByRole('menu')
+    expectNoHorizontalOverflow(menu)
+    expect(within(menu).getByRole('menuitemradio', { name: 'Atomic Engine' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'llama.cpp' }))
+    await act(settle)
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Engine llama.cpp' }), { key: 'Enter' })
+    await act(settle)
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Splash' }))
+    await act(settle)
+    expect(screen.getByRole('button', { name: 'Engine Splash' })).toBeVisible()
+    expectNoHorizontalOverflow(list)
   })
 
   it('brings a linked Gemma card into view when its row arrives below the fold', async () => {

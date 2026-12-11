@@ -3,7 +3,7 @@ import { MODEL_LOAD_CANCELLED_CODE } from '@janhq/core'
 import { modelStopKey, useAppState } from '@/hooks/useAppState'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
 import { useModelLoad } from '@/hooks/useModelLoad'
-import { useModelProvider } from '@/hooks/useModelProvider'
+import { findProviderModel, useModelProvider } from '@/hooks/useModelProvider'
 import { readProviderFit } from '@/lib/provider-fit'
 import { DEFAULT_CTX_LEN } from '@/lib/context-size'
 import { useThreads } from '@/hooks/useThreads'
@@ -280,6 +280,7 @@ const LOCAL_PROVIDERS = [
   'geniex',
   'fastflowlm',
   'strata',
+  'splash',
   'atomic-engine',
 ] as const
 
@@ -798,6 +799,11 @@ export async function switchToModel(params: {
   isAutoStart?: boolean
   updateCurrentThread?: boolean
 }): Promise<void> {
+  if (params.providerName === 'splash') {
+    const models = useModelProvider.getState().getProviderByName('splash')?.models ?? []
+    const exact = findProviderModel(models, params.modelId)
+    if (exact) params = { ...params, modelId: exact.id }
+  }
   // Claim a slot in the queue. `mySeq` lets us detect if a newer switch was
   // enqueued behind us while we waited for earlier ones to finish.
   const mySeq = ++switchSeq
@@ -1227,6 +1233,19 @@ async function doSwitchToModel(
       })
       console.log('[switchToModel] Local model started:', modelId)
       await settleAfterLocalStart(serviceHub, providerName, modelId)
+      if (providerName === 'splash') {
+        const fresh = await ExtensionManager.getInstance().getEngine('splash')?.get(modelId).catch(() => undefined)
+        const store = useModelProvider.getState()
+        const current = store.getProviderByName('splash')
+        if (fresh && current) {
+          store.updateProvider('splash', { models: current.models.map((model) =>
+            model.id === modelId ? { ...model, capabilities: fresh.capabilities,
+              contextLength: fresh.contextLength,
+              reasoning: { supportsThinking: fresh.capabilities.includes('reasoning') },
+            } : model
+          ) })
+        }
+      }
       throwIfLoadCancelled()
       // The engine serves the model: a request waiting on this load may go
       // now, without waiting for the Local API Server and the bookkeeping.

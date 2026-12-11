@@ -21,6 +21,8 @@ import { getModelCapabilities } from '@/lib/models'
 import { isEngineHidden } from '@/lib/provider-visibility'
 import { getProviderTitle } from '@/lib/utils'
 import { ownLocalApiServerUrl } from '@/lib/local-api-self-reference'
+import { splashModelDisplay } from '@/lib/model-display-name'
+import type { SplashJob } from '@/services/splash/install'
 
 /**
  * Turn a raw `get_local_http` failure (e.g. `HTTP 404: 404 page not found`,
@@ -478,6 +480,9 @@ export class TauriProvidersService extends DefaultProvidersService {
             // Settings do not depend on model discovery or hardware readiness.
             onSettings?.(provider)
             const models = (await value.list()) ?? []
+            const splashJobs = providerName === 'splash' && models.length > 0
+              ? await invoke<SplashJob[]>('atomic_splash_jobs').catch(() => [])
+              : []
             provider.models = await Promise.all(
               models.map(async (model) => {
                 let capabilities: string[] = []
@@ -518,6 +523,12 @@ export class TauriProvidersService extends DefaultProvidersService {
                   ...(providerName === 'strata'
                     ? { strata: model.strata }
                     : {}),
+                  ...(providerName === 'splash' && model.splash
+                    ? {
+                        splash: model.splash,
+                        splashDisplay: splashModelDisplay(model.splash, splashJobs),
+                      }
+                    : {}),
                   capabilities,
                   reasoning,
                   embedding: model.embedding, // Preserve embedding flag for filtering in UI
@@ -539,6 +550,7 @@ export class TauriProvidersService extends DefaultProvidersService {
                   // FLM launch settings belong to its engine schema, not the generic model defaults.
                   settings:
                     providerName === 'atomic-engine' ||
+                    providerName === 'splash' ||
                     providerName === 'fastflowlm' ||
                     providerName === 'strata'
                       ? {}

@@ -36,11 +36,11 @@ function extensionPackages() {
     .map((path) => JSON.parse(readFileSync(path, 'utf8')))
 }
 
-test('legacy extensions retain their names and Strata and FastFlowLM use the Atomic namespace', () => {
+test('legacy extensions retain their names and new extensions use the Atomic namespace', () => {
   const wrong = extensionPackages()
     .map((pkg) => pkg.name)
     .filter((name) => !name.startsWith('@janhq/') &&
-      !['@atomic-chat/fastflowlm-extension', '@atomic-chat/strata-extension', '@atomic-chat/atomic-engine-extension'].includes(name))
+      !['@atomic-chat/fastflowlm-extension', '@atomic-chat/strata-extension', '@atomic-chat/atomic-engine-extension', '@atomic-chat/splash-extension'].includes(name))
 
   assert.deepEqual(
     wrong,
@@ -61,6 +61,26 @@ function builtHere(platform = process.platform) {
   const excluded = new Set([...script.matchAll(/--exclude\s+(\S+)/g)].map((m) => m[1]))
   return extensionPackages().filter((pkg) => !excluded.has(pkg.name))
 }
+
+test('Splash has one pre-installed extension on macOS only', () => {
+  const splash = (platform) => builtHere(platform)
+    .filter((pkg) => pkg.engine === 'splash')
+    .map((pkg) => pkg.name)
+  assert.deepEqual(splash('darwin'), ['@atomic-chat/splash-extension'])
+  assert.deepEqual(splash('win32'), [])
+  assert.deepEqual(splash('linux'), [])
+  if (process.platform === 'darwin') {
+    const tarball = readdirSync(PRE_INSTALL).find((name) =>
+      name.startsWith('atomic-chat-splash-extension-') && name.endsWith('.tgz')
+    )
+    assert.ok(tarball, 'Splash must be present in the installer resources')
+    const archive = join(PRE_INSTALL, tarball)
+    const pkg = JSON.parse(execFileSync('tar', ['-xzOf', archive, 'package/package.json'], { encoding: 'utf8' }))
+    assert.equal(pkg.engine, 'splash')
+    const bundle = execFileSync('tar', ['-xzOf', archive, `package/${pkg.main}`], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 })
+    assert.deepEqual(bareImports(bundle), [], 'Splash must load directly from its asset URL')
+  }
+})
 
 test('Linux and Windows build the TensorRT-LLM extension, macOS does not', () => {
   // On Windows the extension ships in every build; the core hides it on ARM and until conf

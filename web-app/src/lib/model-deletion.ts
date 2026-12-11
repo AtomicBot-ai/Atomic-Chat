@@ -8,6 +8,8 @@
  * "the model won't delete" with nothing to explain why.
  */
 
+import { sameSplashBinding, splashSourceBindings, splashSourceRegistry } from '@/services/splash/bindings'
+import { removeSplashSource, type SplashRemovalPreview } from '@/services/splash/install'
 import { useAppState } from '@/hooks/useAppState'
 import { useFavoriteModel } from '@/hooks/useFavoriteModel'
 import { useModelProvider } from '@/hooks/useModelProvider'
@@ -33,10 +35,58 @@ import { isLocalProvider } from '@/utils/registerRemoteProvider'
 export async function deleteLocalModel(
   serviceHub: ServiceHub,
   modelId: string,
-  provider: string
+  provider: string,
+  preview?: SplashRemovalPreview
 ): Promise<ModelDeletionReport | void> {
+  if (preview && (provider === 'splash' || preview.maintenance.dependencies.length > 0)) {
+    const { owner, action, dependencies } = preview.maintenance
+    if (action !== 'remove' || owner.provider !== provider || owner.model_id !== modelId)
+      throw new Error('The confirmed Splash removal is for a different model.')
+    const state = useModelProvider.getState()
+    const registry = splashSourceRegistry(provider)
+    const removed = (entry: ModelProvider, model: Model) => {
+      const binding = model.splash
+      if (entry.provider === 'splash' && binding) {
+        return dependencies.some((dependency) => sameSplashBinding(dependency, binding))
+      }
+      return splashSourceRegistry(entry.provider) === registry && model.id === modelId
+    }
+    const removedIds = new Set([modelId])
+    for (const entry of state.providers) {
+      for (const model of entry.models) {
+        if (removed(entry, model)) removedIds.add(model.id)
+      }
+    }
+    await removeSplashSource(preview)
+    const active = useAppState.getState()
+    const keep = (entry: ModelProvider) => ({
+      ...entry,
+      models: entry.models.filter((model) => !removed(entry, model)),
+    })
+    useModelProvider.setState((current) => ({ providers: current.providers.map(keep) }))
+    const remaining = useModelProvider.getState().providers
+    for (const entry of remaining) {
+      for (const { id } of entry.models) removedIds.delete(id)
+    }
+    for (const id of removedIds) useFavoriteModel.getState().removeFavorite(id)
+    active.setActiveModels(active.activeModels.filter((id) => !removedIds.has(id)))
+    // Reconcile the selected model by provider and binding.
+    state.setProviders(remaining)
+    try {
+      state.setProviders((await serviceHub.providers().getProviders()).map(keep))
+    } catch (error) {
+      console.warn('Could not refresh model providers after Splash source removal:', error)
+    }
+    return
+  }
+
   let report: ModelDeletionReport | void = undefined
   if (isLocalProvider(provider)) {
+    const dependencies = splashSourceBindings(useModelProvider.getState().providers, provider, modelId)
+      .map(({ variant_id }) => variant_id)
+    if (dependencies.length) {
+      throw new Error(`Review the affected Splash variants before deleting this model: ${dependencies.join(', ')}.`)
+    }
     // A managed engine's delete goes to the core's shared store, which stops
     // the model in whichever managed provider holds it and deletes nothing
     // until Docker confirms the stop (design D12a, spec `managed-model-store`).
@@ -55,15 +105,11 @@ export async function deleteLocalModel(
         .catch((error) => {
           console.error('[deleteLocalModel] stopModel failed:', error)
         })
-      setActiveModels(activeModels.filter((id) => id !== modelId))
     }
 
     report = await serviceHub.models().deleteModel(modelId, provider)
 
-    if (stopsInCore) {
-      const state = useAppState.getState()
-      state.setActiveModels(state.activeModels.filter((id) => id !== modelId))
-    }
+    setActiveModels(useAppState.getState().activeModels.filter((id) => id !== modelId))
   }
 
   if (provider === 'strata') {
