@@ -1,6 +1,4 @@
-import { useFeatureDiscovery } from '@/stores/feature-discovery'
 import { useEffect, useState, type ReactNode } from 'react'
-import { DiscoveryMark } from '@/components/FeatureDiscovery'
 import { Link } from '@tanstack/react-router'
 import {
   Blocks,
@@ -54,7 +52,6 @@ const helpItem =
 
 export function NavigationRail({ section }: { section: NavigationSection }) {
   const { t } = useTranslation()
-  const visit = useFeatureDiscovery((state) => state.visit)
   const mode = useChatMode((state) => state.mode)
   const threadId = useChatMode((state) => state.threadId)
   const thread = useThreads((state) => threadId && state.threads[threadId])
@@ -93,21 +90,10 @@ export function NavigationRail({ section }: { section: NavigationSection }) {
           aria-label={label}
           aria-current={active ? 'page' : undefined}
           data-testid={`rail-${id}`}
-          onClick={() => {
-            if (
-              id === 'server' &&
-              PlatformFeatures[PlatformFeature.LOCAL_API_SERVER]
-            )
-              visit(id)
-            reveal()
-          }}
+          onClick={reveal}
           className={cn(railButton, active && railButtonActive)}
         >
           {icon}
-          {id === 'server' &&
-            PlatformFeatures[PlatformFeature.LOCAL_API_SERVER] && (
-              <DiscoveryMark target="server" />
-            )}
         </Link>
       </TooltipTrigger>
       <TooltipContent side="right" sideOffset={12}>
@@ -159,13 +145,7 @@ export function NavigationRail({ section }: { section: NavigationSection }) {
       </div>
       <div className="mt-auto flex flex-col gap-2">
         {accountsEnabled && (
-          <AccountRailItem
-            active={section === 'account'}
-            onOpen={() => {
-              visit('account')
-              reveal()
-            }}
-          />
+          <AccountRailItem active={section === 'account'} onOpen={reveal} />
         )}
         <Popover open={helpOpen} onOpenChange={setHelpOpen}>
           <Tooltip>
@@ -291,7 +271,6 @@ function AccountRailItem({
           onClick={onOpen}
           className={cn(railButton, active && railButtonActive)}
         >
-          <DiscoveryMark target="account" />
           {user ? (
             <AccountAvatar
               user={user}

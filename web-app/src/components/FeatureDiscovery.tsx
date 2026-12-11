@@ -1,20 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import {
-  useFeatureDiscovery,
-  type DiscoveryTarget,
-} from '@/stores/feature-discovery'
+import { useFeatureDiscovery } from '@/stores/feature-discovery'
 
 /** Remember the first visible agent tab, including on an existing profile. */
-export function DiscoveryMark({ target }: { target: DiscoveryTarget }) {
+export function AgentDiscoveryMark() {
   const state = useFeatureDiscovery()
   const ref = useRef<HTMLSpanElement>(null)
   const [accent, setAccent] = useState(false)
-  const firstAgent = target === 'agent' && !state.agentShown
-  const visible =
-    !state.hidden &&
-    !state.visited.includes(target) &&
-    (target === 'agent' ? firstAgent || accent : state.enabled)
+  const firstAgent = !state.agentShown
+  const visible = !state.hidden && !state.visited.includes('agent')
   useEffect(() => {
     if (!firstAgent || !visible || !ref.current) return
     const show = () => {
@@ -43,12 +37,8 @@ export function DiscoveryMark({ target }: { target: DiscoveryTarget }) {
   return (
     <span
       ref={ref}
-      className={
-        target === 'agent'
-          ? 'pointer-events-none absolute right-1.5 top-1/2 inline-flex size-1.5 -translate-y-1/2'
-          : 'pointer-events-none absolute right-0.5 top-0.5 inline-flex size-2'
-      }
-      data-feature-mark={target}
+      className="pointer-events-none absolute right-1.5 top-1/2 inline-flex size-1.5 -translate-y-1/2"
+      data-feature-mark="agent"
     >
       {accent && (
         <span

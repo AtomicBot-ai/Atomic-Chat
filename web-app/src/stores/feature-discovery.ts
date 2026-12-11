@@ -1,15 +1,15 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type DiscoveryTarget = 'agent' | 'server' | 'account'
+import type { NavigationSection } from '@/lib/navigation'
+
+type DiscoveryTarget = NavigationSection | 'agent' | 'conversation'
 
 type DiscoveryState = {
-  enabled: boolean
   /** Honor profiles that dismissed hints in an earlier build. */
   hidden: boolean
   agentShown: boolean
   visited: DiscoveryTarget[]
-  enable: () => void
   markAgentShown: () => void
   visit: (target: DiscoveryTarget) => void
 }
@@ -17,11 +17,9 @@ type DiscoveryState = {
 export const useFeatureDiscovery = create<DiscoveryState>()(
   persist(
     (set) => ({
-      enabled: false,
       hidden: false,
       agentShown: false,
       visited: [],
-      enable: () => set({ enabled: true }),
       markAgentShown: () => set({ agentShown: true }),
       visit: (target) =>
         set((state) =>
@@ -32,6 +30,29 @@ export const useFeatureDiscovery = create<DiscoveryState>()(
               }
         ),
     }),
-    { name: 'atomic-feature-discovery' }
+    {
+      name: 'atomic-feature-discovery',
+      version: 1,
+      partialize: ({ hidden, agentShown, visited }) => ({
+        hidden,
+        agentShown,
+        visited,
+      }),
+      migrate: (persisted) => {
+        const previous = persisted as Partial<
+          Pick<DiscoveryState, 'hidden' | 'agentShown' | 'visited'>
+        > | null
+        // Version 0 recorded the active mode even when the app restored it automatically.
+        return {
+          hidden: previous?.hidden === true,
+          agentShown: previous?.agentShown === true,
+          visited: Array.isArray(previous?.visited)
+            ? previous.visited.filter(
+                (target) => target !== 'agent' && target !== 'conversation'
+              )
+            : [],
+        }
+      },
+    }
   )
 )

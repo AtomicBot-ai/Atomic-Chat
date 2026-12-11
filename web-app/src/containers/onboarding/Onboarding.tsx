@@ -10,7 +10,6 @@ import {
 import { handOffOnboarding } from '@/lib/onboarding/handoff'
 import { ONBOARDING_FLOW } from '@/lib/onboarding/steps'
 import { cn } from '@/lib/utils'
-import { useFeatureDiscovery } from '@/stores/feature-discovery'
 import { useOnboardingStore } from '@/stores/onboarding-store'
 import { DownloadStrip } from './DownloadStrip'
 import { EngineStep } from './steps/EngineStep'
@@ -73,7 +72,6 @@ export function Onboarding() {
         : 'done'
     )
     localStorage.removeItem('llama_cpp_better_backend_recommendation')
-    useFeatureDiscovery.getState().enable()
     handOffOnboarding({ destination: 'chat', stepReached: 'engine', navigate })
   }
 

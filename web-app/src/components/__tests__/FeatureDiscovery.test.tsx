@@ -1,10 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { DiscoveryMark } from '../FeatureDiscovery'
-import {
-  useFeatureDiscovery,
-  type DiscoveryTarget,
-} from '@/stores/feature-discovery'
+import { AgentDiscoveryMark } from '../FeatureDiscovery'
+import { useFeatureDiscovery } from '@/stores/feature-discovery'
 
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
 vi.mock('sonner', () => ({ toast }))
@@ -12,17 +9,13 @@ vi.mock('@/i18n/react-i18next-compat', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
 
-function Targets() {
+function AgentTab() {
   const visit = useFeatureDiscovery((state) => state.visit)
   return (
-    <>
-      {(['agent', 'server', 'account'] as DiscoveryTarget[]).map((target) => (
-        <button key={target} onClick={() => visit(target)}>
-          {target}
-          <DiscoveryMark target={target} />
-        </button>
-      ))}
-    </>
+    <button onClick={() => visit('agent')}>
+      agent
+      <AgentDiscoveryMark />
+    </button>
   )
 }
 const marks = () =>
@@ -36,36 +29,34 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', undefined)
 })
 
-it('highlights Agent on an existing profile only on the first visible visit', async () => {
-  const view = render(<Targets />)
+it('shows the unvisited Agent dot on an existing profile across launches', async () => {
+  const view = render(<AgentTab />)
   expect(marks()).toEqual(['agent'])
   view.unmount()
   await useFeatureDiscovery.persist.rehydrate()
-  render(<Targets />)
-  expect(marks()).toEqual([])
+  render(<AgentTab />)
+  expect(marks()).toEqual(['agent'])
 })
-it('remembers each visited target without showing a toast', async () => {
-  useFeatureDiscovery.getState().enable()
-  const view = render(<Targets />)
-  expect(marks()).toEqual(['agent', 'server', 'account'])
-  fireEvent.click(screen.getByText('account'))
+it('remembers the Agent click without showing a toast', async () => {
+  const view = render(<AgentTab />)
+  expect(marks()).toEqual(['agent'])
   fireEvent.click(screen.getByText('agent'))
-  expect(marks()).toEqual(['server'])
+  expect(marks()).toEqual([])
   view.unmount()
   await useFeatureDiscovery.persist.rehydrate()
-  render(<Targets />)
-  expect(marks()).toEqual(['server'])
+  render(<AgentTab />)
+  expect(marks()).toEqual([])
   expect(toast).not.toHaveBeenCalled()
 })
 
-it('ends the Agent highlight even when the remaining onboarding marks stay visible', () => {
+it('ends the Agent animation while keeping its unvisited dot', () => {
   vi.useFakeTimers()
   try {
-    useFeatureDiscovery.getState().enable()
-    render(<Targets />)
-    expect(marks()).toContain('agent')
+    render(<AgentTab />)
+    expect(document.querySelector('.motion-safe\\:animate-ping')).not.toBeNull()
     act(() => vi.advanceTimersByTime(6000))
-    expect(marks()).toEqual(['server', 'account'])
+    expect(document.querySelector('.motion-safe\\:animate-ping')).toBeNull()
+    expect(marks()).toEqual(['agent'])
   } finally {
     vi.useRealTimers()
   }

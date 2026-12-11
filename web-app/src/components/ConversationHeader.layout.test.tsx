@@ -34,7 +34,6 @@ for (const width of [1000, 1024, 1280]) {
         await page.viewport(width, 800)
         setFontSize(font)
         setTheme(theme)
-        useFeatureDiscovery.getState().enable()
         render(
           <div style={{ display: 'flex', width: '100%' }}>
             <aside style={{ width: width >= 1052 ? 300 : 60 }} />
@@ -57,6 +56,34 @@ for (const width of [1000, 1024, 1280]) {
     }
   }
 }
+
+it('shows the Agent dot after restoring a legacy mode until the user selects its tab', async () => {
+  localStorage.setItem(
+    'atomic-feature-discovery',
+    JSON.stringify({
+      version: 0,
+      state: { agentShown: true, visited: ['agent', 'server'] },
+    })
+  )
+  await useFeatureDiscovery.persist.rehydrate()
+  const header = (mode: 'agent' | 'chat') => (
+    <ConversationHeader mode={mode} showModeSwitch />
+  )
+  const { rerender } = render(header('agent'))
+  expect(
+    screen.getByRole('group').querySelector('[data-feature-mark]')
+  ).toBeNull()
+  rerender(header('chat'))
+  const [, agent] = screen.getAllByRole('button')
+  const dot = agent.querySelector('[data-feature-mark="agent"]')
+  expect(dot).toBeVisible()
+  expect(dot!.getBoundingClientRect().width).toBeGreaterThan(0)
+  expect(useFeatureDiscovery.getState().visited).toContain('server')
+  fireEvent.click(agent)
+  rerender(header('agent'))
+  rerender(header('chat'))
+  expect(agent.querySelector('[data-feature-mark]')).toBeNull()
+})
 
 it('switches between the two start pages', () => {
   const { rerender } = render(<ConversationHeader mode="chat" showModeSwitch />)
