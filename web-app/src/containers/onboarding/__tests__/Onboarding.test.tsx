@@ -4,6 +4,10 @@ import '@testing-library/jest-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import posthog from 'posthog-js'
 
+import * as hardware from '@/lib/onboarding/hardware-models'
+import * as installer from '@/lib/onboarding/install-hardware-model'
+import { strataCatalogRows } from '@/services/strata/catalog'
+import strataFixture from '@/services/strata/__tests__/fixtures/catalog.json'
 import { localStorageKey } from '@/constants/localStorage'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useOnboardingStore } from '@/stores/onboarding-store'
@@ -24,7 +28,10 @@ vi.mock('@/i18n/react-i18next-compat', () => ({
       vars ? `${key} ${Object.values(vars).join(' ')}` : key,
   }),
 }))
-vi.mock('@/hooks/useServiceHub', () => ({ useServiceHub: () => ({}) }))
+vi.mock('@/hooks/useServiceHub', () => ({
+  useServiceHub: () => ({}),
+  getServiceHub: () => ({}),
+}))
 // The model list has screens and tests of its own (ModelStep.test).
 vi.mock('../steps/ModelStep', () => ({
   ModelStep: ({ next }: { next: (action?: string) => void }) => (
@@ -54,6 +61,66 @@ describe('first-run flow', () => {
     localStorage.clear()
     useOnboardingStore.getState().reset()
     useModelProvider.setState({ providers: [] } as never)
+  })
+
+  it('opens chat with the native variant ID after a verified Strata selection', async () => {
+    const descriptor = strataCatalogRows(strataFixture)[0]!.strata!
+    const entry = { provider: 'strata', descriptor } as const
+    const eligibility = vi
+      .spyOn(hardware, 'hardwareChoiceAvailable')
+      .mockResolvedValue(true)
+    const prepare = vi
+      .spyOn(installer, 'prepareHardwareModel')
+      .mockImplementation(async () => {
+        useModelProvider.setState({
+          providers: [
+            {
+              provider: 'strata',
+              active: true,
+              settings: [],
+              models: [{ id: descriptor.variant_id }],
+            },
+          ],
+        } as never)
+        return 'ready'
+      })
+    try {
+      useModelProvider.setState({
+        providers: [{ provider: 'strata', active: true, models: [] }],
+      } as never)
+      const store = useOnboardingStore.getState()
+      store.begin('full', 'model')
+      store.choose({
+        source: 'download',
+        provider: 'llamacpp-upstream',
+        modelId: 'original-gguf',
+        matchIds: ['original-gguf'],
+        title: descriptor.name,
+        hardwareModels: [entry],
+      })
+      store.goTo('engine')
+      render(<Onboarding />)
+      const row = await screen.findByRole('button', {
+        name: /onboarding:engine.strata/,
+      })
+      expect(row).toHaveAttribute('aria-pressed', 'true')
+      await act(async () =>
+        fireEvent.click(
+          screen.getByRole('button', { name: 'onboarding:engine.prepareModel' })
+        )
+      )
+      expect(prepare).toHaveBeenCalledOnce()
+      expect(mocks.navigate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          search: {
+            threadModel: { provider: 'strata', id: descriptor.variant_id },
+          },
+        })
+      )
+    } finally {
+      prepare.mockRestore()
+      eligibility.mockRestore()
+    }
   })
 
   it('starts on models, goes back from engines, then hands off once', () => {

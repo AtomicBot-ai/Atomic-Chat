@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { EngineManager } from '@janhq/core'
 import { ArrowRight, Check, Laptop, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
@@ -8,18 +8,24 @@ import { ConfirmWontFitDownload } from '@/containers/ConfirmWontFitDownload'
 import { FamilyLogoMark } from '@/containers/ModelLogo'
 import { fitLabelKey } from '@/containers/SetupScreenHelpers'
 import { useConfirmWontFitDownload } from '@/hooks/useConfirmWontFitDownload'
-import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useTranslation } from '@/i18n/react-i18next-compat'
+import { useHardwareModels } from '../useHardwareModels'
+import {
+  hardwareModelInfo,
+  snapshotWeightUrl,
+  type HardwareRecommendationRequest,
+  type HardwareModel,
+} from '@/lib/onboarding/hardware-models'
+import { startOnboardingDownload } from '@/lib/onboarding/start-download'
 import { resolvePrismFile } from '@/lib/onboarding/engines'
+import { cancelDownload } from '@/lib/downloadCancellation'
 import { extractModelErrorMessage } from '@/lib/modelErrorMessage'
 import { isAtomicEngineFile } from '@/lib/hub-model-engines'
-import { cancelDownload } from '@/lib/downloadCancellation'
 import { estimatedMemoryGb } from '@/lib/model-card'
 import { HUGGINGFACE_LOGO_SRC } from '@/lib/model-logo'
 import {
   buildRecommendedImpressions,
-  captureRecommendedModelClicked,
   captureRecommendedModelsShown,
   captureSetupLocalModelRun,
   captureSetupScreenShown,
@@ -27,24 +33,53 @@ import {
 import {
   importCandidatesInBackground,
   providerForCandidate,
-  startGgufCatalogDownload,
-  startMlxCatalogDownload,
 } from '@/lib/onboarding/downloads'
 import { useModelProvider } from '@/hooks/useModelProvider'
-import { cn, getProviderTitle } from '@/lib/utils'
+import { cn, formatBytes, getProviderTitle } from '@/lib/utils'
 import { useOnboardingStore } from '@/stores/onboarding-store'
 
-import {
-  useModelOptions,
-  type DownloadOption,
-  type ModelOption,
-} from '../useModelOptions'
+import { useModelOptions, type ModelOption } from '../useModelOptions'
 import type { StepProps } from './types'
 
 /** Paths already handed to an engine this session, so none goes twice. */
 const importedPaths = new Set<string>()
 
-const GB = 1024 ** 3
+function weightOf(
+  option: ModelOption
+): HardwareRecommendationRequest['weights'][number] | undefined {
+  if (option.kind === 'download' && option.isMlx) {
+    const files = option.catalog.safetensors_files?.map((f) => f.path)
+    if (files?.[0])
+      return {
+        url: files[0],
+        revision: option.catalog.revision,
+        mlxWeights: files,
+      }
+    return
+  }
+  if (option.kind === 'download' && option.variant)
+    return {
+      url: option.variant.path,
+      revision: option.catalog.revision,
+      projector: option.mmprojPath,
+    }
+  if (option.provider !== 'llamacpp-upstream' && option.provider !== 'llamacpp')
+    return
+  const path =
+    option.kind === 'library'
+      ? option.path
+      : option.kind === 'scan'
+        ? option.candidate.path
+        : undefined
+  const url = snapshotWeightUrl(path)
+  if (!url) return
+  const projector =
+    option.kind === 'scan' ? option.candidate.mmprojPath : undefined
+  return {
+    url,
+    projector: projector && (snapshotWeightUrl(projector) ?? projector),
+  }
+}
 
 function OptionIcon({ option }: { option: ModelOption }) {
   const src =
@@ -85,10 +120,58 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
     keepRecommendation: pickedKey !== null || choice !== null,
   })
   const { guardWontFit, confirmation } = useConfirmWontFitDownload()
-  const all = useMemo(
-    () => [...options.onDevice, ...options.recommended, ...options.huggingFace],
-    [options.onDevice, options.recommended, options.huggingFace]
+  const providers = useModelProvider((state) => state.providers)
+  const { models: availableHardware, matchingWeights } = useHardwareModels(
+    [
+      ...options.onDevice,
+      ...options.recommended,
+      ...options.huggingFace,
+    ].flatMap((o) => weightOf(o) ?? []),
+    options.freeBytes ?? null,
+    options.profile
+      ? (options.profile.systemRamMib +
+          (options.profile.memoryKind === 'vram'
+            ? (options.profile.dedicatedVramMib ?? options.profile.vramMib)
+            : 0)) *
+          1024 ** 2
+      : null
   )
+  const hardwareOptions: Extract<ModelOption, { kind: 'hardware' }>[] =
+    availableHardware.map(
+      (entry): Extract<ModelOption, { kind: 'hardware' }> => {
+        const { id, name, bytes } = hardwareModelInfo(entry)
+        const installed = providers
+          .find((p) => p.provider === entry.provider)
+          ?.models.some((m) => m.id === id)
+        return {
+          kind: 'hardware',
+          entry,
+          key: `hardware:${entry.provider}:${id}`,
+          title: name,
+          provider: entry.provider,
+          matchIds: [id],
+          iconSrc: null,
+          installed: !!installed,
+          detail: getProviderTitle(entry.provider),
+          bytes,
+        }
+      }
+    )
+  const nativeLocal = hardwareOptions.filter((option) => option.installed)
+  const nativePicks = hardwareOptions
+    .filter((option) => !option.installed)
+    .filter(
+      (option, index, list) =>
+        list.findIndex((other) => other.provider === option.provider) ===
+          index || option.key === pickedKey
+    )
+  const all = [
+    ...nativeLocal,
+    ...options.onDevice,
+    ...nativePicks,
+    ...options.recommended,
+    ...options.huggingFace,
+  ]
   const chosenKey = choice
     ? all.find(
         (option) =>
@@ -186,68 +269,9 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
     if (fresh.length > 0) captureRecommendedModelsShown(fresh)
   }, [options])
 
-  const startDownload = (option: DownloadOption) => {
-    const store = useOnboardingStore.getState()
-    const huggingfaceToken = useGeneralSetting.getState().huggingfaceToken
-    captureRecommendedModelClicked({
-      modelId: option.taskId,
-      format: option.isMlx ? 'MLX' : 'GGUF',
-      sizeGb: option.sizeBytes
-        ? Math.round((option.sizeBytes / GB) * 100) / 100
-        : undefined,
-      position: option.position,
-    })
-    // Back here for another model: the first one's transfer stops, as the
-    // run downloads one chat model.
-    const previous = store.jobs.find((job) => job.key === 'chat')
-    if (
-      previous &&
-      previous.phase !== 'done' &&
-      previous.taskId !== option.taskId
-    ) {
-      cancelDownload({ id: previous.taskId, name: previous.taskId }, serviceHub)
-    }
-    // A stopped download settles late; only this one's settles the job.
-    const settle = (phase: 'done' | 'failed') => {
-      const current = useOnboardingStore
-        .getState()
-        .jobs.find((job) => job.key === 'chat')
-      if (current?.taskId === option.taskId)
-        useOnboardingStore.getState().setJobPhase('chat', phase)
-    }
-    store.enqueue({
-      key: 'chat',
-      kind: 'chat',
-      title: option.title,
-      taskId: option.taskId,
-      totalBytes: option.sizeBytes,
-      phase: 'running',
-    })
-    if (option.isMlx) {
-      void startMlxCatalogDownload(option.catalog, {
-        serviceHub,
-        huggingfaceToken,
-        requestOrigin: 'onboarding',
-      }).then((imported) => settle(imported ? 'done' : 'failed'))
-    } else if (option.variant) {
-      startGgufCatalogDownload(
-        option.catalog,
-        option.variant,
-        option.mmprojPath,
-        {
-          serviceHub,
-          huggingfaceToken,
-          requestOrigin: 'onboarding',
-          ...(option.provider === 'atomic-prism' && {
-            provider: option.provider,
-          }),
-          onRefused: () => settle('failed'),
-        }
-      )
-    }
-  }
-
-  const takeLocal = (option: Exclude<ModelOption, DownloadOption>) => {
+  const takeLocal = (
+    option: Extract<ModelOption, { kind: 'scan' | 'library' }>
+  ) => {
     if (option.kind === 'scan') {
       const { candidate } = option
       const engine = EngineManager.instance().get(
@@ -302,6 +326,59 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
       next('continue')
       return
     }
+    if (selected.kind === 'hardware') {
+      const previous = store.jobs.find((job) => job.kind === 'chat')
+      if (previous) {
+        if (previous.phase !== 'done')
+          cancelDownload(
+            { id: previous.taskId, name: previous.taskId },
+            serviceHub
+          )
+        store.dequeue(previous.key)
+      }
+      store.choose({
+        source: selected.installed ? 'library' : 'download',
+        provider: selected.provider,
+        modelId: selected.matchIds[0]!,
+        title: selected.title,
+        matchIds: selected.matchIds,
+        hardwareModels: [selected.entry],
+      })
+      next('use_model')
+      return
+    }
+    const weight = weightOf(selected)
+    const pending =
+      weight &&
+      (selected.provider === 'llamacpp-upstream' ||
+        selected.provider === 'llamacpp' ||
+        selected.provider === 'mlx' ||
+        selected.provider === 'atomic-prism')
+        ? matchingWeights(
+            weight.url,
+            weight.revision,
+            weight.projector,
+            weight.mlxWeights
+          )
+        : null
+    let matching: HardwareModel[] = []
+    if (pending) {
+      if (choosing.current) return
+      choosing.current = true
+      setChecking(true)
+      try {
+        matching = await pending
+      } finally {
+        choosing.current = false
+        setChecking(false)
+      }
+      const current = useOnboardingStore.getState()
+      if (
+        current.step !== store.step ||
+        current.selectedModelKey !== store.selectedModelKey
+      )
+        return
+    }
     if (selected.kind === 'download') {
       let target: { provider: string; prismBuild?: string | null } = {
         provider: selected.provider,
@@ -316,8 +393,11 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
             selected.variant.path
           )
         } catch (error) {
-          toast.error(extractModelErrorMessage(error))
-          return
+          if (!matching.length) {
+            toast.error(extractModelErrorMessage(error))
+            return
+          }
+          target = { provider: 'atomic-prism', prismBuild: null }
         } finally {
           choosing.current = false
           setChecking(false)
@@ -337,9 +417,14 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
           reason: selected.fit ? t(fitLabelKey(selected.fit)) : null,
         },
         () => {
-          startDownload({ ...selected, provider: target.provider })
+          const download = { ...selected, provider: target.provider }
+          if (!matching.length) startOnboardingDownload(download, serviceHub)
           useOnboardingStore.getState().choose({
             source: 'download',
+            ...(matching.length && {
+              hardwareModels: matching,
+              ...(target.prismBuild !== null && { pendingDownload: download }),
+            }),
             ...(selected.variant &&
               isAtomicEngineFile(selected.catalog, selected.variant.path) && {
                 atomicEngineFile: true,
@@ -357,6 +442,7 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
     if (!takeLocal(selected)) return
     store.choose({
       source: selected.kind === 'scan' ? 'scan' : 'library',
+      ...(matching.length > 0 && { hardwareModels: matching }),
       provider: selected.provider,
       modelId:
         selected.kind === 'scan' ? selected.candidate.id : selected.modelId,
@@ -369,7 +455,15 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
   const row = (option: ModelOption) => {
     const checked = option.key === selected?.key
     const meta =
-      option.kind === 'download' ? (
+      option.kind === 'hardware' ? (
+        <small className="ob-model-meta">
+          {option.installed
+            ? t('onboarding:model.downloaded')
+            : option.bytes
+              ? t('onboarding:model.size', { size: formatBytes(option.bytes) })
+              : null}
+        </small>
+      ) : option.kind === 'download' ? (
         option.sizeLabel && (
           <small
             className={cn(
@@ -494,11 +588,16 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
             aria-label={t('onboarding:model.choose')}
             tabIndex={0}
           >
-            {options.onDevice.length > 0 &&
+            {(nativeLocal.length > 0 || options.onDevice.length > 0) &&
+              section('ob-on-device', t('onboarding:model.onDevice'), [
+                ...nativeLocal,
+                ...options.onDevice,
+              ])}
+            {nativePicks.length > 0 &&
               section(
-                'ob-on-device',
-                t('onboarding:model.onDevice'),
-                options.onDevice
+                'ob-hardware-models',
+                t('onboarding:model.hardwareModels'),
+                nativePicks
               )}
             {options.recommended.length > 0 ? (
               section(
@@ -539,12 +638,14 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
                 <>
                   <strong>{selected.title}</strong>
                   <small>
-                    {selected.kind !== 'download'
-                      ? t('onboarding:model.readyHere')
-                      : selected.sizeLabel &&
-                        t('onboarding:model.size', {
-                          size: selected.sizeLabel,
-                        })}
+                    {selected.kind === 'hardware' && !selected.installed
+                      ? getProviderTitle(selected.provider)
+                      : selected.kind !== 'download'
+                        ? t('onboarding:model.readyHere')
+                        : selected.sizeLabel &&
+                          t('onboarding:model.size', {
+                            size: selected.sizeLabel,
+                          })}
                   </small>
                 </>
               )}

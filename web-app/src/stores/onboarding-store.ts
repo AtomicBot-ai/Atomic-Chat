@@ -26,6 +26,8 @@ export type OnboardingChoiceSource = 'download' | 'library' | 'scan' | 'builtin'
 export type OnboardingChoice = {
   /** The device build required by this Prism file; null when none was offered. */
   prismBuild?: string | null
+  hardwareModels?: import('@/lib/onboarding/hardware-models').HardwareModel[]
+  pendingDownload?: import('@/lib/onboarding/start-download').OnboardingDownload
   atomicEngineFile?: boolean
   source: OnboardingChoiceSource
   /** The provider the model answers from once it is ready. */

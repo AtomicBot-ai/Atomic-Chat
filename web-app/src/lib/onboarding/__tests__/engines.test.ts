@@ -20,7 +20,6 @@ const host = {
   providers: ['llamacpp-upstream'],
   gpu: null,
   appleSilicon: false,
-  turboQuant: false,
   atomicSupported: false,
 }
 const engineVersionsFixture = (installed: boolean) =>
@@ -38,24 +37,47 @@ describe('first-run engine recommendations', () => {
       onboardingEngines(host)
     )
   })
-  it('offers the hardware probe’s exact build and a shared-weight TurboQuant engine', () => {
+  it('offers the hardware probe’s exact build and omits the installed TurboQuant engine', () => {
     expect(
       onboardingEngines({
         ...host,
         gpu: { recommendedCategory: 'Vulkan', recommendedBackend: 'v3/vulkan' },
         engines: { llamacpp: engineVersionsFixture(true) },
         providers: [...host.providers, 'llamacpp'],
-        turboQuant: true,
       }).map((row) => [row.description, row.install])
     ).toEqual([
       ['gpu', 'v3/vulkan'],
       ['bundled', undefined],
-      ['turboquant', undefined],
     ])
     expect(chatChoiceForEngine(choice, 'llamacpp')).toEqual({
       ...choice,
       provider: 'llamacpp',
     })
+  })
+  it('prefers verified hardware engines and keeps GGUF fallback options', () => {
+    const strata = { provider: 'strata' } as const
+    const npu = { provider: 'fastflowlm' } as const
+    const device = {
+      ...host,
+      providers: [...host.providers, 'strata'],
+      hardwareModels: [strata, strata, npu] as never,
+    }
+    expect(onboardingEngines(device).map((row) => row.id)).toEqual([
+      'strata',
+      'llamacpp-upstream',
+    ])
+    expect(
+      onboardingEngines({ ...device, choice: null }).map((row) => row.id)
+    ).toEqual(['llamacpp-upstream'])
+    expect(
+      onboardingEngines({
+        ...device,
+        providers: ['fastflowlm'],
+        choice: { ...choice, provider: 'fastflowlm' },
+      })
+    ).toEqual([
+      { id: 'fastflowlm', description: 'fastflowlm', hardwareModel: npu },
+    ])
   })
   it('limits MLX to a supported Mac and never hands an MLX file to llama.cpp', () => {
     const mlx = {

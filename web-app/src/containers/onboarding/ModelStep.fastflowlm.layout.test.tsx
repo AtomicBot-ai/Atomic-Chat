@@ -29,7 +29,11 @@ vi.mock('@/lib/onboarding/downloads', () => ({
   startGgufCatalogDownload: vi.fn(),
   startMlxCatalogDownload: vi.fn(),
 }))
-vi.mock('@/services/fastflowlm/core', () => ({ checkFastFlowLmModel: vi.fn() }))
+vi.mock('@/services/fastflowlm/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/fastflowlm/core')>()),
+  fastFlowLmAccelerators: vi.fn(async () => ({ devices: [] })),
+  checkFastFlowLmModel: vi.fn(),
+}))
 vi.mock('@/services/fastflowlm/install', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/fastflowlm/install')>()),
   installFastFlowLm: vi.fn(),

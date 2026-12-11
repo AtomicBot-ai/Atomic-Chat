@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-583 records, 2026-05-19 → 2026-12-10.
+584 records, 2026-05-19 → 2026-12-11.
 
 ---
 
@@ -440,6 +440,7 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-10-20** — [List everything downloaded on a Downloads page](2026-10-20-list-everything-downloaded-on-a-downloads-page.md)
 ## UI / UX (135)
 
+- **2026-12-11** — [Recommend hardware-specific models on first run](2026-12-11-recommend-hardware-models-on-first-run.md)
 - **2026-12-10** — [Choose a model and engine on first run](2026-12-10-choose-model-and-engine-on-first-run.md)
 - **2026-11-05** — [Link to an engine's settings on its unfolded row](2026-11-05-link-to-an-engines-settings-on-its-unfolded-row.md) — the picker's gear, Logs, Hub install and update links open Inference engines with the row unfolded; the engine's page keeps only its models; supersedes in part 2026-10-20.
 - **2026-11-04** — [Name the model a send without a selection will start, and give composer actions full-size targets](2026-11-04-name-the-model-a-send-without-a-selection-will-start.md) — "Send with {{model}}" from the same pick as the auto-start; 36/40 px invisible targets on 28 px controls.

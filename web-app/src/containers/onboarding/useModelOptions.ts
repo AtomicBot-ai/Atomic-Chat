@@ -107,8 +107,14 @@ type OptionBase = {
 }
 
 export type ModelOption =
+  | (OptionBase & {
+      kind: 'hardware'
+      entry: import('@/lib/onboarding/hardware-models').HardwareModel
+      bytes: number | null
+      installed: boolean
+    })
   /** Already in the app's library. */
-  | (OptionBase & { kind: 'library'; modelId: string })
+  | (OptionBase & { kind: 'library'; modelId: string; path?: string })
   /** Found on disk from another app; imported on Continue. */
   | (OptionBase & { kind: 'scan'; candidate: LocalModelCandidate })
   /** Offered for download. */
@@ -357,6 +363,7 @@ export function useModelOptions({
             iconSrc: modelFamilyLogoSrc(model.id),
             provider: provider.provider,
             modelId: model.id,
+            ...(model.path && { path: model.path }),
             matchIds: [model.id],
           }))
         ),
@@ -593,6 +600,7 @@ export function useModelOptions({
     library,
     recommended,
     huggingFace,
+    freeBytes,
     device,
     tier,
     tierReady,

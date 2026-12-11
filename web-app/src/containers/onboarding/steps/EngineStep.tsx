@@ -10,13 +10,26 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { getServiceHub } from '@/hooks/useServiceHub'
+import { useGeneralSetting } from '@/hooks/useGeneralSetting'
+import { FastFlowLmPreparation } from '@/containers/fastflowlm/FastFlowLmPreparation'
+import {
+  hardwareChoiceAvailable,
+  hardwareModelInfo,
+  type HardwareModel,
+} from '@/lib/onboarding/hardware-models'
+import { useDownloadStore } from '@/hooks/useDownloadStore'
+import { cancelDownload } from '@/lib/downloadCancellation'
+import {
+  prepareHardwareModel,
+  hardwareTaskId,
+} from '@/lib/onboarding/install-hardware-model'
+import { startOnboardingDownload } from '@/lib/onboarding/start-download'
 import { useHardware } from '@/hooks/useHardware'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { extractModelErrorMessage } from '@/lib/modelErrorMessage'
 import { fitsBundledEngine, onboardingEngines } from '@/lib/onboarding/engines'
-import { PlatformFeatures } from '@/lib/platform/const'
-import { PlatformFeature } from '@/lib/platform/types'
 import {
   LOCAL_LLAMACPP_EXTENSION_NAME,
   LOCAL_LLAMACPP_PROVIDER,
@@ -47,6 +60,7 @@ export function EngineStep({
   const { t } = useTranslation()
   const choice = useOnboardingStore((state) => state.choice)
   const providers = useModelProvider((state) => state.providers)
+  const [prepareNpu, setPrepareNpu] = useState(false)
   const arch = useHardware((state) => state.hardwareData.cpu.arch)
   const engines = useEngineVersionsStore((state) => state.engines)
   const [gpu, setGpu] = useState<GpuBuild | null>(null)
@@ -110,8 +124,42 @@ export function EngineStep({
     }
   }, [choice, compatible, atomicBuildKey])
 
+  const [checked, setChecked] = useState<{
+    choice: typeof choice
+    models: HardwareModel[]
+  } | null>(null)
+  useEffect(() => {
+    if (!choice?.hardwareModels?.length) return
+    let current = true
+    void Promise.all(
+      choice.hardwareModels.map(async (entry) => {
+        const shown = providers.some(
+          (p) => p.provider === entry.provider && p.active !== false
+        )
+        if (!shown) return null
+        const ok = await hardwareChoiceAvailable(
+          entry,
+          choice.source === 'library' && choice.provider === entry.provider
+        ).catch(() => false)
+        return ok ? entry : null
+      })
+    ).then((results) => {
+      if (current)
+        setChecked({
+          choice,
+          models: results.filter((m): m is HardwareModel => !!m),
+        })
+    })
+    return () => {
+      current = false
+    }
+  }, [choice, providers])
+  const checkingNative =
+    !!choice?.hardwareModels?.length && checked?.choice !== choice
+  const nativeRows = checked?.choice === choice ? checked.models : []
   const rows = onboardingEngines({
     choice,
+    hardwareModels: nativeRows,
     engines,
     gpu,
     providers: providers.map((p) => p.provider),
@@ -121,13 +169,24 @@ export function EngineStep({
       verified.build === atomicBuildKey,
     appleSilicon:
       IS_MACOS && (arch === 'arm64' || arch === 'aarch64' || IS_ARM64),
-    turboQuant: PlatformFeatures[PlatformFeature.TURBOQUANT_ENGINE],
   })
   const selected = rows.find((row) => row.description === picked) ?? rows[0]
+  const transferId = selected?.hardwareModel
+    ? hardwareTaskId(selected.hardwareModel)
+    : null
+  const transfer = useDownloadStore((state) =>
+    transferId ? state.downloads[transferId] : undefined
+  )
   const enterChat = (id: string, action: string) => {
     const models = useModelProvider.getState()
     if (models.providers.find((p) => p.provider === id)?.active === false) {
       models.updateProvider(id, { active: true })
+    }
+    if (choice?.pendingDownload) {
+      startOnboardingDownload(choice.pendingDownload, getServiceHub())
+      useOnboardingStore.setState({
+        choice: { ...choice, pendingDownload: undefined },
+      })
     }
     finish(id, action)
   }
@@ -139,33 +198,49 @@ export function EngineStep({
   const apply = async () => {
     if (!selected || busy.current) return
     setError('')
-    if (!selected.install) {
+    if (!selected.install && !selected.hardwareModel) {
       enterChat(selected.id, 'use_' + selected.id)
       return
     }
     busy.current = true
     setInstalling(true)
     try {
+      if (selected.hardwareModel) {
+        const entry = selected.hardwareModel
+        const result = await prepareHardwareModel(
+          entry,
+          getServiceHub(),
+          useGeneralSetting.getState().huggingfaceToken
+        )
+        if (result === 'environment-not-ready') {
+          setPrepareNpu(true)
+          return
+        }
+        const info = hardwareModelInfo(entry)
+        const id = typeof result === 'object' ? result.modelId : info.id
+        useOnboardingStore.getState().choose({
+          source: 'library',
+          modelId: id,
+          title: info.name,
+          matchIds: [id],
+          provider: entry.provider,
+        })
+        finish(entry.provider, 'use_' + entry.provider)
+        return
+      }
+      const build = selected.install
+      if (!build) return
       if (selected.id === 'mlx') await installMlxEngine()
       else if (selected.id === 'atomic-engine' && choice) {
         await installEngineBuildWithProgress('atomic-engine', {
-          taskId: engineBuildTaskId(
-            'atomic-engine',
-            selected.install.split('/')[0]!
-          ),
+          taskId: engineBuildTaskId('atomic-engine', build.split('/')[0]!),
         })
         const { quants } = await checkAtomicEngineModel(choice.modelId)
         if (!quants.some((q) => choice.matchIds.includes(q)))
           throw new Error(t('hub:atomicEngine.quantUnsupported'))
       } else {
-        const result = await switchBackendThroughCore(
-          selected.id,
-          selected.install
-        )
-        if (
-          !result.active ||
-          result.active.variant !== selected.install.split('/')[1]
-        )
+        const result = await switchBackendThroughCore(selected.id, build)
+        if (!result.active || result.active.variant !== build.split('/')[1])
           throw new Error(t('onboarding:engine.installFailed'))
       }
       enterChat(selected.id, 'install_' + selected.description)
@@ -209,6 +284,10 @@ export function EngineStep({
               <span className="ob-model-text">
                 <strong>
                   {getProviderTitle(row.id)}
+                  {row.hardwareModel &&
+                    row.id !== 'strata' &&
+                    row.id !== 'splash' &&
+                    ' · NPU'}
                   {row.hardware && ` · ${row.hardware}`}
                 </strong>
                 <small className="ob-model-tagline">
@@ -216,9 +295,11 @@ export function EngineStep({
                 </small>
                 <small className="ob-model-meta">
                   {t(
-                    row.install
-                      ? 'onboarding:engine.needsInstall'
-                      : 'onboarding:model.readyHere'
+                    row.hardwareModel && choice?.source !== 'library'
+                      ? 'onboarding:engine.prepareModel'
+                      : row.install
+                        ? 'onboarding:engine.needsInstall'
+                        : 'onboarding:model.readyHere'
                   )}
                 </small>
               </span>
@@ -228,8 +309,32 @@ export function EngineStep({
         </div>
         {!rows.length && (
           <p role="status" className="ob-note">
-            {t(loading ? 'common:loading' : 'onboarding:engine.noBuild')}
+            {t(
+              loading || checkingNative
+                ? 'common:loading'
+                : 'onboarding:engine.noBuild'
+            )}
           </p>
+        )}
+        {prepareNpu && selected?.id === 'fastflowlm' && (
+          <FastFlowLmPreparation />
+        )}
+        {installing && transfer && transferId && (
+          <div className="ob-note" role="status">
+            {Math.round(transfer.progress * 100)}%{' '}
+            <button
+              type="button"
+              className="ob-text"
+              onClick={() =>
+                cancelDownload(
+                  { id: transferId, name: choice?.title ?? transferId },
+                  getServiceHub()
+                )
+              }
+            >
+              {t('common:cancelDownload')}
+            </button>
+          </div>
         )}
         {error && (
           <p role="alert" className="ob-note">
@@ -268,7 +373,7 @@ export function EngineStep({
                   ? 'onboarding-use-bundled'
                   : undefined
               }
-              disabled={installing}
+              disabled={installing || (checkingNative && !picked)}
               onClick={() =>
                 selected.description === 'bundled' ? skip() : void apply()
               }
@@ -276,9 +381,11 @@ export function EngineStep({
               {t(
                 installing
                   ? 'onboarding:engine.installing'
-                  : selected.install
-                    ? 'onboarding:engine.install'
-                    : 'onboarding:engine.openChat'
+                  : selected.hardwareModel && choice?.source !== 'library'
+                    ? 'onboarding:engine.prepareModel'
+                    : selected.install
+                      ? 'onboarding:engine.install'
+                      : 'onboarding:engine.openChat'
               )}
               <ArrowRight size={16} aria-hidden />
             </button>
@@ -289,7 +396,12 @@ export function EngineStep({
         <DialogContent>
           <DialogTitle>{t('onboarding:engine.warningTitle')}</DialogTitle>
           <DialogDescription>
-            {t('onboarding:engine.warning', { model: choice?.title })}
+            {t(
+              choice?.hardwareModels?.length && !compatible
+                ? 'onboarding:engine.hardwareWarning'
+                : 'onboarding:engine.warning',
+              { model: choice?.title }
+            )}
           </DialogDescription>
           <DialogFooter>
             <Button variant="outline" onClick={() => setWarning(false)}>

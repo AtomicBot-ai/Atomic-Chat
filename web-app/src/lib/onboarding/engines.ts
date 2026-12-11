@@ -10,6 +10,7 @@ import {
 } from '@/services/model-setup/types'
 import { LOCAL_LLAMACPP_PROVIDER } from '@/lib/utils'
 import type { EngineId, EngineVersions } from '@/services/engines/types'
+import type { HardwareModel } from './hardware-models'
 import type { OnboardingChoice } from '@/stores/onboarding-store'
 
 export type FirstRunEngine =
@@ -18,9 +19,17 @@ export type FirstRunEngine =
   | 'atomic-prism'
   | 'mlx'
   | 'atomic-engine'
+  | HardwareModel['provider']
 export type EngineOption = {
   id: FirstRunEngine
-  description: 'bundled' | 'gpu' | 'turboquant' | 'prism' | 'mlx' | 'atomic'
+  description:
+    | 'bundled'
+    | 'gpu'
+    | 'prism'
+    | 'mlx'
+    | 'atomic'
+    | HardwareModel['provider']
+  hardwareModel?: HardwareModel
   /** A validated build for this host. MLX uses the managed engine installer. */
   install?: string
   hardware?: string
@@ -73,18 +82,30 @@ export function onboardingEngines({
   providers,
   gpu,
   appleSilicon,
-  turboQuant,
   atomicSupported,
+  hardwareModels = [],
 }: {
   choice: OnboardingChoice | null
   engines: Partial<Record<EngineId, EngineVersions>>
   providers: string[]
+  hardwareModels?: readonly HardwareModel[]
   atomicSupported: boolean
   gpu: { recommendedCategory: string; recommendedBackend: string } | null
   appleSilicon: boolean
-  turboQuant: boolean
 }): EngineOption[] {
   const options: EngineOption[] = []
+  for (const entry of hardwareModels) {
+    if (
+      choice &&
+      providers.includes(entry.provider) &&
+      !options.some((row) => row.id === entry.provider)
+    )
+      options.push({
+        id: entry.provider,
+        description: entry.provider,
+        hardwareModel: entry,
+      })
+  }
   const offer = (
     id: FirstRunEngine,
     description: EngineOption['description']
@@ -108,7 +129,6 @@ export function onboardingEngines({
         install: gpu.recommendedBackend,
       })
     options.push({ id: LOCAL_LLAMACPP_PROVIDER, description: 'bundled' })
-    if (choice && turboQuant) offer('llamacpp', 'turboquant')
     if (
       atomicSupported ||
       (choice?.atomicEngineFile && !engines['atomic-engine']?.active)
