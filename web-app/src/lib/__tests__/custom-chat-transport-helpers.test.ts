@@ -1,9 +1,11 @@
 import type { UIMessage } from '@ai-sdk/react'
+import type { ModelMessage } from 'ai'
 import { describe, expect, it } from 'vitest'
 
 import {
   buildToolsRecord,
   splitAnthropicSerialToolUse,
+  withClaudeCacheBreakpoint,
   withGrammarSafeToolSchemas,
 } from '../custom-chat-transport-helpers'
 import { toolJsonSchema } from '@/lib/prompt-size'
@@ -259,5 +261,41 @@ describe('withGrammarSafeToolSchemas', () => {
 
   it('passes undefined through', () => {
     expect(withGrammarSafeToolSchemas(undefined)).toBeUndefined()
+  })
+})
+
+describe('withClaudeCacheBreakpoint', () => {
+  it('marks only the newest message for Anthropic prompt caching', () => {
+    const messages: ModelMessage[] = [
+      { role: 'user', content: 'first' },
+      { role: 'assistant', content: 'reply' },
+      { role: 'user', content: 'second' },
+    ]
+    const out = withClaudeCacheBreakpoint(messages)
+    expect(out).toHaveLength(3)
+    expect(out[0]).toBe(messages[0])
+    expect(out[1]).toBe(messages[1])
+    expect(out[2].providerOptions).toEqual({
+      anthropic: { cacheControl: { type: 'ephemeral' } },
+    })
+    expect(messages[2].providerOptions).toBeUndefined()
+  })
+
+  it('keeps existing provider options on the newest message', () => {
+    const out = withClaudeCacheBreakpoint([
+      {
+        role: 'user',
+        content: 'hi',
+        providerOptions: { openai: { foo: 1 }, anthropic: { bar: 2 } },
+      },
+    ])
+    expect(out[0].providerOptions).toEqual({
+      openai: { foo: 1 },
+      anthropic: { bar: 2, cacheControl: { type: 'ephemeral' } },
+    })
+  })
+
+  it('returns an empty list unchanged', () => {
+    expect(withClaudeCacheBreakpoint([])).toEqual([])
   })
 })
