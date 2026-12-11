@@ -1,7 +1,8 @@
 {
   "githubStar": {
     "title": "Нравится Atomic Chat?",
-    "action": "Поставить звезду на GitHub"
+    "description": "Звезда на GitHub поможет другим найти проект.",
+    "action": "Поставить звезду"
   },
   "pi": {
     "needsInput": "Требуется ввод",
