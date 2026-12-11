@@ -71,11 +71,9 @@ vi.mock('@/services/support/diagnostics', () => ({
 
 import { useSupportChatStore } from '@/stores/support-chat-store'
 import { resetAccountStore } from '@/stores/account-store'
-import { useFeatureDiscovery } from '@/stores/feature-discovery'
 import { NavigationRail } from '../NavigationRail'
 
 it('leaves unvisited rail sections unmarked', () => {
-  useFeatureDiscovery.setState(useFeatureDiscovery.getInitialState())
   const { container } = render(<NavigationRail section="chat" />)
   expect(screen.getByTestId('rail-server')).toBeInTheDocument()
   expect(container.querySelector('[data-feature-mark]')).toBeNull()

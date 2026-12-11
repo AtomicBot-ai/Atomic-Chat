@@ -72,8 +72,5 @@
     "warning": "Le moteur intégré ne peut pas exécuter {{model}}. Le modèle reste dans la bibliothèque ou poursuit son téléchargement. Choisissez un modèle GGUF dans le chat pour commencer.",
     "stay": "Rester et choisir un moteur",
     "openAnyway": "Ouvrir quand même"
-  },
-  "discovery": {
-    "marker": "Découvrir cette fonction"
   }
 }

@@ -9,7 +9,6 @@ import {
   setTheme,
   settle,
 } from '@/test/layout'
-import { useFeatureDiscovery } from '@/stores/feature-discovery'
 import ConversationHeader from '@/components/ConversationHeader'
 
 vi.mock('@/constants/integrations', () => ({
@@ -57,39 +56,13 @@ for (const width of [1000, 1024, 1280]) {
   }
 }
 
-it('shows the Agent dot after restoring a legacy mode until the user selects its tab', async () => {
-  localStorage.setItem(
-    'atomic-feature-discovery',
-    JSON.stringify({
-      version: 0,
-      state: { agentShown: true, visited: ['agent', 'server'] },
-    })
-  )
-  await useFeatureDiscovery.persist.rehydrate()
-  const header = (mode: 'agent' | 'chat') => (
-    <ConversationHeader mode={mode} showModeSwitch />
-  )
-  const { rerender } = render(header('agent'))
-  expect(
-    screen.getByRole('group').querySelector('[data-feature-mark]')
-  ).toBeNull()
-  rerender(header('chat'))
-  const [, agent] = screen.getAllByRole('button')
-  const dot = agent.querySelector('[data-feature-mark="agent"]')
-  expect(dot).toBeVisible()
-  expect(dot!.getBoundingClientRect().width).toBeGreaterThan(0)
-  expect(useFeatureDiscovery.getState().visited).toContain('server')
-  fireEvent.click(agent)
-  rerender(header('agent'))
-  rerender(header('chat'))
-  expect(agent.querySelector('[data-feature-mark]')).toBeNull()
-})
-
 it('switches between the two start pages', () => {
   const { rerender } = render(<ConversationHeader mode="chat" showModeSwitch />)
   const [chat, agent] = screen.getAllByRole('button')
   expect(chat).toHaveAttribute('aria-pressed', 'true')
-  expect(chat.querySelector('[data-feature-mark]')).toBeNull()
+  expect(
+    screen.getByRole('group').querySelector('[data-feature-mark]')
+  ).toBeNull()
   fireEvent.click(agent)
   expect(navigate).toHaveBeenLastCalledWith({ to: '/agent' })
   rerender(<ConversationHeader mode="agent" showModeSwitch />)

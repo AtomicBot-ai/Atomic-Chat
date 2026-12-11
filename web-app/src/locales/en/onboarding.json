@@ -72,8 +72,5 @@
     "warning": "The built-in engine cannot run {{model}}. Your model stays in your library or continues downloading. Choose a GGUF model in chat to get started.",
     "stay": "Stay and choose an engine",
     "openAnyway": "Open chat anyway"
-  },
-  "discovery": {
-    "marker": "Explore this feature"
   }
 }

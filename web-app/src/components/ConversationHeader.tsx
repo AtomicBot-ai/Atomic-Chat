@@ -1,6 +1,4 @@
-import { useFeatureDiscovery } from '@/stores/feature-discovery'
 import { useEffect, type ReactNode } from 'react'
-import { AgentDiscoveryMark } from '@/components/FeatureDiscovery'
 import HeaderPage from '@/containers/HeaderPage'
 import { currentDesktopPlatform } from '@/constants/integrations'
 import { useNavigate } from '@tanstack/react-router'
@@ -21,7 +19,6 @@ function ModeSwitch({
   projectId?: string
 }) {
   const navigate = useNavigate()
-  const visit = useFeatureDiscovery((state) => state.visit)
   const { t } = useTranslation()
   return (
     <div
@@ -39,7 +36,6 @@ function ModeSwitch({
             mode === value && 'bg-background text-foreground shadow-sm'
           )}
           onClick={() => {
-            if (value === 'agent') visit('agent')
             if (mode !== value)
               void navigate(
                 projectId
@@ -49,7 +45,6 @@ function ModeSwitch({
           }}
         >
           {t(`chat:pi.${value}`)}
-          {value === 'agent' && mode !== 'agent' && <AgentDiscoveryMark />}
         </button>
       ))}
     </div>
