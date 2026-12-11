@@ -173,6 +173,10 @@ export async function preflightDownloadDiskSpace(
   if (size === undefined) return undefined
   const remaining = Math.max(0, size - partial)
 
+  // The native downloader requires no headroom when it only has to verify
+  // an already complete file. It checks the actual partial before writing.
+  if (download.resume && remaining === 0) return undefined
+
   const volume = await getDiskSpaceInfo()
   if (volume) {
     const largest =
@@ -211,7 +215,7 @@ export async function preflightDownloadDiskSpace(
  * so the router's internal-navigation handler takes it, from code that has no
  * router of its own.
  */
-export function openDataFolderSettings(): void {
+export function openGeneralSettings(): void {
   const link = document.createElement('a')
   link.href = route.settings.general
   link.style.display = 'none'
@@ -270,7 +274,7 @@ export function showDownloadRefusalToast(
     duration: 15000,
     action: {
       label: i18n.t('common:toast.downloadWontFit.changeFolder'),
-      onClick: openDataFolderSettings,
+      onClick: openGeneralSettings,
     },
   })
 }

@@ -2934,8 +2934,21 @@ export default class atomic_prism_extension extends AIEngine {
     try {
       return await coreRuntime.getLoadedModels()
     } catch (e) {
-      logger.error(e)
-      throw new Error(e)
+      const message = formatLoadError(e)
+      if (
+        !(
+          coreRuntime.isCoreError(e) &&
+          e.code === 'CORE_NOT_RUNNING' &&
+          e.message === 'Atomic Chat is shutting down.'
+        )
+      ) {
+        logger.error(
+          'Failed to list loaded models:',
+          coreRuntime.isCoreError(e) ? e.code : message
+        )
+      }
+      if (e instanceof Error) throw e
+      throw Object.assign(new Error(message), { cause: e })
     }
   }
 

@@ -166,6 +166,26 @@ describe('pullModelWithMetadata disk-space preflight', () => {
     )
   })
 
+  it('can finish verifying a complete partial on a drive below the headroom floor', async () => {
+    mockFreeSpace({ available: MB, headroom: HEADROOM })
+    useDownloadStore
+      .getState()
+      .updateProgress('big-q4_k_m', 1, 'big-q4_k_m', 6 * GB, 6 * GB)
+    const refusal = await service.pullModelWithMetadata(
+      'big-q4_k_m',
+      BIG_PATH,
+      undefined,
+      undefined,
+      true,
+      true
+    )
+    expect(refusal).toBeUndefined()
+    expect(engine.import).toHaveBeenCalledWith(
+      'big-q4_k_m',
+      expect.objectContaining({ resume: true })
+    )
+  })
+
   it('starts a model that fits', async () => {
     mockFreeSpace({ available: 20 * GB, headroom: HEADROOM })
     useDownloadStore.getState().addLocalDownloadingModel('small-q4_k_m')

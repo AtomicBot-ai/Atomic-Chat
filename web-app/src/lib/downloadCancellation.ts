@@ -28,11 +28,20 @@ import {
   prepareDownloadCancellation,
 } from '@/lib/downloadRecovery'
 
+/** The supervisor refuses further core calls once desktop shutdown begins. */
+export function isDownloadShutdown(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '')
+  return /^(?:Error: )?Atomic Chat is shutting down\.(?: \[CORE_NOT_RUNNING\])?$/.test(message)
+}
+
 /** Backend and extension transports do not share one cancellation error type. */
 export function isDownloadCancellationError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error ?? '')
-  return /abort|aborted|cancel|cancelled|canceled|stop|stopped|interrupt/i.test(
-    message
+  return (
+    isDownloadShutdown(message) ||
+    /abort|aborted|cancel|cancelled|canceled|stop|stopped|interrupt/i.test(
+      message
+    )
   )
 }
 

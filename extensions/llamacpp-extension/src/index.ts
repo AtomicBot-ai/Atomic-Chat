@@ -976,31 +976,27 @@ export default class llamacpp_extension extends AIEngine {
         logger.info(
           `[configureBackends] Got ${version_backends.length} backends: ${version_backends.map((b) => `${b.version}/${b.backend}`).join(', ')}`
         )
-        if (version_backends.length === 0) {
-          throw new Error(
-            'No supported backend binaries found for this system. Backend selection and auto-update will be unavailable.'
-          )
-        } else {
-          version_backends.sort((a, b) => (b.order ?? 0) - (a.order ?? 0))
-        }
+        version_backends.sort((a, b) => (b.order ?? 0) - (a.order ?? 0))
       } catch (error) {
-        if (bundledBackendString) {
-          logger.warn(
-            `Failed to fetch supported backends (${
-              error instanceof Error ? error.message : error
-            }), continuing with bundled backend: ${bundledBackendString}`
-          )
-          const [bVer, bBack] = bundledBackendString.split('/')
-          if (bVer && bBack) {
-            version_backends = [{ version: bVer, backend: bBack, order: 0 }]
-          }
-        } else {
+        if (!bundledBackendString) {
           throw new Error(
             `Failed to fetch supported backends: ${
               error instanceof Error ? error.message : error
             }`
           )
         }
+        logger.warn(
+          'Failed to fetch supported backends, using bundled build:',
+          error
+        )
+      }
+
+      // An empty hardware-filtered catalog is valid. Finish registering
+      // settings, including locally installed packs and the saved selection.
+      if (version_backends.length === 0 && bundledBackendString) {
+        const [version, backend] = bundledBackendString.split('/')
+        if (version && backend)
+          version_backends = [{ version, backend, order: 0 }]
       }
 
       const latestByType =

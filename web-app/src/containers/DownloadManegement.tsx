@@ -20,6 +20,7 @@ import {
   cancelDownload,
   clearDownloadCancellationRequested,
   isDownloadCancellationError,
+  isDownloadShutdown,
   wasDownloadCancellationRequested,
 } from '@/lib/downloadCancellation'
 import {
@@ -401,6 +402,16 @@ export function DownloadManagement({
       // download that had already ended.
       toast.dismiss(`model-validation-started-${state.modelId}`)
 
+      // Shutdown interrupts transfers without a user cancellation. Leave the
+      // row and its resume parameters available to startup recovery.
+      if (
+        isDownloadShutdown(err) &&
+        !wasDownloadCancellationRequested(state.modelId)
+      ) {
+        inFlight.current.delete(state.modelId)
+        return
+      }
+
       // Stopping a diffusion transfer for Pause rejects its in-flight
       // download promise. Keep the row and its last progress intact; a real
       // network/disk failure while paused still follows the normal path.
@@ -455,6 +466,11 @@ export function DownloadManagement({
         }
       )
 
+      if (showForbiddenDownload(state.modelId, err, t)) {
+        clearResumableDownload(state.modelId)
+        return
+      }
+
       if (err.includes('HTTP status 401')) {
         clearResumableDownload(state.modelId)
         toast.error('Hugging Face token required', {
@@ -466,11 +482,6 @@ export function DownloadManagement({
             onClick: () => navigate({ to: route.settings.general }),
           },
         })
-        return
-      }
-
-      if (showForbiddenDownload(state.modelId, err, t)) {
-        clearResumableDownload(state.modelId)
         return
       }
 
@@ -532,10 +543,26 @@ export function DownloadManagement({
       const diskKey = diskToastKey[diskReason]
       if (diskKey) {
         markResumableDownload(state.modelId)
+        const space =
+          diskReason === 'disk_full' &&
+          err.match(
+            /(\d+(?:\.\d+)? [KMGT]?i?B) needed, (\d+(?:\.\d+)? [KMGT]?i?B) (?:free|available)\b/i
+          )
         toast.error(t(`${diskKey}.title`), {
           id: 'download-failed',
-          description: t(`${diskKey}.description`),
+          description: space
+            ? t('hub:prismBlocker_insufficient_disk_space', {
+                needed: space[1],
+                free: space[2],
+              })
+            : t(`${diskKey}.description`),
           duration: 30000,
+          ...(diskReason === 'disk_full' && {
+            action: {
+              label: t('common:toast.downloadWontFit.changeFolder'),
+              onClick: () => navigate({ to: route.settings.general }),
+            },
+          }),
         })
         return
       }

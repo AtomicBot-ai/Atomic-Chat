@@ -132,6 +132,41 @@ describe('DownloadManagement — the "verifying…" toast', () => {
     expect(screen.queryByText(/Accept model license/i)).toBeNull()
   })
 
+  it('explains a restricted repository on HTTP 401 and links to Settings', async () => {
+    renderWithToaster()
+    act(() =>
+      emit(DownloadEvent.onFileDownloadError, {
+        modelId: TASK,
+        error:
+          'HTTP status 401 Unauthorized, Access to model org/repo is restricted.',
+      })
+    )
+    expect(await screen.findByText('hub:downloadGated')).toBeVisible()
+    expect(screen.getByText('settings:shortcuts.goToSettings')).toBeVisible()
+  })
+
+  it.each([
+    '[disk_full] Not enough free disk space: 28.2 GB needed, 20.4 GB available',
+    'Not enough free disk space to install the engine: 2.8 GB needed, 2.4 GB free.',
+  ])(
+    'offers the data folder setting for a model or engine space refusal (%s)',
+    async (error) => {
+      renderWithToaster()
+      act(() =>
+        emit(DownloadEvent.onFileDownloadError, { modelId: TASK, error })
+      )
+      expect(
+        await screen.findByText('common:toast.downloadDiskFull.title')
+      ).toBeVisible()
+      expect(
+        screen.getByText('hub:prismBlocker_insufficient_disk_space')
+      ).toBeVisible()
+      expect(
+        screen.getByText('common:toast.downloadWontFit.changeFolder')
+      ).toBeVisible()
+    }
+  )
+
   // The downloader's `[disk_fs_limit]`: a FAT32 drive with room to spare
   // still cannot store the file, so it must not read as a full disk.
   it('explains a FAT32 drive and offers to move the data folder', async () => {

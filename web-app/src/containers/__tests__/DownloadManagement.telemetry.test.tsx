@@ -36,6 +36,7 @@ vi.mock('@/containers/downloads/DownloadPanel', () => ({
 vi.mock('@/lib/telemetry-queue', () => ({ queuedCapture }))
 vi.mock('@/lib/sentry', () => ({ captureHandledError: vi.fn() }))
 
+import { captureHandledError } from '@/lib/sentry'
 import { DownloadManagement } from '../DownloadManegement'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 
@@ -126,6 +127,25 @@ describe('DownloadManagement — terminal model_download telemetry', () => {
       stall_count: 1,
       retry_count: 2,
     })
+  })
+
+  it('keeps the interrupted model and its resume parameters when the app shuts down', () => {
+    render(<DownloadManagement />)
+    const id = 'owner/interrupted-GGUF'
+    runTransfer(id)
+    useDownloadStore
+      .getState()
+      .setResumeParams(id, { modelPath: 'stored-path' })
+    emit(DownloadEvent.onFileDownloadError, {
+      modelId: id,
+      error: 'Atomic Chat is shutting down.',
+    })
+    expect(useDownloadStore.getState().downloads[id].current).toBe(3 * GB)
+    expect(useDownloadStore.getState().resumeParams[id]?.modelPath).toBe(
+      'stored-path'
+    )
+    expect(captureHandledError).not.toHaveBeenCalled()
+    expect(terminalEvent()).toBeUndefined()
   })
 
   it('still knows the size of a failed download whose row is removed first', () => {

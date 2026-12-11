@@ -162,6 +162,15 @@ describe('atomic_prism_extension', () => {
     vi.restoreAllMocks()
   })
 
+  it('preserves the core error when listing loaded models fails', async () => {
+    const failure = { code: 'IO_ERROR', message: 'Cannot read sessions' }
+    vi.mocked(invoke).mockRejectedValueOnce(failure)
+    await expect(extension.getLoadedModels()).rejects.toMatchObject({
+      message: 'Cannot read sessions [IO_ERROR]',
+      cause: failure,
+    })
+  })
+
   describe('identity', () => {
     it('is the atomic-prism provider', () => {
       expect(extension.provider).toBe('atomic-prism')
