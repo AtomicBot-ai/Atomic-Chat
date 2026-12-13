@@ -68,5 +68,9 @@
     "allServers": "All servers",
     "serverFilterLabel": "Filter by server",
     "noLogs": "No MCP logs yet"
-  }
+  },
+  "connection": "连接方式",
+  "connectionLocal": "在本机上",
+  "connectionRemote": "网址",
+  "showAdvanced": "显示高级选项"
 }

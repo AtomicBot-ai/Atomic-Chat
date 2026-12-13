@@ -1,0 +1,21 @@
+{
+  "retry": "重试",
+  "picker": {
+    "retry": "重试",
+    "downloading": "下载中 {{percent}}%",
+    "paused": "已暂停 {{percent}}%",
+    "interrupted": "下载中断",
+    "queued": "已排队",
+    "trigger": "{{name}} · {{status}}",
+    "section": "模型下载",
+    "progress": "正在下载 {{name}}",
+    "pause": "暂停",
+    "resume": "继续"
+  },
+  "retryLabel": "重新下载",
+  "panel": {
+    "label": "设置向导的下载",
+    "backToSetup": "返回设置向导",
+    "dismiss": "收起"
+  }
+}

@@ -91,7 +91,11 @@
     "shiftEnter": "Shift + Enter",
     "navigation": "导航",
     "goToSettings": "转到设置",
-    "goToSettingsDesc": "打开设置。"
+    "goToSettingsDesc": "打开设置。",
+    "newProject": "新建项目",
+    "newProjectDesc": "打开新建项目对话框。",
+    "search": "搜索",
+    "searchDesc": "打开搜索对话框。"
   },
   "interface": {
     "title": "外观",
@@ -175,7 +179,8 @@
     "peerSsl": "对等 SSL",
     "peerSslDesc": "验证对等连接的 SSL 证书。",
     "hostSsl": "主机 SSL",
-    "hostSslDesc": "验证目标主机的 SSL 证书。"
+    "hostSslDesc": "验证目标主机的 SSL 证书。",
+    "test": "测试连接"
   },
   "localApiServer": {
     "title": "本地 API 服务器",
@@ -271,7 +276,22 @@
     "creditsDesc1": "Atomic Chat 由 Menlo 团队用 ❤️ 构建。",
     "creditsDesc2": "特别感谢我们的开源依赖项——尤其是 llama.cpp 和 Tauri——以及我们出色的 AI 社区。",
     "huggingfaceToken": "HuggingFace 令牌",
-    "huggingfaceTokenDesc": "您用于访问模型的 HuggingFace API 令牌。"
+    "huggingfaceTokenDesc": "您用于访问模型的 HuggingFace API 令牌。",
+    "updateCheckRetry": "重试",
+    "launchAtStartup": "开机自启",
+    "launchAtStartupDesc": "登录电脑时自动启动 Atomic Chat。",
+    "preloadModelOnStartup": "启动时预载上次的模型",
+    "preloadModelOnStartupDesc": "默认关闭，让应用开得快。关闭时，只有你在模型选择器里选了模型才会加载。",
+    "contactTitle": "联系我们",
+    "contactEmail": "邮箱",
+    "contactEmailDesc": "通过邮件联系 Atomic Chat 支持。",
+    "contactXDesc": "在 X 上关注 Atomic Chat。",
+    "contactGithubDesc": "在 GitHub 查看 Atomic Chat 仓库。",
+    "advanced": "高级",
+    "thinkingEffort": "思考强度（本地模型）",
+    "thinkingEffortDesc": "llama.cpp / MLX 的默认思考强度，聊天输入框旁也会显示。自带该设置的模型用自己的；其余模型使用思考 Token 预算。关闭则完全不思考。",
+    "thinkingOff": "关闭",
+    "verifyToken": "验证"
   },
   "extensions": {
     "title": "扩展"
@@ -293,7 +313,11 @@
     "updating": "正在更新...",
     "updateNow": "立即更新",
     "updateSuccess": "Llamacpp 更新成功",
-    "updateError": "更新 Llamacpp 失败"
+    "updateError": "更新 Llamacpp 失败",
+    "downloadNow": "下载",
+    "notNow": "取消",
+    "findOptimalAction": "寻找最优后端",
+    "findOptimalChecking": "检查中…"
   },
   "backendInstallSuccess": "后端安装成功",
   "backendInstallError": "后端安装失败",
@@ -337,7 +361,24 @@
     "upToDate": "The engine is up to date.",
     "updateCheckFailed": "Could not check for updates",
     "updateComplete": "Media engine updated to {{tag}}",
-    "updateFailed": "The media engine could not be updated"
+    "updateFailed": "The media engine could not be updated",
+    "videoOutputFolder": "视频输出文件夹",
+    "apiTitle": "图片生成 API",
+    "apiEndpoint": "兼容 OpenAI 的端点",
+    "apiMore": "更多",
+    "apiRequirements": "前提条件",
+    "apiServerRunning": "本地 API 服务正在运行",
+    "apiServerStopped": "需要先启动本地 API 服务",
+    "apiModelMissing": "发请求前先加载一个图片模型",
+    "apiRequirementsHint": "对外端点固定不变，图片引擎内部用的随机端口由 Atomic Chat 藏起来。",
+    "apiOpenSettings": "打开 API 设置",
+    "apiAuthentication": "认证",
+    "apiAuthDisabled": "API 设置里的密钥为空时，不需要认证头。",
+    "apiContract": "请求与响应约定",
+    "apiRequestContract": "JSON 请求：prompt 必填。model 可指定已加载的图片模型；n 支持 1–4；size 支持 auto，或 256 到 2048 之间、16 的倍数的 宽x高。response_format 必须是 b64_json。seed 和 negative_prompt 可选。",
+    "apiResponseContract": "200 响应：返回 created 和 data[].b64_json（PNG 数据）；atomic 还会带上 job_id、seed 和本地图库路径。",
+    "apiErrorContract": "生成出错时返回 { error: { message, type, param, code } }。代理认证和受信主机拒绝会返回纯文本的 401 和 403。其他常见状态码：400 请求无效、429 忙、503 图片模型未加载、504 超时。",
+    "apiCurlExample": "curl 示例"
   },
   "decision": {
     "multilingual": "Multilingual",
@@ -431,5 +472,159 @@
     "documentSearchNote": "聊天中的文档搜索使用自己的模型 sentence-transformer-mini，并在需要时自行加载，无需“启动”。",
     "documentSearchModel": "文档搜索模型 · 来自你的 llama.cpp 模型",
     "engineUpdateCheckFailed": "无法检查 {{engine}} 更新"
+  },
+  "remoteLan": {
+    "state": {
+      "off": "已停止",
+      "online": "已连接",
+      "error": "错误"
+    },
+    "start": "启动",
+    "stop": "停止",
+    "autoStart": "自动启动",
+    "noKeyWarning": "当前没有生效的 API 密钥：拿到地址的人就能用你的模型。",
+    "remote": {
+      "title": "远程访问",
+      "description": "通过 Cloudflare 隧道，用 HTTPS 访问你的服务器。",
+      "autoStartDesc": "服务器启动时打开隧道。每次启动地址都会变，客户端要用新的。",
+      "block": {
+        "serverStopped": "本地 API 服务已停止。开启远程访问会先把它启动。"
+      },
+      "start": "开启远程访问",
+      "autoStartTitle": "自动开启远程访问"
+    },
+    "lan": {
+      "title": "局域网",
+      "description": "允许同一 Wi-Fi 或网络下的设备连接。",
+      "autoStartDesc": "Atomic Chat 打开时就让网络访问就绪。",
+      "restartNote": "开关局域网访问会重启本地 API 服务，正在进行的请求会中断。",
+      "windowsFirewallHint": "首次会弹出 Windows 防火墙询问。请对专用网络放行，否则别的设备连不上。",
+      "block": {
+        "serverStopped": "本地 API 服务已停止。开启局域网访问会把它在网络中启动。",
+        "loopbackOnly": "本地 API 服务目前只对本机开放。"
+      },
+      "start": "开启局域网",
+      "autoStartTitle": "自动启动服务器"
+    },
+    "apiKey": {
+      "title": "API 密钥",
+      "generate": "生成"
+    },
+    "noKeyDialog": {
+      "cancel": "取消"
+    },
+    "pageTitle": "远程访问"
+  },
+  "localModelLocations": {
+    "title": "已检测到的模型位置",
+    "scanTitle": "扫描本地模型",
+    "scanDesc": "找出 Ollama、LM Studio、Hugging Face 缓存、Unsloth、GPT4All、Jan、Msty 或 llama.cpp 已经下好的模型，直接导入，不用重新下载。",
+    "foldersTitle": "扫描文件夹",
+    "foldersDesc": "额外添加用于查找 GGUF 或 MLX 模型的文件夹。应用的默认位置总会被检查。",
+    "addFolder": "添加文件夹",
+    "scanNow": "立即扫描",
+    "import": "导入"
+  },
+  "attachments": {
+    "enable": "启用附件",
+    "enableDesc": "允许上传文档并建立索引以便检索。",
+    "parseMode": "解析方式",
+    "parseModeDesc": "选择解析后的文档如何加入对话。",
+    "parseModeAuto": "自动",
+    "autoInlineThreshold": "自动内联阈值",
+    "autoInlineThresholdDesc": "本地模型内联解析文件时，占模型上下文的比例上限。",
+    "maxFile": "最大文件大小 (MB)",
+    "maxFileDesc": "单个文件的大小上限，上传和处理时都会检查。",
+    "topK": "Top-K",
+    "topKDesc": "最多返回的引用条数。",
+    "threshold": "相似度阈值",
+    "thresholdDesc": "最低相似度（0-1）。只对线性余弦检索生效，ANN 不用。",
+    "searchMode": "向量检索模式",
+    "searchModeDesc": "在 sqlite-vec ANN、线性余弦或自动之间选择。",
+    "searchModeAuto": "自动（推荐）",
+    "chunkSize": "分块大小（字符）",
+    "chunkSizeDesc": "向量化时每个分块的近似最大字符数。",
+    "chunkOverlap": "重叠（字符）",
+    "chunkOverlapDesc": "相邻分块之间重叠的字符数。",
+    "images": "图片",
+    "maxImageSize": "图片最大尺寸",
+    "maxImageSizeDesc": "长边超过这个值的图片会先缩小再发给模型，免得挤爆上下文。",
+    "original": "原始"
+  },
+  "engineBuilds": {
+    "title": "已安装的构建",
+    "active": "当前使用",
+    "inUse": "正在使用",
+    "origin": {
+      "downloaded": "已下载",
+      "bundled": "随应用自带"
+    },
+    "notRemovable": {
+      "active": "当前使用的构建",
+      "bundled": "随应用自带"
+    },
+    "makeActive": "设为当前",
+    "installOther": "安装其他构建…",
+    "remove": "移除",
+    "unloadWarning": "切换当前构建会卸载该服务商已加载的模型。",
+    "confirmRemove": "移除",
+    "cancel": "取消"
+  },
+  "turboquantOptimalPrompt": {
+    "find": "寻找最优后端",
+    "skip": "跳过"
+  },
+  "voice": {
+    "subtitle": "在输入框里口述，转写在本机完成。",
+    "modelTitle": "语音模型",
+    "modelMissing": "未安装",
+    "remove": "移除",
+    "microphoneTitle": "麦克风",
+    "permission": "权限",
+    "permissionPrompt": "尚未申请",
+    "device": "输入设备",
+    "deviceDescription": "语音输入使用哪个麦克风。",
+    "deviceSystemDefault": "系统默认",
+    "refreshDevices": "刷新设备",
+    "testTitle": "测试麦克风",
+    "testDescription": "对着麦克风说话，看电平是否跳动，确认选对了设备。",
+    "testStart": "测试",
+    "testStop": "停止",
+    "transcriptionTitle": "转写",
+    "language": "语言",
+    "languageDescription": "你口述使用的语言。模型会按这个语言转写，而不是按它听到的。跟随应用语言表示使用界面语言。",
+    "languageAuto": "跟随应用语言",
+    "liveMode": "边说边转写",
+    "liveModeDescription": "每说完一句就插入。关闭时，按停止才一次性插入。",
+    "unloadChatModel": "口述时释放内存",
+    "unloadChatModelDescription": "语音模型运行时卸载聊天模型。两者放不下的机器可以打开。",
+    "setupTitle": "设置向导",
+    "runSetupAgain": "重新运行设置向导",
+    "runSetupAgainDescription": "重新走一遍麦克风授权和模型下载。"
+  },
+  "mlxEngine": {
+    "notInstalled": "未安装",
+    "setup": {
+      "install": "安装"
+    }
+  },
+  "serverConfig": {
+    "title": "服务器配置",
+    "host": "监听地址",
+    "hostLocal": "127.0.0.1 · 仅本机",
+    "port": "端口",
+    "prefix": "API 前缀",
+    "autoStart": "自动启动",
+    "autoStartDesc": "Atomic Chat 打开时启动服务器。",
+    "advanced": "高级设置",
+    "timeout": "代理超时（秒）",
+    "timeoutHint": "0–86400 秒，填 0 表示不超时。",
+    "trustedHosts": "受信主机",
+    "trustedHostsHint": "访问这个服务器用的地址，逗号分隔。"
+  },
+  "serverKey": {
+    "label": "API 密钥",
+    "generate": "生成密钥",
+    "copied": "已复制"
   }
 }

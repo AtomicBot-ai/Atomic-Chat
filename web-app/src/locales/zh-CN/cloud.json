@@ -24,7 +24,8 @@
     "saved": "{{provider}} connected.",
     "removed": "{{provider}} disconnected.",
     "empty": "No cloud providers available. Refresh the catalog and try again.",
-    "placeholder": "Pick a connection above to set it up."
+    "placeholder": "Pick a connection above to set it up.",
+    "checking": "检查中…"
   },
   "subscription": {
     "title": "ChatGPT subscription (Codex)",
@@ -42,5 +43,25 @@
     "searchPlaceholder": "Search models",
     "noResults": "No model matches this search.",
     "reload": "Reload models"
+  },
+  "guide": {
+    "open": "引导我",
+    "label": "云服务商设置",
+    "stepChoose": "1 · 选择服务商",
+    "chooseTitle": "把云端模型接进工作区",
+    "chooseDescription": "不用下载、不占本机内存就能用托管模型。先连一个服务商，之后想加多少都行。",
+    "modelsAfterConnecting": "连接后才会显示模型",
+    "browseHint": "也可以先浏览模型再连接。",
+    "done": "完成",
+    "browse": "浏览服务商"
+  },
+  "media": {
+    "title": "媒体模型",
+    "api": {
+      "none": "无"
+    },
+    "workflow": {
+      "edit": "编辑"
+    }
   }
 }

@@ -1,0 +1,38 @@
+{
+  "title": "好东西正在下载。",
+  "lead": "工作区已经可以用了。你待在这里的时候，模型会继续下载。",
+  "readyTitle": "模型已就绪。",
+  "readyLead": "第一次对话需要的一切都准备好了。",
+  "readyOnDevice": "已在这台设备就绪",
+  "explore": "逛逛应用",
+  "startChatting": "开始聊天",
+  "playGame": "玩 Atomic Mines",
+  "hideGame": "收起游戏",
+  "email": {
+    "label": "想稍后再回来？",
+    "hint": "点「通知我」表示你同意在这个模型就绪时收到一封邮件。请让 Atomic Chat 保持运行以便下载完成。你的邮箱只会用于这条提醒。",
+    "placeholder": "you@example.com",
+    "submit": "通知我",
+    "done": "提醒已设置。模型就绪后我们会发邮件给你。",
+    "saving": "正在保存提醒…",
+    "error": "无法保存提醒。请检查网络后重试。",
+    "invalid": "请检查邮箱地址后重试。",
+    "rateLimited": "请求过多，请一小时后再试。"
+  },
+  "mines": {
+    "title": "Atomic Mines",
+    "unmarked_one": "{{count}} 个原子未标记",
+    "unmarked_other": "{{count}} 个原子未标记",
+    "newGame": "新的一局",
+    "board": "扫雷棋盘",
+    "cellHidden": "第 {{row}} 行第 {{column}} 列，未揭开",
+    "cellFlagged": "第 {{row}} 行第 {{column}} 列，已插旗",
+    "cellOpen": "第 {{row}} 行第 {{column}} 列，相邻 {{count}} 个原子",
+    "flagMode": "插旗模式",
+    "flagModeOn": "插旗模式已开启",
+    "goal": "把所有安全的格子清完。",
+    "lost": "踩到原子了！再来一局。",
+    "won": "全部清空，干得漂亮！",
+    "help": "数字表示周围有多少个原子。右键或开启插旗模式标记它们。第一步永远安全。"
+  }
+}

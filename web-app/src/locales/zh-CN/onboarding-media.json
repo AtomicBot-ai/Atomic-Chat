@@ -1,0 +1,34 @@
+{
+  "art": {
+    "image": "图片",
+    "video": "视频"
+  },
+  "skip": "跳过",
+  "title": "不止于文字。",
+  "lead": "再加上图片或视频生成。这些下载会在聊天模型之后进行。",
+  "preview": {
+    "imageAlt": "暗色影棚里薄荷绿面孔的珍珠机器人",
+    "videoAlt": "珍珠机器人挥手微笑",
+    "play": "播放视频",
+    "pause": "暂停视频"
+  },
+  "purpose": {
+    "image": "用提示词生成图片",
+    "video": "生成短视频 · 内存占用高"
+  },
+  "size": {
+    "download": "下载 {{size}} GB",
+    "onDisk": "占用 {{size}} GB"
+  },
+  "memory": "约 {{size}} GB 内存",
+  "caution": "会占掉这台设备的大部分内存，请关闭其他应用。",
+  "queue": {
+    "add": "加入队列",
+    "queued": "已排队 · 点击移除",
+    "downloading": "下载中 · 点击移除",
+    "interrupted": "已中断 · 点击移除",
+    "downloaded": "已下载"
+  },
+  "order": "下载顺序：{{order}}",
+  "engineTitle": "{{name}} 的图片引擎"
+}

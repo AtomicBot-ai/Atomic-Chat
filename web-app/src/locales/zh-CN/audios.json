@@ -1,0 +1,239 @@
+{
+  "page": {
+    "title": "音频",
+    "subtitle": "生成语音、音乐和音效。"
+  },
+  "mode": {
+    "choose": "模式",
+    "speech": {
+      "title": "文本转语音",
+      "hint": "用声音把文字读出来。"
+    },
+    "music": {
+      "title": "文本转音乐",
+      "hint": "生成一段纯音乐。"
+    },
+    "effects": {
+      "title": "音效",
+      "hint": "用描述生成一段声音。"
+    }
+  },
+  "model": {
+    "select": "选择音频模型",
+    "downloadShort": "下载",
+    "removeConfirm": "移除",
+    "listTitle_speech": "语音模型",
+    "listTitle_music": "音乐模型",
+    "listTitle_effects": "音效模型",
+    "download": "下载 {{name}}",
+    "downloaded": "已下载",
+    "remove": "移除 {{name}}",
+    "removeTitle": "移除 {{name}}？",
+    "removeDescription": "模型文件会从这台电脑删除，腾出 {{size}}。你的音频片段会保留。",
+    "downloadFailed": "无法下载 {{name}}",
+    "unavailable": "音频引擎能在这台电脑上运行后，才可以下载。"
+  },
+  "engine": {
+    "groupTitle": "音频",
+    "rowDescription": "运行语音、音乐和音效模型。",
+    "install": {
+      "title": "安装音频引擎",
+      "body": "audio.cpp 在本机运行这些模型。",
+      "action": "安装",
+      "actionSize": "安装（{{size}}）"
+    },
+    "coreTooOld": {
+      "title": "音频功能需要更新版本的 Atomic Chat",
+      "body": "当前版本的引擎还不能生成音频。请更新应用后再使用这个页面。"
+    },
+    "coreUnreachable": {
+      "title": "正在等待引擎",
+      "body": "应用的引擎还没有响应。一旦它就绪，这个页面会自动恢复。"
+    },
+    "noBuild": {
+      "title": "这台电脑没有可用的音频引擎",
+      "body": "目前还没有为这台电脑发布 audio.cpp 构建。"
+    },
+    "installing": "正在安装音频引擎…",
+    "retry": "重新检查"
+  },
+  "form": {
+    "text": "文本",
+    "prompt": "提示词",
+    "settings": "设置",
+    "reset": "重置",
+    "voice": "语音",
+    "language": "语言",
+    "instruct": "风格",
+    "auto": "自动",
+    "advanced": "高级",
+    "steps": "步数",
+    "textPlaceholder": "输入要朗读的文字…",
+    "promptPlaceholder": "描述你想要的音频…",
+    "resetHint": "恢复音频设置。你输入的文字会保留。",
+    "voiceDefault": "模型默认",
+    "voiceDefaultNamed": "{{voice}}（默认）",
+    "voiceHint": "模型启动后，它的其他音色会出现在这里。",
+    "speed": "速度",
+    "speedHint": "朗读速度。1 是正常语速。",
+    "languagePlaceholder": "按文字自动识别",
+    "instructHint": "希望音色听起来是什么样。",
+    "instructPlaceholder": "平静而温暖",
+    "lyrics": "歌词",
+    "lyricsPlaceholder": "要唱的词。留空则生成纯音乐。",
+    "duration": "时长",
+    "durationHint": "片段长度（秒）。",
+    "tempo": "速度",
+    "tempoHint": "每分钟拍数。留空则交给模型决定。",
+    "loop": "循环播放",
+    "stepsHint": "步数越多越慢。留空则使用模型自己的步数。",
+    "negativePrompt": "排除",
+    "negativePromptPlaceholder": "不想出现的内容…",
+    "outputFormat": "输出格式",
+    "outputFormatValue": "WAV",
+    "disabled": {
+      "coreTooOld": "音频功能需要更新版本的 Atomic Chat。",
+      "coreUnavailable": "引擎还没有响应。",
+      "noEngine": "请先安装音频引擎。",
+      "noModel": "请先下载一个音频模型。",
+      "modelLoading": "模型正在启动。",
+      "needsVoiceRef": "这个模型只能用克隆音色说话，而本页面还不能录音。请换一个模型。",
+      "emptyPrompt": "请先写提示词。"
+    }
+  },
+  "gallery": {
+    "empty": {
+      "title": "生成结果会显示在这里",
+      "description": "输入提示词后生成音频。"
+    },
+    "emptyNoModel": "下载一个音频模型即可开始。",
+    "title": "图库",
+    "open": "打开：{{prompt}}",
+    "loadMore": "显示更多"
+  },
+  "viewer": {
+    "delete": "删除",
+    "details": "详情",
+    "showInFolder": "在文件夹中显示",
+    "showFailed": "无法打开文件夹",
+    "deleteClip": "删除：{{prompt}}",
+    "seconds": "{{seconds}} 秒",
+    "sampleRate": "{{rate}} kHz",
+    "mono": "单声道",
+    "stereo": "立体声",
+    "channels": "{{count}} 声道",
+    "voice": "音色：{{voice}}",
+    "seed": "种子：{{seed}}"
+  },
+  "delete": {
+    "confirm": "删除",
+    "title": "删除这个片段？",
+    "description": "音频文件和它的生成参数会从这台电脑删除。",
+    "failed": "无法删除该片段"
+  },
+  "errors": {
+    "actions": {
+      "retry": "重试",
+      "install": "安装引擎",
+      "chooseModel": "选择模型"
+    },
+    "CANCELLED": {
+      "title": "已停止",
+      "body": "任务已停止。"
+    },
+    "INTERNAL": {
+      "title": "出错了",
+      "body": "引擎报告了意外错误。请重试。"
+    },
+    "ENGINE_MISSING": {
+      "title": "音频引擎未安装",
+      "body": "安装后即可在这台电脑上生成音频。"
+    },
+    "ENGINE_INSTALL_FAILED": {
+      "title": "音频引擎安装失败",
+      "body": "下载或校验失败。请重新安装。"
+    },
+    "ENGINE_CRASHED": {
+      "title": "音频引擎已停止",
+      "body": "它在任务中停止运行了。再试一次，引擎会自动重启。"
+    },
+    "MODEL_MISSING": {
+      "title": "模型文件不存在",
+      "body": "请从列表中重新下载模型。"
+    },
+    "MODEL_LOAD_FAILED": {
+      "title": "模型没能启动",
+      "body": "引擎加载它失败了。再试一次，或换一个更小的模型。"
+    },
+    "MODEL_INCOMPATIBLE": {
+      "title": "当前引擎无法运行这个模型",
+      "body": "请换一个模型，或更新音频引擎。"
+    },
+    "MODEL_NOT_LOADED": {
+      "title": "模型未运行",
+      "body": "它在任务开始前就停了。点生成会重新启动它。"
+    },
+    "OUT_OF_MEMORY": {
+      "title": "内存不足以加载这个模型",
+      "body": "关闭其他模型或应用，或换一个更小的模型。"
+    },
+    "UNSUPPORTED_BACKEND": {
+      "title": "这台电脑无法运行音频引擎",
+      "body": "没有适配该硬件的引擎构建。"
+    },
+    "UNSUPPORTED_MODE": {
+      "title": "另一个模型正在运行",
+      "body": "正在运行的模型无法生成这种音频。再试一次会启动合适的模型。"
+    },
+    "INVALID_REQUEST": {
+      "title": "这些设置无法使用",
+      "body": "检查文字和设置后重试。"
+    },
+    "REQUEST_REJECTED": {
+      "title": "模型拒绝了这些设置",
+      "body": "修改设置或文字后重试。"
+    },
+    "INVALID_OUTPUT": {
+      "title": "引擎没有返回音频",
+      "body": "再试一次，或换一个种子。"
+    },
+    "JOB_BUSY": {
+      "title": "引擎正忙",
+      "body": "另一个任务正在运行。等它结束后再试。"
+    },
+    "JOB_NOT_FOUND": {
+      "title": "任务已不存在",
+      "body": "引擎已经不认得这个任务了。"
+    },
+    "DISK_FULL": {
+      "title": "磁盘已满",
+      "body": "清理一些空间后重试。"
+    },
+    "BACKEND_IN_USE": {
+      "title": "模型正在使用中",
+      "body": "等任务结束后再试。"
+    }
+  },
+  "setup": {
+    "card": {
+      "downloadModel": "下载模型"
+    }
+  },
+  "progress": {
+    "label": "音频生成状态",
+    "modelLoading": "正在加载模型…",
+    "stopping": "正在停止…",
+    "elapsed": "{{seconds}} 秒",
+    "phase": {
+      "queued": "等待开始…",
+      "loading": "正在启动引擎…",
+      "generating": "生成中…",
+      "saving": "保存中…"
+    }
+  },
+  "notifications": {
+    "readyTitle": "音频已生成",
+    "readyBody": "你的音频生成完成了。",
+    "engineReadyBody": "音频引擎已就绪。"
+  }
+}

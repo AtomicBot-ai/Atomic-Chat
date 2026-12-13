@@ -31,5 +31,10 @@
   "personality": "个性",
   "capabilities": "能力",
   "instructionsDateHint": "提示：使用 {{current_date}} 插入今天的日期。",
-  "maxToolSteps": "最大工具步骤"
+  "maxToolSteps": "最大工具步骤",
+  "isDefault": "默认",
+  "defaultAssistantSection": "默认助手",
+  "defaultAssistantDesc": "新建对话时使用",
+  "allAssistants": "全部助手",
+  "none": "无"
 }

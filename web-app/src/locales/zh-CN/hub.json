@@ -162,5 +162,72 @@
     "selectionUnavailable": "The selected model is unavailable in this catalog. Choose another model.",
     "checkFailed": "Could not check the FastFlowLM model. Try again.",
     "installingEngine": "Installing FastFlowLM…"
+  },
+  "atomicEngine": {
+    "autoContext": "自动"
+  },
+  "loras": {
+    "title": "LoRA",
+    "chat": "聊天",
+    "video": "视频"
+  },
+  "drafters": {
+    "retry": "重试",
+    "off": "关闭",
+    "cancel": "取消",
+    "remove": "移除",
+    "download": "下载"
+  },
+  "feedTitle": "更多来自 Hugging Face",
+  "categoryVoice": "语音",
+  "sort": "排序",
+  "filters": {
+    "button": "筛选",
+    "label": "筛选模型",
+    "engine": "引擎",
+    "format": "格式"
+  },
+  "import": {
+    "button": "导入文件"
+  },
+  "table": {
+    "label": "本地模型",
+    "unknown": "未知",
+    "footnote": "这里的占用按下载体积与本机内存比较。实际运行时，上下文长度和引擎设置还会再占内存。",
+    "column": {
+      "model": "模型",
+      "parameters": "参数量",
+      "format": "格式",
+      "capabilities": "能力",
+      "downloadSize": "下载大小",
+      "thisDevice": "本机",
+      "engines": "引擎"
+    },
+    "loading": "加载中"
+  },
+  "categoryAudio": "音频",
+  "foundryLocal": {
+    "checking": "检查中…"
+  },
+  "liteRtLm": {
+    "checking": "检查中…"
+  },
+  "geniex": {
+    "checking": "检查中…",
+    "device": {
+      "cpu": "处理器"
+    }
+  },
+  "splash": {
+    "fileGroup": {
+      "vision": "视觉"
+    },
+    "noAdapter": "无",
+    "cancel": "取消"
+  },
+  "strata": {
+    "gpuAuto": "自动",
+    "reasoning": "推理",
+    "cancel": "取消"
   }
 }

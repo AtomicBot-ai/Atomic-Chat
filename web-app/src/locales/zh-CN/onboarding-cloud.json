@@ -1,0 +1,11 @@
+{
+  "providers": "云服务商",
+  "connected": "已连接",
+  "skip": "跳过",
+  "title": "云上的模型也能用。",
+  "lead": "接一个服务商，选择更多。本地模型会继续下载。",
+  "keyFor": "{{provider}} API 密钥",
+  "notVerified": "未验证",
+  "keyPlaceholder": "填入 API 密钥",
+  "connecting": "连接中…"
+}

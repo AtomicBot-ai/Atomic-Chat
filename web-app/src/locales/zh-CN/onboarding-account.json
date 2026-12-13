@@ -1,0 +1,15 @@
+{
+  "remote": {
+    "title": "远程访问",
+    "reason": "无论在哪，都能用手机或笔记本使用这台电脑上的模型。"
+  },
+  "skip": "跳过",
+  "title": "登录 Atomic Chat",
+  "everywhere": {
+    "title": "一次登录，处处可用",
+    "reason": "桌面应用、Atomic Server 和手机端共用同一个账户。"
+  },
+  "signedIn": "已登录",
+  "ready": "你的账户已在这台设备就绪。",
+  "emailMethod": "用邮箱继续"
+}
