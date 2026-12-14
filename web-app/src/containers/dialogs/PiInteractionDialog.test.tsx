@@ -308,6 +308,37 @@ it('announces a written questionnaire once on settlement and clears it on dismis
   expect(isInputWaiting(savedAgentInput('task'))).toBe(false)
 })
 
+it('presents written scheduling choices after reasoning and preserves the original message', () => {
+  const text =
+    'Мне нужно уточнить детали:\n1. **Что прибавлять?** (например, один, два?)\n- Когда начать?'
+  receive({ type: 'agent_start' })
+  receive({
+    type: 'message_end',
+    message: {
+      role: 'assistant',
+      timestamp: 45,
+      stopReason: 'stop',
+      content: [
+        { type: 'thinking', thinking: 'Check the schedule.' },
+        { type: 'text', text },
+      ],
+    },
+  })
+  expect(usePiStore.getState().threads.task.writtenQuestion).toBeUndefined()
+  receive({ type: 'agent_settled' })
+  const view = usePiStore.getState().threads.task
+  expect(view.writtenQuestion?.message.parts).toEqual([
+    { type: 'reasoning', text: 'Check the schedule.' },
+    { type: 'text', text: 'Мне нужно уточнить детали:\n- Когда начать?' },
+  ])
+  expect(savedAgentInput('task')).toMatchObject({
+    kind: 'questions',
+    writtenAt: 45,
+    questions: [{ question: 'Что прибавлять?', options: ['один', 'два'] }],
+  })
+  expect(view.messages.at(-1)?.parts.at(-1)).toEqual({ type: 'text', text })
+})
+
 it('restores unanswered choices after a cold restart and keeps a dismissed card closed', async () => {
   await act(async () => receive(group))
   usePiStore.setState({ threads: {} })
