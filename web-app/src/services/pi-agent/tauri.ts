@@ -7,6 +7,8 @@ export type PiStart = {
   threadId: string
   packageIds?: string[]
   planMode?: boolean
+  scheduled?: boolean
+  disableSkills?: boolean
   cwd: string
   sessionFile?: string
   baseUrl: string

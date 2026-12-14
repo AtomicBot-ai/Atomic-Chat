@@ -21,6 +21,8 @@ const EXPECTED_DESKTOP_ONLY = new Set([
   'pi_agent_clone_task',
   'pi_agent_start',
   'pi_agent_status',
+  'scheduled_preview',
+  'scheduled_tasks',
   'pi_agent_stop',
   'pi_agent_ui_respond',
   'pi_packages_import_folder',

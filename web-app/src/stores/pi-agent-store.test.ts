@@ -29,9 +29,10 @@ import { mergeProviderModels } from '@/lib/refresh-provider-models'
 import { TauriProvidersService } from '@/services/providers/tauri'
 import { ensureServedModelRunning } from '@/utils/servedModel'
 
-const { getActiveModels, pendingSwitch, captureStreamError, served } =
+const { startModel, getActiveModels, pendingSwitch, captureStreamError, served } =
   vi.hoisted(() => ({
     getActiveModels: vi.fn(),
+    startModel: vi.fn(),
     served: vi.fn(),
     pendingSwitch: vi.fn(),
     captureStreamError: vi.fn(),
@@ -68,7 +69,8 @@ const { threads } = vi.hoisted(() => ({
 }))
 vi.mock('@/hooks/useServiceHub', () => ({
   getServiceHub: () => ({
-    models: () => ({ getActiveModels }),
+    models: () => ({ getActiveModels, startModel }),
+    diffusion: () => ({ isSupported: () => false }),
     messages: () => ({
       fetchMessages: async () => [],
       createMessage: async () => {},
@@ -857,4 +859,86 @@ it.each([
   usePiStore.setState({ threads: { task: { ...emptyView, ...busy } } })
   expect(await cloneAgentTask('task')).toBeUndefined()
   expect(cloneSnapshot).not.toHaveBeenCalled()
+})
+
+it('loads the pinned model for a scheduled run without switching the interactive model', async () => {
+  startModel.mockResolvedValue(undefined)
+  getActiveModels
+    .mockResolvedValueOnce(['test'])
+    .mockResolvedValueOnce(['test', 'next'])
+  await sendAgent(
+    'task',
+    'review',
+    undefined,
+    (key) => key,
+    'follow_up',
+    false,
+    {
+      title: 'Review',
+      prompt: 'review',
+      provider: 'strata',
+      model: 'next',
+      cwd: '/work',
+      auto: false,
+      newChat: false,
+      notify: 'off',
+      tools: false,
+      skills: false,
+      schedule: {
+        frequency: 'daily',
+        date: '2026-01-01',
+        time: '12:00',
+        zone: 'UTC',
+        interval: 1,
+        weekdays: [],
+      },
+    }
+  )
+  expect(usePiStore.getState().threads.task).toMatchObject({
+    sessionModel: { provider: 'strata', id: 'next' },
+    scheduledNotify: 'off',
+    pendingPrompt: { text: 'review' },
+  })
+  expect(startModel).toHaveBeenCalledWith(
+    expect.objectContaining({ provider: 'strata' }),
+    'next',
+    true
+  )
+  expect(ensureServedModelRunning).not.toHaveBeenCalled()
+  expect(startPi).toHaveBeenCalledWith(
+    expect.objectContaining({
+      scheduled: true,
+      model: 'next',
+      provider: 'strata',
+      disableSkills: true,
+      packageIds: [],
+      connectors: [],
+      planMode: false,
+    }),
+    expect.any(Function)
+  )
+  expect(callPi).toHaveBeenCalledWith('task', 'prompt', {
+    message: 'review',
+    images: [],
+  })
+})
+
+it('opens an hourly proposal directly without starting a Pi turn or creating a task', async () => {
+  const request = 'Можешь сделать мне таску по расписанию которая каждый час прибавляла бы к числу 100 по 10'
+  vi.mocked(invoke).mockResolvedValueOnce({ tasks: [], receipts: {} }).mockResolvedValueOnce(Date.now() + 3600000)
+  await sendAgent('task', request, undefined, key => key)
+  const { messages, pendingPrompt, error } = usePiStore.getState().threads.task
+  expect(error).toBeUndefined()
+  expect(pendingPrompt).toBeUndefined()
+  expect(messages).toMatchObject([
+    {role:'user',parts:[{text:request}]},
+    {role:'assistant',parts:[{ type:'tool-schedule_task', state:'output-available',
+      input: {frequency:'hourly', interval:1, prompt:expect.stringContaining('к числу 100 по 10')} }]}
+  ])
+  expect(startPi).not.toHaveBeenCalled()
+  expect(vi.mocked(invoke).mock.calls.map(([name])=>name)).toEqual(['scheduled_tasks','scheduled_preview'])
+  expect(invoke).toHaveBeenCalledWith('scheduled_tasks',{change:null})
+  vi.mocked(attachPi).mockResolvedValue(true)
+  await reconnectAgent('task')
+  expect(usePiStore.getState().threads.task.messages).toEqual(messages)
 })

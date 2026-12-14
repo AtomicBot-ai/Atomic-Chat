@@ -2,6 +2,7 @@ import { startNewChat, projectDestination, useChatMode } from '@/lib/pi/navigati
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import {
   Activity,
+  CalendarClock,
   AudioLines,
   Blocks,
   CircleUserRound,
@@ -74,6 +75,14 @@ function WorkspaceNavigation({
             <span>{mode === 'agent' ? t('chat:pi.new') : t('common:newChat')}</span>
           </SidebarMenuButton>
         </SidebarMenuItem>
+        {IS_TAURI && (IS_MACOS || IS_LINUX || IS_WINDOWS) && (
+          <NavRow
+            to="/scheduled"
+            label={t('chat:scheduled.title')}
+            icon={<CalendarClock size={16} />}
+            active={isPathActive(pathname, '/scheduled')}
+          />
+        )}
         {/* Local image and video generation need the native plugin that
             supervises sd-server, so the rows are gated rather than shown and
             then refused. */}

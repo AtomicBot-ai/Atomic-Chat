@@ -13,7 +13,7 @@ import {
 
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useModelCompatibilitySync } from '@/hooks/useModelSetup'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useMCPServers, DEFAULT_MCP_SETTINGS } from '@/hooks/useMCPServers'
 import { useAssistant, defaultAssistant } from '@/hooks/useAssistant'
 import { useNavigate } from '@tanstack/react-router'
@@ -317,6 +317,25 @@ export function DataProvider() {
   const { setServers, setSettings } = useMCPServers()
   const { setAssistants, initializeWithLastUsed } = useAssistant()
   const { setThreads } = useThreads()
+  const [threadsReady, setThreadsReady] = useState(false)
+  const [serverReady, setServerReady] = useState(false)
+  useEffect(() => {
+    if (
+      !IS_TAURI ||
+      !(IS_WINDOWS || IS_MACOS || IS_LINUX) ||
+      !threadsReady ||
+      !serverReady
+    ) return
+    let cancelled = false
+    let stop: (() => void) | undefined
+    void import('@/lib/scheduled/runner').then(({ startScheduler }) => {
+      if (!cancelled) stop = startScheduler()
+    })
+    return () => {
+      cancelled = true
+      stop?.()
+    }
+  }, [threadsReady, serverReady])
   const navigate = useNavigate()
   const serviceHub = useServiceHub()
   const { checkForUpdate } = useAppUpdater()
@@ -511,6 +530,7 @@ export function DataProvider() {
       .fetchThreads()
       .then((threads) => {
         setThreads(threads)
+        setThreadsReady(true)
       })
   }, [serviceHub, setThreads])
 
@@ -1003,7 +1023,7 @@ export function DataProvider() {
       }
     }
 
-    autoStartServer()
+    void autoStartServer().finally(() => setServerReady(true))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serviceHub])
 

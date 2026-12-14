@@ -732,16 +732,16 @@ pub(crate) enum WindowsClose {
     Quit,
 }
 
-/// Windows hides to the tray only while quitting would lose work: a reply still streaming from a
-/// local engine, or a model download (or archive unpack) still running. An idle close quits as it
-/// always has. Without a tray there is no way back and no "Quit", so a close always quits.
+/// On Windows keep streams, downloads and scheduled work alive in the tray.
+/// Closing an idle window or a window without a tray still quits.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub(crate) fn windows_close_action(
     tray_present: bool,
     streams_in_flight: usize,
     active_downloads: usize,
+    scheduled: bool,
 ) -> WindowsClose {
-    if tray_present && (streams_in_flight > 0 || active_downloads > 0) {
+    if tray_present && (streams_in_flight > 0 || active_downloads > 0 || scheduled) {
         WindowsClose::HideToTray
     } else {
         WindowsClose::Quit
@@ -895,14 +895,22 @@ fn setup_window_theme_listener<R: Runtime>(
             let tray_present = app_handle_clone.tray_by_id("tray").is_some();
             api.prevent_close();
             let _ = window_for_close.hide();
-            match windows_close_action(tray_present, streams, downloads) {
+            let scheduled = app_handle_clone
+                .state::<crate::core::scheduled_tasks::Scheduler>()
+                .keep_alive
+                .load(std::sync::atomic::Ordering::Acquire);
+            match windows_close_action(tray_present, streams, downloads, scheduled) {
                 WindowsClose::HideToTray => {
                     log::info!(
                         "Close hides to the tray: {streams} stream(s) and {downloads} download(s) running"
                     );
                     crate::core::notifications::show_close_to_tray_notice_once(
                         &app_handle_clone,
-                        close_to_tray_notice_body(streams, downloads),
+                        if scheduled {
+                            "Atomic Chat keeps running scheduled tasks in the tray. Choose Quit in the tray menu to exit."
+                        } else {
+                            close_to_tray_notice_body(streams, downloads)
+                        },
                     );
                 }
                 WindowsClose::Quit => app_handle_clone.exit(0),
@@ -918,16 +926,30 @@ mod close_and_exit_tests {
 
     #[test]
     fn a_windows_close_hides_to_the_tray_only_while_work_would_be_lost() {
-        assert_eq!(windows_close_action(true, 0, 0), WindowsClose::Quit);
-        assert_eq!(windows_close_action(true, 1, 0), WindowsClose::HideToTray);
-        assert_eq!(windows_close_action(true, 0, 2), WindowsClose::HideToTray);
-        assert_eq!(windows_close_action(true, 3, 1), WindowsClose::HideToTray);
+        assert_eq!(
+            windows_close_action(true, 0, 0, true),
+            WindowsClose::HideToTray
+        );
+        assert_eq!(windows_close_action(false, 0, 0, true), WindowsClose::Quit);
+        assert_eq!(windows_close_action(true, 0, 0, false), WindowsClose::Quit);
+        assert_eq!(
+            windows_close_action(true, 1, 0, false),
+            WindowsClose::HideToTray
+        );
+        assert_eq!(
+            windows_close_action(true, 0, 2, false),
+            WindowsClose::HideToTray
+        );
+        assert_eq!(
+            windows_close_action(true, 3, 1, false),
+            WindowsClose::HideToTray
+        );
     }
 
     #[test]
     fn without_a_tray_a_windows_close_always_quits() {
-        assert_eq!(windows_close_action(false, 0, 0), WindowsClose::Quit);
-        assert_eq!(windows_close_action(false, 1, 1), WindowsClose::Quit);
+        assert_eq!(windows_close_action(false, 0, 0, false), WindowsClose::Quit);
+        assert_eq!(windows_close_action(false, 1, 1, false), WindowsClose::Quit);
     }
 
     #[test]

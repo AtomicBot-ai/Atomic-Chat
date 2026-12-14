@@ -1,5 +1,7 @@
 import {
   memo,
+  lazy,
+  Suspense,
   useState,
   useCallback,
   type ComponentPropsWithoutRef,
@@ -581,13 +583,29 @@ export const MessageItem = memo(
       )
     }
 
-    const traceBlocks = useMemo(
-      () =>
-        buildTraceBlocks(message, {
-          ensureActivity: isRequestActive,
-        }),
-      [message, isRequestActive]
-    )
+    const { traceBlocks, cards } = useMemo(() => {
+      const cards = new Map<string, string>()
+      const parts = message.parts.filter((part) => {
+        if (
+          part.type !== 'tool-schedule_task' ||
+          part.state !== 'output-available' ||
+          typeof part.output !== 'string'
+        ) return true
+        try {
+          const receipt = JSON.parse(part.output)?.scheduledProposal
+          if (typeof receipt !== 'string') return true
+          cards.set(part.toolCallId, receipt)
+          return false
+        } catch {
+          // List results and validation errors remain ordinary tool activity.
+          return true
+        }
+      })
+      const traceBlocks = buildTraceBlocks(cards.size ? { ...message, parts } : message, {
+        ensureActivity: isRequestActive,
+      })
+      return { traceBlocks, cards }
+    }, [message, isRequestActive])
 
     // A message with only attachments has no text block to anchor the editor
     // to — `buildTraceBlocks` drops blank text parts — so it gets a standalone
@@ -616,6 +634,13 @@ export const MessageItem = memo(
               return null
           }
         })}
+
+        {message.role === 'assistant' &&
+          Array.from(cards, ([id, receipt]) => (
+            <Suspense key={id} fallback={null}>
+              <ScheduleCard receipt={receipt} />
+            </Suspense>
+          ))}
 
         {isEditing && !firstTextBlockKey && renderEditor('inline-editor')}
 
@@ -759,3 +784,7 @@ export const MessageItem = memo(
 )
 
 MessageItem.displayName = 'MessageItem'
+
+const ScheduleCard = lazy(() =>
+  import('./scheduled/ScheduleCard').then((m) => ({ default: m.StoredScheduleCard }))
+)

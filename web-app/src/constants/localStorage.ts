@@ -43,6 +43,7 @@ export const localStorageKey = {
   // dismissed. Survives a restart so the offer is not lost with the session.
   onboardingModelReminder: 'atomic-onboarding-model-reminder',
   agentMode: 'agent-mode',
+  scheduleCards: 'schedule-cards',
   factoryResetPending: 'factory-reset-pending',
   lastSeenVersion: 'last-seen-version',
   threadNotifications: 'thread-notifications',

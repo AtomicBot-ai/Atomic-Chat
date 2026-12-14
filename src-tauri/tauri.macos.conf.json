@@ -6,6 +6,7 @@
     "windows": [
       {
         "label": "main",
+        "backgroundThrottling": "throttle",
         "title": "Atomic Chat",
         "devtools": true,
         "width": 1200,

@@ -87,7 +87,9 @@ pub async fn pi_agent_start<R: Runtime>(
         request.cwd =
             crate::core::chat_exec::workdir::ensure_chat_workdir(&data, &request.thread_id)?.root;
     }
-    request.skills = bridge::enabled_skills(&data, &request.connectors)?;
+    if !request.disable_skills {
+        request.skills = bridge::enabled_skills(&data, &request.connectors)?;
+    }
     if request.project_id.is_some() {
         request
             .connectors

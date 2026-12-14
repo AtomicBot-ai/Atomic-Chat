@@ -1,3 +1,5 @@
+import { directSchedule, scheduleStream } from './scheduled/direct'
+import { scheduleTool } from '../../../src-tauri/src/core/pi_agent/extension/schedule'
 import { useDsparkSelection } from '@/services/drafters'
 import {
   modelSamplingParams,
@@ -859,6 +861,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           (tool) => !(execTools.length > 0 && isChatExecTool(tool.name))
         ),
         ...execTools,
+        ...(IS_TAURI && (IS_WINDOWS || IS_MACOS || IS_LINUX) ? [scheduleTool] : []),
       ],
       disabledToolKeys
     )
@@ -1726,6 +1729,19 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     await settleMcpActivationsBeforeSend(options.abortSignal)
     await this.refreshTools()
     ttftMark('gammaEnd')
+
+    const last = options.messages.at(-1)
+    if (
+      this.tools[scheduleTool.name] &&
+      options.trigger === 'submit-message' &&
+      last?.role === 'user' &&
+      last.parts.length === 1 &&
+      last.parts[0].type === 'text'
+    ) {
+      const card = await directSchedule(this.threadId ?? options.chatId, last.parts[0].text)
+      options.abortSignal?.throwIfAborted()
+      if (card) return scheduleStream(card)
+    }
 
     // Capture the effective provider name early so the Anthropic serial
     // tool-use repair later uses the same value that was used to create the
