@@ -277,7 +277,7 @@ export function recordPiError(
       .updateThread(id, { metadata: { piFailures: failures } })
 }
 
-function persistContext(id: string) {
+function changedContext(id: string) {
   const { context, sessionModel } = current(id)
   if (!context || !sessionModel) return
   const { tokens, contextWindow } = context
@@ -290,9 +290,19 @@ function persistContext(id: string) {
     saved.tokens === tokens
   )
     return
-  store.updateThread(id, {
-    metadata: { piContext: { model: sessionModel, tokens, contextWindow } },
-  })
+  return { model: sessionModel, tokens, contextWindow }
+}
+
+function persistContext(id: string) {
+  const piContext = changedContext(id)
+  if (piContext) useThreads.getState().updateThread(id, { metadata: { piContext } })
+}
+
+// A closed session's models.json may still have the old fallback (#500).
+// A running Pi process reports its actual window and takes precedence.
+function savedRemoteWindow(model?: ThreadModel) {
+  if (model && !isLocalProvider(model.provider))
+    return getModelContextLength(model.id, model.provider)
 }
 
 export async function openAgentHistory(id: string) {
@@ -342,6 +352,13 @@ export async function reconnectAgent(id: string) {
       finishPiRun(id, 'unobserved')
       const saved = savedAgentInput(id)
       const view = current(id)
+      const contextWindow = savedRemoteWindow(view.sessionModel)
+      if (contextWindow && contextWindow !== view.context?.contextWindow) {
+        update(id, {
+          context: { contextWindow, tokens: view.context?.tokens ?? null },
+        })
+        persistContext(id)
+      }
       const last = view.messages.at(-1)
       const useSavedQuestions =
         saved?.kind === 'questions' &&
@@ -703,15 +720,21 @@ function receive(id: string, serial: number, event: PiEvent) {
       const sameModel =
         model?.id === event.modelId &&
         (!event.provider || event.provider === model.provider)
+      // Only a saved profile omits the provider. Its event may arrive
+      // after attachPi has already returned.
+      const remoteWindow = sameModel && !event.provider
+        ? savedRemoteWindow(model)
+        : undefined
+      const contextWindow = remoteWindow ?? event.contextWindow
       if (
         event.tokens !== undefined ||
         !sameModel ||
-        view.context?.contextWindow !== event.contextWindow
+        view.context?.contextWindow !== contextWindow
       ) {
         update(id, {
           context: {
-            contextWindow: event.contextWindow,
-            tokens: event.tokens ?? null,
+            contextWindow,
+            tokens: event.tokens ?? (remoteWindow ? view.context?.tokens ?? null : null),
           },
           sessionModel: event.provider
             ? { id: event.modelId, provider: event.provider }
@@ -719,7 +742,7 @@ function receive(id: string, serial: number, event: PiEvent) {
               ? model
               : undefined,
         })
-        if (event.tokens !== undefined) persistContext(id)
+        if (event.tokens !== undefined || remoteWindow) persistContext(id)
       }
       break
     }
@@ -1269,9 +1292,14 @@ export async function sendAgent(
     )
     signal.throwIfAborted()
     if (generation.get(id) !== serial) return
-    if (agent.sessionFile !== info.sessionFile)
+    // Save the remote window with the session path, even before usage arrives.
+    const piContext = localModel ? undefined : changedContext(id)
+    if (agent.sessionFile !== info.sessionFile || piContext)
       useThreads.getState().updateThread(id, {
-        metadata: { agent: { ...agent, sessionFile: info.sessionFile } },
+        metadata: {
+          agent: { ...agent, sessionFile: info.sessionFile },
+          ...(piContext && { piContext }),
+        },
       })
     const [commands, state] = await Promise.all([
       callPi<{ commands: PackageCommand[] }>(id, 'get_commands'),

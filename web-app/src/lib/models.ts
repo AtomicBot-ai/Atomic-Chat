@@ -5,6 +5,7 @@ import type {
   ModelQuant,
 } from '@/services/models/types'
 import { ModelCapabilities } from '@/types/models'
+import type { DiscoveredModel } from '@/services/providers/types'
 import { isLocalProvider } from '@/utils/registerRemoteProvider'
 
 export function isAtomicChatRepo(
@@ -63,6 +64,27 @@ export const getModelCapabilities = (
     supportsToolCalls ? ModelCapabilities.TOOLS : undefined,
     supportsImages.includes(modelId) ? ModelCapabilities.VISION : undefined,
   ].filter(Boolean) as string[]
+}
+
+// Listing metadata can change while the id stays the same. Keep user edits.
+export function modelFromListing(
+  provider: string,
+  { id, contextLength }: DiscoveredModel,
+  existing?: Model
+): Model {
+  if (existing) {
+    return contextLength && contextLength !== existing.contextLength
+      ? { ...existing, contextLength }
+      : existing
+  }
+  return {
+    id,
+    model: id,
+    name: id,
+    capabilities: getModelCapabilities(provider, id),
+    version: '1.0',
+    ...(contextLength && { contextLength }),
+  }
 }
 
 /**

@@ -15,7 +15,7 @@ import { IconPlus } from '@tabler/icons-react'
 import { useState } from 'react'
 import { getProviderTitle } from '@/lib/utils'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { getModelCapabilities } from '@/lib/models'
+import { modelFromListing } from '@/lib/models'
 import { toast } from 'sonner'
 
 type DialogAddModelProps = {
@@ -47,13 +47,10 @@ export const DialogAddModel = ({ provider, trigger }: DialogAddModelProps) => {
     }
 
     // Create the new model
-    const newModel = {
-      id: modelId,
-      model: modelId,
-      name: modelId,
-      capabilities: getModelCapabilities(provider.provider, modelId),
-      version: '1.0',
-    }
+    const newModel = modelFromListing(
+      provider.provider,
+      models.find((model) => model.id === modelId) ?? { id: modelId }
+    )
 
     // Update the provider with the new model
     const updatedModels = [...provider.models, newModel]
@@ -105,7 +102,7 @@ export const DialogAddModel = ({ provider, trigger }: DialogAddModelProps) => {
             key={`${provider.provider}-${provider.base_url || ''}`}
             value={modelId}
             onChange={setModelId}
-            models={models}
+            models={models.map((model) => model.id)}
             loading={loading}
             error={error}
             onRefresh={refetch}

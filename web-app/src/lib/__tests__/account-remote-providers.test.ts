@@ -21,7 +21,7 @@ import {
 import type { RemoteProviderConnection } from '@/services/account/remote-types'
 
 const fetchModels = vi.fn(
-  async (): Promise<string[]> => ['qwen3-8b', 'gemma-3']
+  async () => [{ id: 'qwen3-8b' }, { id: 'gemma-3' }]
 )
 const hub = { providers: () => ({ fetchModelsFromProvider: fetchModels }) }
 
@@ -166,7 +166,7 @@ describe('account remote providers', () => {
     expect(modelIds()).toEqual(['qwen3-8b', 'gemma-3'])
     expect(registry.register).toHaveBeenCalledTimes(2)
 
-    fetchModels.mockResolvedValueOnce(['llama-4'])
+    fetchModels.mockResolvedValueOnce([{ id: 'llama-4' }])
     await sync([studio])
     expect(modelIds()).toEqual(['qwen3-8b', 'gemma-3'])
     await sync([studio], { refreshModels: true })
@@ -192,7 +192,7 @@ describe('account remote providers', () => {
   it('lists the models again for a newer address list at the same address', async () => {
     await sync([studio])
     fetchModels.mockClear()
-    fetchModels.mockResolvedValueOnce(['llama-4'])
+    fetchModels.mockResolvedValueOnce([{ id: 'llama-4' }])
 
     await sync([{ ...studio, endpointsSeq: 2 }])
 
@@ -213,7 +213,7 @@ describe('account remote providers', () => {
     expect(byName('Studio Mac (remote)')).toBeDefined()
     expect(fetchModels).not.toHaveBeenCalled()
 
-    fetchModels.mockResolvedValueOnce(['llama-4'])
+    fetchModels.mockResolvedValueOnce([{ id: 'llama-4' }])
     await sync([studio])
     expect(fetchModels).toHaveBeenCalledTimes(1)
     expect(modelIds()).toEqual(['llama-4'])

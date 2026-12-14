@@ -16,7 +16,7 @@ import { ExtensionManager } from '@/lib/extension'
 import { fetch as fetchTauri } from '@tauri-apps/plugin-http'
 import { invoke } from '@tauri-apps/api/core'
 import { DefaultProvidersService } from './default'
-import type { EndpointCheckResult } from './types'
+import type { DiscoveredModel, EndpointCheckResult } from './types'
 import { getModelCapabilities } from '@/lib/models'
 import { isEngineHidden } from '@/lib/provider-visibility'
 import { getProviderTitle } from '@/lib/utils'
@@ -63,10 +63,13 @@ function classifyLocalFetchError(
 }
 
 /**
- * Extract model ids from the parsed body of a `/models` endpoint. Handles the
+ * Extract model ids and context windows from the parsed body of a `/models` endpoint. Handles the
  * OpenAI shape (`{ data: [{ id }] }`), a bare array, and `{ models: [...] }`.
  */
-function extractModelIds(rawText: string, providerLabel: string): string[] {
+function extractModels(
+  rawText: string,
+  providerLabel: string
+): DiscoveredModel[] {
   let data: unknown
   try {
     data = JSON.parse(rawText) as unknown
@@ -79,23 +82,13 @@ function extractModelIds(rawText: string, providerLabel: string): string[] {
   const obj =
     data && typeof data === 'object' ? (data as Record<string, unknown>) : null
 
-  const idOf = (model: unknown): string =>
-    typeof model === 'string'
-      ? model
-      : model && typeof model === 'object' && 'id' in model
-        ? String((model as { id?: unknown }).id ?? '')
-        : ''
-
-  let ids: string[]
-  if (obj && Array.isArray(obj.data)) {
-    // OpenAI shape: { data: [{ id }] }
-    ids = (obj.data as unknown[]).map(idOf).filter(Boolean)
+  let entries: unknown[]
+  if (Array.isArray(obj?.data)) {
+    entries = obj.data
   } else if (Array.isArray(data)) {
-    // Bare array: ["id", …] or [{ id }, …]
-    ids = data.map(idOf).filter(Boolean)
-  } else if (obj && Array.isArray(obj.models)) {
-    // Alternative shape: { models: [...] }
-    ids = (obj.models as unknown[]).map(idOf).filter(Boolean)
+    entries = data
+  } else if (Array.isArray(obj?.models)) {
+    entries = obj.models
   } else {
     // An error envelope served with a 2xx (some gateways do this for an
     // invalid token) used to read as "this server has no models" (#293).
@@ -116,7 +109,34 @@ function extractModelIds(rawText: string, providerLabel: string): string[] {
 
   // Some aggregators (e.g. AIML API) list the same model id more than once —
   // dedupe so the UI doesn't show identical rows. Preserve first-seen order.
-  return Array.from(new Set(ids))
+  const models = new Map<string, DiscoveredModel>()
+  for (const entry of entries) {
+    const row = entry as {
+      id?: unknown
+      context_length?: unknown
+      contextWindow?: unknown
+      max_model_len?: unknown
+      max_context_length?: unknown
+      limit?: { context?: unknown }
+      meta?: { n_ctx?: unknown }
+    } | null
+    const id = typeof entry === 'string' ? entry : String(row?.id ?? '')
+    if (!id || models.get(id)?.contextLength) continue
+    // Pi accepts a u32 window. Output limits describe a different budget.
+    const contextLength = [
+      row?.context_length,
+      row?.contextWindow,
+      row?.max_model_len,
+      row?.max_context_length,
+      row?.limit?.context,
+      row?.meta?.n_ctx,
+    ].find(
+      (n): n is number =>
+        typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= 0xffffffff
+    )
+    models.set(id, contextLength ? { id, contextLength } : { id })
+  }
+  return Array.from(models.values())
 }
 
 /**
@@ -247,7 +267,7 @@ export async function checkProviderEndpoint(
     }
     const latencyMs = Math.round(performance.now() - attemptStarted)
     try {
-      const modelCount = extractModelIds(rawText, label).length
+      const modelCount = extractModels(rawText, label).length
       return { ok: true, latencyMs, modelCount }
     } catch (err) {
       // It answered, but not with a model list (an HTML page, an error
@@ -594,7 +614,7 @@ export class TauriProvidersService extends DefaultProvidersService {
     }
   }
 
-  async fetchModelsFromProvider(provider: ModelProvider): Promise<string[]> {
+  async fetchModelsFromProvider(provider: ModelProvider): Promise<DiscoveredModel[]> {
     if (!provider.base_url) {
       throw new Error('Provider must have base_url configured')
     }
@@ -631,11 +651,11 @@ export class TauriProvidersService extends DefaultProvidersService {
             headers,
             timeoutSecs: 30,
           })
-          const ids = extractModelIds(rawText, label)
+          const models = extractModels(rawText, label)
           console.info(
-            `[providers:${provider.provider}] parsed ${ids.length} model ids (url=${url}, attempt=${attempt})`
+            `[providers:${provider.provider}] parsed ${models.length} models (url=${url}, attempt=${attempt})`
           )
-          return ids
+          return models
         } catch (err) {
           lastError = err
           const msg = err instanceof Error ? err.message : String(err)

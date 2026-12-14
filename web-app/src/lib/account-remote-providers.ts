@@ -15,7 +15,7 @@ import { cloneDeep } from 'lodash'
 
 import { openAIProviderSettings } from '@/constants/providers'
 import { useModelProvider } from '@/hooks/useModelProvider'
-import { getModelCapabilities } from '@/lib/models'
+import { modelFromListing } from '@/lib/models'
 import { buildBaseUrlUpdate } from '@/lib/provider-base-url'
 import { buildApiKeyUpdate } from '@/lib/provider-api-key'
 import type { ServiceHub } from '@/services'
@@ -59,19 +59,12 @@ async function refreshModels(name: string, hub: Deps): Promise<void> {
   const current = useModelProvider.getState().getProviderByName(name)
   if (!current) return
   try {
-    const ids = await hub.providers().fetchModelsFromProvider(current)
+    const listing = await hub.providers().fetchModelsFromProvider(current)
     const latest = useModelProvider.getState().getProviderByName(name)
     if (!latest) return
     const existing = new Map(latest.models.map((model) => [model.id, model]))
-    const models = Array.from(new Set(ids)).map(
-      (id) =>
-        existing.get(id) ?? {
-          id,
-          model: id,
-          name: id,
-          capabilities: getModelCapabilities(name, id),
-          version: '1.0',
-        }
+    const models = listing.map((entry) =>
+      modelFromListing(name, entry, existing.get(entry.id))
     )
     useModelProvider.getState().updateProvider(name, { models })
   } catch (error) {
