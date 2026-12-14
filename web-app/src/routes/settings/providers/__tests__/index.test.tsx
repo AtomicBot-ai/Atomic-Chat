@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -85,7 +85,8 @@ vi.mock('@/hooks/useBackendUpdater', () => ({
 }))
 vi.mock('sonner', () => ({ toast }))
 
-vi.mock('@/lib/provider-visibility', () => ({
+vi.mock('@/lib/provider-visibility', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/provider-visibility')>()),
   refreshAppManagedProviders: vi.fn().mockResolvedValue(false),
 }))
 
@@ -618,7 +619,9 @@ describe('Inference engines overview', () => {
       })
       return true
     })
-    renderPage()
+    await act(async () => {
+      renderPage()
+    })
 
     expect(
       await screen.findByTestId('engine-row-tensorrt-llm')

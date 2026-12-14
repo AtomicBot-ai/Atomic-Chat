@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { HUB_ENGINES, type HubEngine } from '@/lib/hub-model-engines'
+import { isEngineExcluded } from '@/lib/platform/engine'
 import type { ModelFormat } from '@/lib/model-card'
 
 /**
@@ -15,6 +16,7 @@ export function useHubEngines(
     state.providers.some((provider) => provider.provider === 'llamacpp')
   )
   const hasAtomic = useModelProvider((state) =>
+    !isEngineExcluded('atomic-engine') &&
     state.providers.some((p) => p.provider === 'atomic-engine')
   )
   const hasSplash = useModelProvider((state) =>

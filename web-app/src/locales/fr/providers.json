@@ -683,6 +683,7 @@
     "findModels": "Modèles Bonsai"
   },
   "overview": {
+    "unavailable": "Indisponibles sur cet appareil",
     "language": "Modèles de langage",
     "media": "Modèles multimédias",
     "voice": "Modèles vocaux",
@@ -696,6 +697,7 @@
       "disabled": "Désactivé"
     },
     "updateStatus": {
+      "unavailable": "Indisponible",
       "updating": "Mise à jour…",
       "available": "Mise à jour disponible",
       "upToDate": "À jour",

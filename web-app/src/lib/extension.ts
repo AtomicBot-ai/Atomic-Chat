@@ -1,6 +1,7 @@
 import { AIEngine, BaseExtension, ExtensionTypeEnum } from '@janhq/core'
 
 import { getServiceHub } from '@/hooks/useServiceHub'
+import { isEngineExcluded } from '@/lib/platform/engine'
 
 /**
  * Extension manifest object.
@@ -72,15 +73,15 @@ export class ExtensionManager {
    * @param extension - The extension to register.
    */
   register<T extends BaseExtension>(name: string, extension: T) {
+    const provider = 'provider' in extension ? extension.provider : undefined
+    if (typeof provider === 'string' && isEngineExcluded(provider)) return
+
     // Register for naming use
     this.extensions.set(name, extension)
 
     // Register AI Engines
-    if ('provider' in extension && typeof extension.provider === 'string') {
-      this.engines.set(
-        extension.provider as unknown as string,
-        extension as unknown as AIEngine
-      )
+    if (typeof provider === 'string') {
+      this.engines.set(provider, extension as unknown as AIEngine)
     }
   }
 

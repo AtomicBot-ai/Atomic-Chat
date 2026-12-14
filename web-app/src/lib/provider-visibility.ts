@@ -37,6 +37,23 @@ export function isEngineHidden(engine: unknown): boolean {
   return isGated(engine) && engine.isHidden()
 }
 
+/** An extension still waiting for a hardware check has no verdict yet. */
+export function isEngineUnsupported(
+  name: string,
+  { missingFromHost, checkedVisibility }: {
+    missingFromHost: boolean
+    checkedVisibility: boolean
+  }
+): boolean {
+  const engine = EngineManager.instance().get(name)
+  if (isGated(engine)) {
+    return (
+      checkedVisibility && (engine.visibilityKnown?.() ?? true) && engine.isHidden()
+    )
+  }
+  return !engine && missingFromHost
+}
+
 export interface ProviderVisibilityStore {
   providers: Array<{ provider: string; settings?: Array<{ key: string }> }>
   setProviders(providers: ModelProvider[]): void

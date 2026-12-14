@@ -109,7 +109,9 @@
     }
   },
   "overview": {
+    "unavailable": "이 기기에서 사용할 수 없음",
     "updateStatus": {
+      "unavailable": "사용 불가",
       "noActiveBuild": "활성 빌드 없음"
     }
   },

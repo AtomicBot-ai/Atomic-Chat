@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-586 records, 2026-05-19 → 2026-12-14.
+587 records, 2026-05-19 → 2026-12-14.
 
 ---
 
@@ -442,8 +442,9 @@ decision is reversed, add a new one that says which record it supersedes.
 ## UI / UX (2)
 - **2026-10-20** — [Show hosted providers on Cloud and the user's own servers on Custom Endpoint](2026-10-20-show-hosted-providers-on-cloud-and-own-servers-on-custom-endpoint.md)
 - **2026-10-20** — [List everything downloaded on a Downloads page](2026-10-20-list-everything-downloaded-on-a-downloads-page.md)
-## UI / UX (135)
+## UI / UX (136)
 
+- **2026-12-14** — [List unavailable engines separately in Models Hub](2026-12-14-list-unavailable-engines.md)
 - **2026-12-11** — [Recommend hardware-specific models on first run](2026-12-11-recommend-hardware-models-on-first-run.md)
 - **2026-12-10** — [Choose a model and engine on first run](2026-12-10-choose-model-and-engine-on-first-run.md)
 - **2026-11-05** — [Link to an engine's settings on its unfolded row](2026-11-05-link-to-an-engines-settings-on-its-unfolded-row.md) — the picker's gear, Logs, Hub install and update links open Inference engines with the row unfolded; the engine's page keeps only its models; supersedes in part 2026-10-20.

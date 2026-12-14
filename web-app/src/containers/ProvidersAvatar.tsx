@@ -11,7 +11,7 @@ const ProvidersAvatar = ({
   provider,
   className = 'size-4.5',
 }: {
-  provider: ProviderObject
+  provider: Pick<ProviderObject, 'provider'>
   /** Sizing override. Applied to every branch so the letter fallback and the
    *  logo stay the same size. */
   className?: string

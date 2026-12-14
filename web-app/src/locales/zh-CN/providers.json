@@ -107,7 +107,9 @@
     }
   },
   "overview": {
+    "unavailable": "此设备上不可用",
     "updateStatus": {
+      "unavailable": "不可用",
       "noActiveBuild": "无活动构建"
     }
   },

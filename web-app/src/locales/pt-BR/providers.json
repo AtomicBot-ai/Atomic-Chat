@@ -106,7 +106,9 @@
     }
   },
   "overview": {
+    "unavailable": "Indisponíveis neste dispositivo",
     "updateStatus": {
+      "unavailable": "Indisponível",
       "noActiveBuild": "Nenhuma build ativa"
     }
   },

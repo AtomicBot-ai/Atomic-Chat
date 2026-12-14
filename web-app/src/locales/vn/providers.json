@@ -107,7 +107,9 @@
     }
   },
   "overview": {
+    "unavailable": "Không khả dụng trên thiết bị này",
     "updateStatus": {
+      "unavailable": "Không khả dụng",
       "noActiveBuild": "Không có bản dựng hoạt động"
     }
   },

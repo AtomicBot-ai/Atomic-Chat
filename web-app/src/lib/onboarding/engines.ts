@@ -1,3 +1,4 @@
+import { isEngineExcluded } from '@/lib/platform/engine'
 import {
   parseHubFileUrl,
   prismCatalogRequest,
@@ -111,7 +112,7 @@ export function onboardingEngines({
     description: EngineOption['description']
   ) => {
     const builds = engines[id]
-    if (!providers.includes(id) || !builds) return
+    if (isEngineExcluded(id) || !providers.includes(id) || !builds) return
     if (builds.active) options.push({ id, description })
     else if (builds.latest)
       options.push({

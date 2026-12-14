@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import {
@@ -9,12 +9,18 @@ import {
   Download,
   LoaderCircle,
   Mic,
+  MonitorOff,
   RefreshCw,
   Rocket,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import {
   VOICE_MODEL_ID,
   VOICE_MODEL_NAME,
@@ -45,11 +51,19 @@ import {
 import { InstalledEngineBuilds } from '@/containers/engines/InstalledEngineBuilds'
 import { extractModelErrorMessage } from '@/lib/modelErrorMessage'
 import { PlatformFeatures } from '@/lib/platform/const'
+import { isEngineExcluded } from '@/lib/platform/engine'
 import { PlatformFeature } from '@/lib/platform/types'
 import { sortProvidersForSettings } from '@/lib/providerOrder'
-import { refreshAppManagedProviders } from '@/lib/provider-visibility'
+import {
+  isEngineUnsupported,
+  refreshAppManagedProviders,
+} from '@/lib/provider-visibility'
 import { cn, getProviderTitle } from '@/lib/utils'
-import type { EngineId, EngineVersions } from '@/services/engines/types'
+import {
+  ENGINE_IDS,
+  type EngineId,
+  type EngineVersions,
+} from '@/services/engines/types'
 import { useAudioGenerationStore } from '@/stores/audio-generation-store'
 import { useEngineVersionsStore } from '@/stores/engine-versions-store'
 
@@ -59,20 +73,21 @@ const MEDIA_ENGINE: EngineId = 'sd-cpp'
 const AUDIO_ENGINE: EngineId = 'audio-cpp'
 
 /**
- * The local language engines this machine lists: MLX on macOS only, the
+ * The local language engines this machine lists: MLX and Splash on macOS, the
  * TurboQuant fork behind its platform flag, and the managed engines once
  * their extension shows them (`refreshAppManagedProviders`). Cloud providers,
  * Ollama and custom endpoints live under Cloud providers.
  */
-function isListedEngine(provider: ModelProvider): boolean {
-  if (!isLocalEngineProvider(provider)) return false
-  if (!IS_MACOS && provider.provider === 'mlx') return false
-  if (
-    !PlatformFeatures[PlatformFeature.TURBOQUANT_ENGINE] &&
-    provider.provider === 'llamacpp'
+function excludedOnPlatform(id: string): boolean {
+  return (
+    isEngineExcluded(id) ||
+    (!IS_MACOS && (id === 'mlx' || id === 'splash')) ||
+    (id === 'llamacpp' && !PlatformFeatures[PlatformFeature.TURBOQUANT_ENGINE])
   )
-    return false
-  return true
+}
+
+function isListedEngine(provider: ModelProvider): boolean {
+  return isLocalEngineProvider(provider) && !excludedOnPlatform(provider.provider)
 }
 
 /** "N models · Build b10840", the build only when the core named one. */
@@ -92,6 +107,7 @@ type UpdateStatus =
   | 'upToDate'
   | 'noActiveBuild'
   | 'notInstalled'
+  | 'unavailable'
 
 function updateStatusOf(
   versions: EngineVersions | undefined,
@@ -139,6 +155,64 @@ function Group({
       </h2>
       <ul className="space-y-3">{children}</ul>
     </section>
+  )
+}
+
+function UnavailableEngines({ engines }: { engines: { provider: EngineId }[] }) {
+  const { t } = useTranslation()
+  const title = t('providers:overview.unavailable')
+  const [open, setOpen] = useState(false)
+  const section = useRef<HTMLElement>(null)
+
+  // This is the last section. Reveal it at full height before the first paint
+  // so the scroll can start immediately, even at the bottom of the page.
+  useLayoutEffect(() => {
+    if (!open) return
+    section.current?.scrollIntoView({
+      block: 'start',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    })
+  }, [open])
+
+  return (
+    <Collapsible asChild open={open} onOpenChange={setOpen}>
+      <section ref={section} aria-label={title}>
+        <h2>
+          <CollapsibleTrigger className="group flex min-h-8 w-full items-center gap-2 rounded-md text-left text-sm font-semibold outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring">
+            <MonitorOff size={16} aria-hidden className="shrink-0" />
+            <span className="min-w-0 flex-1 truncate">{title}</span>
+            <ChevronDown
+              size={16}
+              aria-hidden
+              className="mr-5.5 shrink-0 motion-safe:transition-transform group-data-[state=open]:rotate-180"
+            />
+          </CollapsibleTrigger>
+        </h2>
+        <CollapsibleContent>
+          <ul className="space-y-3 pt-3">
+            {engines.map((engine) => (
+              <li
+                key={engine.provider}
+                className="flex min-h-16 items-center gap-3 rounded-xl border border-border bg-card p-4"
+              >
+                <div
+                  aria-hidden
+                  className="flex size-6 shrink-0 items-center justify-center text-muted-foreground"
+                >
+                  <ProvidersAvatar provider={engine} />
+                </div>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                  {getProviderTitle(engine.provider)}
+                </span>
+                <StatusLabel status="unavailable" />
+              </li>
+            ))}
+          </ul>
+        </CollapsibleContent>
+      </section>
+    </Collapsible>
   )
 }
 
@@ -310,8 +384,8 @@ function EngineRow({
 }
 
 /**
- * Models Hub → Inference engines: every engine on this machine in the
- * prototype's three groups. A row says whether the engine's build is current
+ * Models Hub → Inference engines: group usable engines by purpose, then
+ * list unavailable engines. A row says whether the engine's build is current
  * and offers the core's update; its settings unfold underneath — a language
  * engine's are its page's, without the models. "Check for updates" asks the
  * core again for every engine; on Windows and Linux the llama.cpp rows also
@@ -341,14 +415,18 @@ export function InferenceEnginesOverview({
   // `engine:changed` refreshes the answer.
   const [updating, setUpdating] = useState<ReadonlySet<EngineId>>(new Set())
 
+  // A negative verdict can arrive without any change to the provider store.
+  const [checkedVisibility, setCheckedVisibility] = useState(false)
   // Ask gated engines again each time this page opens: a TensorRT-LLM descriptor published since
   // the app started shows the provider here without an update (spec `tensorrt-llm-desktop`).
   useEffect(() => {
     void refreshAppManagedProviders(() =>
       serviceHub.providers().getProviders()
-    ).catch((error) =>
-      console.warn('Could not refresh gated providers:', error)
     )
+      .then((checked) => {
+        if (checked) setCheckedVisibility(true)
+      })
+      .catch((error) => console.warn('Could not refresh gated providers:', error))
   }, [serviceHub])
 
   const engines = useMemo(
@@ -394,13 +472,30 @@ export function InferenceEnginesOverview({
     return () => void applyUpdate(engine as EngineId, offer)
   }
 
-  // Every engine on this page, as the core names them.
+  // Only actionable rows participate in the update count.
   const listed = useMemo(() => {
     const ids = engines.map((engine) => engine.provider as EngineId)
     if (showMedia) ids.push(MEDIA_ENGINE)
     if (showAudio) ids.push(AUDIO_ENGINE)
     return new Set(ids)
   }, [engines, showMedia, showAudio])
+
+  // Only a populated host snapshot can establish that an engine is absent.
+  // Media and audio are desktop-wide capabilities. Missing audio on an old
+  // core says nothing about the device. Voice reuses upstream llama.cpp.
+  const hasHostSnapshot = Object.keys(versions).length > 0
+  const unavailable = sortProvidersForSettings(
+    ENGINE_IDS.filter((id) => {
+      if (id === MEDIA_ENGINE || id === AUDIO_ENGINE || listed.has(id)) return false
+      return (
+        excludedOnPlatform(id) ||
+        isEngineUnsupported(id, {
+          missingFromHost: hasHostSnapshot && !versions[id],
+          checkedVisibility,
+        })
+      )
+    }).map((provider) => ({ provider }))
+  )
 
   const checkForUpdates = async () => {
     await useEngineVersionsStore.getState().refresh({ force: true })
@@ -566,6 +661,9 @@ export function InferenceEnginesOverview({
               <VoiceSettingsPanel />
             </EngineRow>
           </Group>
+        )}
+        {unavailable.length > 0 && (
+          <UnavailableEngines engines={unavailable} />
         )}
       </div>
     </div>

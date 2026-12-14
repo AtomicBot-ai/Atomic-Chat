@@ -683,6 +683,7 @@
     "findModels": "Bonsai models"
   },
   "overview": {
+    "unavailable": "Unavailable on this device",
     "language": "Language models",
     "media": "Media models",
     "voice": "Voice models",
@@ -696,6 +697,7 @@
       "disabled": "Disabled"
     },
     "updateStatus": {
+      "unavailable": "Unavailable",
       "updating": "Updating…",
       "available": "Update available",
       "upToDate": "Up to date",

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { page } from '@vitest/browser/context'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -188,6 +188,43 @@ describe.each(['en', 'ru'])(
         expect(check.getBoundingClientRect().top).toBeLessThan(
           title.getBoundingClientRect().bottom
         )
+
+        const unavailable = await within(column).findByRole('region', {
+          name: i18n.t('providers:overview.unavailable'),
+        })
+        const toggle = within(unavailable).getByRole('button', {
+          name: i18n.t('providers:overview.unavailable'),
+        })
+        expectOneLine(toggle.querySelector('span')!)
+        expectFits(toggle.querySelector('svg.lucide-chevron-down')!, toggle)
+        expect(within(unavailable).queryByRole('list')).toBeNull()
+        toggle.scrollIntoView({ block: 'end' })
+        fireEvent.click(toggle)
+        // The entire list must have its final height on the click frame.
+        // Otherwise the first cards open offscreen while the panel grows.
+        const list = within(unavailable).getByRole('list')
+        expectFits(list, unavailable)
+        await settle(column)
+        expectNoHorizontalOverflow(unavailable)
+        expectFits(toggle, column)
+        const cards = within(unavailable).getAllByRole('listitem')
+        await waitFor(() => expectFits(cards[0], column))
+        const reference = rows(column)[0].getBoundingClientRect()
+        let previousBottom = toggle.getBoundingClientRect().bottom
+        for (const item of cards) {
+          expectFits(item, unavailable)
+          const bounds = item.getBoundingClientRect()
+          expect(bounds.width).toBeCloseTo(reference.width, 0)
+          expect(bounds.left).toBeCloseTo(reference.left, 0)
+          expect(bounds.top).toBeGreaterThan(previousBottom)
+          previousBottom = bounds.bottom
+          const status = within(item).getByRole('status')
+          expectFits(status, item)
+          expectOneLine(status)
+          const name = item.querySelector<HTMLElement>(':scope > span')!
+          expectOneLine(name)
+          expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth)
+        }
 
         const all = rows(column)
         expect(all).toHaveLength(8)
