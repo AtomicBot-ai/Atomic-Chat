@@ -278,3 +278,36 @@ adapters. When several records refer to the same verified weight and optional
 projector, the guard stays active until every record has been switched.
 The download queue reports one replacement job and awaits confirmation for
 the entire group.
+
+## Announce a production release in Discord
+
+The release command sends the change bullets from GitHub to AI/ML API
+using `AIMLAPI_API_KEY` and the release notes model (`RELEASE_NOTES_MODEL`,
+default `z-ai/glm-5.3-flash`). This includes dry runs. Set these in the
+release shell or the ignored root `.env`. The API key also accepts an
+`op://` reference. If the key is missing, the request fails or the model
+returns invalid copy, the script warns and previews a local template.
+The script adds the version and links, disables mentions and fits whole
+bullets into one message. Each invocation generates its own preview.
+
+Set `ATOMIC_DISCORD_BOT_TOKEN` in the release shell or the ignored root
+`.env`. Use a 1Password secret reference in the file, for example
+`ATOMIC_DISCORD_BOT_TOKEN=op://vault-id/item-id/credential`. The release
+script resolves it with `op read` only when sending. The shell takes
+precedence. Keep this credential out of web-app and Tauri build settings.
+The bot needs View Channel, Read Message History and Send Messages in
+[Atomic Chat announcements](https://discord.com/channels/1486762360784949378/1508508674761691247).
+
+1. Preview the GitHub release notes as a Discord post with
+   `make release-prod 2.6.11 DRY_RUN=1`. Substitute the version being shipped.
+   The preview works without Discord credentials.
+2. Run `make release-prod 2.6.11` and review the preview before confirming.
+   A new release sends exactly that preview after the download manifest and README are
+   updated. A rerun for an already published version skips Discord.
+3. If publication succeeded but the announcement was missed, run
+   `node scripts/release-prod.mjs --tag 2.6.11 --discord-only` for the latest
+   release. This checks the last 100 messages for the release link before
+   sending. It leaves GitHub, the download manifest and the Store untouched.
+
+A Discord failure prints the retry command and sets a nonzero exit status.
+The Microsoft Store workflow still runs. No step pings the server.

@@ -960,12 +960,13 @@ else
 endif
 
 # Publish a draft release as latest, repoint the landing page's download
-# manifest (atomic-chat-conf app/latest.json) and README at its installers, and follow
+# manifest (atomic-chat-conf app/latest.json) and README at its installers,
+# announce new releases in Discord (see DEVELOP.md), and follow
 # msstore.yml, which uploads the Microsoft Store installer and submits it to
 # the Store:
 #   make release-prod 2.1.3            publish v2.1.3
 #   make release-prod 2.1.3 DRY_RUN=1  show what would happen, change nothing
-# On a release that is already latest it rewrites the manifest and starts
+# A rerun on latest skips Discord, rewrites the manifest and starts
 # msstore.yml again (e.g. once an earlier Store submission left certification).
 ifeq (release-prod,$(firstword $(MAKECMDGOALS)))
 RELEASE_VERSION := $(word 2,$(MAKECMDGOALS))

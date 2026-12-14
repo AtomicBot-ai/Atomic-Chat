@@ -2,12 +2,13 @@
 // Publishes the newest draft (or pre-release) of Atomic Chat as the latest
 // release, then points the landing page's download manifest
 // (atomic-chat-conf app/latest.json) and the README at that release's installers, then
-// follows msstore.yml, which the publish starts: it uploads the Microsoft
+// announces a new release on Discord and follows msstore.yml: it uploads the Microsoft
 // Store installer and submits it to the Store.
 //
 // Usage:
 //   node scripts/release-prod.mjs [--tag 2.1.3] [--yes] [--dry-run]
 //   make release-prod 2.1.3 [DRY_RUN=1]
+//   node scripts/release-prod.mjs --tag 2.1.3 --discord-only
 //
 // Without --tag it picks the newest draft. The tag may omit the leading "v".
 // --tag on a release that is already published and latest skips publishing,
@@ -19,6 +20,11 @@
 import { spawnSync } from 'node:child_process'
 import { createInterface } from 'node:readline/promises'
 import { pathToFileURL } from 'node:url'
+import {
+  prepareAnnouncement,
+  postAnnouncement,
+  readDiscordToken,
+} from './release-discord.mjs'
 
 const APP_REPO = 'AtomicBot-ai/Atomic-Chat'
 const CONF_REPO = 'AtomicBot-ai/atomic-chat-conf'
@@ -37,12 +43,13 @@ const INSTALLERS = {
 const UPDATER_MANIFEST = 'latest.json'
 
 function parseArgs(argv) {
-  const args = { tag: null, yes: false, dryRun: false }
+  const args = { tag: null, yes: false, dryRun: false, discordOnly: false }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '--tag') args.tag = argv[++i] ?? ''
     else if (arg === '--yes') args.yes = true
     else if (arg === '--dry-run') args.dryRun = true
+    else if (arg === '--discord-only') args.discordOnly = true
     else fail(`Unknown argument: ${arg}`)
   }
   if (args.tag !== null) {
@@ -109,7 +116,7 @@ function viewRelease(tag) {
     '--repo',
     APP_REPO,
     '--json',
-    'tagName,isDraft,isPrerelease,url,assets',
+    'tagName,isDraft,isPrerelease,url,assets,body',
   ])
 }
 
@@ -415,14 +422,46 @@ async function followStoreRun(tag, { started, publishedAt }) {
   }
 }
 
+async function announce(release, content) {
+  try {
+    const result = await postAnnouncement(release, readDiscordToken(), content)
+    console.log(`Discord: ${result}`)
+  } catch (error) {
+    console.error(
+      `Discord announcement failed: ${error.message}\n` +
+        `Retry only Discord: node scripts/release-prod.mjs --tag ${release.tagName} --discord-only`
+    )
+    process.exitCode = 1
+  }
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2))
+  if (args.discordOnly && !args.tag) fail('--discord-only requires --tag')
   const releases = listReleases()
   const latest = releases.find((r) => r.isLatest)
   const picked = pickRelease(releases, args.tag, latest)
   const needsPublish = picked.isDraft || picked.isPrerelease
+  if (args.discordOnly && needsPublish)
+    fail('--discord-only requires the latest published release')
 
   let release = viewRelease(picked.tagName)
+  let announcement
+  if (needsPublish || args.discordOnly || args.dryRun) {
+    announcement = await prepareAnnouncement(release)
+    console.log(`\nDiscord #📢-announcements preview:\n${announcement}\n`)
+  }
+  if (args.discordOnly) {
+    if (args.dryRun) return
+    if (
+      !args.yes &&
+      !(await confirm(
+        `Announce ${picked.tagName} in Atomic Chat #📢-announcements?`
+      ))
+    )
+      fail('aborted')
+    return announce(release, announcement)
+  }
   let storeRun = { started: true }
   const downloads = findInstallers(release)
 
@@ -444,7 +483,7 @@ async function main() {
     if (
       !args.yes &&
       !(await confirm(
-        `Publish ${picked.tagName} as the latest release for every user and the landing page?`
+        `Publish ${picked.tagName} for every user, update the landing page and announce it in Atomic Chat #📢-announcements?`
       ))
     ) {
       fail('aborted')
@@ -492,6 +531,7 @@ async function main() {
       `could not update README.md: ${error.message}\nRetry with: make release-prod ${manifest.version}`
     )
   }
+  if (needsPublish) await announce(release, announcement)
   await followStoreRun(picked.tagName, storeRun)
 }
 
