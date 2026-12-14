@@ -96,6 +96,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 beforeEach(() => {
   seedServiceHub()
   motionPrefs.reduced = false
+  useAgentMode.setState({ defaultApprovalMode: undefined, approvalModes: {} })
   useThreads.setState({ currentThreadId: undefined })
   usePrompt.setState({ prompt: '' })
 })
@@ -252,7 +253,7 @@ describe('Composer toolbar and Send reveal (Chromium)', () => {
       expectOneLine(within(plan).getByText(i18n.t('chat:pi.planMode')))
       const access = within(toolbar)
         .getByRole('button', {
-          name: i18n.t('chat:agentApprovals.manualSelected'),
+          name: i18n.t('chat:agentApprovals.skipSelected'),
         })
         .getBoundingClientRect()
       const active = plan.getBoundingClientRect()
@@ -319,21 +320,21 @@ describe('Composer toolbar and Send reveal (Chromium)', () => {
         key: 'Enter',
       })
     }
-    await pick('Restricted', /Full access/)
+    await pick('Manual', /Auto/)
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
     expect(useAgentMode.getState().defaultApprovalMode).toBeUndefined()
-    await pick('Restricted', /Full access/)
+    await pick('Manual', /Auto/)
     fireEvent.click(await screen.findByRole('button', { name: 'I understand' }))
-    await screen.findByRole('button', { name: 'Full access' })
+    await screen.findByRole('button', { name: 'Auto' })
     view.rerender(
       withTranslations(<ChatInput mode="agent" composerKey="pi-agent-home" />)
     )
     expect(screen.queryByRole('button', { name: 'Exit Plan' })).toBeNull()
-    await pick('Full access', /Restricted/)
-    await screen.findByRole('button', { name: 'Restricted' })
+    await pick('Auto', /Manual/)
+    await screen.findByRole('button', { name: 'Manual' })
     view.rerender(chat)
     expect(screen.getByRole('button', { name: 'Exit Plan' })).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Full access' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Auto' })).toBeVisible()
   })
 
   it('keeps the start input in place when a project is selected', async () => {
@@ -375,7 +376,7 @@ describe('Composer toolbar and Send reveal (Chromium)', () => {
         .getByTestId('chat-input')
         .closest<HTMLElement>('.border-input')!
       const attach = screen.getByTestId('composer-attach')
-      const access = screen.getByRole('button', { name: 'Restricted' })
+      const access = screen.getByRole('button', { name: 'Auto' })
       const pill = screen.getByTestId('model-pill')
 
       // An empty composer has no Send, and nothing spills sideways.
@@ -458,7 +459,7 @@ describe('Composer toolbar and Send reveal (Chromium)', () => {
         .getByTestId('chat-input')
         .closest<HTMLElement>('.border-input')!
       const pill = screen.getByTestId('model-pill')
-      const access = screen.getByRole('button', { name: 'Restricted' })
+      const access = screen.getByRole('button', { name: 'Auto' })
 
       expect(pill).toHaveAttribute('data-compact', 'false')
       expect(pill).toHaveTextContent('Qwen3.5 35B A3B Instruct')
@@ -477,7 +478,7 @@ describe('Composer toolbar and Send reveal (Chromium)', () => {
     await settle()
 
     const pill = screen.getByTestId('model-pill')
-    const access = screen.getByRole('button', { name: 'Restricted' })
+    const access = screen.getByRole('button', { name: 'Auto' })
     expect(pill).toHaveAttribute('data-compact', 'true')
     // Unfolding would push the pill 88 px into the controls on its left.
     expect(

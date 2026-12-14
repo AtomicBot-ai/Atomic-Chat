@@ -289,15 +289,15 @@
     "modelWithoutTools": "Ce modèle ne peut pas appeler d'outils : le mode agent est donc désactivé pour lui et vos messages passent par la discussion classique. Choisissez un modèle capable d'appeler des outils pour utiliser le mode agent."
   },
   "agentApprovals": {
-    "manualSelected": "Restreint",
-    "manual": "Restreint",
+    "manualSelected": "Manuel",
+    "manual": "Manuel",
     "manualDescription": "Toujours demander avant que les appels d'outils modifient des fichiers ou utilisent Internet",
-    "skipSelected": "Accès complet",
-    "skip": "Accès complet",
+    "skipSelected": "Auto",
+    "skip": "Auto",
     "skipDescription": "Exécute chaque appel d'outil sans demander, y compris l'accès aux fichiers et à Internet.",
     "menuTitle": "Comment approuver les appels d'outils ?",
-    "skipConfirmTitle": "Activer l'accès complet ?",
-    "skipConfirmBody": "Les outils peuvent modifier ou supprimer des fichiers, exécuter des commandes et utiliser Internet sans confirmation. Les nouvelles discussions utiliseront aussi l’accès complet jusqu’à ce que vous choisissiez l’accès restreint.",
+    "skipConfirmTitle": "Activer le mode Auto ?",
+    "skipConfirmBody": "Les outils peuvent modifier ou supprimer des fichiers, exécuter des commandes et utiliser Internet sans confirmation. Les nouvelles discussions héritent de ce réglage.",
     "skipConfirmCancel": "Annuler",
     "skipConfirmAccept": "J'ai compris"
   },

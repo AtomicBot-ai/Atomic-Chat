@@ -52,7 +52,7 @@ export function TaskComposer({
     const packageIds = selection.byChat[composer]
     const workspace = modes.workspaces[composer]
     const planning = Boolean(modes.planModes[composer])
-    const approvalMode = modes.getDraftApprovalMode(composer) ?? 'manual'
+    const approvalMode = modes.getDraftApprovalMode(composer)
     try {
       const folder = environment
         ? secureFolder && {

@@ -705,6 +705,7 @@ it('publishes the projected history once and keeps planning on the original chat
     content: [{ type: 'text', text: { value: 'Result' } }],
   })
   expect(useAgentMode.getState().planModes).toEqual({ task: true })
+  expect(useAgentMode.getState().getApprovalMode('copy')).toBe('skip')
   expect(threads.copy.title).toBe('Copy')
   expect(startPi).not.toHaveBeenCalled()
 })

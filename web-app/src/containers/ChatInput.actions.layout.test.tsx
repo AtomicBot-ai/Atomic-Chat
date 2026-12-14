@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ChatInput from './ChatInput'
 import { Route as AgentTaskRoute } from '@/routes/agent/$threadId'
+import { historyFromEntries, reducePiEvent } from '@/lib/pi/protocol'
 import { emptyView, usePiStore } from '@/stores/pi-agent-store'
 import { attachPi, callPi } from '@/services/pi-agent/tauri'
 import { useAppState } from '@/hooks/useAppState'
@@ -363,8 +364,7 @@ describe('Composer actions (Chromium)', () => {
     expect(screen.getByRole('textbox')).toHaveValue('Keep this draft')
   })
 
-  it('keeps the task composer in place and sends Enter as a clarification while running', async () => {
-    const id = 'streaming-task'
+  async function renderAgentTask(id: string) {
     const thread = {
       id,
       title: 'Review',
@@ -384,6 +384,50 @@ describe('Composer actions (Chromium)', () => {
     )
     await vi.waitFor(() => expect(attachPi).toHaveBeenCalled())
     await act(settle)
+    return thread
+  }
+
+  it('keeps the streamed reply mounted when Pi saves the transcript', async () => {
+    const id = 'settled-task'
+    await renderAgentTask(id)
+    const prompt = { role: 'user', timestamp: 10, content: 'Count the files' }
+    const reply = {
+      role: 'assistant',
+      timestamp: 20,
+      content: 'Found three files.',
+    }
+    const live = reducePiEvent(
+      reducePiEvent([], { type: 'message_end', message: prompt }),
+      { type: 'message_end', message: reply }
+    )
+    const show = async (messages: typeof live, streaming: boolean) => {
+      await act(async () => {
+        usePiStore.setState({
+          threads: {
+            [id]: { ...emptyView, historyLoaded: true, messages, streaming },
+          },
+        })
+      })
+      await act(settle)
+    }
+    await show(live, true)
+    const answer = screen.getByText(reply.content)
+    const top = answer.getBoundingClientRect().top
+    await show(live, false)
+    await show(
+      historyFromEntries([
+        { type: 'message', id: 'stored-user', message: prompt },
+        { type: 'message', id: 'stored-reply', message: reply },
+      ]),
+      false
+    )
+    expect(screen.getByText(reply.content)).toBe(answer)
+    expect(answer.getBoundingClientRect().top).toBeCloseTo(top, 0)
+  })
+
+  it('keeps the task composer in place and sends Enter as a clarification while running', async () => {
+    const id = 'streaming-task'
+    const thread = await renderAgentTask(id)
     expect(
       screen.queryByRole('group', { name: i18n.t('chat:pi.mode') })
     ).toBeNull()
@@ -487,7 +531,7 @@ describe('Composer actions (Chromium)', () => {
       // Paperclip, access menu, tools, web search, pill, microphone, Send.
       expect(row.map(name)).toEqual([
         'Attach files',
-        'Restricted',
+        'Auto',
         'Plugins',
         expect.stringMatching(/web search/i),
         'model-picker-pill-shell',
@@ -576,8 +620,8 @@ describe('Composer actions (Chromium)', () => {
         )!
       const gap = (a: Element, b: Element) =>
         b.getBoundingClientRect().left - a.getBoundingClientRect().right
-      expect(gap(at('Attach files'), at('Restricted'))).toBeCloseTo(8, 0)
-      expect(gap(at('Restricted'), at('Plugins'))).toBeCloseTo(8, 0)
+      expect(gap(at('Attach files'), at('Auto'))).toBeCloseTo(8, 0)
+      expect(gap(at('Auto'), at('Plugins'))).toBeCloseTo(8, 0)
       expect(gap(at('Plugins'), at(/web search/i))).toBeCloseTo(8, 0)
       expect(gap(pillShell(), at(/voice|dictat|microphone/i))).toBeCloseTo(8, 0)
       expect(gap(at(/voice|dictat|microphone/i), send)).toBeCloseTo(8, 0)

@@ -89,11 +89,15 @@ it('asks once for a replayed request and sends a single approval', async () => {
   expect(replyPi).toHaveBeenCalledTimes(1)
   expect(replyPi).toHaveBeenCalledWith('task', 'request', { value: 'Allow' })
 })
-it('handles automatic approval without prompting or notifying', async () => {
-  useAgentMode.getState().setApprovalMode('task', 'skip')
+it('auto-approves successive tool calls in a new task without prompting or notifying', async () => {
+  const modes = useAgentMode.getState()
+  modes.setApprovalMode('task', modes.getDraftApprovalMode('pi-agent-home'))
   render(<Pending />)
-  await act(async () => receive(approval))
-  expect(replyPi).toHaveBeenCalledWith('task', 'request', { value: 'Allow' })
+  for (const id of ['first', 'second']) {
+    await act(async () => receive({ ...approval, id }))
+    expect(replyPi).toHaveBeenCalledWith('task', id, { value: 'Allow' })
+  }
+  expect(replyPi).toHaveBeenCalledTimes(2)
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(notifyUnlessWatching).not.toHaveBeenCalled()
 })

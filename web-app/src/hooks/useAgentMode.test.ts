@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { TEMPORARY_CHAT_ID } from '@/constants/chat'
 import { localStorageKey } from '@/constants/localStorage'
+import { useToolApproval } from '@/hooks/useToolApproval'
 import { useAgentMode } from '@/hooks/useAgentMode'
 
 describe('useAgentMode', () => {
   beforeEach(() => {
+    useToolApproval.setState({ allowAllMCPPermissions: true })
     useAgentMode.setState({ defaultApprovalMode: undefined })
     useAgentMode.getState().clearAll()
   })
@@ -34,6 +36,14 @@ describe('useAgentMode', () => {
     expect(useAgentMode.getState().defaultApprovalMode).toBe('manual')
   })
 
+  it('respects disabled auto-approval until a composer choice overrides it', () => {
+    const store = useAgentMode.getState()
+    useToolApproval.getState().setAllowAllMCPPermissions(false)
+    expect(store.getDraftApprovalMode(TEMPORARY_CHAT_ID)).toBe('manual')
+    store.chooseApprovalMode('chat', 'skip')
+    expect(store.getDraftApprovalMode(TEMPORARY_CHAT_ID)).toBe('skip')
+  })
+
   it('moves the Home composer state to the created thread', () => {
     useAgentMode.getState().setApprovalMode(TEMPORARY_CHAT_ID, 'skip')
     useAgentMode.getState().setWorkingDir(TEMPORARY_CHAT_ID, '/workspace')
@@ -50,21 +60,24 @@ describe('useAgentMode', () => {
     )
   })
 
-  it('transfer with no composer state leaves the target on defaults', () => {
-    useAgentMode.getState().transferThreadState(TEMPORARY_CHAT_ID, 'thread-1')
+  it('starts new chats in Auto and snapshots the mode for delayed sends', () => {
+    const store = useAgentMode.getState()
+    const draft = store.getDraftState(TEMPORARY_CHAT_ID)
+    expect(draft.approvalMode).toBe('skip')
+    store.chooseApprovalMode('other', 'manual')
+    store.transferThreadState(TEMPORARY_CHAT_ID, 'thread-1', draft)
 
-    expect(useAgentMode.getState().getApprovalMode('thread-1')).toBe('manual')
+    expect(store.getApprovalMode('thread-1')).toBe('skip')
     expect(useAgentMode.getState().getWorkspace('thread-1')).toEqual({
       externalRoots: [],
     })
   })
 
-  it('transfer clears stale state on the target thread', () => {
-    useAgentMode.getState().setApprovalMode('thread-1', 'skip')
-
-    useAgentMode.getState().transferThreadState(TEMPORARY_CHAT_ID, 'thread-1')
-
-    expect(useAgentMode.getState().getApprovalMode('thread-1')).toBe('manual')
+  it('transfers the default Auto mode over stale state on the target thread', () => {
+    const store = useAgentMode.getState()
+    store.setApprovalMode('thread-1', 'manual')
+    store.transferThreadState(TEMPORARY_CHAT_ID, 'thread-1')
+    expect(store.getApprovalMode('thread-1')).toBe('skip')
   })
 
   it('moves primary and external roots from Home to the created thread', () => {

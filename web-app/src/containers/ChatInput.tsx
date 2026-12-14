@@ -390,11 +390,10 @@ const ChatInput = memo(function ChatInput({
     return [...skills, ...packageMatches]
   }, [agentSkillSlashQuery, agentSkills, installedPackages, mode, packageIds, planning, restrictedProject, registeredCommands])
   const isDraftComposer = initialMessage || (mode === 'agent' && !threadId)
-  const approvalMode = useAgentMode(
-    (state) =>
-      (isDraftComposer
-        ? state.getDraftApprovalMode(composerThreadKey)
-        : state.approvalModes[composerThreadKey]) ?? 'manual'
+  const approvalMode = useAgentMode((state) =>
+    isDraftComposer || (!threadId && !currentThreadId)
+      ? state.getDraftApprovalMode(composerThreadKey)
+      : (state.approvalModes[composerThreadKey] ?? 'manual')
   )
   const setPlanMode = useAgentMode((state) => state.setPlanMode)
   const chooseApprovalMode = useAgentMode((state) => state.chooseApprovalMode)

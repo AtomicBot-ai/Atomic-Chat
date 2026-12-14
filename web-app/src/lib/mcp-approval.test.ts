@@ -82,8 +82,8 @@ describe('approveChatToolCall', () => {
     )
   })
 
-  it('runs commands without asking only on Full access', async () => {
-    useAgentMode.setState({ approvalModes: { t1: 'skip' } })
+  it('runs commands without asking in a new chat with the Auto default', async () => {
+    useAgentMode.getState().transferThreadState('draft', 't1')
 
     await expect(
       approveChatToolCall('run_script', 't1', { code: 'print(1)' })

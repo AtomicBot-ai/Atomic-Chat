@@ -921,15 +921,14 @@ export async function cloneAgentTask(id: string): Promise<string | undefined> {
     const title = i18n.t('chat:pi.cloneTitle', {
       title: source.title || i18n.t('chat:pi.new'),
     })
-    const approvalMode = useAgentMode.getState().defaultApprovalMode
+    const approvalMode = useAgentMode.getState().getDraftApprovalMode()
     const copy = await persistAgentClone(id, revision, title, messages)
     useThreads.getState().addPersistedThread({
       ...copy,
       model: source.model,
       assistants: source.assistants,
     })
-    if (approvalMode)
-      useAgentMode.getState().setApprovalMode(copy.id, approvalMode)
+    useAgentMode.getState().setApprovalMode(copy.id, approvalMode)
     return copy.id
   } catch (reason) {
     if (String(reason) === 'pi_clone_wait')

@@ -94,13 +94,17 @@
     "providerKeyMissing": "エージェントモードを使うには、設定でこのプロバイダーの API キーを追加してください。"
   },
   "agentApprovals": {
-    "manualSelected": "制限付き",
-    "manual": "制限付き",
+    "manualSelected": "手動",
+    "manual": "手動",
     "manualDescription": "ツールがファイルを編集したりインターネットを使用したりする前に必ず確認します",
-    "skipSelected": "フルアクセス",
-    "skip": "フルアクセス",
+    "skipSelected": "自動",
+    "skip": "自動",
     "skipDescription": "制限なし：インターネットやコンピューター上のあらゆるファイルを含め、どのツール呼び出しにも承認の確認はありません",
-    "menuTitle": "ツール呼び出しをどのように承認しますか？"
+    "menuTitle": "ツール呼び出しをどのように承認しますか？",
+    "skipConfirmTitle": "自動モードを有効にしますか？",
+    "skipConfirmBody": "ツールは確認なしでファイルの変更や削除、コマンドの実行、インターネットへのアクセスができます。新しいチャットにもこの設定が適用されます。",
+    "skipConfirmCancel": "キャンセル",
+    "skipConfirmAccept": "自動モードを有効にする"
   },
   "agentApproval": {
     "title": "エージェントの承認が必要です",
