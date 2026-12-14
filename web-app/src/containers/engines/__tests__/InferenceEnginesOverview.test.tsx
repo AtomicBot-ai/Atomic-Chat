@@ -335,6 +335,9 @@ it('shows the message from a serialized Strata update error', async () => {
       within(row).getByRole('button', { name: 'providers:overview.updateEngine' }).click()
     })
 
+    expect(
+      within(row).getByRole('button', { name: 'providers:overview.updateEngine' })
+    ).toBeEnabled()
     expect(toastError).toHaveBeenCalledWith('providers:overview.updateFailed', {
       description: 'Could not install the engine build.',
     })
