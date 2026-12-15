@@ -7,6 +7,8 @@ import {
   catalogChatModel,
 } from '@/services/models/hf-catalog'
 import { pickDownloadQuant } from '../model-card'
+import { hubModelFacts } from '../hub-model-facts'
+import { modelFitsBudget } from '../hub-filters'
 import {
   atomicEngineCard,
   hubEngine,
@@ -138,4 +140,39 @@ it('prefers the two AtomicChat Q8 builds and keeps other documented PolyStrata s
   expect(cards.get('unsloth/qwen3.6-35b-a3b-mtp-gguf')?.num_quants).toBe(3)
   expect(cards.get('hob-forge/kolibri-1-gguf')?.num_quants).toBe(3)
   expect(cards.get('unsloth/deepseek-v4-flash-0731-gguf')?.num_quants).toBe(1)
+})
+
+it('uses SSD streaming only for a Maya catalog selection and keeps the full shard size', () => {
+  const repo = 'AtomicChat/Example-GGUF'
+  const model = 'chat:' + repo
+  const files = [1, 2].map((part) => ({
+    path: 'Example-IQ2_XS-0000' + part + '-of-00002.gguf',
+    size: 136 * 1024 ** 3,
+    model_id: 'AtomicChat/Example-IQ2_XS',
+    sha256: String(part).repeat(64),
+  }))
+  const catalog = structuredClone(atomicModelCatalogBaseline())
+  catalog.models[model] = {
+    kind: 'chat',
+    format: 'gguf',
+    definition: { model_name: repo, revision: 'a'.repeat(40) },
+    variants: { selected: { runtime: 'maya-ds4', files: files.map((f) => f.path) } },
+    files,
+  }
+  catalog.collections['atomic-engine-models'].entries!.push({ model, variant: 'selected' })
+
+  const budgetBytes = 32 * 1024 ** 3
+  const cards = atomicEngineDiscoveryCards(catalog)
+  const maya = cards.get(repo.toLowerCase())!
+  const standard = catalogChatModel(repo, catalog)!
+  expect(maya.quants).toHaveLength(1)
+  expect(hubModelFacts(maya, { budgetBytes })).toMatchObject({
+    fit: 'streaming',
+    sizeBytes: 272 * 1024 ** 3,
+  })
+  expect(modelFitsBudget(maya, budgetBytes)).toBe(true)
+  expect(hubModelFacts(standard, { budgetBytes }).fit).toBe('no')
+  expect(modelFitsBudget(standard, budgetBytes)).toBe(false)
+  const qwen = cards.get('atomicchat/qwen4-35b-a3b-gguf')!
+  expect(hubModelFacts(qwen, { budgetBytes }).fit).not.toBe('streaming')
 })

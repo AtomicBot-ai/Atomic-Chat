@@ -6,21 +6,16 @@ import {
 import {
   FIT_BADGE_CLASS,
   HARDWARE_FIT,
-  type HardwareFit,
+  type QuantFit,
 } from '@/lib/model-card'
 import { cn } from '@/lib/utils'
 
 export type FitBadgeProps = {
-  fit: HardwareFit
+  fit: QuantFit
   className?: string
 }
 
-/**
- * Compatibility badge for a download option: "Good fit" / "Might fit" /
- * "Won’t fit", matching the recommendation list's outcome-first vocabulary
- * used. It states what the size means for *this* machine, which a claim about
- * GPU offload does not.
- */
+/** The same memory estimate or streaming mode appears on the row and its downloads. */
 export function FitBadge({ fit, className }: FitBadgeProps) {
   return (
     <Tooltip>

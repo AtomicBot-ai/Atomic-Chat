@@ -9,12 +9,13 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-586 records, 2026-05-19 → 2026-12-15.
+587 records, 2026-05-19 → 2026-12-15.
 
 ---
 
 ## Load-bearing — read before touching platform / provider / agent code
 
+- **2026-12-15** — [Show SSD streaming for Maya weights in the Hub](2026-12-15-maya-hub-streaming.md)
 - **2026-12-15** — [Scope Maya settings to DeepSeek loads](2026-12-15-scope-maya-settings-to-deepseek-loads.md)
 - **2026-12-11** — [Version the Qwen4 catalog entry for CUDA support](2026-12-11-version-strata-qwen4-catalog-entry.md)
 - **2026-12-07** — [Prefer compatible AtomicChat builds in engine discovery](2026-12-07-prefer-atomicchat-models-in-engine-discovery.md)
