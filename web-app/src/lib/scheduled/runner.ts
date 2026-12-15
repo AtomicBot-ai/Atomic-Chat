@@ -16,9 +16,22 @@ import { isAnyChatBusy } from '@/stores/chat-session-store'
 import { pendingModelSwitch } from '@/utils/switchModel'
 import { ensureRemoteProviderReady } from '@/utils/ensureRemoteProviderReady'
 import { isLocalProvider } from '@/utils/registerRemoteProvider'
-import { reconnectAgent, sendAgent, usePiStore } from '@/stores/pi-agent-store'
+import {
+  reconnectAgent,
+  recordCounterStep,
+  sendAgent,
+  usePiStore,
+} from '@/stores/pi-agent-store'
 import i18n from '@/i18n/setup'
-import { pending, schedules, targetOf, type Run, type Task } from './store'
+import {
+  pending,
+  schedules,
+  targetOf,
+  type Run,
+  type Task,
+  type TaskResult,
+} from './store'
+import { counterStep, executionPrompt } from './execution'
 
 function occupied() {
   const app = useAppState.getState()
@@ -34,7 +47,7 @@ function occupied() {
   )
 }
 
-async function prepareThread(task: Task) {
+async function prepareThread(task: Task, localStep: boolean) {
   const d = task.draft
   const provider = useModelProvider.getState().getProviderByName(d.provider)
   if (
@@ -46,7 +59,7 @@ async function prepareThread(task: Task) {
     )
   )
     throw Error(i18n.t('chat:scheduled.unavailable'))
-  if (!isLocalProvider(d.provider))
+  if (!localStep && !isLocalProvider(d.provider))
     await ensureRemoteProviderReady(provider, getServiceHub())
   const project = d.projectId
     ? await useThreadManagementStore.getState().getProjectById(d.projectId)
@@ -128,26 +141,34 @@ async function execute(task: Task, run: Run) {
   let threadId = run.threadId ?? undefined
   let status: Run['status'] = 'interrupted'
   let error: string | undefined
+  let result: TaskResult | undefined
   if (run.status === 'queued') await schedules({ kind: 'claim', runId: run.id })
   try {
     if (run.status === 'queued') {
-      threadId = await prepareThread(task)
+      const step = await counterStep(task)
+      threadId = await prepareThread(task, !!step)
       await schedules({
         kind: 'progress',
         runId: run.id,
         status: 'running',
         threadId,
       })
-      await sendAgent(
-        threadId,
-        d.prompt,
-        undefined,
-        i18n.t,
-        'follow_up',
-        false,
-        d
-      )
-      status = await settled(threadId, run)
+      if (step) {
+        await recordCounterStep(threadId, run.id, step.expression, step.value)
+        result = { kind: 'counter', value: step.value }
+        status = 'completed'
+      } else {
+        await sendAgent(
+          threadId,
+          executionPrompt(task),
+          undefined,
+          i18n.t,
+          'follow_up',
+          false,
+          d
+        )
+        status = await settled(threadId, run)
+      }
     } else if (threadId) {
       // The webview was reloaded. Reattach without sending the prompt again.
       await reconnectAgent(threadId)
@@ -158,7 +179,17 @@ async function execute(task: Task, run: Run) {
     status = 'failed'
     error = String(reason)
   }
-  await schedules({ kind: 'progress', runId: run.id, status, error })
+  if (status === 'completed' && !result && threadId && !d.newChat) {
+    const last = usePiStore.getState().threads[threadId]?.messages.at(-1)
+    const text = last?.parts
+      ?.filter((part) => part.type === 'text')
+      .map((part) => part.text)
+      .join('\n')
+      .trim()
+    if (text)
+      result = { kind: 'text', value: Array.from(text).slice(0, 2048).join('') }
+  }
+  await schedules({ kind: 'progress', runId: run.id, status, error, result })
   const watching = !!threadId && isPageOnScreen('/agent/' + threadId)
   if (threadId && !watching) useThreadReadStatus.getState().markUnread(threadId)
   if (d.notify === 'all' || (d.notify === 'errors' && status !== 'completed'))

@@ -242,6 +242,7 @@ pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option
     }
     catalog["activeTools"] = json!(tools);
     catalog["planMode"] = json!(request.plan_mode);
+    catalog["scheduled"] = json!(request.scheduled);
     catalog["secureProject"] = json!(request.secure_project);
     write_file(
         &dir.join("integrations.json"),
@@ -372,6 +373,11 @@ mod tests {
         let mut req = request();
         req.scheduled = true;
         prepare(dir.path(), &req, "bash").unwrap();
+        let catalog: Value = serde_json::from_slice(
+            &std::fs::read(dir.path().join("integrations.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(catalog["scheduled"], true);
         for (file, key) in [
             ("settings.json", "defaultTools"),
             ("integrations.json", "activeTools"),

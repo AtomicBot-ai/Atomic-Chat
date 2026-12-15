@@ -38,6 +38,7 @@ pub fn available_tool_names() -> BTreeSet<String> {
         "tool.view",
         "skill.view",
         "skill.run_script",
+        "schedule_task",
         "os.shell.run",
         "os.fs.read",
         "os.fs.write",

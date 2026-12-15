@@ -94,6 +94,9 @@ export function ScheduleCard({ proposal: p }: { proposal: Proposal }) {
       <p className="whitespace-pre-wrap max-h-52 overflow-y-auto break-words">
         {d.prompt}
       </p>
+      {!applied && p.example && (
+        <p className="text-muted-foreground break-words">{p.example}</p>
+      )}
       <dl className="border-y py-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 [&_dt]:text-muted-foreground [&_dd]:text-right [&_dd]:break-words">
         <dt>{l('repeat')}</dt>
         <dd>{summary(d.schedule)}</dd>

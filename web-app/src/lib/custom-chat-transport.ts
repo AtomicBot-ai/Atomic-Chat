@@ -1,5 +1,9 @@
 import { directSchedule, scheduleStream } from './scheduled/direct'
-import { scheduleTool } from '../../../src-tauri/src/core/pi_agent/extension/schedule'
+import {
+  needsScheduleSkill,
+  scheduleSkillName,
+  scheduleTool,
+} from '../../../src-tauri/src/core/pi_agent/extension/schedule'
 import { useDsparkSelection } from '@/services/drafters'
 import {
   modelSamplingParams,
@@ -1037,9 +1041,27 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     if (this.skillCacheRevision !== agentSkillRevision()) {
       this.invalidateSkillCache()
     }
-    const skillsBlock = renderChatSkillsBlock(
-      await loadChatSkillDetails(invokedSkillNames, this.skillDetailCache)
+    const invoked = await loadChatSkillDetails(
+      invokedSkillNames,
+      this.skillDetailCache
     )
+    let skillsBlock = renderChatSkillsBlock(invoked)
+    // Keep implicit guidance out of persistent skill selection and history.
+    const lastUser = messages.findLast((message) => message.role === 'user')
+    if (
+      activeTools?.[scheduleTool.name] &&
+      !invokedSkillNames.includes(scheduleSkillName) &&
+      lastUser?.parts.some(
+        (part) => part.type === 'text' && needsScheduleSkill(part.text)
+      )
+    ) {
+      const [skill] = await loadChatSkillDetails(
+        [scheduleSkillName],
+        this.skillDetailCache
+      )
+      if (skill?.reserved && skill.compatible)
+        skillsBlock = composeSystemMessage(skillsBlock, skill.body)
+    }
     const documentsHint =
       activeTools && 'retrieve' in activeTools
         ? ATTACHED_DOCUMENTS_HINT

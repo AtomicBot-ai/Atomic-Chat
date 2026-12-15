@@ -11,6 +11,7 @@ import {
   emptyView,
   executeAgentPlan,
   reconnectAgent,
+  recordCounterStep,
   sendAgent,
   usePiStore,
 } from './pi-agent-store'
@@ -28,6 +29,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { mergeProviderModels } from '@/lib/refresh-provider-models'
 import { TauriProvidersService } from '@/services/providers/tauri'
 import { ensureServedModelRunning } from '@/utils/servedModel'
+import { readCards } from '@/lib/scheduled/proposal'
 
 const { startModel, getActiveModels, pendingSwitch, captureStreamError, served } =
   vi.hoisted(() => ({
@@ -923,6 +925,19 @@ it('loads the pinned model for a scheduled run without switching the interactive
   })
 })
 
+it('records the numeric result in the task conversation without submitting a Pi prompt', async () => {
+  await recordCounterStep('task', 'first', '100 + 100', 200)
+  await recordCounterStep('task', 'second', '200 + 100', 300)
+  expect(usePiStore.getState().threads.task.messages).toMatchObject([
+    { role: 'user', parts: [{ text: '100 + 100' }] },
+    { role: 'assistant', parts: [{ text: '200' }] },
+    { role: 'user', parts: [{ text: '200 + 100' }] },
+    { role: 'assistant', parts: [{ text: '300' }] },
+  ])
+  expect(startPi).not.toHaveBeenCalled()
+  expect(callPi).not.toHaveBeenCalled()
+})
+
 it('opens an hourly proposal directly without starting a Pi turn or creating a task', async () => {
   const request = 'Можешь сделать мне таску по расписанию которая каждый час прибавляла бы к числу 100 по 10'
   vi.mocked(invoke).mockResolvedValueOnce({ tasks: [], receipts: {} }).mockResolvedValueOnce(Date.now() + 3600000)
@@ -933,8 +948,14 @@ it('opens an hourly proposal directly without starting a Pi turn or creating a t
   expect(messages).toMatchObject([
     {role:'user',parts:[{text:request}]},
     {role:'assistant',parts:[{ type:'tool-schedule_task', state:'output-available',
-      input: {frequency:'hourly', interval:1, prompt:expect.stringContaining('к числу 100 по 10')} }]}
+      input: {frequency:'hourly', interval:1, title:'Увеличивать число на 10'} }]}
   ])
+  const proposal = readCards()[0]
+  expect(proposal.draft.newChat).toBe(false)
+  expect(proposal.draft.prompt).toContain('число 100')
+  expect(proposal.draft.prompt).toContain('Прибавь 10 один раз')
+  expect(proposal.example).toContain('110 → 120 → 130')
+  expect(proposal.draft.prompt).not.toContain('110')
   expect(startPi).not.toHaveBeenCalled()
   expect(vi.mocked(invoke).mock.calls.map(([name])=>name)).toEqual(['scheduled_tasks','scheduled_preview'])
   expect(invoke).toHaveBeenCalledWith('scheduled_tasks',{change:null})

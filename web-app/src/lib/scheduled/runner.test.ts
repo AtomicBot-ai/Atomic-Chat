@@ -1,6 +1,11 @@
 import { beforeEach, afterEach, expect, it, vi } from 'vitest'
 import { invoke } from '@tauri-apps/api/core'
-import { usePiStore, reconnectAgent, sendAgent } from '@/stores/pi-agent-store'
+import {
+  usePiStore,
+  reconnectAgent,
+  recordCounterStep,
+  sendAgent,
+} from '@/stores/pi-agent-store'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { startScheduler } from './runner'
 import type { Change, Task } from './store'
@@ -65,6 +70,7 @@ vi.mock('@/stores/pi-agent-store', async () => {
   return {
     usePiStore: createStore(() => ({ threads: {} })),
     sendAgent: vi.fn(),
+    recordCounterStep: vi.fn(),
     reconnectAgent: vi.fn(),
   }
 })
@@ -122,11 +128,68 @@ beforeEach(() => {
     const { change } = args as { change: Change | null }
     if (change) changes.push(change)
     if (change?.kind === 'claim') task.runs[0].status = 'running'
-    if (change?.kind === 'progress') task.runs[0].status = change.status
+    if (change?.kind === 'progress') {
+      task.runs[0].status = change.status
+      if (change.status === 'completed') task.lastResult = change.result
+    }
     return structuredClone({ tasks: [task], receipts: {} })
   })
 })
 afterEach(() => stop())
+
+it('executes a saved repeating counter once per run without involving a model or shell', async () => {
+  task.draft.prompt =
+    'Every hour, add 100 to a counter. The counter starts at 100 and increases by 100 each hour. This is a recurring task that runs once per hour indefinitely.'
+  task.draft.schedule.frequency = 'hourly'
+  task.draft.tools = task.draft.auto = true
+  stop = startScheduler()
+  await vi.waitFor(() => expect(task.runs[0].status).toBe('completed'))
+  expect(recordCounterStep).toHaveBeenCalledWith(
+    'report',
+    'slot',
+    '100 + 100',
+    200
+  )
+  expect(task.lastResult).toEqual({ kind: 'counter', value: 200 })
+  task.runs.unshift({ id: 'again', status: 'queued', manual: true, due: 2 })
+  fixture.wake()
+  fixture.wake()
+  await vi.waitFor(() => expect(task.runs[0].status).toBe('completed'))
+  expect(recordCounterStep).toHaveBeenCalledWith(
+    'report',
+    'again',
+    '200 + 100',
+    300
+  )
+  expect(task.lastResult).toEqual({ kind: 'counter', value: 300 })
+  expect(recordCounterStep).toHaveBeenCalledTimes(2)
+  expect(sendAgent).not.toHaveBeenCalled()
+})
+
+it('passes previous output as data for a single run and captures only final text', async () => {
+  task.lastResult = { kind: 'text', value: 'Monday report' }
+  vi.mocked(sendAgent).mockImplementation(async () => {
+    view(false, false)
+    const report = usePiStore.getState().threads.report
+    report.messages = [
+      {
+        id: 'done',
+        role: 'assistant',
+        parts: [
+          { type: 'reasoning', text: 'internal' },
+          { type: 'text', text: 'Tuesday report' },
+        ],
+      },
+    ]
+  })
+  stop = startScheduler()
+  await vi.waitFor(() => expect(task.runs[0].status).toBe('completed'))
+  const prompt = vi.mocked(sendAgent).mock.calls[0][1]
+  expect(prompt).toContain('one scheduled run')
+  expect(prompt).toContain('Monday report')
+  expect(prompt).toContain('Summarize')
+  expect(task.lastResult).toEqual({ kind: 'text', value: 'Tuesday report' })
+})
 
 it('waits for Chat, claims once and keeps manual approval until the transcript is saved', async () => {
   fixture.busy = true

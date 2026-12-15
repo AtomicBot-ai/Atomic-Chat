@@ -89,6 +89,9 @@ pub async fn pi_agent_start<R: Runtime>(
     }
     if !request.disable_skills {
         request.skills = bridge::enabled_skills(&data, &request.connectors)?;
+        if request.scheduled || request.plan_mode {
+            request.skills.retain(|skill| skill.guidance.is_none());
+        }
     }
     if request.project_id.is_some() {
         request

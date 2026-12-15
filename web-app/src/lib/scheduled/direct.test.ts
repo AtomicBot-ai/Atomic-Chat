@@ -6,6 +6,18 @@ import {
 } from 'ai'
 import { directRequest, scheduleStream } from './direct'
 
+it.each([
+  'Раз в 3 часа прибавляй к числу 42 по 7',
+  'Добавляй 7 к 42 каждые 3 часа',
+  'Add 7 to 42 every 3 hours',
+])('separates the initial value and step from the interval in %s', (text) => {
+  expect(directRequest(text)).toMatchObject({
+    frequency: 'hourly',
+    interval: 3,
+    counter: { initial: 42, step: 7 },
+  })
+})
+
 it('uses the cadence for the interval and leaves task quantities in the prompt', () => {
   expect(
     directRequest('Создай задачу каждые 2 часа собирать 5 новостей')
@@ -47,6 +59,11 @@ it.each([
   'Create a task to run every hour at 10:00',
   'Explain how to schedule a task every hour',
   'Pause the task that runs hourly',
+  'Создай задачу каждый час делать это',
+  'Создай задачу каждые 2 часа собирать новости 5 раз',
+  'Create a task to do this every hour',
+  'Каждый час прибавляй 10 к 100 в таблице',
+  'Do not add 10 to 100 every hour',
 ])('leaves other intents to the model: %s', (text) => {
   expect(directRequest(text)).toBeUndefined()
 })

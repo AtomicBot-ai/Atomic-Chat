@@ -77,6 +77,7 @@ export function blankDraft(threadId?: string): Draft {
 
 export type Proposal = {
   receipt: string
+  example?: string
   action: 'create' | 'update' | 'pause' | 'resume'
   taskId?: string
   revision?: number
@@ -180,7 +181,11 @@ export function propose(
 }
 
 /** Tool execution only prepares a card. Only the user's click can mutate the book. */
-export async function scheduleRequest(threadId: string, input: Request) {
+export async function scheduleRequest(
+  threadId: string,
+  input: Request,
+  example?: string
+) {
   const base = blankDraft(threadId)
   const { tasks } = await schedules()
   const visible = tasks.filter(
@@ -201,6 +206,8 @@ export async function scheduleRequest(threadId: string, input: Request) {
       ? undefined
       : visible.find((t) => t.id === input.taskId)
   const proposal = propose(input, base, task)
+  // Preview text stays on the draft card and never becomes model history.
+  if (example) proposal.example = example
   if (proposal.action !== 'pause' && !(await preview(proposal.draft.schedule)))
     throw Error('Choose a time in the future')
   localStorage.setItem(

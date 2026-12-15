@@ -19,6 +19,8 @@ import {
   resolveTokenSpeed,
 } from '../custom-chat-transport'
 import { loadChatSkillDetails } from '../chat-skill-injection'
+import { buildToolsRecord } from '../custom-chat-transport-helpers'
+import { scheduleTool } from '../../../../src-tauri/src/core/pi_agent/extension/schedule'
 import { bumpAgentSkillRevision } from '../agent-skill-revision'
 import { ModelFactory } from '../model-factory'
 import { getModelCapabilities } from '../models'
@@ -409,6 +411,63 @@ describe('CustomChatTransport skill injection', () => {
       usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
     },
   ]
+
+  it('loads the built-in schedule skill just for the current scheduling request', async () => {
+    useModelProvider.setState((state) => ({
+      selectedModel: { ...state.selectedModel!, capabilities: ['tools'] },
+    }))
+    const model = fakeStreamingModel(idleStream)
+    vi.spyOn(ModelFactory, 'createModel').mockResolvedValue(model)
+    const transport = new CustomChatTransport('be brief', 'thread-7')
+    vi.spyOn(transport, 'refreshTools').mockResolvedValue()
+    Object.assign(
+      transport.getTools(),
+      buildToolsRecord([], [scheduleTool], [])
+    )
+    vi.mocked(loadChatSkillDetails)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        {
+          name: 'schedule-task',
+          reserved: true,
+          compatible: true,
+          body: 'Schedule fixture',
+        } as never,
+      ])
+    const messages: UIMessage[] = []
+    for (const text of [
+      'По пятницам присылай сводку в 9 утра',
+      'Отредактируй статью',
+    ]) {
+      messages.push({
+        id: String(messages.length),
+        role: 'user',
+        parts: [{ type: 'text', text }],
+      })
+      await readChunks(
+        (await transport.sendMessages({
+          chatId: 'thread-7',
+          messages: [...messages],
+          trigger: 'submit-message',
+          abortSignal: undefined,
+          messageId: undefined,
+        })) as ReadableStream<Record<string, unknown>>
+      )
+    }
+    const { doStream } = model as unknown as {
+      doStream: ReturnType<typeof vi.fn>
+    }
+    expect(loadChatSkillDetails).toHaveBeenCalledWith(
+      ['schedule-task'],
+      expect.any(Map)
+    )
+    expect(JSON.stringify(doStream.mock.calls[0][0].prompt)).toContain(
+      'Schedule fixture'
+    )
+    expect(JSON.stringify(doStream.mock.calls[1][0].prompt)).not.toContain(
+      'Schedule fixture'
+    )
+  })
 
   it('appends invoked-skill bodies to the system prompt', async () => {
     vi.mocked(loadChatSkillDetails).mockResolvedValueOnce([

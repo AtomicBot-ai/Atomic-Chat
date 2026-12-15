@@ -1,4 +1,4 @@
-//! The child only sees skill paths and tool schemas. Atomic Chat retains the live
+//! The child sees skill paths, bundled guidance and tool schemas. Atomic Chat retains the live
 //! MCP clients, their credentials, cancellation and secure-project checks.
 use futures_util::future::BoxFuture;
 use serde::{Deserialize, Serialize};
@@ -50,6 +50,8 @@ pub struct Skill {
     pub name: String,
     pub path: PathBuf,
     revision: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub guidance: Option<String>,
 }
 
 pub fn enabled_skills(data: &Path, tools: &[Connector]) -> Result<Vec<Skill>, String> {
@@ -64,6 +66,10 @@ pub fn enabled_skills(data: &Path, tools: &[Connector]) -> Result<Vec<Skill>, St
         .map(|record| Skill {
             name: record.manifest.name.clone(),
             path: record.root.join("SKILL.md"),
+            // Only preload the enabled starter skill. Never elevate a user
+            // skill with a matching name into the system prompt.
+            guidance: (record.reserved && record.manifest.name == "schedule-task")
+                .then(|| record.body.clone()),
             revision: format!(
                 "{:x}",
                 Sha256::digest(serde_json::to_vec(&(&record.manifest, &record.body)).unwrap())
@@ -143,6 +149,26 @@ pub fn dispatcher<R: Runtime>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_enabled_bundled_schedule_skill_supplies_guidance() {
+        let data = tempfile::tempdir().unwrap();
+        let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources/agent-skills");
+        skills::initialize_skills(data.path(), &source).unwrap();
+        let enabled = enabled_skills(data.path(), &[]).unwrap();
+        let guided: Vec<_> = enabled.iter().filter(|s| s.guidance.is_some()).collect();
+        assert_eq!(guided.len(), 1);
+        assert_eq!(guided[0].name, "schedule-task");
+        assert!(guided[0].guidance.as_ref().unwrap().contains("schedule_task"));
+        skills::load_registry(data.path())
+            .unwrap()
+            .set_enabled("schedule-task", false)
+            .unwrap();
+        assert!(enabled_skills(data.path(), &[])
+            .unwrap()
+            .iter()
+            .all(|skill| skill.guidance.is_none()));
+    }
 
     #[test]
     fn a_skill_tracks_its_connector_and_the_users_enabled_setting() {

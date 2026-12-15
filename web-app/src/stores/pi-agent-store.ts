@@ -349,6 +349,35 @@ export async function openAgentHistory(id: string) {
     persisted.set(id, new Map(rows.map((row) => [row.id, ''])))
 }
 
+/** A numeric step is a local transcript turn, like a schedule card. Never
+ * hand a pure calculation to a session with filesystem or shell access. */
+export async function recordCounterStep(
+  id: string,
+  runId: string,
+  expression: string,
+  value: number
+) {
+  await openAgentHistory(id)
+  const view = current(id)
+  if (view.starting || view.streaming || view.dialogs.length || preparations.has(id))
+    throw new Error('Agent thread is busy')
+  const start = Date.now()
+  const key = 'schedule-run-' + runId
+  const turn: UIMessage[] = [
+    { id: key + '-user', role: 'user', metadata: { createdAt: start }, parts: [{ type: 'text', text: expression }] },
+    { id: key, role: 'assistant', metadata: { createdAt: start + 1 }, parts: [{ type: 'text', text: String(value) }] },
+  ]
+  update(id, { starting: true })
+  try {
+    const service = getServiceHub().messages()
+    for (const message of turn)
+      await service.createMessage(historyRow(id, message))
+    update(id, { messages: [...current(id).messages, ...turn], error: undefined })
+  } finally {
+    update(id, { starting: false })
+  }
+}
+
 export async function reconnectAgent(id: string) {
   await openAgentHistory(id)
   if (preparations.has(id)) return

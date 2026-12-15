@@ -396,6 +396,9 @@ else
 	@[ -e src-tauri/resources/llamacpp-backend-upstream/test-placeholder ] || touch src-tauri/resources/llamacpp-backend-upstream/test-placeholder
 endif
 
+# Tauri ignores the app's target directory but watches nested plugin and
+# utility targets. Keep test artifacts out of the dev server's source tree.
+test-rust: export CARGO_TARGET_DIR ?= $(CURDIR)/src-tauri/target
 test-rust: export TAURI_CONFIG := {"bundle":{"icon":["icons/icon.png"]}}
 test-rust: stub-resources
 	cargo test --manifest-path src-tauri/Cargo.toml --no-default-features --features test-tauri -- --test-threads=1

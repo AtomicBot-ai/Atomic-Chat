@@ -25,7 +25,9 @@ vi.mock('@/lib/scheduled/store', async (load) => ({
 }))
 vi.mock('@/lib/scheduled/proposal', () => ({
   blankDraft: () => draft,
-  readCards: () => [{ action: 'create', draft, receipt: 'confirm' }],
+  readCards: () => [
+    { action: 'create', draft, receipt: 'confirm', example: '110 → 120 → 130' },
+  ],
   forgetCard: vi.fn(),
 }))
 vi.mock('@/hooks/useModelProvider', () => ({
@@ -145,6 +147,7 @@ it('only saves the proposed schedule when the user confirms the card', async () 
     )
   )
   const button = await screen.findByRole('button', { name: 'Schedule' })
+  expect(screen.getByText('110 → 120 → 130')).toBeVisible()
   expect(screen.queryByTestId('tool-activity-group')).toBeNull()
   await act(async () => {
     await settle()

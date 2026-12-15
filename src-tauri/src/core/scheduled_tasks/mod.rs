@@ -57,7 +57,16 @@ struct Task {
     paused: bool,
     next: Option<i64>,
     thread_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last_result: Option<TaskResult>,
     runs: Vec<Run>,
+}
+
+#[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum TaskResult {
+    Counter { value: i64 },
+    Text { value: String },
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Debug)]
@@ -204,6 +213,7 @@ pub enum Change {
         status: Status,
         thread_id: Option<String>,
         error: Option<String>,
+        result: Option<TaskResult>,
     },
 }
 
@@ -288,6 +298,10 @@ impl Book {
                         || t.draft.cwd != draft.cwd
                     {
                         t.thread_id = None;
+                        t.last_result = None;
+                    }
+                    if t.draft.prompt != draft.prompt {
+                        t.last_result = None;
                     }
                     t.draft = draft;
                     t.next = (!t.paused).then_some(next);
@@ -302,6 +316,7 @@ impl Book {
                         next: Some(next),
                         paused: false,
                         thread_id: None,
+                        last_result: None,
                         runs: vec![],
                     });
                     key
@@ -362,6 +377,7 @@ impl Book {
                 status,
                 thread_id,
                 error,
+                result,
             } => {
                 if !matches!(
                     status,
@@ -383,6 +399,19 @@ impl Book {
                         }
                         r.status = status;
                         r.error = error;
+                        // Commit state alongside completion. A failed, interrupted or
+                        // duplicate run must never advance the previous checkpoint.
+                        if status == Status::Completed {
+                            t.last_result = match result {
+                                Some(TaskResult::Text { value }) if !t.draft.new_chat => {
+                                    Some(TaskResult::Text {
+                                        value: value.chars().take(2048).collect(),
+                                    })
+                                }
+                                Some(counter @ TaskResult::Counter { .. }) => Some(counter),
+                                _ => None,
+                            };
+                        }
                         if !r.active() {
                             r.finished = Some(now);
                         }
@@ -567,6 +596,61 @@ mod tests {
         assert_eq!(b.tasks[0].next, Some(2 * DAY + 3_600_000));
     }
     #[test]
+    fn only_a_successful_claim_advances_the_durable_result() {
+        let mut book = fixture("hourly");
+        let id = book.tasks[0].id.clone();
+        let finish = |book: &mut Book, status, value| {
+            book.apply(
+                Change::Run {
+                    task_id: id.clone(),
+                },
+                DAY,
+            )
+            .unwrap();
+            let run_id = book.tasks[0].runs[0].id.clone();
+            book.apply(
+                Change::Claim {
+                    run_id: run_id.clone(),
+                },
+                DAY,
+            )
+            .unwrap();
+            let progress = || Change::Progress {
+                run_id: run_id.clone(),
+                status,
+                thread_id: Some("thread".into()),
+                error: None,
+                result: Some(TaskResult::Counter { value }),
+            };
+            book.apply(progress(), DAY).unwrap();
+            assert!(book.apply(progress(), DAY).is_err());
+        };
+        finish(&mut book, Status::Completed, 200);
+        finish(&mut book, Status::Failed, 300);
+        finish(&mut book, Status::Interrupted, 400);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("tasks.json");
+        book.persist(&path).unwrap();
+        let mut saved = Book::load(&path).unwrap();
+        let expected = Some(TaskResult::Counter { value: 200 });
+        assert_eq!(saved.tasks[0].last_result, expected);
+        let mut draft = saved.tasks[0].draft.clone();
+        let edit = |draft, revision| Change::Save {
+            task_id: Some(id.clone()),
+            revision: Some(revision),
+            draft: Box::new(draft),
+            reset_thread: None,
+            receipt: None,
+        };
+        draft.title = "Renamed".into();
+        saved.apply(edit(draft.clone(), 1), DAY).unwrap();
+        assert_eq!(saved.tasks[0].last_result, expected);
+        draft.prompt = "New instructions".into();
+        saved.apply(edit(draft, 2), DAY).unwrap();
+        assert_eq!(saved.tasks[0].last_result, None);
+    }
+
+    #[test]
     fn crash_recovery_keeps_thread_and_never_resubmits_claimed_prompt() {
         let mut b = fixture("once");
         b.tasks[0].tick(DAY).unwrap();
@@ -584,6 +668,7 @@ mod tests {
                 status: Status::Waiting,
                 thread_id: Some("thread".into()),
                 error: None,
+                result: None,
             },
             DAY,
         )

@@ -42,11 +42,15 @@ export type Run = {
   error?: string | null
   manual: boolean
 }
+export type TaskResult =
+  | { kind: 'counter'; value: number }
+  | { kind: 'text'; value: string }
 export type Task = {
   id: string
   revision: number
   draft: Draft
   paused: boolean
+  lastResult?: TaskResult
   next: number | null
   threadId?: string | null
   runs: Run[]
@@ -70,6 +74,7 @@ export type Change =
       threadId?: string
       status: Run['status']
       error?: string
+      result?: TaskResult
     }
 
 export const useSchedules = create<Book & { error?: string; loaded: boolean }>(
