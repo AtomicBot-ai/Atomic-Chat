@@ -19,7 +19,7 @@ import {
   parseFileSizeToBytes,
   quantFit,
   type Capability,
-  type HardwareFit,
+  type QuantFit,
   type ModelFormat,
 } from '@/lib/model-card'
 import { foundryLocalOf } from '@/lib/foundry-local/hub'
@@ -70,12 +70,12 @@ export type HubModelFacts = {
   sizeText?: string
   sizeBytes?: number
   /**
-   * The size against this device's memory, as the download card's badge reads it
-   * (`estimateFit`). Absent while the size or the memory reading is unknown, and for the
+   * The download card's memory estimate or its SSD streaming indicator.
+   * Absent while the size or the memory reading is unknown, and for the
    * models whose fit is the core's verdict in the card: a managed engine's checkpoint, a
    * Foundry Local or LiteRT-LM variant.
    */
-  fit?: HardwareFit
+  fit?: QuantFit
   engines: HubEngineId[]
 }
 
@@ -146,7 +146,7 @@ export function hubModelFacts(
     !!model.strata ||
     !!model.fastflowlm ||
     !!model.is_fastflowlm
-  let fit: HardwareFit | undefined
+  let fit: QuantFit | undefined
   if (!verdictInCard && sizeBytes && options.budgetBytes > 0) {
     fit = quant
       ? quantFit(model, quant, options.budgetBytes)

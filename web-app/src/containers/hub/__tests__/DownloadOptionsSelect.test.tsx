@@ -211,6 +211,30 @@ describe('DownloadOptionsSelect', () => {
     expect(screen.getByText('download Qwen3.5-4B-Q2_K')).toBeInTheDocument()
   })
 
+  it('shows SSD streaming for every Maya quant without the full-memory warning', async () => {
+    const user = userEvent.setup()
+    const model = ggufModel()
+    model.atomicRuntime = 'maya-ds4'
+    model.quants = [
+      { model_id: 'Example-IQ2_XS', file_size: '272.1 GB', path: 'iq2.gguf' },
+      { model_id: 'Example-Q2_K-Fast', file_size: '282.8 GB', path: 'q2.gguf' },
+    ]
+    model.preferredQuantId = model.quants[0].model_id
+    render(<DownloadOptionsSelect model={model} budgetBytes={32 * GB} atomicSelected />)
+
+    expect(screen.getByText('SSD streaming')).toBeInTheDocument()
+    expect(screen.getByText('download Example-IQ2_XS')).toHaveAttribute(
+      'data-warn-too-large',
+      'false'
+    )
+    await user.click(screen.getByRole('button', { expanded: false }))
+    const choices = within(screen.getByRole('list'))
+    expect(choices.getAllByText('SSD streaming')).toHaveLength(2)
+    expect(choices.getByText('282.8 GB')).toBeInTheDocument()
+    expect(screen.queryByText('Won’t fit')).not.toBeInTheDocument()
+    expect(screen.queryByText('Good fit')).not.toBeInTheDocument()
+  })
+
   it('switches fit and download warnings with the selected disk-backed quant', async () => {
     const user = userEvent.setup()
     const model = ggufModel()

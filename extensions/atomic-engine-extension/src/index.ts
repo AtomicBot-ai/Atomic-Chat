@@ -27,7 +27,13 @@ interface Installed {
   path: string
   sizeBytes: number
   contextLength: number
-  capabilities: { tools: boolean; vision: boolean; reasoning: boolean }
+  runtime?: string
+  capabilities: {
+    tools: boolean
+    vision: boolean
+    reasoning: boolean
+    dspark?: boolean
+  }
 }
 const check = (id?: string) =>
   invoke<{ supported_host: boolean; models: Installed[] }>('atomic_core_call', {
@@ -44,7 +50,9 @@ export default class AtomicEngineExtension extends AIEngine {
   private readonly coreSettings = createCoreSettingsSync({
     core: this.core,
     readSettings: async () =>
-      (await this.getSettings()) as unknown as PersistedSetting[],
+      (await this.getSettings()).filter(
+        (s) => !s.key.startsWith('maya_')
+      ) as unknown as PersistedSetting[],
     writeSettings: (values) => this.updateSettings(values as never),
     setMirroring: () => {},
   })
@@ -126,6 +134,46 @@ export default class AtomicEngineExtension extends AIEngine {
     return this.coreSettings.ensureReady()
   }
 
+  // Maya preferences are app-local. A malformed value must never enter
+  // the provider-wide import, which Core validates before choosing a worker.
+  private async loadSettings(id: string, overrides?: Record<string, unknown>) {
+    const saved = await this.getSettings()
+    const changed: Record<string, unknown> = {}
+    for (const field of settings) {
+      if (!field.key.startsWith('maya_')) continue
+      const setting = saved.find((s) => s.key === field.key)
+      const value = setting?.controllerProps.value
+      const normalized = typeof value === 'string' ? value.trim() : value
+      if (
+        normalized === undefined ||
+        normalized === field.controllerProps.value
+      )
+        continue
+      changed[field.key.slice('maya_'.length)] = normalized
+    }
+    if (!Object.keys(changed).length) return overrides
+
+    // A failed optional lookup must not prevent the original load request.
+    const result = await check(id).catch((error) => {
+      console.warn(
+        'Skipping Maya preferences because the model check failed.',
+        error
+      )
+      return undefined
+    })
+    const model = result?.models.find((m) => m.id === id)
+    if (model?.runtime !== 'maya-ds4') return overrides
+
+    // Core enables vision automatically when it finds the pinned projector.
+    // The draft and its tuning require the optional DSpark file.
+    if (!model.capabilities.dspark) delete changed.dspark
+    if ((overrides?.dspark ?? changed.dspark) !== true) {
+      delete changed.dspark_vram
+      delete changed.dspark_conf
+    }
+    return { ...changed, ...overrides }
+  }
+
   override async load(
     id: string,
     settings?: Record<string, unknown>,
@@ -136,9 +184,14 @@ export default class AtomicEngineExtension extends AIEngine {
       try {
         await this.syncSettings()
         this.loadCancel.throwIfCancelled(id)
+        const effectiveSettings = await this.loadSettings(id, settings)
         const { mmproj_path, ...session } = await this.loadCancel.loadInCore(
           id,
-          () => this.core.load(id, { settings, bypassAutoUnload })
+          () =>
+            this.core.load(id, {
+              settings: effectiveSettings,
+              bypassAutoUnload,
+            })
         )
         return { ...session, ...(mmproj_path ? { mmproj_path } : {}) }
       } catch (error) {

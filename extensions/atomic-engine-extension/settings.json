@@ -2,7 +2,7 @@
   {
     "key": "context_length",
     "title": "Context length",
-    "description": "Auto selects a context window for this device, starting at 16K tokens and capped by the model and engine build. Changes take effect on the next load.",
+    "description": "Auto selects a context window for the model, device and engine build. Changes take effect on the next load.",
     "controllerType": "input",
     "controllerProps": {
       "value": 0,
@@ -30,6 +30,165 @@
     "controllerType": "checkbox",
     "controllerProps": {
       "value": true
+    }
+  },
+  {
+    "key": "maya_ssd_cache",
+    "title": "Maya · SSD expert cache",
+    "description": "RAM for whole experts read from SSD. Use auto, off or a size in GB. Leave blank to inherit the Core or worker setting.",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": ""
+    }
+  },
+  {
+    "key": "maya_ssd_policy",
+    "title": "Maya · Cache eviction",
+    "description": "Choose the least recently or least frequently used experts for eviction. Default inherits the Core or worker setting.",
+    "controllerType": "dropdown",
+    "controllerProps": {
+      "value": "",
+      "options": [
+        {
+          "name": "Default",
+          "value": ""
+        },
+        {
+          "name": "LRU",
+          "value": "lru"
+        },
+        {
+          "name": "LFU",
+          "value": "lfu"
+        }
+      ]
+    }
+  },
+  {
+    "key": "maya_ssd_preload",
+    "title": "Maya · Preload expert cache",
+    "description": "Preload common experts at startup or fill the cache on demand. Default inherits the Core or worker setting.",
+    "controllerType": "dropdown",
+    "controllerProps": {
+      "value": "",
+      "options": [
+        {
+          "name": "Default",
+          "value": ""
+        },
+        {
+          "name": "ON",
+          "value": "on"
+        },
+        {
+          "name": "OFF",
+          "value": "off"
+        }
+      ]
+    }
+  },
+  {
+    "key": "maya_cpu_threads",
+    "title": "Maya · CPU threads",
+    "description": "Thread limit for experts on the CPU. Zero selects automatic sizing. Leave blank to inherit the Core or worker setting.",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": ""
+    }
+  },
+  {
+    "key": "maya_prefill_chunk",
+    "title": "Maya · Prefill chunk",
+    "description": "Tokens per prompt chunk. Zero disables chunked prefill. Leave blank to inherit the Core or worker setting.",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": ""
+    }
+  },
+  {
+    "key": "maya_vision",
+    "title": "Maya · Image input",
+    "description": "Use the vision projector when installed. Changes take effect on the next DeepSeek load.",
+    "controllerType": "checkbox",
+    "controllerProps": {
+      "value": true
+    }
+  },
+  {
+    "key": "maya_dspark",
+    "title": "Maya · DSpark",
+    "description": "Enable speculative decoding on the next DeepSeek load if the matching DSpark file is installed.",
+    "controllerType": "checkbox",
+    "controllerProps": {
+      "value": false
+    }
+  },
+  {
+    "key": "maya_dspark_vram",
+    "title": "Maya · DSpark VRAM experts",
+    "description": "Maximum experts in GPU memory per DSpark block. Use one count or comma-separated counts. Leave blank to inherit the Core or worker setting.",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": ""
+    }
+  },
+  {
+    "key": "maya_dspark_conf",
+    "title": "Maya · DSpark confidence",
+    "description": "Minimum draft confidence from 0 to 1. Leave blank to inherit the Core or worker setting.",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": ""
+    }
+  },
+  {
+    "key": "maya_disk_skip_w",
+    "title": "Maya · Disk skip threshold (lossy)",
+    "description": "Experimental. Skip low-weight experts missing from RAM. Use 0 to 1. Zero disables skipping. Leave blank to inherit the Core or worker setting.",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": ""
+    }
+  },
+  {
+    "key": "maya_disk_skip_auto",
+    "title": "Maya · Cold-start skipping (lossy)",
+    "description": "Experimental. Stop disk skipping once the model warms up. Requires a disk skip threshold. Default inherits the Core or worker setting.",
+    "controllerType": "dropdown",
+    "controllerProps": {
+      "value": "",
+      "options": [
+        {
+          "name": "Default",
+          "value": ""
+        },
+        {
+          "name": "ON",
+          "value": "on"
+        },
+        {
+          "name": "OFF",
+          "value": "off"
+        }
+      ]
+    }
+  },
+  {
+    "key": "maya_ram_skip_w",
+    "title": "Maya · RAM skip threshold (lossy)",
+    "description": "Experimental. Skip low-weight experts outside VRAM. Use 0 to 1. Zero disables skipping. Leave blank to inherit the Core or worker setting.",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": ""
+    }
+  },
+  {
+    "key": "maya_experts",
+    "title": "Maya · Experts per token (lossy)",
+    "description": "Experimental. Limit the router to its top N experts. This can change answers. Leave blank to inherit the Core or worker setting.",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": ""
     }
   }
 ]

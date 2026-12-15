@@ -57,6 +57,7 @@ import {
 import { InstallOtherBuild } from '@/containers/engines/InstallOtherBuild'
 import type { EngineId } from '@/services/engines/types'
 import { AtomicContextControl } from '@/containers/engines/AtomicContextControl'
+import { showMayaSetting, supportsMayaSettings } from './maya-settings'
 import { AtomicEngineAction } from '@/containers/engines/AtomicEngineAction'
 import { StrataEnginePanel, StrataGpuSetting } from '@/containers/engines/StrataEnginePanel'
 import { SplashEnginePanel } from '@/containers/engines/SplashEnginePanel'
@@ -376,6 +377,11 @@ export function EngineDetail({
     (state) =>
       managed !== undefined &&
       selectInstallation(state, managed.id)?.status === 'ready'
+  )
+  const mayaSupported = useEngineVersionsStore(
+    (state) =>
+      providerName === 'atomic-engine' &&
+      supportsMayaSettings(state.engines['atomic-engine']?.active)
   )
   const provider = getProviderByName(providerName)
   // Without a build there is nothing to compare: the core offers no update.
@@ -2109,6 +2115,10 @@ export function EngineDetail({
                   </p>
                 )}
                 {provider?.settings.map((setting, settingIndex) => {
+                  if (
+                    providerName === 'atomic-engine' &&
+                    !showMayaSetting(setting.key, mayaSupported, provider.settings)
+                  ) return null
                   if (providerName === 'strata' && setting.key === 'gpu_id') {
                     return (
                       <StrataGpuSetting

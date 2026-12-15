@@ -49,6 +49,8 @@ export interface CatalogModel {
   likes?: number
   num_quants?: number
   preferredQuantId?: string
+  /** Set only on the Atomic Engine projection of a pinned catalog variant. */
+  atomicRuntime?: 'maya-ds4'
   quants?: ModelQuant[]
   mmproj_models?: MMProjModel[]
   num_mmproj?: number

@@ -217,7 +217,7 @@ export function catalogChatModel(repo: string, catalog = atomicModelCatalogSnaps
   return entry?.kind === 'chat' ? managedChatModel(entry) : undefined
 }
 
-/** Project only the exact weight files selected by the engine's collection. */
+/** Include the selected weights and the Maya variant's pinned vision projector. */
 export function atomicEngineCards(catalog = atomicModelCatalogSnapshot()) {
   const cached = atomicCards.get(catalog)
   if (cached) return cached
@@ -234,9 +234,16 @@ export function atomicEngineCards(catalog = atomicModelCatalogSnapshot()) {
     if (!Array.isArray(paths)) continue
     const files = paths.flatMap((path) => entry.files?.filter((file) => file.path === path) ?? [])
     if (!files.length) continue
+    if (variant.runtime === 'maya-ds4' && typeof variant.projector === 'string') {
+      const projector = entry.files?.find(
+        (file) => file.path === variant.projector && /^mmproj[-_.][\w.-]+\.gguf$/i.test(file.path)
+      )
+      if (projector && !files.includes(projector)) files.push(projector)
+    }
     const model = managedChatModel({ ...entry, files })
     const summary = variant.summary ?? entry.definition.summary
     if (typeof summary === 'string') model.description = summary
+    if (variant.runtime === 'maya-ds4') model.atomicRuntime = variant.runtime
     model.preferredQuantId = files[0].model_id
     cards.set(model.model_name.toLowerCase(), model)
   }
