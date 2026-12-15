@@ -12,12 +12,17 @@ import type { StaffPickCategory } from '@/services/staff-picks-registry'
  */
 
 export type HardwareFit = 'ok' | 'maybe' | 'no'
+export type QuantFit = HardwareFit | 'streaming'
 
 /** Card summary label + hover tooltip, wording taken from Hugging Face. */
 export const HARDWARE_FIT: Record<
-  HardwareFit,
+  QuantFit,
   { label: string; tip: string }
 > = {
+  streaming: {
+    label: 'SSD streaming',
+    tip: 'Maya reads experts and Engram tables from SSD as needed. RAM and VRAM use depend on context and cache settings. The full download still needs disk space.',
+  },
   ok: {
     label: 'Good fit',
     tip: 'The estimated weights leave room for context and runtime buffers.',
@@ -37,7 +42,9 @@ export const HARDWARE_FIT: Record<
  * capability badges: a light pill in light theme, a muted dark one with light
  * text in dark theme, so the badge survives both without losing its colour.
  */
-export const FIT_BADGE_CLASS: Record<HardwareFit, string> = {
+export const FIT_BADGE_CLASS: Record<QuantFit, string> = {
+  streaming:
+    'border border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950/45 dark:text-sky-200',
   ok: 'border border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/45 dark:text-emerald-200',
   maybe:
     'border border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/45 dark:text-amber-200',
@@ -425,7 +432,10 @@ export function quantFit(
   model: CatalogModel,
   quant: ModelQuant,
   budgetBytes: number
-): HardwareFit {
+): QuantFit {
+  // The download includes file-backed experts and Engram tables. The catalog
+  // has no fixed resident size for Maya's configurable caches.
+  if (model.atomicRuntime === 'maya-ds4') return 'streaming'
   const weights = quant.residentWeightBytes
     ? residentWeightBytes(model, quant)
     : parseFileSizeToBytes(getTotalDownloadFileSize(model, quant))

@@ -3,7 +3,7 @@
   "atomicEngine": {
     "autoContext": "Auto",
     "manualContext": "Manual context length",
-    "contextDescription": "Auto selects a context window for this device, starting at 16K tokens and capped by the model and engine build. Changes take effect on the next load.",
+    "contextDescription": "Auto selects the context for the device and model. Maya starts at 4K or 8K tokens and Qwen4 starts at 16K. Changes take effect on the next load.",
     "pending": "Awaiting an Atomic Engine release",
     "install": "Install Atomic Engine",
     "update": "Update Atomic Engine",

@@ -4,6 +4,9 @@ import type { CatalogModel } from '@/services/models/types'
 import { unifiedModelCatalog } from '@/services/unified-model-catalog'
 
 export const DEFAULT_STRATA_QWEN38 = 'iq3-xxs-dflash2'
+const QWEN4_PROFILE = 'qwen4-ud-q4-k-xl'
+const QWEN4_COLLECTION = 'strata-qwen4-models'
+const QWEN4_V2_KIND = 'strata-qwen4-v2'
 
 type HubDescriptor = NonNullable<CatalogModel['strata']> & { profile_id?: string }
 
@@ -46,7 +49,11 @@ export function groupStrataCatalogRows(
   }
 
   return [...groups.values()].map((group) => {
-    const primary = group.find(({ strata }) => isDefaultProfile(strata!)) ?? group[0]!
+    const primary =
+      group.find(
+        ({ strata }) =>
+          isDefaultProfile(strata!) || strata?.variant_id === QWEN4_PROFILE
+      ) ?? group[0]!
     return group.length > 1
       ? { ...primary, strataVariants: group.map(({ strata }) => strata!) }
       : primary
@@ -54,7 +61,28 @@ export function groupStrataCatalogRows(
 }
 
 export function strataCatalogRows(catalog: AtomicModelCatalog): CatalogModel[] {
-  return projectStrataCollection(catalog).models.map((descriptor) => ({
+  const qwen4 = catalog.collections[`${QWEN4_V2_KIND}-models`]
+  // SDK 0.25.4 rejects CUDA in its known Qwen4 kind. Only the Hub adapts
+  // the new wire kind, then SDK 0.25.5 validates and projects the descriptors.
+  const compatible =
+    qwen4 === undefined
+      ? catalog
+      : {
+          ...catalog,
+          collections: {
+            ...catalog.collections,
+            [QWEN4_COLLECTION]: qwen4,
+          },
+          models: Object.fromEntries(
+            Object.entries(catalog.models).map(([id, entry]) => [
+              id,
+              entry.kind === QWEN4_V2_KIND
+                ? { ...entry, kind: 'strata-qwen4' }
+                : entry,
+            ])
+          ),
+        }
+  return projectStrataCollection(compatible).models.map((descriptor) => ({
     model_name: `strata/${descriptor.variant_id}`,
     description: descriptor.name,
     downloads: 0,

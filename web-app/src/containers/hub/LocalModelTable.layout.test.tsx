@@ -179,6 +179,22 @@ describe('LocalModelTable layout', () => {
   it.each([
     [1024, XL_FONT_SIZE, 'dark'],
     [1280, DEFAULT_FONT_SIZE, 'light'],
+  ] as const)('keeps the Maya SSD badge inside the device column at %ipx', async (width, size, theme) => {
+    setFontSize(size)
+    setTheme(theme)
+    const model = gguf('AtomicChat/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF', '272.10 GB', {
+      atomicRuntime: 'maya-ds4',
+    })
+    renderTable(listWidth(width), null, [{ model, section: 'Atomic Engine' }])
+    await act(settle)
+    const badge = screen.getByText('SSD streaming')
+    expectFits(badge, badge.closest('td')!)
+    expectNoHorizontalOverflow(screen.getByTestId('list'))
+  })
+
+  it.each([
+    [1024, XL_FONT_SIZE, 'dark'],
+    [1280, DEFAULT_FONT_SIZE, 'light'],
   ] as const)('fits the three installation choices at %ipx', async (width, size, theme) => {
     const repo = 'AtomicChat/Qwen4-35B-A3B-GGUF'
     const model = gguf(repo, '33.60 GB', { splashCandidate: 'Qwen4-35B-A3B' })

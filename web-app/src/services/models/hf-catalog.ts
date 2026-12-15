@@ -237,6 +237,7 @@ export function atomicEngineCards(catalog = atomicModelCatalogSnapshot()) {
     const model = managedChatModel({ ...entry, files })
     const summary = variant.summary ?? entry.definition.summary
     if (typeof summary === 'string') model.description = summary
+    if (variant.runtime === 'maya-ds4') model.atomicRuntime = variant.runtime
     model.preferredQuantId = files[0].model_id
     cards.set(model.model_name.toLowerCase(), model)
   }
