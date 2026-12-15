@@ -22,11 +22,16 @@
     "implementPrompt": "执行此计划？",
     "planMode": "计划",
     "exitPlanMode": "退出规划模式",
-    "executePlan": "执行计划"
+    "executePlan": "执行计划",
+    "chat": "聊天",
+    "agent": "智能体",
+    "new": "新任务",
+    "version": "Pi 版本"
   },
   "agentWorkspace": {
     "workingDirectory": "工作目录",
-    "choose": "选择文件夹"
+    "choose": "选择文件夹",
+    "default": "默认"
   },
   "welcome": "嗨，你好吗？",
   "description": "今天我能为您做些什么？",
@@ -36,7 +41,8 @@
   "sendMessage": "发送消息",
   "replyGate": {
     "sendHint": "选择用于回复的模型",
-    "sendWith": "使用 {{model}} 发送"
+    "sendWith": "使用 {{model}} 发送",
+    "download": "下载"
   },
   "newConversation": "新对话",
   "clearHistory": "清除历史记录",
@@ -79,5 +85,32 @@
     "genericMessage": "模型在回答完成前报告了错误。点击重试即可重新发送您的消息；错误内容见“详细信息”。",
     "settingsRestartTitle": "设置更改后模型已重启",
     "settingsRestartMessage": "您在 {{model}} 回答时更改了设置，导致它重启。点击重试即可重新发送您的消息。"
+  },
+  "agentError": {
+    "retry": "重试"
+  },
+  "visionGate": {
+    "visionCapable": "视觉",
+    "download": "下载"
+  },
+  "toolCall": {
+    "locations": {
+      "downloads": "下载"
+    },
+    "exec": {
+      "openFolder": "打开文件夹",
+      "cancelled": "已停止"
+    }
+  },
+  "agentApprovals": {
+    "manualSelected": "受限",
+    "manual": "受限",
+    "skipConfirmCancel": "取消"
+  },
+  "runSettings": {
+    "model": "模型",
+    "advancedSettings": "高级设置",
+    "reset": "重置",
+    "resetSampling": "恢复默认"
   }
 }

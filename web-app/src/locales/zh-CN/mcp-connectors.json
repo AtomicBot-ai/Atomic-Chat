@@ -1,0 +1,101 @@
+{
+  "title": "连接器",
+  "addServer": "添加服务器",
+  "importConfig": "导入配置",
+  "connectSection": "MCP 连接器",
+  "connectSectionDesc": "接入新的 MCP 服务器，并管理已有的。",
+  "findMore": "更多 MCP 服务器见",
+  "advancedSection": "高级",
+  "setUp": "设置",
+  "connected": "已连接",
+  "statusError": "错误",
+  "activation": {
+    "retry": "重试",
+    "edit": "编辑",
+    "failed": "无法启动 {{name}}"
+  },
+  "featuredBadge": "精选",
+  "serverActions": "服务器操作",
+  "logs": {
+    "show": "显示日志",
+    "hide": "隐藏日志"
+  },
+  "oauth": {
+    "signIn": "登录",
+    "cancel": "取消",
+    "failed": "登录失败",
+    "comingSoon": "浏览器登录即将支持"
+  },
+  "secretDialog": {
+    "connect": "连接",
+    "title": "连接 {{name}}",
+    "desc": "这个连接器需要一个密钥才能工作。密钥会保存在本机的 MCP 配置里。",
+    "getKey": "获取 API 密钥"
+  },
+  "descriptions": {
+    "exa": "为 AI 打造的网页搜索与抓取，开箱即用，无需密钥。",
+    "linear": "查找、创建和更新任务、项目和评论。",
+    "notion": "搜索、阅读和更新工作区里的页面与数据库。",
+    "sentry": "排查错误、追踪和性能问题。",
+    "atlassian": "处理 Jira 任务、Confluence 页面和团队知识库。",
+    "atomicmail": "给你的智能体一个独立邮箱：读信、发信、管理邮件。无需密钥。",
+    "stripe": "查看和管理客户、付款、订阅和账单。",
+    "supabase": "查询数据库、管理项目、阅读 Supabase 文档。",
+    "cloudflare": "管理账户下的 Workers、DNS、存储和可观测性。",
+    "posthog": "查询产品分析、功能开关、错误和会话数据。",
+    "paypal": "创建账单、跟踪订单与付款、处理争议。",
+    "trello": "读取并更新看板、列表和卡片。",
+    "granola": "搜索并阅读会议记录和转录稿。",
+    "calcom": "管理预约、事件类型和可用时间。",
+    "airtable": "读取、创建和更新数据表里的记录。",
+    "webflow": "管理站点、CMS 集合和页面。",
+    "firecrawl": "抓取、爬取、搜索网页，并整理成大模型可用的数据。",
+    "perplexity": "用 Perplexity 做实时联网调研，答案带引用。",
+    "zapier": "通过 Zapier MCP 服务器在数千个应用里执行操作。",
+    "resend": "通过 Resend API 发送事务邮件。",
+    "shopify-dev": "Shopify 开发者文档与 GraphQL schema，用于开发应用。",
+    "github": "处理仓库、Issue、Pull Request 和代码。"
+  },
+  "taglines": {
+    "atomicmail": "邮箱",
+    "exa": "网页搜索",
+    "linear": "Issue 与项目",
+    "notion": "页面与数据库",
+    "sentry": "错误监控",
+    "atlassian": "Jira 与 Confluence",
+    "stripe": "支付",
+    "supabase": "数据库",
+    "cloudflare": "边缘与 DNS",
+    "posthog": "产品分析",
+    "paypal": "支付",
+    "trello": "看板",
+    "granola": "会议记录",
+    "calcom": "预约",
+    "airtable": "数据表与记录",
+    "webflow": "站点与 CMS",
+    "firecrawl": "网页抓取",
+    "perplexity": "联网调研",
+    "zapier": "应用自动化",
+    "resend": "事务邮件",
+    "shopify-dev": "Shopify 开发文档",
+    "github": "仓库与 Pull Request"
+  },
+  "statusInactive": "未启用",
+  "statusConnecting": "连接中…",
+  "statusFailed": "连接失败",
+  "statusErrorLabel": "MCP 服务器错误：{{error}}",
+  "by": "由 {{name}} 提供",
+  "officialBadge": "官方",
+  "enableConnector": "启用 {{name}}",
+  "editJson": "编辑 JSON",
+  "tools": "工具",
+  "secrets": {
+    "firecrawlApiKey": "Firecrawl API 密钥",
+    "perplexityApiKey": "Perplexity API 密钥",
+    "zapierToken": "Zapier MCP Token",
+    "resendApiKey": "Resend API 密钥"
+  },
+  "toast": {
+    "connected": "{{name}} 已连接"
+  }
+}

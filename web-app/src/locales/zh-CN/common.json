@@ -285,6 +285,11 @@
       "alreadyExists": "项目\"{{projectName}}\"已存在",
       "createSuccess": "项目\"{{projectName}}\"创建成功",
       "renameSuccess": "项目从\"{{oldName}}\"重命名为\"{{newName}}\""
+    },
+    "setup": "设置向导",
+    "secureEnvironment": {
+      "addFolder": "添加文件夹",
+      "connectors": "连接器"
     }
   },
   "dialogs": {
@@ -403,5 +408,105 @@
     "engineReadyTitle": "引擎已安装",
     "chatEngineReadyBody": "llama.cpp 已可运行模型。",
     "mediaEngineReadyBody": "图像和视频引擎已就绪。"
+  },
+  "integrations": "集成",
+  "voice": "语音",
+  "newTask": "新任务",
+  "searchChats": "搜索对话",
+  "audios": "音频",
+  "launch": "集成",
+  "refresh": "刷新",
+  "createNewSkill": "新建",
+  "downloadSkill": "下载",
+  "reasoningEffort": {
+    "off": "关闭",
+    "medium": "中等"
+  },
+  "voiceInput": {
+    "setup": {
+      "back": "返回",
+      "next": "下一步",
+      "done": "完成",
+      "permission": {
+        "rowTitle": "麦克风"
+      },
+      "model": {
+        "installed": "已安装"
+      }
+    }
+  },
+  "retry": "重试",
+  "files": {
+    "remove": "移除"
+  },
+  "connectorsMenu": {
+    "title": "连接器"
+  },
+  "piPackages": {
+    "pageTitle": "包目录",
+    "pageDescription": "为你的智能体挑选包，或导入自己的。",
+    "importConfig": "导入配置",
+    "addPackage": "添加包",
+    "importAction": "导入",
+    "title": "智能体包",
+    "catalog": "目录",
+    "installed": "已安装",
+    "popular": "本月热门",
+    "all": "全部包",
+    "loading": "加载中…",
+    "retry": "重试",
+    "installedStatus": "已安装",
+    "skills": "技能",
+    "install": "安装",
+    "update": "更新",
+    "remove": "移除"
+  },
+  "cornerCard": {
+    "collapse": "收起"
+  },
+  "inferenceStatus": {
+    "retry": "重试"
+  },
+  "modelLoad": {
+    "cancel": "取消",
+    "indicator": {
+      "failed": "加载失败"
+    }
+  },
+  "navigation": {
+    "primary": "主导航",
+    "workspace": "工作区",
+    "server": "服务器",
+    "modelsHub": "模型中心",
+    "help": "帮助",
+    "toggleSidebar": "切换侧边栏",
+    "resizeSidebar": "调整侧边栏宽度",
+    "resizeSidebarHint": "拖动调整大小，双击复位",
+    "searchChats": "搜索对话",
+    "more": "更多",
+    "overview": "概览",
+    "agentsAndTools": "智能体与工具",
+    "installed": "已安装",
+    "notInstalled": "未安装",
+    "discover": "发现",
+    "localModels": "本地模型",
+    "cloudProviders": "云服务商",
+    "customEndpoint": "自定义端点",
+    "inferenceEngines": "推理引擎",
+    "mcpConnectors": "MCP 连接器",
+    "serverStart": "启动",
+    "serverStop": "停止",
+    "engine": "引擎",
+    "model": "模型",
+    "configuration": "配置",
+    "remoteAccess": "远程访问",
+    "remoteModels": "远程模型",
+    "activity": "活动",
+    "connections": "连接",
+    "account": "账户",
+    "signIn": "登录"
+  },
+  "support": {
+    "retry": "重试"
   }
 }

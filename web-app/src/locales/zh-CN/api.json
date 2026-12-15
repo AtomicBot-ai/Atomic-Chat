@@ -90,5 +90,47 @@
     "noReply": "No reply captured.",
     "estimated": "estimated from streamed deltas",
     "nonTextParts": "Includes non-text content"
+  },
+  "activity": {
+    "title": "活动"
+  },
+  "connections": {
+    "title": "连接",
+    "accessNetwork": "局域网",
+    "auth": "认证"
+  },
+  "model": {
+    "model": "模型",
+    "engineConfigDone": "完成",
+    "none": "无"
+  },
+  "overview": {
+    "guideMe": "引导我"
+  },
+  "agents": {
+    "title": "智能体与工具",
+    "installed": "已安装",
+    "notInstalled": "未安装",
+    "download": "下载",
+    "install": "安装",
+    "connect": "连接",
+    "connected": "已连接"
+  },
+  "connected": {
+    "ready": "就绪",
+    "connected": "已连接",
+    "notInstalled": "未安装",
+    "connect": "连接",
+    "cancel": "取消"
+  },
+  "agentSwitch": {
+    "cancel": "取消"
+  },
+  "guide": {
+    "taskServer": "启动服务器",
+    "retry": "重试",
+    "done": "完成",
+    "back": "返回",
+    "continue": "继续"
   }
 }

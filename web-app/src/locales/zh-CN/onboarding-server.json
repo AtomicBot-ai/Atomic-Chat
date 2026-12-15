@@ -1,0 +1,59 @@
+{
+  "guide": {
+    "done": "完成",
+    "label": "设置指引",
+    "skip": "跳过指引",
+    "next": "下一条提示",
+    "viewConnection": "查看连接详情",
+    "downloading": "模型正在下载，等待期间可以先准备好这些设置。",
+    "stillDownloading": "模型仍在下载",
+    "waitingForModel": "正在等待模型下载",
+    "settings": {
+      "title": "设置连接信息",
+      "body": "设置监听地址和端口，加上 API 密钥，然后保存。"
+    },
+    "model": {
+      "title": "选择模型",
+      "body": "为你的端点选择引擎和模型，然后保存。"
+    },
+    "start": {
+      "title": "启动服务器",
+      "body": "模型就绪后点下面的「启动」。然后把端点地址复制到你的客户端里。"
+    },
+    "running": {
+      "title": "服务器已在运行",
+      "body": "把端点地址复制到你的客户端。地址可以在「连接」里找到。",
+      "downloading": "模型正在下载。就绪后先点「停止」再点「启动」来加载它。"
+    },
+    "pick": {
+      "title": "挑一个工具",
+      "body": "在下面某个智能体上点「配置」，我们会带你完成连接。"
+    },
+    "connect": {
+      "title": "接入你的工具",
+      "body": "选择引擎和模型，然后点「配置并启动」。"
+    }
+  },
+  "purpose": {
+    "title": "你打算怎么用 Atomic Chat？",
+    "lead": "先按今天需要的选，之后两种都能用。",
+    "everyday": "聊天、写作、发散想法，还能生成图片或视频。",
+    "everydayAction": "打开我的工作区",
+    "power": "配置端点，或接入一个智能体",
+    "powerAction": "搭建服务器"
+  },
+  "server": {
+    "title": "按你的方式来连接。",
+    "lead": "我们会指给你看应用里的这些控制项。",
+    "incompatibleTitle": "选择一个服务器能用的模型",
+    "incompatibleNone": "服务器要在这台设备上运行模型。请选一个本地模型，才能提供端点或接入智能体。",
+    "incompatibleModel": "{{name}} 可以用来聊天，但本地 API 服务跑不了它。请选一个本地模型，才能提供端点或接入智能体。",
+    "chooseModel": "选择本地模型",
+    "endpoint": "配置端点",
+    "endpointBody": "选择监听地址和端口，设置 API 密钥，然后启动服务器。",
+    "endpointAction": "带我看设置",
+    "agents": "接入智能体",
+    "agentsBody": "选择 Claude Code、Codex CLI 或其他工具，并测试它的连接。",
+    "agentsAction": "浏览智能体与工具"
+  }
+}

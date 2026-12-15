@@ -65,7 +65,8 @@
       "failed": "The engine could not be installed.",
       "progress": "{{current}} / {{total}} GB",
       "backend": "{{backend}} · {{tag}}",
-      "note": "About 100 MB. Installed under the app data folder."
+      "note": "About 100 MB. Installed under the app data folder.",
+      "checking": "检查中…"
     },
     "model": {
       "title": "Get an image model",
@@ -80,7 +81,8 @@
     "card": {
       "title": "Create images with Local AI",
       "description": "Turn text into images right on your computer. To start, install the media engine, then download a model.",
-      "engine": "Install the media engine"
+      "engine": "Install the media engine",
+      "downloadModel": "下载模型"
     }
   },
   "model": {
@@ -419,5 +421,13 @@
   "notifications": {
     "readyTitle": "Images ready",
     "readyBody": "{{count}} new images are in the gallery."
+  },
+  "remote": {
+    "search": "搜索模型",
+    "connectProvider": "或者使用云端 / 自建服务商",
+    "cloud": "云服务",
+    "auto": "自动",
+    "aspectRatio": "画幅比例",
+    "resolution": "分辨率"
   }
 }

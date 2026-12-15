@@ -1,12 +1,60 @@
 {
   "kind": {
     "partial": "未完成的下载",
-    "draft": "推测解码草稿模型"
+    "draft": "推测解码草稿模型",
+    "lora": "LoRA 适配器",
+    "embedding": "文档向量模型",
+    "decision": "决策模型",
+    "image": "图像生成模型",
+    "video": "视频生成模型",
+    "audio": "音频生成模型",
+    "voice": "语音识别模型",
+    "engine": "推理引擎"
   },
   "blocked": {
     "draftInUse": "MLX 推测解码已开启。请在 MLX 引擎设置中关闭后再删除草稿模型。"
   },
   "error": {
     "downloadActive": "此下载正在进行或已暂停，请先取消。"
-  }
+  },
+  "title": "下载",
+  "summary": {
+    "totalStorage": "总占用",
+    "enginesNotCounted": "不含引擎构建",
+    "items": "已下载项",
+    "freeSpace": "可用空间"
+  },
+  "searchLabel": "搜索下载",
+  "categoryLabel": "下载分类",
+  "category": {
+    "lora": "LoRA",
+    "all": "全部下载",
+    "local": "本地模型",
+    "image": "图片",
+    "video": "视频",
+    "audio": "音频",
+    "voice": "语音",
+    "engine": "引擎"
+  },
+  "column": {
+    "download": "下载",
+    "storage": "占用",
+    "actions": "操作"
+  },
+  "confirm": {
+    "cancel": "取消",
+    "remove": "移除",
+    "title": "移除 {{name}}？",
+    "description": "它会被从这台电脑删除。之后还可以重新下载。"
+  },
+  "search": "搜索下载…",
+  "unknownSize": "这个项目的大小未知",
+  "remove": "移除 {{name}}",
+  "removeTitle": "移除下载",
+  "copyId": "复制 {{name}}",
+  "idCopied": "模型 ID 已复制",
+  "removed": "已移除 {{name}}",
+  "removeFailed": "无法移除 {{name}}",
+  "empty": "还没有任何下载。你下载的模型、媒体模型和引擎都会出现在这里。",
+  "noMatch": "没有匹配的下载。"
 }

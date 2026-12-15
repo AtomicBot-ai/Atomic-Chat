@@ -75,7 +75,8 @@
       "wslDisk": "磁盘：Atomic Chat 的 WSL 发行版在 {{path}} 需要 {{required}}；可用 {{free}}。",
       "wslDiskNoFree": "磁盘：Atomic Chat 的 WSL 发行版在 {{path}} 需要 {{required}}。",
       "wslDiskNoPath": "磁盘：Atomic Chat 的 WSL 发行版需要 {{required}}；可用 {{free}}。",
-      "wslDiskUnknown": "磁盘：Atomic Chat 的 WSL 发行版需要 {{required}}。未报告位置和可用空间。"
+      "wslDiskUnknown": "磁盘：Atomic Chat 的 WSL 发行版需要 {{required}}。未报告位置和可用空间。",
+      "cancel": "取消"
     },
     "hostStep": {
       "uac": {
@@ -104,12 +105,36 @@
       "later": "Later",
       "details": "Details",
       "actionFailed": "Could not do it from here ({{error}}). Do it yourself; the installation continues afterwards."
+    },
+    "update": {
+      "confirm": "更新"
+    },
+    "retry": "重试",
+    "cancel": "取消",
+    "phase": {
+      "ready": "已安装"
+    },
+    "remove": {
+      "confirm": "移除"
+    },
+    "troubleshooting": {
+      "confirm": "重置",
+      "cancel": "取消"
     }
   },
   "overview": {
     "updateStatus": {
-      "noActiveBuild": "无活动构建"
-    }
+      "noActiveBuild": "无活动构建",
+      "notInstalled": "未安装"
+    },
+    "language": "语言模型",
+    "media": "媒体模型",
+    "voice": "语音模型",
+    "mediaDescription": "图片与视频",
+    "update": "更新",
+    "checkForUpdates": "检查更新",
+    "engineEnabled": "启用引擎",
+    "openEnginePage": "模型与全部设置"
   },
   "fastflowlm": {
     "engine": {
@@ -168,5 +193,83 @@
       "terminal": "Complete authorization in the system terminal, then choose Continue preparation.",
       "manual": "No automatic password prompt is available. Run this command in a terminal, then choose Continue preparation. Enter your password only in the terminal."
     }
+  },
+  "engineSettings": "引擎设置",
+  "resetEngineSettings": {
+    "reset": "重置设置",
+    "cancel": "取消",
+    "confirm": "重置"
+  },
+  "vllm": {
+    "update": {
+      "confirm": "更新"
+    },
+    "retry": "重试",
+    "cancel": "取消",
+    "plan": {
+      "cancel": "取消"
+    },
+    "phase": {
+      "ready": "已安装"
+    },
+    "remove": {
+      "confirm": "移除"
+    },
+    "troubleshooting": {
+      "confirm": "重置",
+      "cancel": "取消"
+    }
+  },
+  "sglang": {
+    "update": {
+      "confirm": "更新"
+    },
+    "retry": "重试",
+    "cancel": "取消",
+    "plan": {
+      "cancel": "取消"
+    },
+    "phase": {
+      "ready": "已安装"
+    },
+    "remove": {
+      "confirm": "移除"
+    },
+    "troubleshooting": {
+      "confirm": "重置",
+      "cancel": "取消"
+    }
+  },
+  "foundryLocal": {
+    "engine": {
+      "checking": "正在检查已安装的内容…"
+    },
+    "accelerators": {
+      "ready": "就绪",
+      "retry": "重试"
+    }
+  },
+  "liteRtLm": {
+    "engine": {
+      "checking": "正在检查已安装的内容…"
+    },
+    "accelerators": {
+      "ready": "就绪",
+      "retry": "重试"
+    }
+  },
+  "geniex": {
+    "engine": {
+      "checking": "正在检查已安装的内容…"
+    },
+    "devices": {
+      "title": "设备",
+      "ready": "就绪"
+    }
+  },
+  "prismEngine": {
+    "description": "运行 Bonsai 模型所需。",
+    "install": "安装引擎",
+    "findModels": "Bonsai 模型"
   }
 }
