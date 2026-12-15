@@ -2,12 +2,19 @@ import { openGeneralSettings } from '@/services/models/downloadPreflight'
 import { toast } from 'sonner'
 
 /** Both the pull rejection and the transfer event can report the same refusal. */
-export function showForbiddenDownload(
+export function showDownloadAccessError(
   id: string,
   error: unknown,
   t: (key: string) => string
-): boolean {
+): 'mirror' | 'forbidden' | false {
   const message = error instanceof Error ? error.message : String(error)
+  if (message.includes('ModelScope')) {
+    toast.error(t('hub:downloadFailed'), {
+      id: `download-forbidden-${id}`,
+      description: t('hub:modelscopeUnavailable'),
+    })
+    return 'mirror'
+  }
   const status = message.match(/\bHTTP (?:status )?(401|403)\b/i)?.[1]
   if (!status) return false
   const gated =
@@ -25,5 +32,5 @@ export function showForbiddenDownload(
     }),
     description: t(gated ? 'hub:downloadGated' : 'hub:downloadForbidden'),
   })
-  return true
+  return 'forbidden'
 }

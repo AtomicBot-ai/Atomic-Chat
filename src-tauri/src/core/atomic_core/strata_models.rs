@@ -166,6 +166,7 @@ fn plan_items(plan: &Value, stage: &Path, id: &str) -> Result<Vec<DownloadItem>,
             size: Some(size),
             model_id: Some(task(id)),
             resume_key: None,
+            modelscope: (d["gated"] == false).then(|| "auto".into()),
             hf_authorization: None,
         });
     }

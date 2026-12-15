@@ -232,6 +232,20 @@ describe('DownloadManagement — the "verifying…" toast', () => {
     expect(screen.queryByText(/Accept model license/i)).toBeNull()
   })
 
+  it('reports an unavailable identical mirror and keeps the original transfer resumable', async () => {
+    renderWithToaster()
+    act(() =>
+      emit(DownloadEvent.onFileDownloadError, {
+        modelId: TASK,
+        downloadType: 'Model',
+        error: 'HTTP status 403 Forbidden. No identical file on ModelScope',
+      })
+    )
+    expect(await screen.findByText('hub:modelscopeUnavailable')).toBeVisible()
+    expect(screen.queryByText('hub:downloadForbidden')).toBeNull()
+    expect(useDownloadStore.getState().resumableDownloads.has(TASK)).toBe(true)
+  })
+
   it('explains a restricted repository on HTTP 401 and links to Settings', async () => {
     renderWithToaster()
     act(() =>

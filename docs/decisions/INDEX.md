@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-606 records, 2026-05-19 → 2026-12-15.
+607 records, 2026-05-19 → 2026-12-15.
 
 ---
 
@@ -270,7 +270,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-05-22** — [Ship `janhq/llama.cpp` cudart DLLs with every Windows CUDA backend](2026-05-22-ship-janhq-llama-cpp-cudart-dlls-with-every-windows-cuda-backend.md)
 - **2026-05-19** — [Windows uses upstream `ggml-org/llama.cpp`, not the TurboQuant fork](2026-05-19-windows-uses-upstream-ggml-org-llama-cpp-not-the-turboquant-fork.md)
 
-## Models, Hub & downloads (60)
+## Models, Hub & downloads (61)
+
+- **2026-12-15** — [Retry identical public model files on ModelScope](2026-12-15-retry-public-model-files-on-modelscope.md)
 
 - **2026-12-07** — [Curate three onboarding downloads per hardware tier](2026-12-07-curate-three-onboarding-downloads-per-tier.md)
 

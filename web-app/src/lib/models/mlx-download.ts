@@ -1,5 +1,6 @@
 /** An MLX request records the complete selected tree before the engine opens a file. */
 import {
+  atomicMlxFileTree,
   beginAtomicModelPreparation,
   readAtomicDownloadPlan,
   saveAtomicDownloadPlan,
@@ -31,12 +32,26 @@ export async function mlxDownloadOptions(
       `mlx/${modelId.replace(/[^A-Za-z0-9_/:-]/g, '_')}`
     )
     try {
-      const meta = await service.fetchHuggingFaceRepo(
-        repo,
-        token,
-        revision,
-        preparation.signal
-      )
+      const files = revision ? atomicMlxFileTree(repo, revision) : undefined
+      const meta =
+        revision &&
+        files?.length &&
+        files.every((file) => file.sha256) &&
+        files.some((file) => file.path === 'config.json')
+          ? {
+              sha: revision,
+              siblings: files.map((file) => ({
+                rfilename: file.path,
+                size: file.size,
+                lfs: { size: file.size, sha256: file.sha256! },
+              })),
+            }
+          : await service.fetchHuggingFaceRepo(
+              repo,
+              token,
+              revision,
+              preparation.signal
+            )
       preparation.signal.throwIfAborted()
       if (!meta || !/^[0-9a-f]{40}$/.test(meta.sha) || !meta.siblings?.length)
         throw new Error('Hugging Face did not supply an immutable MLX tree')

@@ -1,4 +1,4 @@
-import { showForbiddenDownload } from '@/lib/downloadAccessError'
+import { showDownloadAccessError } from '@/lib/downloadAccessError'
 import { isStrataTaskId } from '@/services/strata/install'
 import { collectUnusedSplashDrafts, isSplashJobTask, listSplashJobs, splashJobIdFromTask, splashJobTask, type SplashJob } from '@/services/splash/install'
 import { isFastFlowLmDownloadId } from '@/lib/fastflowlm/download-id'
@@ -221,6 +221,13 @@ export function DownloadManagement({
 } = {}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  useEffect(() => {
+    if (typeof IS_TAURI === 'undefined' || !IS_TAURI) return
+    const unlisten = listen<string>('atomic-modelscope-fallback', ({ payload }) => {
+      toast.info(t('hub:modelscopeFallback'), { id: payload })
+    })
+    return () => { void unlisten.then((stop) => stop()).catch(console.warn) }
+  }, [t])
   const prevDownloadCount = useRef(0)
   // ATO-462 verification: how long the panel actually stayed expanded while
   // something was downloading. Accumulated here (the panel owns the collapsed
@@ -556,8 +563,10 @@ export function DownloadManagement({
         }
       )
 
-      if (showForbiddenDownload(state.modelId, err, t)) {
-        clearResumableDownload(state.modelId)
+      const accessError = showDownloadAccessError(state.modelId, err, t)
+      if (accessError) {
+        if (accessError === 'mirror') markResumableDownload(state.modelId)
+        else clearResumableDownload(state.modelId)
         return
       }
 

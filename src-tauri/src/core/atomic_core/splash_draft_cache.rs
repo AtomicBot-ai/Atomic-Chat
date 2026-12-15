@@ -251,6 +251,7 @@ mod tests {
             size: Some(5),
             model_id: None,
             resume_key: None,
+            modelscope: None,
             hf_authorization: None,
         }];
         save_receipt(&directory, &items, false).await.unwrap();

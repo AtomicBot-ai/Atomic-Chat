@@ -1,4 +1,6 @@
 {
+  "modelscopeFallback": "正在從 ModelScope 繼續下載",
+  "modelscopeUnavailable": "Hugging Face 暫時無法使用，無法從 ModelScope 取得完全相同的檔案。請稍後再試。",
   "atomicEngineDownloadOnly": "此量化版本目前在 Atomic Engine 中僅供下載。",
   "residentWeightsEstimate": "{{engine}} 可以從磁碟讀取 {{table}} GiB 的嵌入表。其餘權重約佔 {{size}} GiB。作業系統、上下文和執行時緩衝區還需要額外記憶體。",
   "sortNewest": "最新",

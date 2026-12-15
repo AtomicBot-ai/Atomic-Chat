@@ -77,6 +77,8 @@
   "downloadModel": "Загрузить модель",
   "modelInfo": "Информация о модели",
   "downloadForbidden": "Сервер отказал в доступе к файлу (HTTP 403). Обновите каталог моделей и повторите загрузку.",
+  "modelscopeFallback": "Продолжаем загрузку с ModelScope",
+  "modelscopeUnavailable": "Hugging Face недоступен, а получить идентичный файл с ModelScope не удалось. Попробуйте позже.",
   "downloadGated": "Запросите доступ на странице модели в Hugging Face и укажите в настройках токен с доступом.",
   "downloadFailed": "Не удалось начать загрузку",
   "tools": "Инструменты",

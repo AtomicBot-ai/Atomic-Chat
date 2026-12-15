@@ -67,6 +67,10 @@ pub struct DownloadItem {
     /// bytes already on disk are kept. Without it the URL itself is the key.
     #[serde(default)]
     pub resume_key: Option<String>,
+    /// Public model only. An audited per-file ModelScope revision, or "auto"
+    /// to look up an identical file if the original transport fails.
+    #[serde(default)]
+    pub modelscope: Option<String>,
     /// Native-only Hugging Face authorization. It is never deserialized, persisted or logged.
     #[serde(skip)]
     pub hf_authorization: Option<HuggingFaceAuthorization>,

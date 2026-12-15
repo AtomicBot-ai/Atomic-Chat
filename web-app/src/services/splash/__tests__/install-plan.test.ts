@@ -73,8 +73,9 @@ it('keeps remote pins separate from stable generation paths', () => {
     group: 'target',
     role: 'weight',
     relative_path: 'weight.gguf',
-    source: { repo: 'owner/Qwen4-GGUF', revision, path: 'assets/weight.gguf' },
+    source: { repo: 'owner/Qwen4-GGUF', revision, path: 'assets/weight.gguf', public: true },
   })
+  expect(plan.files[1].source?.public).toBeUndefined()
   expect(plan.files.map(({ group }) => group)).toEqual([
     'target',
     'draft',
