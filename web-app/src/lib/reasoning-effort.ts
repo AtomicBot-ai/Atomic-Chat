@@ -99,6 +99,7 @@ const CLOUD_REASONING_PROVIDERS = new Set<string>([
   'nvidia',
   'openai',
   'openrouter',
+  'orcarouter',
   'perplexity',
   'together',
   'xai',

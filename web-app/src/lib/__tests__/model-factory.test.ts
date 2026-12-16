@@ -161,6 +161,7 @@ describe('ModelFactory', () => {
     it.each([
       ['aimlapi', false],
       ['openrouter', false],
+      ['orcarouter', false],
       ['edenai', false],
       ['custom', true],
     ])(

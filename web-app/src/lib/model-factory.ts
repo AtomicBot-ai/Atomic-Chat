@@ -1580,6 +1580,7 @@ export class ModelFactory {
       case 'minimax':
       case 'meta':
       case 'openrouter':
+      case 'orcarouter':
       case 'aimlapi':
       case 'edenai':
       case 'huggingface':
