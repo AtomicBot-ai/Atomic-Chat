@@ -60,6 +60,8 @@ import {
   useReplyModelAutoStart,
   useReplyModelPreview,
 } from '@/hooks/useReplyModelAutoStart'
+import { useOnboardingStore } from '@/stores/onboarding-store'
+import { chatChoiceForEngine } from '@/lib/onboarding/jobs'
 import { useDeferredFirstSend } from '@/stores/deferred-first-send-store'
 import { useThreadManagementStore } from '@/hooks/useThreadManagement'
 import { useModelLoad } from '@/hooks/useModelLoad'
@@ -749,16 +751,6 @@ const ChatInput = memo(function ChatInput({
    * it now opens the "what do I reply with?" widget.
    */
   const needsReplyModel = !selectedModel
-  /**
-   * What pressing Send would start while nothing is selected — the same pick
-   * `tryAutoStart` makes, read ahead so the button can name it (AC-02). `null`
-   * when nothing resolves: then Send really does open the choice widget.
-   */
-  const replyModelPreview = useReplyModelPreview(needsReplyModel)
-  const needsModelSendLabel = replyModelPreview
-    ? t('chat:replyGate.sendWith', { model: replyModelPreview.option.label })
-    : t('chat:replyGate.sendHint')
-
   /** A model that can answer right now — a loaded local one, or a cloud one. */
   const canSendToSelectedModel = !!selectedModel && !isLocalModelNotReady
 
@@ -1057,8 +1049,74 @@ const ChatInput = memo(function ChatInput({
     }
   }, [composerThreadKey])
 
+  const queueFirstMessage = useCallback(
+    (downloadModelIds: string[], onboardingRun?: number) => {
+      const agent = useAgentMode.getState()
+      const queueId = generateId()
+      const project = projectId
+        ? useThreadManagementStore.getState().getFolderById(projectId)
+        : undefined
+      const assistant = assistantForNewChat(project?.assistantId)
+      useDeferredFirstSend.getState().enqueue({
+        id: queueId,
+        prompt: usePrompt.getState().getDraft(composerThreadKey),
+        downloadModelIds,
+        onboardingRun,
+        createdAt: Date.now(),
+        composerKey: composerThreadKey,
+        project,
+        assistant: assistant ?? null,
+        agentState: agent.getDraftState(composerThreadKey),
+      })
+      return queueId
+    },
+    [composerThreadKey, projectId]
+  )
+
+  const setupRun = useOnboardingStore((state) => {
+    if (state.phase !== 'handedOff' || !state.choice || !state.engineProvider)
+      return null
+    if (state.engineSetup) return state.startedAt
+    if (!chatChoiceForEngine(state.choice, state.engineProvider)) return null
+    return state.jobs.some((job) => job.kind === 'chat' && job.phase !== 'done')
+      ? state.startedAt
+      : null
+  })
+  const setupSend = useDeferredFirstSend((state) =>
+    state.queued?.onboardingRun != null &&
+    state.queued.composerKey === composerThreadKey
+      ? state.queued
+      : null
+  )
+  const canQueueSetup =
+    setupRun != null &&
+    !selectedModel &&
+    initialMessage &&
+    !onSubmit &&
+    !attachments.length &&
+    mode !== 'agent' &&
+    !window.location.search.includes(`${TEMPORARY_CHAT_QUERY_ID}=true`)
+
+  // Setup already has an explicit local target. Do not preview an unrelated
+  // fallback or describe this button as opening the model picker.
+  const replyModelPreview = useReplyModelPreview(
+    needsReplyModel && !canQueueSetup
+  )
+  const needsModelSendLabel = canQueueSetup
+    ? t('onboarding:engine.queueSend')
+    : replyModelPreview
+      ? t('chat:replyGate.sendWith', { model: replyModelPreview.option.label })
+      : t('chat:replyGate.sendHint')
+
   const sendFromComposer = async (prompt: string, afterResponse: boolean) => {
     if (!prompt.trim()) {
+      return
+    }
+    if (setupSend) return
+    if (canQueueSetup) {
+      // The root owns this message even if the user explores other pages.
+      setPrompt(prompt)
+      queueFirstMessage([], setupRun)
       return
     }
     if (!selectedModel) {
@@ -1424,22 +1482,7 @@ const ChatInput = memo(function ChatInput({
       if (canRunFromRoot) {
         // What the composer showed at Send travels with the message, for a
         // thread created after the user may have left (and changed it).
-        const agent = useAgentMode.getState()
-        const queueId = generateId()
-        const project = projectId
-          ? useThreadManagementStore.getState().getFolderById(projectId)
-          : undefined
-        const assistant = assistantForNewChat(project?.assistantId)
-        useDeferredFirstSend.getState().enqueue({
-          id: queueId,
-          prompt: usePrompt.getState().getDraft(composerThreadKey),
-          downloadModelIds: resolution.downloadModelIds!,
-          createdAt: Date.now(),
-          composerKey: composerThreadKey,
-          project,
-          assistant: assistant ?? null,
-          agentState: agent.getDraftState(composerThreadKey),
-        })
+        const queueId = queueFirstMessage(resolution.downloadModelIds!)
         // Keep the fast path local while New Chat is still mounted. The root
         // queue is its navigation-safe backup and takes over only if the user
         // leaves this route before the download finishes.
@@ -1453,7 +1496,7 @@ const ChatInput = memo(function ChatInput({
       useDeferredFirstSend.getState().clear()
       setQueuedSend(resolution)
     },
-    [attachments.length, composerThreadKey, initialMessage, onSubmit, projectId]
+    [attachments.length, initialMessage, onSubmit, queueFirstMessage]
   )
 
   const handleReplyGateDismissed = useCallback(() => {
@@ -3839,11 +3882,15 @@ const ChatInput = memo(function ChatInput({
                             <TooltipTrigger asChild>
                               <Button
                                 variant={
-                                  replyModelPreview ? 'default' : 'secondary'
+                                  replyModelPreview || canQueueSetup
+                                    ? 'default'
+                                    : 'secondary'
                                 }
                                 size="icon-sm"
                                 disabled={
-                                  !prompt.trim() || isAttachmentPipelineBusy
+                                  !!setupSend ||
+                                  !prompt.trim() ||
+                                  isAttachmentPipelineBusy
                                 }
                                 data-test-id="send-message-button"
                                 data-needs-model="true"
@@ -3854,7 +3901,8 @@ const ChatInput = memo(function ChatInput({
                               >
                                 <ArrowRight
                                   className={cn(
-                                    replyModelPreview && 'text-primary-fg'
+                                    (replyModelPreview || canQueueSetup) &&
+                                      'text-primary-fg'
                                   )}
                                 />
                               </Button>
@@ -3869,6 +3917,7 @@ const ChatInput = memo(function ChatInput({
                             size="icon-sm"
                             disabled={
                               !prompt.trim() ||
+                              !!setupSend ||
                               isAttachmentPipelineBusy ||
                               blockSendUntilModelReady
                             }
@@ -3935,6 +3984,29 @@ const ChatInput = memo(function ChatInput({
         </div>
       )}
 
+      {(setupSend || canQueueSetup) && (
+        <div
+          className="flex flex-wrap items-center justify-center gap-2 px-2 pt-2 text-xs text-muted-foreground"
+          role="status"
+        >
+          {setupSend ? (
+            <>
+              {t('onboarding:engine.queued')}
+              <button
+                type="button"
+                className="underline"
+                onClick={() =>
+                  useDeferredFirstSend.getState().clear(setupSend.id)
+                }
+              >
+                {t('onboarding:engine.cancelSend')}
+              </button>
+            </>
+          ) : (
+            t('onboarding:engine.sendHint')
+          )}
+        </div>
+      )}
       <ReplyModelGate
         open={replyGateOpen}
         onOpenChange={setReplyGateOpen}

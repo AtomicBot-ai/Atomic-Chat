@@ -11,24 +11,22 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { getServiceHub } from '@/hooks/useServiceHub'
-import { useGeneralSetting } from '@/hooks/useGeneralSetting'
+import {
+  activateOnboardingEngine,
+  installOnboardingEngine,
+} from '@/lib/onboarding/install-engine'
 import { FastFlowLmPreparation } from '@/containers/fastflowlm/FastFlowLmPreparation'
 import {
   hardwareChoiceAvailable,
-  hardwareModelInfo,
   type HardwareModel,
 } from '@/lib/onboarding/hardware-models'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import { cancelDownload } from '@/lib/downloadCancellation'
-import {
-  prepareHardwareModel,
-  hardwareTaskId,
-} from '@/lib/onboarding/install-hardware-model'
-import { startOnboardingDownload } from '@/lib/onboarding/start-download'
+import { hardwareTaskId } from '@/lib/onboarding/install-hardware-model'
+import { useMlxEngineInstallStore } from '@/services/engine-builds/mlx'
 import { useHardware } from '@/hooks/useHardware'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { extractModelErrorMessage } from '@/lib/modelErrorMessage'
 import { fitsBundledEngine, onboardingEngines } from '@/lib/onboarding/engines'
 import {
   LOCAL_LLAMACPP_EXTENSION_NAME,
@@ -36,12 +34,6 @@ import {
   getProviderTitle,
 } from '@/lib/utils'
 import { checkAtomicEngineModel } from '@/lib/hub-model-engines'
-import {
-  engineBuildTaskId,
-  installEngineBuildWithProgress,
-} from '@/services/engine-builds/install'
-import { installMlxEngine } from '@/services/engine-builds/mlx'
-import { switchBackendThroughCore } from '@/services/engines/update'
 import { useEngineVersionsStore } from '@/stores/engine-versions-store'
 import { useOnboardingStore } from '@/stores/onboarding-store'
 
@@ -60,16 +52,17 @@ export function EngineStep({
   const { t } = useTranslation()
   const choice = useOnboardingStore((state) => state.choice)
   const providers = useModelProvider((state) => state.providers)
-  const [prepareNpu, setPrepareNpu] = useState(false)
+  const setup = useOnboardingStore((state) => state.engineSetup)
+  const installing = setup?.status === 'running'
+  const mlxProgress = useMlxEngineInstallStore((state) => state.progress)
+  const [bytes, setBytes] = useState<typeof mlxProgress>(null)
   const arch = useHardware((state) => state.hardwareData.cpu.arch)
   const engines = useEngineVersionsStore((state) => state.engines)
   const [gpu, setGpu] = useState<GpuBuild | null>(null)
   const picked = useOnboardingStore((state) => state.selectedEngine)
   const loading = useEngineVersionsStore((state) => state.loading)
-  const [installing, setInstalling] = useState(false)
   const [warning, setWarning] = useState(false)
-  const [error, setError] = useState('')
-  const busy = useRef(false)
+  const handedOff = useRef(false)
   const compatible = fitsBundledEngine(choice)
 
   useEffect(() => {
@@ -170,7 +163,8 @@ export function EngineStep({
     appleSilicon:
       IS_MACOS && (arch === 'arm64' || arch === 'aarch64' || IS_ARM64),
   })
-  const selected = rows.find((row) => row.description === picked) ?? rows[0]
+  const selected =
+    setup?.option ?? rows.find((row) => row.description === picked) ?? rows[0]
   const transferId = selected?.hardwareModel
     ? hardwareTaskId(selected.hardwareModel)
     : null
@@ -178,16 +172,8 @@ export function EngineStep({
     transferId ? state.downloads[transferId] : undefined
   )
   const enterChat = (id: string, action: string) => {
-    const models = useModelProvider.getState()
-    if (models.providers.find((p) => p.provider === id)?.active === false) {
-      models.updateProvider(id, { active: true })
-    }
-    if (choice?.pendingDownload) {
-      startOnboardingDownload(choice.pendingDownload, getServiceHub())
-      useOnboardingStore.setState({
-        choice: { ...choice, pendingDownload: undefined },
-      })
-    }
+    useOnboardingStore.setState({ engineSetup: null })
+    activateOnboardingEngine(id)
     finish(id, action)
   }
   const skip = () =>
@@ -195,62 +181,27 @@ export function EngineStep({
       LOCAL_LLAMACPP_PROVIDER,
       compatible ? 'use_bundled' : 'confirm_incompatible'
     )
+  const action = selected?.hardwareModel
+    ? 'use_' + selected.id
+    : 'install_' + selected?.description
   const apply = async () => {
-    if (!selected || busy.current) return
-    setError('')
+    if (!selected || installing) return
     if (!selected.install && !selected.hardwareModel) {
       enterChat(selected.id, 'use_' + selected.id)
       return
     }
-    busy.current = true
-    setInstalling(true)
-    try {
-      if (selected.hardwareModel) {
-        const entry = selected.hardwareModel
-        const result = await prepareHardwareModel(
-          entry,
-          getServiceHub(),
-          useGeneralSetting.getState().huggingfaceToken
-        )
-        if (result === 'environment-not-ready') {
-          setPrepareNpu(true)
-          return
-        }
-        const info = hardwareModelInfo(entry)
-        const id = typeof result === 'object' ? result.modelId : info.id
-        useOnboardingStore.getState().choose({
-          source: 'library',
-          modelId: id,
-          title: info.name,
-          matchIds: [id],
-          provider: entry.provider,
-        })
-        finish(entry.provider, 'use_' + entry.provider)
-        return
-      }
-      const build = selected.install
-      if (!build) return
-      if (selected.id === 'mlx') await installMlxEngine()
-      else if (selected.id === 'atomic-engine' && choice) {
-        await installEngineBuildWithProgress('atomic-engine', {
-          taskId: engineBuildTaskId('atomic-engine', build.split('/')[0]!),
-        })
-        const { quants } = await checkAtomicEngineModel(choice.modelId)
-        if (!quants.some((q) => choice.matchIds.includes(q)))
-          throw new Error(t('hub:atomicEngine.quantUnsupported'))
-      } else {
-        const result = await switchBackendThroughCore(selected.id, build)
-        if (!result.active || result.active.variant !== build.split('/')[1])
-          throw new Error(t('onboarding:engine.installFailed'))
-      }
-      enterChat(selected.id, 'install_' + selected.description)
-    } catch (failure) {
-      setError(extractModelErrorMessage(failure))
-    } finally {
-      busy.current = false
-      setInstalling(false)
-    }
+    setBytes(null)
+    const ready = await installOnboardingEngine(selected, t, setBytes)
+    if (ready && !handedOff.current) finish(selected.id, action)
   }
+  const progress = selected?.id === 'mlx' ? mlxProgress : bytes
+  const percent = progress?.total
+    ? Math.min(100, Math.floor((100 * progress.transferred) / progress.total))
+    : null
+  const shownRows =
+    installing && !rows.some((row) => row.description === selected.description)
+      ? [selected, ...rows]
+      : rows
 
   return (
     <>
@@ -266,16 +217,16 @@ export function EngineStep({
           role="group"
           aria-label={t('onboarding:engine.title')}
         >
-          {rows.map((row) => (
+          {shownRows.map((row) => (
             <button
               key={row.description}
               type="button"
               className="ob-model"
-              aria-pressed={selected === row}
+              aria-pressed={selected?.description === row.description}
               disabled={installing}
               onClick={() => {
                 useOnboardingStore.setState({ selectedEngine: row.description })
-                setError('')
+                useOnboardingStore.setState({ engineSetup: null })
               }}
             >
               <span className="ob-model-icon">
@@ -294,20 +245,39 @@ export function EngineStep({
                   {t(`onboarding:engine.${row.description}`)}
                 </small>
                 <small className="ob-model-meta">
-                  {t(
-                    row.hardwareModel && choice?.source !== 'library'
-                      ? 'onboarding:engine.prepareModel'
-                      : row.install
-                        ? 'onboarding:engine.needsInstall'
-                        : 'onboarding:model.readyHere'
-                  )}
+                  {installing && row.description === selected.description
+                    ? [
+                        t('onboarding:engine.installing'),
+                        percent !== null && percent + '%',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')
+                    : t(
+                        row.hardwareModel && choice?.source !== 'library'
+                          ? 'onboarding:engine.prepareModel'
+                          : row.install
+                            ? 'onboarding:engine.needsInstall'
+                            : 'onboarding:model.readyHere'
+                      )}
                 </small>
+                {installing &&
+                  row.description === selected.description &&
+                  percent !== null && (
+                    <span
+                      className="ob-progress"
+                      role="progressbar"
+                      aria-label={getProviderTitle(selected.id)}
+                      aria-valuenow={percent}
+                    >
+                      <i style={{ width: percent + '%' }} />
+                    </span>
+                  )}
               </span>
               <i className="ob-radio" aria-hidden />
             </button>
           ))}
         </div>
-        {!rows.length && (
+        {!shownRows.length && (
           <p role="status" className="ob-note">
             {t(
               loading || checkingNative
@@ -316,7 +286,7 @@ export function EngineStep({
             )}
           </p>
         )}
-        {prepareNpu && selected?.id === 'fastflowlm' && (
+        {setup?.status === 'environment' && selected?.id === 'fastflowlm' && (
           <FastFlowLmPreparation />
         )}
         {installing && transfer && transferId && (
@@ -336,62 +306,82 @@ export function EngineStep({
             </button>
           </div>
         )}
-        {error && (
+        {setup?.status === 'failed' && (
           <p role="alert" className="ob-note">
-            {error}
+            {setup.error || t('onboarding:engine.installFailed')}
           </p>
         )}
       </div>
-      <footer className="ob-engine-actions">
-        <button
-          type="button"
-          className="ob-text"
-          disabled={installing}
-          onClick={back}
-        >
-          <ArrowLeft size={15} aria-hidden />
-          {t('onboarding:back')}
-        </button>
-        <div>
-          {selected?.description !== 'bundled' && (
-            <button
-              type="button"
-              className={selected ? 'ob-secondary' : 'ob-primary'}
-              data-testid="onboarding-use-bundled"
-              disabled={installing}
-              onClick={() => (compatible ? skip() : setWarning(true))}
-            >
-              {t('onboarding:engine.keepBundled')}
-            </button>
-          )}
-          {selected && (
-            <button
-              type="button"
-              className="ob-primary"
-              data-testid={
-                selected.description === 'bundled'
-                  ? 'onboarding-use-bundled'
-                  : undefined
-              }
-              disabled={installing || (checkingNative && !picked)}
-              onClick={() =>
-                selected.description === 'bundled' ? skip() : void apply()
-              }
-            >
-              {t(
-                installing
-                  ? 'onboarding:engine.installing'
-                  : selected.hardwareModel && choice?.source !== 'library'
+      {installing ? (
+        <footer className="ob-engine-actions">
+          <div className="ob-engine-background">
+            <strong>{t('onboarding:engine.noWait')}</strong>
+            <span>{t('onboarding:engine.background')}</span>
+          </div>
+          <button
+            type="button"
+            className="ob-primary"
+            onClick={() => {
+              if (handedOff.current) return
+              handedOff.current = true
+              finish(selected.id, action)
+            }}
+          >
+            {t('onboarding:engine.openApp')}
+            <ArrowRight size={16} aria-hidden />
+          </button>
+        </footer>
+      ) : (
+        <footer className="ob-engine-actions">
+          <button
+            type="button"
+            className="ob-text"
+            onClick={() => {
+              useOnboardingStore.setState({ engineSetup: null })
+              back()
+            }}
+          >
+            <ArrowLeft size={15} aria-hidden />
+            {t('onboarding:back')}
+          </button>
+          <div>
+            {selected?.description !== 'bundled' && (
+              <button
+                type="button"
+                className={selected ? 'ob-secondary' : 'ob-primary'}
+                data-testid="onboarding-use-bundled"
+                onClick={() => (compatible ? skip() : setWarning(true))}
+              >
+                {t('onboarding:engine.keepBundled')}
+              </button>
+            )}
+            {selected && (
+              <button
+                type="button"
+                className="ob-primary"
+                data-testid={
+                  selected.description === 'bundled'
+                    ? 'onboarding-use-bundled'
+                    : undefined
+                }
+                disabled={checkingNative && !picked}
+                onClick={() =>
+                  selected.description === 'bundled' ? skip() : void apply()
+                }
+              >
+                {t(
+                  selected.hardwareModel && choice?.source !== 'library'
                     ? 'onboarding:engine.prepareModel'
                     : selected.install
                       ? 'onboarding:engine.install'
                       : 'onboarding:engine.openChat'
-              )}
-              <ArrowRight size={16} aria-hidden />
-            </button>
-          )}
-        </div>
-      </footer>
+                )}
+                <ArrowRight size={16} aria-hidden />
+              </button>
+            )}
+          </div>
+        </footer>
+      )}
       <Dialog open={warning} onOpenChange={setWarning}>
         <DialogContent>
           <DialogTitle>{t('onboarding:engine.warningTitle')}</DialogTitle>

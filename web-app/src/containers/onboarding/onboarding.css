@@ -551,6 +551,27 @@
     gap: 8px;
     min-width: 0;
   }
+  .ob-engine-step .ob-model:disabled[aria-pressed='true'] {
+    opacity: 1;
+  }
+  .ob-engine-step .ob-progress {
+    display: block;
+    margin-top: 8px;
+    overflow: hidden;
+    border-radius: 4px;
+  }
+  .ob-engine-actions > .ob-engine-background {
+    display: grid;
+    justify-content: start;
+    gap: 2px;
+  }
+  .ob-engine-background span {
+    font-size: calc(var(--font-size-base) * 0.8125);
+    color: var(--ob-muted);
+  }
+  .ob-engine-actions:has(.ob-engine-background) {
+    flex-wrap: wrap;
+  }
   .ob-model-catalog:focus-visible {
     outline: 2px solid var(--ob-focus);
     outline-offset: -2px;

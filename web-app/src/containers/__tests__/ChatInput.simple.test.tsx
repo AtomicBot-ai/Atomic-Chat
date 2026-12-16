@@ -29,6 +29,7 @@ import { useThreads } from '@/hooks/useThreads'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import { useVoiceInput } from '@/hooks/useVoiceInput'
 import { useThreadManagementStore } from '@/hooks/useThreadManagement'
+import { useOnboardingStore } from '@/stores/onboarding-store'
 import { useDeferredFirstSend } from '@/stores/deferred-first-send-store'
 import { seedServiceHub } from '@/test/service-hub'
 import type { ServiceHub } from '@/services'
@@ -862,6 +863,55 @@ describe('ChatInput', () => {
     expect(screen.queryByTestId('reply-model-gate')).toBeNull()
     expect(screen.getByTestId('chat-input')).toHaveValue('')
     unmount()
+  })
+
+  it('queues a first message directly during engine setup and keeps the draft on cancel', async () => {
+    useModelProvider.setState({
+      providers: [],
+      selectedProvider: '',
+      selectedModel: null,
+    })
+    useOnboardingStore.setState({
+      phase: 'handedOff',
+      startedAt: 12,
+      engineProvider: 'mlx',
+      engineSetup: {
+        option: { id: 'mlx', description: 'mlx', install: 'v1/metal' },
+        status: 'running',
+      },
+      choice: {
+        source: 'library',
+        provider: 'mlx',
+        modelId: 'qwen',
+        matchIds: ['qwen'],
+        title: 'Qwen',
+      },
+    })
+    const { unmount } = render(<ChatInput initialMessage />)
+    try {
+      fireEvent.change(screen.getByTestId('chat-input'), {
+        target: { value: 'Wait for both' },
+      })
+      const send = screen.getByRole('button', {
+        name: 'onboarding:engine.queueSend',
+      })
+      fireEvent.click(send)
+      expect(send).toBeDisabled()
+      expect(
+        await screen.findByText('onboarding:engine.queued')
+      ).toBeInTheDocument()
+      expect(useDeferredFirstSend.getState().queued).toMatchObject({
+        prompt: 'Wait for both',
+        onboardingRun: 12,
+      })
+      expect(screen.queryByTestId('reply-model-gate')).toBeNull()
+      fireEvent.click(screen.getByText('onboarding:engine.cancelSend'))
+      expect(useDeferredFirstSend.getState().queued).toBeNull()
+      expect(screen.getByTestId('chat-input')).toHaveValue('Wait for both')
+    } finally {
+      unmount()
+      useOnboardingStore.getState().reset()
+    }
   })
 
   it('hands a home-screen first download to the root queue', async () => {

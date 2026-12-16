@@ -276,3 +276,18 @@ it.each(['handedOff', 'finished'])(
     expect(useOnboardingStore.getState().phase).toBe(phase)
   }
 )
+
+it('offers a retry instead of waiting for a lost installer after relaunch', async () => {
+  const store = useOnboardingStore.getState()
+  store.reset()
+  store.begin('model_engine', 'engine')
+  const option = { id: 'mlx', description: 'mlx', install: 'v1/metal' } as const
+  useOnboardingStore.setState({ engineSetup: { option, status: 'running' } })
+  store.handOff('chat')
+  expect(useOnboardingStore.getState().engineSetup?.status).toBe('running')
+  await useOnboardingStore.persist.rehydrate()
+  expect(useOnboardingStore.getState().engineSetup).toEqual({
+    option,
+    status: 'failed',
+  })
+})

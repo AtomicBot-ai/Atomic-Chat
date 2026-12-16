@@ -289,3 +289,78 @@ it('keeps the engine screen on installer failure and retries the same model', as
     vi.unstubAllGlobals()
   }
 })
+
+it('opens chat during an MLX install and retries a late failure without navigating again', async () => {
+  const versions = await import('@/stores/engine-versions-store')
+  const mlx = await import('@/services/engine-builds/mlx')
+  const { OnboardingHandoffPanel } = await import('../OnboardingHandoffPanel')
+  const refresh = vi
+    .spyOn(versions.useEngineVersionsStore.getState(), 'refresh')
+    .mockResolvedValue()
+  let reject!: (error: Error) => void
+  const install = vi
+    .spyOn(mlx, 'installMlxEngine')
+    .mockImplementationOnce(
+      () =>
+        new Promise((_, fail) => {
+          reject = fail
+        })
+    )
+    .mockResolvedValueOnce({ installed: true } as never)
+  vi.stubGlobal('IS_MACOS', true)
+  vi.stubGlobal('IS_ARM64', true)
+  try {
+    localStorage.clear()
+    mocks.navigate.mockClear()
+    const run = useOnboardingStore.getState()
+    run.reset()
+    run.begin('model_engine', 'engine')
+    run.choose({
+      source: 'library',
+      provider: 'mlx',
+      modelId: 'qwen',
+      title: 'Qwen',
+      matchIds: ['qwen'],
+    })
+    versions.useEngineVersionsStore.setState({
+      engines: {
+        mlx: { latest: { version: 'v2', variant: 'metal' } },
+      } as never,
+    })
+    useModelProvider.setState({
+      providers: [{ provider: 'mlx', models: [{ id: 'qwen' }] }],
+    } as never)
+    const page = render(<Onboarding />)
+    fireEvent.click(screen.getByText('onboarding:engine.install'))
+    act(() =>
+      mlx.useMlxEngineInstallStore.setState({
+        progress: { transferred: 30, total: 100 },
+      })
+    )
+    expect(screen.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '30'
+    )
+    fireEvent.click(screen.getByText('onboarding:engine.openApp'))
+    expect(mocks.navigate).toHaveBeenCalledWith(
+      expect.objectContaining({ to: '/', search: {} })
+    )
+    expect(useModelProvider.getState().selectedModel).toBeNull()
+    expect(useOnboardingStore.getState().phase).toBe('handedOff')
+    page.unmount()
+    await act(async () => reject(new Error('offline')))
+    render(<OnboardingHandoffPanel />)
+    expect(screen.getByRole('alert')).toHaveTextContent('offline')
+    await act(async () =>
+      fireEvent.click(screen.getByText('onboarding-handoff:retry'))
+    )
+    expect(useOnboardingStore.getState().engineSetup).toBeNull()
+    expect(install).toHaveBeenCalledTimes(2)
+    expect(mocks.navigate).toHaveBeenCalledOnce()
+  } finally {
+    refresh.mockRestore()
+    install.mockRestore()
+    mlx.useMlxEngineInstallStore.setState({ progress: null })
+    vi.unstubAllGlobals()
+  }
+})

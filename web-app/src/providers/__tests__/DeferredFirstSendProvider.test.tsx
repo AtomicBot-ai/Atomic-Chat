@@ -21,6 +21,7 @@ import {
 } from '@/lib/mcp-approval'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { usePrompt } from '@/hooks/usePrompt'
+import { useOnboardingStore } from '@/stores/onboarding-store'
 import { useDeferredFirstSend } from '@/stores/deferred-first-send-store'
 import { seedServiceHub } from '@/test/service-hub'
 
@@ -117,6 +118,100 @@ describe('DeferredFirstSendProvider', () => {
       selectedProvider: '',
       selectedModel: null,
     })
+  })
+
+  it.each(['/', '/settings/general'])(
+    'waits for the verified engine and sends once on %s',
+    async (path) => {
+      window.history.replaceState({}, '', path)
+      useOnboardingStore.setState({
+        phase: 'handedOff',
+        startedAt: 15,
+        engineProvider: 'mlx',
+        engineSetup: {
+          option: { id: 'mlx', description: 'mlx', install: 'v1/metal' },
+          status: 'running',
+        },
+        choice: {
+          source: 'library',
+          provider: 'mlx',
+          modelId: 'qwen',
+          matchIds: ['qwen'],
+          title: 'Qwen',
+        },
+      })
+      useDeferredFirstSend.getState().enqueue({
+        id: 'first',
+        onboardingRun: 15,
+        prompt: 'Queued prompt',
+        downloadModelIds: [],
+        createdAt: Date.now(),
+      })
+      useModelProvider.setState({
+        providers: ['llamacpp-upstream', 'mlx'].map((provider) => ({
+          provider,
+          active: true,
+          settings: [],
+          models: [{ id: 'qwen', capabilities: [], settings: {} }],
+        })) as ModelProvider[],
+      })
+      const { unmount } = render(<DeferredFirstSendProvider />)
+      try {
+        expect(mocks.switchToModel).not.toHaveBeenCalled()
+        expect(mocks.sendMessage).not.toHaveBeenCalled()
+        act(() => useOnboardingStore.setState({ engineSetup: null }))
+        await waitFor(() =>
+          expect(mocks.switchToModel).toHaveBeenCalledWith(
+            expect.objectContaining({ providerName: 'mlx', modelId: 'qwen' })
+          )
+        )
+        act(() => useAppState.setState({ activeModels: ['qwen'] }))
+        await waitFor(() => expect(mocks.sendMessage).toHaveBeenCalledTimes(1))
+        expect(mocks.navigate).toHaveBeenCalledTimes(path === '/' ? 1 : 0)
+      } finally {
+        unmount()
+        useOnboardingStore.getState().reset()
+      }
+    }
+  )
+
+  it('disarms a setup send if the user edits its draft before the engine is ready', () => {
+    useOnboardingStore.setState({
+      phase: 'handedOff',
+      startedAt: 16,
+      engineProvider: 'mlx',
+      engineSetup: {
+        option: { id: 'mlx', description: 'mlx', install: 'v1/metal' },
+        status: 'running',
+      },
+      choice: {
+        source: 'library',
+        provider: 'mlx',
+        modelId: 'qwen',
+        matchIds: ['qwen'],
+        title: 'Qwen',
+      },
+    })
+    usePrompt.getState().setDraft(TEMPORARY_CHAT_ID, 'Original')
+    useDeferredFirstSend.getState().enqueue({
+      id: 'first',
+      onboardingRun: 16,
+      prompt: 'Original',
+      composerKey: TEMPORARY_CHAT_ID,
+      downloadModelIds: [],
+      createdAt: Date.now(),
+    })
+    const { unmount } = render(<DeferredFirstSendProvider />)
+    try {
+      expect(useDeferredFirstSend.getState().queued).not.toBeNull()
+      act(() => usePrompt.getState().setDraft(TEMPORARY_CHAT_ID, 'Updated'))
+      expect(useDeferredFirstSend.getState().queued).toBeNull()
+      expect(mocks.sendMessage).not.toHaveBeenCalled()
+      expect(usePrompt.getState().getDraft(TEMPORARY_CHAT_ID)).toBe('Updated')
+    } finally {
+      unmount()
+      useOnboardingStore.getState().reset()
+    }
   })
 
   it('starts the imported model and sends in a sidebar chat without navigating away', async () => {

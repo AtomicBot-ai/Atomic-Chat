@@ -6,6 +6,8 @@ export type DeferredFirstSend = {
   id: string
   prompt: string
   downloadModelIds: string[]
+  /** Resolve the exact model and provider only after this setup run verifies its engine. */
+  onboardingRun?: number
   createdAt: number
   composerKey?: string
   project?: ThreadFolder
