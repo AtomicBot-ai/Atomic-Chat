@@ -2210,6 +2210,8 @@ export default class llamacpp_upstream_extension extends AIEngine {
       providerId: this.provider,
       port: 0, // port is not known until the model is loaded
       sizeBytes: modelConfig.size_bytes ?? 0,
+      rtxSparkRecipe: (modelConfig as { rtx_spark_recipe?: string })
+        .rtx_spark_recipe,
       embedding: isEmbedding,
       decision: isDecision,
     } as modelInfo
@@ -2511,6 +2513,8 @@ export default class llamacpp_upstream_extension extends AIEngine {
         providerId: this.provider,
         port: 0, // port is not known until the model is loaded
         sizeBytes: modelConfig.size_bytes ?? 0,
+        rtxSparkRecipe: (modelConfig as { rtx_spark_recipe?: string })
+          .rtx_spark_recipe,
         embedding: isEmbedding,
         decision: isDecision,
         capabilities: capabilities.length > 0 ? capabilities : undefined,
@@ -2899,6 +2903,50 @@ export default class llamacpp_upstream_extension extends AIEngine {
     let mmprojPath = opts.mmprojPath
       ? await maybeDownload(opts.mmprojPath, 'mmproj.gguf')
       : undefined
+    const spark = (
+      opts as ImportOptions & {
+        rtxSpark?: {
+          recipe: string
+          files: Array<{
+            url: string
+            save_path: string
+            size?: number | null
+            sha256?: string | null
+            purpose?: string
+          }>
+        }
+      }
+    ).rtxSpark
+    if (spark) {
+      // Retain every pinned hash, including the individual shards. Derive destinations
+      // locally so the plan cannot redirect a write outside this model directory.
+      const draft = spark.files[spark.files.length - 1]
+      if (
+        !draft ||
+        draft.purpose !== 'draft' ||
+        !mmprojPath ||
+        spark.files.length !== downloadItems.length + 1
+      )
+        throw new Error('Incomplete RTX Spark download')
+      downloadItems.push({
+        url: draft.url,
+        save_path: `${modelDir}/spark-draft.gguf`,
+        proxy: getProxyConfig(),
+        model_id: modelId,
+      })
+      downloadItems = downloadItems.map((item, index) => {
+        const file = spark.files[index]
+        if (
+          file.url !== item.url ||
+          item.save_path !== `${modelDir}/${file.save_path}` ||
+          !file.size ||
+          !file.sha256 ||
+          !/^[0-9a-f]{64}$/.test(file.sha256)
+        )
+          throw new Error('Invalid RTX Spark file metadata')
+        return { ...file, ...item, size: file.size, sha256: file.sha256 }
+      })
+    }
     const resumeDownload = (opts as ImportOptions & { resume?: boolean }).resume
 
     if (downloadItems.length > 0) {
@@ -3073,6 +3121,7 @@ export default class llamacpp_upstream_extension extends AIEngine {
       ).size
     }
 
+    if (spark) size_bytes += spark.files[spark.files.length - 1].size!
     // TODO: add name as import() argument
     // TODO: add updateModelConfig() method
     const sourceRepo = opts.modelPath.match(
@@ -3081,6 +3130,7 @@ export default class llamacpp_upstream_extension extends AIEngine {
     const modelConfig = {
       model_path: modelPath,
       ...(sourceRepo ? { source_repo: sourceRepo } : {}),
+      ...(spark ? { rtx_spark_recipe: spark.recipe } : {}),
       mmproj_path: mmprojPath,
       name: modelId,
       size_bytes,
@@ -3123,6 +3173,7 @@ export default class llamacpp_upstream_extension extends AIEngine {
       embedding: isEmbedding,
       decision: isDecision,
       source: importSource,
+      ...(spark ? { rtxSparkRecipe: spark.recipe } : {}),
     })
   }
 
@@ -3498,6 +3549,17 @@ export default class llamacpp_upstream_extension extends AIEngine {
       try {
         await this.ensureCoreIsReady()
         this.loadCancel.throwIfCancelled(modelId)
+        const recipe = (
+          overrideSettings as { rtx_spark_recipe?: string } | undefined
+        )?.rtx_spark_recipe
+        if (
+          recipe &&
+          (await coreRuntime.capabilities(modelId)).rtxSparkRecipe !== recipe
+        ) {
+          throw new Error(
+            'The active core cannot run this RTX Spark profile. Update Atomic Chat and check the hardware.'
+          )
+        }
         // ATO-530: a missing engine build is downloaded by the core before
         // anything else can happen, and that wait is worth naming.
         if (options?.onStage && !(await this.isConfiguredBackendInstalled())) {
@@ -3521,7 +3583,7 @@ export default class llamacpp_upstream_extension extends AIEngine {
             bypassAutoUnload,
           })
         )
-        if (!isEmbedding)
+        if (!isEmbedding && !recipe)
           void this.syncLoadedCtxSize(session, overrideSettings?.ctx_size)
         return session
       } catch (error) {

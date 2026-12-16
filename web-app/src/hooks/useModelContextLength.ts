@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import debounce from 'lodash.debounce'
 import { EngineManager, type AIEngine } from '@janhq/core'
 
+import { activeSparkProfile } from '@/lib/active-spark'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { deviceContextLimit, fetchContextPlan } from '@/lib/context-plan'
@@ -53,8 +54,12 @@ export function useModelContextLength() {
   const updateProvider = useModelProvider((state) => state.updateProvider)
   const serviceHub = useServiceHub()
 
+  const spark = activeSparkProfile(selectedProvider, selectedModel)
   const contextValue = Number(
-    selectedModel?.settings?.ctx_len?.controller_props?.value
+    spark
+      ? (selectedModel?.sparkOverrides?.['--ctx-size'] ??
+          spark.flags['--ctx-size'])
+      : selectedModel?.settings?.ctx_len?.controller_props?.value
   )
   const selectedContextProps = selectedModel?.settings?.ctx_len
     ?.controller_props as NumericControllerProps | undefined
@@ -104,10 +109,7 @@ export function useModelContextLength() {
   useEffect(() => () => restartModel.cancel(), [restartModel])
 
   useEffect(() => {
-    const currentValue = Number(
-      selectedModel?.settings?.ctx_len?.controller_props?.value
-    )
-    setDraft(currentValue > 0 ? currentValue : 0)
+    setDraft(contextValue > 0 ? contextValue : 0)
     setMaxContext(fallbackMaxContext)
 
     if (!selectedProvider || !selectedModel) return
@@ -160,7 +162,13 @@ export function useModelContextLength() {
     return () => {
       cancelled = true
     }
-  }, [configuredMax, fallbackMaxContext, selectedModel, selectedProvider])
+  }, [
+    configuredMax,
+    contextValue,
+    fallbackMaxContext,
+    selectedModel,
+    selectedProvider,
+  ])
 
   // Subscribed to the provider list rather than read through
   // `getProviderByName` (a stable function, so a settings change would not
@@ -182,7 +190,7 @@ export function useModelContextLength() {
   )
 
   const fitValue = readProviderFit(provider)
-  const fitAvailable = available && fitValue !== null
+  const fitAvailable = !spark && available && fitValue !== null
   const fitEnabled = fitAvailable && fitValue === true
 
   /** Flip the engine's fit flag; a loaded model restarts so it takes effect. */
@@ -211,7 +219,7 @@ export function useModelContextLength() {
 
   const contextControllerProps = (contextSetting?.controller_props ??
     {}) as NumericControllerProps
-  const currentContext = Number(contextControllerProps.value) || 0
+  const currentContext = contextValue || 0
   const sliderMin = Math.max(1, Number(contextControllerProps.min) || 1024)
   const sliderMax = Math.max(sliderMin, currentContext, maxContext || 0)
   const sliderStep = Math.max(1, Number(contextControllerProps.step) || 1024)
@@ -224,21 +232,29 @@ export function useModelContextLength() {
     if (modelIndex === -1) return
 
     const updatedModels = [...provider.models]
-    updatedModels[modelIndex] = {
-      ...selectedModel,
-      settings: {
-        ...selectedModel.settings,
-        ctx_len: {
-          ...contextSetting,
-          controller_props: {
-            ...contextSetting.controller_props,
-            value,
+    if (spark) {
+      const sparkOverrides = { ...selectedModel.sparkOverrides }
+      if (String(value) === spark.flags['--ctx-size'])
+        delete sparkOverrides['--ctx-size']
+      else sparkOverrides['--ctx-size'] = String(value)
+      updatedModels[modelIndex] = { ...selectedModel, sparkOverrides }
+    } else {
+      updatedModels[modelIndex] = {
+        ...selectedModel,
+        settings: {
+          ...selectedModel.settings,
+          ctx_len: {
+            ...contextSetting,
+            controller_props: {
+              ...contextSetting.controller_props,
+              value,
+            },
           },
+          // Chosen by hand, so every load sends it, the old default included.
+          [CTX_LEN_USER_SET_KEY]: ctxLenUserSetSetting(),
         },
-        // Chosen by hand, so every load sends it, the old default included.
-        [CTX_LEN_USER_SET_KEY]: ctxLenUserSetSetting(),
-      },
-    } as Model
+      } as Model
+    }
 
     updateProvider(provider.provider, { models: updatedModels })
 

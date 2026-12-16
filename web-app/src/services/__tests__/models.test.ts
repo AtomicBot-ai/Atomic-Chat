@@ -223,6 +223,65 @@ describe('DefaultModelsService', () => {
     })
   })
 
+  it('pins the entire RTX Spark download and passes only explicit profile settings on load', async () => {
+    const { useHardware } = await import('@/hooks/useHardware')
+    const { sparkOffers } = await import('@/lib/rtx-spark')
+    const { sparkFiles } = await import('@/lib/rtx-spark-download')
+    const original = useHardware.getState().hardwareData
+    useHardware.setState({
+      hardwareData: {
+        os_type: 'windows',
+        cpu: { arch: 'arm64' },
+        total_memory: 131072,
+        gpus: [{ vendor: 'NVIDIA' }],
+      },
+    } as never)
+    try {
+      const p = sparkOffers(128)[0]
+      const files = sparkFiles(p)
+      mockEngine.import.mockResolvedValue(undefined)
+      for (const resume of [false, true]) {
+        await modelsService.pullModelWithMetadata(
+          p.id,
+          files[0].url,
+          files[3].url,
+          undefined,
+          true,
+          resume
+        )
+        expect(mockEngine.import).toHaveBeenLastCalledWith(
+          p.id,
+          expect.objectContaining({
+            resume,
+            rtxSpark: {
+              recipe: p.recipe,
+              files: files.map((f) => expect.objectContaining(f)),
+            },
+          })
+        )
+      }
+      const model = {
+        id: p.id,
+        rtxSparkRecipe: p.recipe,
+        settings: { ctx_len: { controller_props: { value: 2000 } } },
+        sparkOverrides: { '--ctx-size': '12345' },
+      }
+      mockEngine.getLoadedModels.mockResolvedValue([])
+      mockEngine.load.mockResolvedValue({})
+      await modelsService.startModel(
+        { provider: 'llamacpp-upstream', models: [model] } as never,
+        p.id
+      )
+      expect(mockEngine.load.mock.calls[0][1]).toEqual({
+        rtx_spark_recipe: p.recipe,
+        rtx_spark: model.sparkOverrides,
+        ctx_size: 12345,
+      })
+    } finally {
+      useHardware.setState({ hardwareData: original })
+    }
+  })
+
   describe('pullModelWithMetadata under another provider', () => {
     it('imports through that provider with the hashes and sizes it was given, and keeps them for a resume', async () => {
       const prism = {

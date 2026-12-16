@@ -1,3 +1,4 @@
+import { sparkMemory } from './rtx-spark'
 /**
  * Hardware tiering for the onboarding recommendation.
  *
@@ -158,6 +159,7 @@ export function stepDownTier(tier: HardwareTier): HardwareTier | null {
 export type MemoryKind = 'unified' | 'vram' | 'system'
 
 export type HardwareProfile = {
+  sparkMemory?: 48 | 64 | 128
   tier: HardwareTier
   memoryKind: MemoryKind
   /** MiB of the pool the weights will actually occupy. */
@@ -186,7 +188,8 @@ export type HardwareTierInput = {
     total_memory?: number
     vendor?: string
     shared_memory?: number
-    vulkan_info?: { device_type?: string } | null
+    nvidia_info?: unknown
+    vulkan_info?: { device_type?: string; vendor_id?: number } | null
   }>
 }
 
@@ -328,7 +331,9 @@ export function describeHardware(
 
   // 2. Windows on ARM — integrated GPU over a shared pool, budget on RAM.
   if (hw.os_type === 'windows' && isArmArch(hw.cpu?.arch) && ram > 0) {
+    const memory = sparkMemory(hw)
     return {
+      ...(memory && { sparkMemory: memory }),
       tier: bucket(ram, UNIFIED_TIER_BOUNDS, 'unified_128_plus'),
       memoryKind: 'unified',
       budgetMib: ram,

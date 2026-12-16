@@ -780,6 +780,69 @@ describe('llamacpp_extension', () => {
       expect(written.data.model_size_bytes).toBeUndefined()
     })
 
+    it('imports all verified RTX Spark files before writing the recipe marker', async () => {
+      const { getJanDataFolderPath, joinPath, fs } = await import('@janhq/core')
+      const { invoke } = await import('@tauri-apps/api/core')
+      const downloadFiles = vi.fn().mockResolvedValue(undefined)
+      window.core.extensionManager.getByName = vi
+        .fn()
+        .mockReturnValue({ downloadFiles })
+      vi.mocked(getJanDataFolderPath).mockResolvedValue('/data')
+      vi.mocked(joinPath).mockImplementation((paths) =>
+        Promise.resolve(paths.join('/'))
+      )
+      vi.mocked(fs.existsSync).mockResolvedValue(false)
+      vi.mocked(fs.fileStat).mockResolvedValue({ size: 100 })
+      vi.mocked(fs.mkdir).mockResolvedValue(undefined)
+      vi.mocked(invoke).mockResolvedValue(undefined)
+      const files = [
+        'Q-00001-of-00003.gguf',
+        'Q-00002-of-00003.gguf',
+        'Q-00003-of-00003.gguf',
+        'mmproj.gguf',
+        'spark-draft.gguf',
+      ].map((name, i) => ({
+        url:
+          'https://huggingface.co/example/r/resolve/' +
+          'a'.repeat(40) +
+          '/' +
+          name,
+        save_path: name,
+        purpose: i < 3 ? 'weights' : i === 3 ? 'projector' : 'draft',
+        size: 100,
+        sha256: String(i).repeat(64),
+      }))
+      const options = {
+        modelPath: files[0].url,
+        mmprojPath: files[3].url,
+        rtxSpark: { recipe: 'qwen/fixture', files },
+      }
+      await extension.import('spark', options)
+      expect(downloadFiles.mock.calls[0][0]).toMatchObject(
+        files.map((f) => ({
+          ...f,
+          save_path: 'llamacpp/models/spark/' + f.save_path,
+        }))
+      )
+      expect(invoke).toHaveBeenCalledWith(
+        'write_yaml',
+        expect.objectContaining({
+          data: expect.objectContaining({
+            rtx_spark_recipe: 'qwen/fixture',
+            size_bytes: 500,
+          }),
+        })
+      )
+      vi.mocked(invoke).mockClear()
+      files[1].sha256 = ''
+      await expect(extension.import('broken', options)).rejects.toThrow(
+        'Invalid RTX Spark'
+      )
+      expect(
+        vi.mocked(invoke).mock.calls.some(([cmd]) => cmd === 'write_yaml')
+      ).toBe(false)
+    })
+
     it('should throw error for invalid modelId', async () => {
       await expect(
         extension.import('invalid/model/../id', { modelPath: '/path/to/model' })
@@ -832,6 +895,25 @@ describe('llamacpp_extension', () => {
   })
 
   describe('load', () => {
+    it('requires an RTX Spark capable core before sending a marked load', async () => {
+      extension['ensureCoreIsReady'] = vi.fn().mockResolvedValue(undefined)
+      const model = 'org/test-model'
+      const settings = { rtx_spark_recipe: 'qwen/fixture', rtx_spark: { '--ctx-size': '8192' } }
+      const session = { model_id: model, pid: 123, port: 3000, api_key: 'fixture' }
+      vi.mocked(invoke).mockResolvedValueOnce({ modelId: model })
+      await expect(extension.load(model, settings as never)).rejects.toThrow(/RTX Spark/)
+      expect(invoke).toHaveBeenCalledTimes(1)
+      vi.mocked(invoke)
+        .mockResolvedValueOnce({ modelId: model, rtxSparkRecipe: settings.rtx_spark_recipe })
+        .mockResolvedValueOnce({ session, created: true })
+      await expect(extension.load(model, settings as never)).resolves.toEqual(session)
+      expect(invoke).toHaveBeenCalledWith('atomic_core_call', expect.objectContaining({
+        method: 'POST',
+        path: '/models/llamacpp-upstream/org/test-model/load',
+        body: expect.objectContaining({ overrides: settings }),
+      }))
+    })
+
     it('loads through the core with the per-model overrides once the core is ready', async () => {
       const order: string[] = []
       extension['ensureCoreIsReady'] = vi.fn(async () => {

@@ -452,6 +452,7 @@
     "removeFolder": "Retirer de l'agent"
   },
   "runSettings": {
+    "temperature": "Température",
     "title": "Paramètres d'exécution",
     "open": "Ouvrir les paramètres d'exécution",
     "close": "Fermer les paramètres d'exécution",

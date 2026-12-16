@@ -1,3 +1,4 @@
+import { activeSparkProfile } from './active-spark'
 import {
   computeNextCtxLen,
   DEFAULT_CTX_LEN,
@@ -84,6 +85,8 @@ export function contextGrowthMode(provider: ProviderLike): ContextGrowthMode {
 }
 
 type ModelLike = {
+  rtxSparkRecipe?: string
+  sparkOverrides?: Model['sparkOverrides']
   id: string
   settings?: {
     ctx_len?: { controller_props?: { value?: unknown } }
@@ -100,7 +103,14 @@ function positiveInt(raw: unknown): number | undefined {
 }
 
 /** Numeric `ctx_len` of a model, or `undefined` when it has none. */
-export function readModelCtxLen(model: ModelLike | null | undefined): number | undefined {
+export function readModelCtxLen(
+  model: ModelLike | null | undefined
+): number | undefined {
+  const spark = activeSparkProfile('llamacpp-upstream', model)
+  if (spark)
+    return Number(
+      model?.sparkOverrides?.['--ctx-size'] ?? spark.flags['--ctx-size']
+    )
   const raw = model?.settings?.ctx_len?.controller_props?.value
   if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) return raw
   if (typeof raw === 'string') {
@@ -129,7 +139,10 @@ export function readProviderFitCtx(provider: ProviderLike): number {
 export const FIT_CTX_DEFAULT = 4096
 
 /** `auto_increase_ctx_len` of a model; defaults to on. */
-export function readAutoIncreaseCtx(model: ModelLike | null | undefined): boolean {
+export function readAutoIncreaseCtx(
+  model: ModelLike | null | undefined
+): boolean {
+  if (activeSparkProfile('llamacpp-upstream', model)) return false
   const raw = model?.settings?.auto_increase_ctx_len?.controller_props?.value
   return typeof raw === 'boolean' ? raw : true
 }
@@ -194,7 +207,7 @@ export async function growModelContext(args: {
 
   const from = readModelCtxLen(model as ModelLike) ?? DEFAULT_CTX_LEN
   const mode = contextGrowthMode(provider)
-  if (mode === 'fixed') {
+  if (activeSparkProfile(providerId, model) || mode === 'fixed') {
     return { ok: false, reason: 'fit', from }
   }
   if (mode === 'fit_ctx') {

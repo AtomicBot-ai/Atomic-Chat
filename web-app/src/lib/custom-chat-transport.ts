@@ -7,6 +7,7 @@ import {
 import { useDsparkSelection } from '@/services/drafters'
 import {
   modelSamplingParams,
+  servedSparkModel,
   shouldSuppressToolsForUpstreamDflash,
 } from '@/lib/model-sampling'
 export {
@@ -1878,11 +1879,14 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
             buildRemoteReasoningRequestFields(activeReasoningBudget)
           )
         }
-        const effectiveReasoningOverride = withUpstreamDflashReasoningOverride(
-          providerId,
-          providerSettings,
-          reasoningOverride
-        )
+        const effectiveReasoningOverride: Record<string, unknown> =
+          servedSparkModel(providerId, modelId)
+            ? {}
+            : withUpstreamDflashReasoningOverride(
+                providerId,
+                providerSettings,
+                reasoningOverride
+              )
         const hasOverride = Object.keys(effectiveReasoningOverride).length > 0
 
         // The SDK rejects audio file parts. These local chat endpoints accept

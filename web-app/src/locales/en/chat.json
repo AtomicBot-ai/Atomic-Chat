@@ -451,6 +451,7 @@
     "removeFolder": "Remove from Agent"
   },
   "runSettings": {
+    "temperature": "Temperature",
     "title": "Run settings",
     "open": "Open run settings",
     "close": "Close run settings",

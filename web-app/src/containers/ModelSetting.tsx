@@ -1,3 +1,5 @@
+import { activeSparkProfile } from '@/lib/active-spark'
+import { SparkSettings } from './SparkSettings'
 import { IconSettings } from '@tabler/icons-react'
 import debounce from 'lodash.debounce'
 import { useEffect, useMemo } from 'react'
@@ -132,6 +134,9 @@ export function ModelSettingsList({
     }
   }
 
+  const profile = activeSparkProfile(provider.provider, model)
+  if (profile)
+    return <SparkSettings key={model.id} model={model} profile={profile} />
   const excluded = new Set(excludeKeys)
 
   return (

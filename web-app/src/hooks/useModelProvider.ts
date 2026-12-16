@@ -206,6 +206,10 @@ export const useModelProvider = create<ModelProviderState>()(
               return {
                 ...model,
                 settings: settings,
+                ...(model.rtxSparkRecipe &&
+                model.rtxSparkRecipe === persistedModel?.rtxSparkRecipe
+                  ? { sparkOverrides: persistedModel.sparkOverrides }
+                  : {}),
                 capabilities:
                   mergedCapabilities.length > 0
                     ? mergedCapabilities

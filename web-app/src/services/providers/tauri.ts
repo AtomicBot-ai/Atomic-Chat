@@ -562,6 +562,7 @@ export class TauriProvidersService extends DefaultProvidersService {
                   // it. Dropped here until now, which is why `model_load` had no
                   // size at all and `size_bucket` existed only on downloads.
                   sizeBytes: (model as { sizeBytes?: number }).sizeBytes,
+                  rtxSparkRecipe: model.rtxSparkRecipe,
                   // Broken-link flag: keep out of auto-start, flag in the UI.
                   missing: (model as { missing?: boolean }).missing,
                   // Absolute weights path, for deduping scan candidates.

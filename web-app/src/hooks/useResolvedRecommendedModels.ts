@@ -1,3 +1,5 @@
+import { sparkOffers } from '@/lib/rtx-spark'
+import { sparkCard } from '@/lib/rtx-spark-download'
 import { useEffect, useMemo, useState } from 'react'
 import { RECOMMENDED_MODEL_FALLBACKS } from '@/constants/models'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
@@ -99,6 +101,7 @@ export function useResolvedRecommendedModels(
   }))
 
   const recommendations = useMemo<LegacyRecommendation[]>(() => {
+    if (profile?.sparkMemory) return []
     const rungFor = (candidate: HardwareTier) =>
       filterRecommendationsForPlatform(
         selectTierRecommendations(tiers, candidate),
@@ -215,5 +218,22 @@ export function useResolvedRecommendedModels(
     }
   }, [recommendations, sources, fetched, serviceHub, huggingfaceToken])
 
-  return items
+  const spark = useMemo(
+    () =>
+      profile?.sparkMemory
+        ? sparkOffers(profile.sparkMemory).map((p) => {
+            const model = sparkCard(p)
+            const rec: LegacyRecommendation = {
+              modelName: p.repo,
+              revision: model.revision,
+              fromTier: true,
+              descriptionKey: 'hub:recVisionKnowledge',
+              mmprojQuant: p.bucket === 128 ? 'BF16' : 'F16',
+            }
+            return { rec, model }
+          })
+        : undefined,
+    [profile?.sparkMemory]
+  )
+  return spark ?? items
 }

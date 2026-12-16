@@ -180,6 +180,7 @@ export interface modelInfo {
   providerId: string // e.g. "llama.cpp"
   port: number
   sizeBytes: number
+  rtxSparkRecipe?: string
   tags?: string[]
   path?: string // Absolute path to the model file, if applicable
   source?: ImportedModelSource
@@ -250,6 +251,7 @@ export interface chatOptions {
 
 // 7. /import
 export interface ImportOptions {
+  rtxSpark?: { recipe: string; files: import('../../modelDownloads').AtomicTransferItem[] }
   modelPath: string
   mmprojPath?: string
   modelSha256?: string

@@ -435,6 +435,17 @@ export function useModelOptions({
     }
 
     const tier = recommendedItems.filter(({ rec }) => rec.fromTier)
+    if (profile?.sparkMemory) {
+      return tier
+        .map(pinnedOption)
+        .filter((row): row is Row => row !== null)
+        .map((row, position) => ({
+          ...row,
+          position,
+          source: 'recommended' as const,
+          bestFit: position === 0,
+        }))
+    }
     if (tier.length >= RECOMMENDED_ROWS) {
       const slots = tier.slice(0, RECOMMENDED_ROWS).map(pinnedOption)
       if (slots.includes(null)) {
@@ -522,6 +533,7 @@ export function useModelOptions({
   // Rank before deduplication and the row cap so a fitting AtomicChat upload
   // wins even when a community upload of the same model has more downloads.
   const huggingFace = useMemo<DownloadOption[]>(() => {
+    if (profile?.sparkMemory) return []
     const inLibrary = new Set(library.flatMap((option) => option.matchIds))
     const offered = new Set(
       recommended.map((option) => option.catalog.model_name.toLowerCase())

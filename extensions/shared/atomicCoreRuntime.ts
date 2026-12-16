@@ -354,6 +354,7 @@ export interface CoreEngineUpdateResult {
 }
 
 export interface CoreModelCapabilities {
+  rtxSparkRecipe?: string
   tools?: boolean
   modelId: string
   maxCtxTrain?: number

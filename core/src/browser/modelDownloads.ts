@@ -407,6 +407,21 @@ export async function atomicDownloadFiles<T extends AtomicTransferItem>(
 ): Promise<Array<T & { source?: AtomicDownloadSource }>> {
   const stored = resume ? readAtomicDownloadPlan<T>(id) : undefined
   if (stored) {
+    // A resumed recipe must still have exactly the files verified by the caller.
+    if (
+      items.some((item) => item.purpose === 'draft') &&
+      (items.length !== stored.files.length ||
+        items.some((item, index) => {
+          const saved = stored.files[index]!
+          return (
+            item.url !== saved.url ||
+            item.save_path !== saved.save_path ||
+            item.size !== saved.size ||
+            item.sha256 !== saved.sha256
+          )
+        }))
+    )
+      throw new Error('RTX Spark transfer has changed. Start a new download.')
     const proxy = (items[0] as T & { proxy?: unknown })?.proxy
     return stored.files.map((file) => ({ ...file, ...(proxy ? { proxy } : {}) }))
   }

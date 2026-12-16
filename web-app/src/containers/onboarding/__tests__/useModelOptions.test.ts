@@ -132,6 +132,46 @@ describe('model step options', () => {
     }))
   })
 
+  it.each([48, 64, 128])(
+    'shows exactly two pinned RTX Spark rows at %i GiB',
+    async (memory) => {
+      const { sparkOffers } = await import('@/lib/rtx-spark')
+      const { sparkCard } = await import('@/lib/rtx-spark-download')
+      mocks.profile = {
+        ...machine,
+        sparkMemory: memory,
+        budgetMib: memory * 1024,
+        hardCeiling: false,
+      }
+      const offers = sparkOffers(memory)
+      mocks.recommended = offers.map((p) => ({
+        rec: {
+          modelName: p.repo,
+          fromTier: true,
+          mmprojQuant: memory === 128 && p.bucket ? 'BF16' : 'F16',
+        },
+        model: sparkCard(p),
+      }))
+      mocks.picks = [
+        {
+          pick: { model_name: 'Other/Uncensored' },
+          model: gguf('Other/Uncensored', 1),
+        },
+      ]
+      mocks.sources = [gguf('Other/More', 1)]
+      const { result } = renderHook(() => useModelOptions())
+      await waitFor(() => expect(result.current.ready).toBe(true))
+      expect(result.current.recommended.map((r) => r.taskId)).toEqual(
+        offers.map((p) => p.id)
+      )
+      expect(result.current.recommended.map((r) => r.bestFit)).toEqual([
+        true,
+        false,
+      ])
+      expect(result.current.huggingFace).toEqual([])
+    }
+  )
+
   it('does not fetch or offer FLM models during onboarding, including installed variants', async () => {
     useModelProvider.setState({
       providers: [

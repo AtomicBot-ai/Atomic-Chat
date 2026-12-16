@@ -458,3 +458,19 @@ describe('public ModelScope mirrors', () => {
     expect(files.every((file) => !('modelscope' in file))).toBe(true)
   })
 })
+
+it('rejects a stale transfer when resuming an RTX Spark draft', async () => {
+  const draft = {
+    url: 'https://huggingface.co/o/r/resolve/' + A + '/draft.gguf',
+    save_path: 'spark-draft.gguf',
+    size: 10,
+    sha256: HASH,
+    purpose: 'draft',
+    source: { repo: 'o/r', revision: A, path: 'draft.gguf' },
+  }
+  saveAtomicDownloadPlan('spark', { version: 1, files: [draft] })
+  await expect(atomicDownloadFiles('spark', [draft], true)).resolves.toMatchObject([draft])
+  await expect(atomicDownloadFiles('spark', [{ ...draft, size: 20 }], true)).rejects.toThrow(
+    /transfer has changed/
+  )
+})

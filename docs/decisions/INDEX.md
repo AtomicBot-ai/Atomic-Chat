@@ -705,3 +705,4 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-11-23** — [Compact chat history instead of growing the window](2026-11-23-compact-chat-history-instead-of-growing-the-window.md)
 - **2026-11-24** — [Let the core size the default window](2026-11-24-let-the-core-size-the-default-window.md) (supersedes 2026-06-15 MLX 16K default)
 - **2026-12-11** — [Recover PDF extractor panics in release builds](2026-12-11-recover-pdf-extractor-panics.md)
+- **2026-12-16** — [Offer pinned NVIDIA recipes on RTX Spark](2026-12-16-rtx-spark.md)

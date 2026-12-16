@@ -252,12 +252,17 @@ export function useRecommendedListDownloads(): {
   isLoading: boolean
 } {
   const build = useDownloadBuilder()
-  const { items: ladder, isLoading } = useLadderDownloads(1, build)
+  const { profile } = useHardwareTier()
+  const { items: ladder, isLoading } = useLadderDownloads(
+    profile?.sparkMemory ? 2 : 1,
+    build
+  )
   const { sources } = useModelSources()
   const picks = useStaffPicks(sources, 'gguf')
   const lead: RecommendedDownload | undefined = ladder[0]
 
   const items = useMemo<RecommendedDownload[]>(() => {
+    if (profile?.sparkMemory) return ladder
     if (isLoading) return []
     const seen = new Set<string>()
     const leadRepo = lead?.repo.toLowerCase()
@@ -309,7 +314,7 @@ export function useRecommendedListDownloads(): {
       ...(presentedLead ? [presentedLead] : []),
       ...ordered.map((row) => row.item),
     ]
-  }, [isLoading, lead, picks, build])
+  }, [isLoading, lead, picks, build, profile?.sparkMemory, ladder])
 
   return { items, isLoading }
 }

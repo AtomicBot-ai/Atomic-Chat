@@ -1,7 +1,7 @@
 {
   "$schema": "./schema.catalog.json",
   "schema_version": 1,
-  "updated_at": "2026-12-09T12:03:59.437Z",
+  "updated_at": "2026-12-16T10:32:12.008Z",
   "models": {
     "chat:AtomicChat/Qwen4-35B-A3B-GGUF:llamacpp": {
       "kind": "chat",
@@ -40504,6 +40504,94 @@
           "size": 14249047104,
           "sha256": "a7c5bc715f5ff8e99a3e8901ce7d2b42b402c669bf24f7c5250747633d0f5891",
           "modelscope_revision": "f5f82bed79bc0bc49b01e0e577bb3dc949ebc564"
+        }
+      ]
+    },
+    "auxiliary:rtx-spark:AtomicChat/Qwen3.8-27B-GGUF": {
+      "kind": "auxiliary",
+      "format": "gguf",
+      "definition": {
+        "repo": "incoai/Qwen3.8-27B-DFlash2-GGUF",
+        "revision": "144eb06583b4fb0b6e54bc814b16a206a240f4d2"
+      },
+      "variants": {
+        "default": {
+          "selection": "Qwen3.8-27B-DFlash2-Q4_K_M.gguf"
+        }
+      },
+      "files": [
+        {
+          "path": "Qwen3.8-27B-DFlash2-Q4_K_M.gguf",
+          "size": 1143006816,
+          "sha256": "d169ad335929adc0d77e10e2523f968f3e75f547637ad739b0a137ccde111b5f"
+        }
+      ]
+    },
+    "auxiliary:rtx-spark:AtomicChat/Qwen3.8-Flash-Next-GGUF": {
+      "kind": "auxiliary",
+      "format": "gguf",
+      "definition": {
+        "repo": "ggml-org/Qwen3.8-Flash-Next-GGUF",
+        "revision": "77ee938bb7015e380205e0a49760a50fe5bbb046"
+      },
+      "variants": {
+        "default": {
+          "selection": "mtp-Qwen3.8-Flash-Next-Q8_0.gguf"
+        }
+      },
+      "files": [
+        {
+          "path": "mtp-Qwen3.8-Flash-Next-Q8_0.gguf",
+          "size": 4137429280,
+          "sha256": "b6a0b61c66ee705e510c1c100a754dec67cf8dfbaea14cfd14ef1abcf6ac2bb9"
+        }
+      ]
+    },
+    "auxiliary:rtx-spark:AtomicChat/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF": {
+      "kind": "auxiliary",
+      "format": "gguf",
+      "definition": {
+        "repo": "nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB-DFlash",
+        "revision": "0949a2eb7152ec6fda1a91ff9302aecbcd464fbf"
+      },
+      "variants": {
+        "default": {
+          "selection": "Nemotron-3.5-Bolt-E4B-DFlash-BF16.gguf"
+        }
+      },
+      "files": [
+        {
+          "path": "Nemotron-3.5-Bolt-E4B-DFlash-BF16.gguf",
+          "size": 736812096,
+          "sha256": "8103aa42fd31fb661c3fbe8701d04d698ea2c5d09351dc3e8c9da639958de989"
+        }
+      ]
+    },
+    "auxiliary:rtx-spark:target:AtomicChat/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF": {
+      "kind": "auxiliary",
+      "format": "gguf",
+      "definition": {
+        "repo": "AtomicChat/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF",
+        "revision": "65532257bfff429fabede8a90c951a74247d4c7d"
+      },
+      "variants": {
+        "default": {
+          "selection": "NVIDIA-Nemotron-3.5-Bolt-E4B-Q8_0.gguf"
+        },
+        "projector": {
+          "selection": "mmproj-NVIDIA-Nemotron-3.5-Bolt-E4B-F16.gguf"
+        }
+      },
+      "files": [
+        {
+          "path": "NVIDIA-Nemotron-3.5-Bolt-E4B-Q8_0.gguf",
+          "size": 8031245312,
+          "sha256": "64504effb9a71a991e487ac4e4cf827485e78bf577efb0a6edf67ce7e1ba84a8"
+        },
+        {
+          "path": "mmproj-NVIDIA-Nemotron-3.5-Bolt-E4B-F16.gguf",
+          "size": 990373664,
+          "sha256": "0035614a946f6a2a3030f54d1745552a787acec3ece6f54739d87124008490ed"
         }
       ]
     }
