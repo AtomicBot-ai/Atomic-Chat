@@ -84,6 +84,7 @@ describe('getProviderTitle', () => {
     expect(getProviderTitle('llamacpp')).toBe('llama.cpp turboquant')
     expect(getProviderTitle('openai')).toBe('OpenAI')
     expect(getProviderTitle('openrouter')).toBe('OpenRouter')
+    expect(getProviderTitle('orcarouter')).toBe('OrcaRouter')
     expect(getProviderTitle('gemini')).toBe('Gemini')
     expect(getProviderTitle('nvidia')).toBe('NVIDIA NIM')
     expect(getProviderTitle('aimlapi')).toBe('AI/ML API')

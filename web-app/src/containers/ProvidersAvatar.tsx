@@ -63,7 +63,8 @@ const ProvidersAvatar = ({
       src={logoSrc}
       alt={`${provider.provider} - Logo`}
       className={cn(
-        'object-contain rounded-full',
+        'object-contain',
+        provider.provider !== 'orcarouter' && 'rounded-full',
         provider.provider === 'edenai' && 'dark:invert',
         provider.provider === 'strata' && 'scheme-light dark:scheme-dark',
         className

@@ -9,6 +9,14 @@ const avatar = (provider: string) =>
   )
 
 describe('ProvidersAvatar', () => {
+  it('shows the full OrcaRouter mark without clipping its fins', () => {
+    avatar('orcarouter')
+
+    const mark = screen.getByRole('img', { name: 'orcarouter - Logo' })
+    expect(mark.getAttribute('src')).toBe('/images/model-provider/orcarouter.png')
+    expect(mark.classList.contains('rounded-full')).toBe(false)
+  })
+
   it('tints PrismML’s mark to the text color and scales it to the marks beside it', () => {
     avatar('atomic-prism')
 
