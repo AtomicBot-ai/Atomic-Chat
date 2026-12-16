@@ -224,6 +224,7 @@ describe('remote reasoning', () => {
       'gemini',
       'xai',
       'openrouter',
+      'orcarouter',
       'aimlapi',
       'edenai',
       'nvidia',

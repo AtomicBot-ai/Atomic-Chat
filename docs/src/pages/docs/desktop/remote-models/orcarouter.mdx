@@ -1,0 +1,26 @@
+---
+title: OrcaRouter
+description: Connect OrcaRouter to Atomic Chat and select a cloud model for a conversation.
+keywords: [Atomic Chat, OrcaRouter, cloud providers, API key]
+---
+
+# OrcaRouter
+
+[OrcaRouter](https://www.orcarouter.ai) gives you access to multiple model providers
+through one API key. When you select an OrcaRouter model, Atomic Chat sends your
+messages to the gateway for processing.
+
+## Connect your account
+
+1. Create an API key in the [OrcaRouter console](https://www.orcarouter.ai/console).
+2. In Atomic Chat, open **Cloud** in the sidebar and search for **OrcaRouter**.
+   If the setup guide opens, select **Browse providers** first.
+3. Select **OrcaRouter**, paste your key into **API key**, and choose **Connect**.
+   The default base URL is `https://api.orcarouter.ai/v1`.
+4. Open a chat and select a model under **OrcaRouter** in the model picker.
+   Choose a specific model for a fixed selection or **OrcaRouter Auto** for automatic routing
+   if your account offers it.
+
+Atomic Chat loads cloud providers from its remote catalog. If OrcaRouter is missing,
+select **Refresh catalog** on the **Cloud** page. The provider appears once the
+published catalog includes it.
