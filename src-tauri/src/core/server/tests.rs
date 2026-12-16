@@ -926,6 +926,34 @@ mod tests {
     }
 
     #[test]
+    fn tool_schema_walk_distinguishes_literals_from_parameter_types() {
+        let input = json!({
+            "properties": {
+                "type": {"type": ["null", "object"], "properties": null},
+                "items": {"prefixItems": [false, {"not": {"type": "object"}}]}
+            },
+            "additionalProperties": false,
+            "default": {"type": "object"},
+            "examples": [{"type": "object"}]
+        });
+        let result = normalize_function_schema(Some(&input));
+        let fields = &result["properties"];
+        assert_eq!(fields["type"]["properties"], json!({}));
+        assert_eq!(
+            fields["items"]["prefixItems"][0],
+            json!({"type": "object", "properties": {}})
+        );
+        assert_eq!(
+            fields["items"]["prefixItems"][1]["not"]["properties"],
+            json!({})
+        );
+        for key in ["additionalProperties", "default", "examples"] {
+            assert_eq!(result[key], input[key]);
+        }
+        assert!(input["properties"]["type"]["properties"].is_null());
+    }
+
+    #[test]
     fn over_long_call_ids_are_shortened_without_colliding() {
         let short = "call_abc";
         assert_eq!(responses_call_id(short), short);

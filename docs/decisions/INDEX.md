@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-607 records, 2026-05-19 → 2026-12-15.
+608 records, 2026-05-19 → 2026-12-16.
 
 ---
 
@@ -345,7 +345,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-04** — [Recover from unsupported multimodal projector (`gemma4a`) by falling back to text-only instead of crashing the load (issue #44)](2026-06-04-recover-from-unsupported-multimodal-projector-gemma4a-by.md)
 - **2026-05-27** — [Replace `janhq/model-catalog` + Fuse.js with curated `AtomicBot-ai/atomic-chat-model-catalog` and a pre-built MiniSearch index](2026-05-27-replace-janhq-model-catalog-fuse-js-with-curated-atomicbot-ai.md)
 
-## Local API server & OpenAI compatibility (23)
+## Local API server & OpenAI compatibility (24)
+
+- **2026-12-16** — [Replace ChatGPT request adaptation in both clients](2026-12-16-replace-chatgpt-request-adaptation.md)
 
 - **2026-11-26** — [Use the OpenAI-compatible tool default for custom endpoints](2026-11-26-default-tool-calls-for-custom-endpoints.md)
 

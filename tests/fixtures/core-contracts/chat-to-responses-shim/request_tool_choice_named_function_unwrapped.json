@@ -6,7 +6,7 @@
         "reasoning.encrypted_content"
       ],
       "input": [],
-      "instructions": "You are operating inside Atomic Chat. Follow the user's instructions, use only tools supplied in this request, and return concise, accurate results.",
+      "instructions": "Answer the user directly in Atomic Chat. Keep replies focused and flag uncertainty. You can call the tools listed for this turn and no others. If none are available, reply in text.",
       "parallel_tool_calls": true,
       "prompt_cache_key": "session-fixture",
       "store": false,
@@ -36,7 +36,7 @@
   "name": "request_tool_choice_named_function_unwrapped",
   "placeholders": [],
   "source": {
-    "commit": "ccf5427336d989578234220a7993580aed51ea21",
+    "commit": "a6a369e8e6de138ceae221ad517ae04b7ee43132",
     "file": "src-tauri/src/core/server/chat_to_responses_shim.rs"
   }
 }

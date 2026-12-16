@@ -21,11 +21,10 @@ use uuid::Uuid;
 
 use crate::core::server::responses_shim::flatten_content_to_text;
 
-/// Prepended to every request's `instructions`. The endpoint is Codex's, and
-/// its models otherwise assume a coding-agent harness that is not us.
+/// Set the chat context before appending the caller's system and developer messages.
 pub const COMPATIBILITY_INSTRUCTIONS: &str = concat!(
-    "You are operating inside Atomic Chat. Follow the user's instructions, ",
-    "use only tools supplied in this request, and return concise, accurate results."
+    "Answer the user directly in Atomic Chat. Keep replies focused and flag uncertainty. ",
+    "You can call the tools listed for this turn and no others. If none are available, reply in text."
 );
 
 /// The Responses API caps ids at 64 characters.
@@ -296,9 +295,6 @@ pub fn chat_tool_to_responses(tool: &Value) -> Option<Value> {
     if let Some(d) = function.get("description") {
         out.insert("description".into(), d.clone());
     }
-    // Every object schema has to carry `properties`, including nested
-    // combinators — the endpoint rejects one that does not, and a tool the
-    // model cannot see is indistinguishable from a broken request.
     out.insert(
         "parameters".into(),
         normalize_function_schema(function.get("parameters")),
@@ -309,48 +305,43 @@ pub fn chat_tool_to_responses(tool: &Value) -> Option<Value> {
     Some(Value::Object(out))
 }
 
-/// Fill in `properties` on every object schema, recursing through the
-/// combinators a JSON Schema can nest them under.
+/// Prepare a private copy for Responses. Only schema positions enter the work list.
+/// A literal in an example or default can have a "type" key of its own.
 pub fn normalize_function_schema(schema: Option<&Value>) -> Value {
-    let Some(Value::Object(node)) = schema else {
-        return json!({"type": "object", "properties": {}});
-    };
+    let mut parameters = schema.cloned().unwrap_or_default();
+    let mut pending = vec![&mut parameters];
+    while let Some(value) = pending.pop() {
+        let Value::Object(fields) = value else {
+            *value = json!({"type": "object", "properties": {}});
+            continue;
+        };
 
-    let mut out = node.clone();
-    for key in ["properties", "$defs", "definitions"] {
-        if let Some(Value::Object(children)) = out.get(key).cloned() {
-            let mapped: Map<String, Value> = children
-                .into_iter()
-                .map(|(name, child)| (name, normalize_function_schema(Some(&child))))
-                .collect();
-            out.insert(key.into(), Value::Object(mapped));
+        let accepts_object = fields.get("type").is_some_and(|kind| {
+            kind == "object"
+                || kind
+                    .as_array()
+                    .is_some_and(|types| types.iter().any(|t| t == "object"))
+        });
+        if accepts_object && !fields.get("properties").is_some_and(Value::is_object) {
+            fields.insert("properties".into(), Value::Object(Map::new()));
+        }
+
+        for (keyword, child) in fields {
+            match (keyword.as_str(), child) {
+                ("definitions" | "$defs" | "properties", Value::Object(named)) => {
+                    pending.extend(named.values_mut());
+                }
+                ("prefixItems" | "allOf" | "anyOf" | "oneOf", Value::Array(list)) => {
+                    pending.extend(list);
+                }
+                ("additionalProperties" | "not" | "items", single) if single.is_object() => {
+                    pending.push(single);
+                }
+                _ => {}
+            }
         }
     }
-    for key in ["items", "additionalProperties", "not"] {
-        if let Some(child @ Value::Object(_)) = out.get(key).cloned() {
-            out.insert(key.into(), normalize_function_schema(Some(&child)));
-        }
-    }
-    for key in ["anyOf", "oneOf", "allOf", "prefixItems"] {
-        if let Some(Value::Array(children)) = out.get(key).cloned() {
-            let mapped: Vec<Value> = children
-                .iter()
-                .map(|child| normalize_function_schema(Some(child)))
-                .collect();
-            out.insert(key.into(), Value::Array(mapped));
-        }
-    }
-
-    let is_object = match out.get("type") {
-        Some(Value::String(t)) => t == "object",
-        Some(Value::Array(types)) => types.iter().any(|t| t.as_str() == Some("object")),
-        _ => false,
-    };
-    if is_object && !matches!(out.get("properties"), Some(Value::Object(_))) {
-        out.insert("properties".into(), json!({}));
-    }
-
-    Value::Object(out)
+    parameters
 }
 
 pub fn chat_tool_choice_to_responses(tc: &Value) -> Value {
