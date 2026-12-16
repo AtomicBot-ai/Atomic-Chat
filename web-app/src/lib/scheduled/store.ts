@@ -122,3 +122,11 @@ export function pending(task: Task) {
     ['queued', 'running', 'waiting'].includes(r.status)
   )
 }
+
+export function hasUnreadMessages(task: Task, unread: Record<string, true>) {
+  // A task can reuse a chat or create a separate one for each run.
+  return (
+    (!!task.threadId && unread[task.threadId] === true) ||
+    task.runs.some((run) => !!run.threadId && unread[run.threadId] === true)
+  )
+}

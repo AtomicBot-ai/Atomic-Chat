@@ -354,6 +354,8 @@ export const useThreads = create<ThreadState>()((set, get) => ({
     return get().threads[threadId]
   },
   setCurrentThreadId: (threadId) => {
+    // Both chat and agent routes can reopen the same thread after a background run.
+    if (threadId) useThreadReadStatus.getState().markRead(threadId)
     if (threadId !== get().currentThreadId) set({ currentThreadId: threadId })
   },
   createThread: async (

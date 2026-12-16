@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { UnreadThreadDot } from '@/components/left-sidebar/ThreadStatusDot'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogTitle, DialogContent } from '@/components/ui/dialog'
 import {
@@ -24,8 +25,10 @@ import {
   DropdownMenuContent,
 } from '@/components/ui/dropdown-menu'
 import { useThreads } from '@/hooks/useThreads'
+import { useThreadReadStatus } from '@/stores/thread-read-store'
 import { useChatMode } from '@/lib/pi/navigation'
 import {
+  hasUnreadMessages,
   schedules,
   targetOf,
   useSchedules,
@@ -117,6 +120,7 @@ export function TaskDetails({
   const { label: l, stamp, summary } = useLabels()
   const nav = useNavigate()
   const threads = useThreads((st) => st.threads)
+  const unread = useThreadReadStatus((st) => st.unreadThreads)
   const d = task.draft
   return (
     <Dialog open onOpenChange={(v) => !v && close()}>
@@ -167,6 +171,11 @@ export function TaskDetails({
           )}
           {task.runs.map((r) => {
             const threadId = r.threadId
+            // History is newest first. Show one reminder per chat, even for recurring runs.
+            const showUnread =
+              threadId &&
+              unread[threadId] &&
+              task.runs.find((run) => run.threadId === threadId) === r
             return (
               <div key={r.id} className="flex items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
@@ -194,6 +203,7 @@ export function TaskDetails({
                       void nav({ to: '/agent/$threadId', params: { threadId } })
                     }}
                   >
+                    {showUnread && <UnreadThreadDot />}
                     {l('open')}
                   </Button>
                 )}
@@ -209,6 +219,7 @@ export function TaskDetails({
 export function ScheduledPage() {
   const { label: l, summary, stamp } = useLabels()
   const { tasks, error, loaded } = useSchedules()
+  const unread = useThreadReadStatus((st) => st.unreadThreads)
   const [query, search] = useState('')
   const [filter, setFilter] = useState('all')
   const [detail, show] = useState(() => window.location.hash.slice(1))
@@ -319,8 +330,9 @@ export function ScheduledPage() {
                     onClick={() => show(t.id)}
                   >
                     <div className="min-w-0">
-                      <div className="truncate font-medium">
-                        {t.draft.title}
+                      <div className="flex items-center gap-2 font-medium">
+                        {hasUnreadMessages(t, unread) && <UnreadThreadDot />}
+                        <span className="min-w-0 truncate">{t.draft.title}</span>
                       </div>
                       {status && status !== 'completed' && (
                         <div

@@ -1,14 +1,27 @@
-import { act, render, screen, fireEvent, cleanup } from '@testing-library/react'
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+  within,
+} from '@testing-library/react'
+import type { ComponentProps } from 'react'
 import { page } from '@vitest/browser/context'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   expectNoHorizontalOverflow,
+  expectVerticallyCentered,
   setTheme,
   setFontSize,
   settle,
   withTranslations,
 } from '@/test/layout'
 import { schedules, useSchedules, type Draft } from '@/lib/scheduled/store'
+import { ScheduledNavRow } from '@/components/left-sidebar/ScheduledNavRow'
+import { SidebarMenu, SidebarProvider } from '@/components/ui/sidebar'
+import { useThreads } from '@/hooks/useThreads'
+import { useThreadReadStatus } from '@/stores/thread-read-store'
 import { ScheduledPage } from './ScheduledPage'
 import { seedServiceHub } from '@/test/service-hub'
 import { MessageItem } from '../MessageItem'
@@ -17,6 +30,9 @@ import { ScheduleCard } from './ScheduleCard'
 vi.mock('@tanstack/react-router', async (load) => ({
   ...(await load<typeof import('@tanstack/react-router')>()),
   useNavigate: () => vi.fn(),
+  Link: ({ to, ...props }: ComponentProps<'a'> & { to: string }) => (
+    <a href={to} {...props} />
+  ),
 }))
 vi.mock('@/lib/scheduled/store', async (load) => ({
   ...(await load<typeof import('@/lib/scheduled/store')>()),
@@ -66,7 +82,76 @@ const draft: Draft = {
 }
 afterEach(() => {
   cleanup()
+  useThreadReadStatus.getState().clearAll()
+  useThreads.setState({ threads: {}, currentThreadId: undefined })
 })
+
+function ScheduledView() {
+  return (
+    <SidebarProvider>
+      <SidebarMenu className="w-56 shrink-0">
+        <ScheduledNavRow active />
+      </SidebarMenu>
+      <ScheduledPage />
+    </SidebarProvider>
+  )
+}
+
+const unreadLabel = { name: 'Unread messages' }
+
+it('keeps the Scheduled indicator until every unread run chat is read', async () => {
+  const runs = ['recent', 'recent', 'older'].map((threadId, index) => ({
+    id: String(index),
+    threadId,
+    status: 'completed' as const,
+    manual: false,
+    due: Date.now() - index * 1000,
+  }))
+  const task = {
+    id: 'one',
+    revision: 1,
+    next: null,
+    draft,
+    runs,
+    paused: false,
+  }
+  useSchedules.setState({ loaded: true, tasks: [task] })
+  useThreads.setState({
+    threads: {
+      recent: { id: 'recent', title: 'Recent', updated: 2 },
+      older: { id: 'older', title: 'Older', updated: 1 },
+    },
+  })
+  const { markUnread } = useThreadReadStatus.getState()
+  markUnread('unrelated')
+  render(withTranslations(<ScheduledView />))
+  const link = screen.getByRole('link')
+  const row = screen.getByText(draft.title).closest('button')!
+  const dot = (element: HTMLElement) =>
+    within(element).queryByRole('img', unreadLabel)
+  expect(dot(link)).toBeNull()
+  expect(dot(row)).toBeNull()
+  act(() => markUnread('older'))
+  expect(dot(link)).toBeVisible()
+  expect(dot(row)).toBeVisible()
+  act(() => markUnread('recent'))
+  fireEvent.click(row)
+  const history = await screen.findByRole('dialog')
+  expect(within(history).getAllByRole('img', unreadLabel)).toHaveLength(2)
+  act(() => useThreads.getState().setCurrentThreadId('recent'))
+  expect(within(history).getAllByRole('img', unreadLabel)).toHaveLength(1)
+  fireEvent.keyDown(history, { key: 'Escape' })
+  await settle()
+  expect(dot(link)).toBeVisible()
+  act(() => useThreads.getState().setCurrentThreadId('older'))
+  expect(dot(link)).toBeNull()
+  expect(dot(row)).toBeNull()
+  act(() => markUnread('recent'))
+  expect(dot(link)).toBeVisible()
+  act(() => useSchedules.setState({ tasks: [] }))
+  expect(dot(link)).toBeNull()
+})
+
 for (const width of [1024, 1280])
   for (const size of ['13px', '20px'])
     for (const theme of ['light', 'dark'] as const) {
@@ -84,15 +169,17 @@ for (const width of [1024, 1280])
                 revision: 1,
                 next: Date.now(),
                 draft,
+                threadId: 'shared',
                 runs: [],
                 paused: false,
               },
             ],
           })
+          useThreadReadStatus.getState().markUnread('shared')
           render(
             withTranslations(
-              <div style={{ width: width - 256 }}>
-                <ScheduledPage />
+              <div style={{ width }}>
+                <ScheduledView />
                 <ScheduleCard
                   proposal={{ action: 'create', draft, receipt: 'abc' }}
                 />
@@ -103,6 +190,17 @@ for (const width of [1024, 1280])
             await settle()
           })
           expectNoHorizontalOverflow(screen.getByRole('main'))
+          const link = screen.getByRole('link', { name: /Scheduled/ })
+          expectNoHorizontalOverflow(link)
+          for (const text of ['Scheduled', draft.title]) {
+            const label = screen.getByText(text, { selector: 'span' })
+            const dot = within(label.parentElement!).getByRole(
+              'img',
+              unreadLabel
+            )
+            expect(dot).toBeVisible()
+            expectVerticallyCentered(dot, label)
+          }
           expectNoHorizontalOverflow(
             document.querySelector<HTMLElement>('section')!
           )

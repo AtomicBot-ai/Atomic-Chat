@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import { useThreads } from '../useThreads'
 import { useAgentMode } from '../useAgentMode'
 import { usePrompt } from '../usePrompt'
+import { useThreadReadStatus } from '@/stores/thread-read-store'
 import type { PathService } from '@/services/path/types'
 import type { ThreadsService } from '@/services/threads/types'
 import { seedServiceHub } from '@/test/service-hub'
@@ -53,6 +54,7 @@ describe('useThreads', () => {
     })
     // Reset Zustand store
     act(() => {
+      useThreadReadStatus.getState().clearAll()
       useThreads.setState({
         threads: {},
         currentThreadId: undefined,
@@ -67,6 +69,22 @@ describe('useThreads', () => {
     expect(result.current.threads).toEqual({})
     expect(result.current.currentThreadId).toBeUndefined()
     expect(result.current.getCurrentThread()).toBeUndefined()
+  })
+
+  it('clears only the opened task’s unread dot, including on a later visit', () => {
+    const { markUnread } = useThreadReadStatus.getState()
+    const { setCurrentThreadId } = useThreads.getState()
+    markUnread('counter')
+    markUnread('other')
+
+    setCurrentThreadId('counter')
+    expect(useThreadReadStatus.getState().unreadThreads).toEqual({ other: true })
+
+    // Visiting another page can leave the task as the last selected thread.
+    markUnread('counter')
+    expect(useThreadReadStatus.getState().unreadThreads.counter).toBe(true)
+    setCurrentThreadId('counter')
+    expect(useThreadReadStatus.getState().unreadThreads).toEqual({ other: true })
   })
 
   it('should set threads', () => {
