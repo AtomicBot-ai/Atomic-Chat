@@ -6,19 +6,36 @@ import {
 } from './rtx-spark-profiles'
 
 export function sparkMemory(hw: HardwareTierInput) {
-  const ram = (hw.total_memory ?? 0) / 1024
   if (
     hw.os_type !== 'windows' ||
-    !/^(?:aarch64|arm64)$/i.test(hw.cpu?.arch ?? '') ||
-    !hw.gpus?.some(
-      (gpu) =>
-        gpu.nvidia_info ||
-        gpu.vendor?.toUpperCase() === 'NVIDIA' ||
-        gpu.vulkan_info?.vendor_id === 0x10de
-    ) ||
-    !(ram >= 40)
+    !/^(?:aarch64|arm64)$/i.test(hw.cpu?.arch ?? '')
   )
     return undefined
+
+  const spark = /\b(?:RTX\s+Spark|NVIDIA\s+N1X)\b/i
+  const gpu = hw.gpus?.find((g) => spark.test(g.name ?? ''))
+  const named = !!gpu || spark.test(hw.cpu?.name ?? '')
+  const visible = hw.total_memory ?? 0
+  if (!named) {
+    // Older hardware snapshots can identify NVIDIA only by vendor or API.
+    const anonymousNvidia = hw.gpus?.some(
+      (g) =>
+        (!g.name || /^NVIDIA$/i.test(g.name)) &&
+        (g.nvidia_info ||
+          g.vendor?.toUpperCase() === 'NVIDIA' ||
+          g.vulkan_info?.vendor_id === 0x10de)
+    )
+    if (!anonymousNvidia || visible < 40 * 1024) return undefined
+  }
+
+  // On N1X, Windows may see only 32 GiB of a 64 GiB system. If CIM is
+  // unavailable, use the named GPU's recipe budget as a lower bound.
+  const vram = gpu?.total_memory ?? 0
+  const minimum = vram >= 78 * 1024 ? 128 : vram >= 28 * 1024 ? 64 : 48
+  const ram =
+    named && hw.installed_memory
+      ? hw.installed_memory / 1024
+      : Math.max(visible / 1024, minimum)
   return ram >= 96 ? 128 : ram >= 56 ? 64 : 48
 }
 

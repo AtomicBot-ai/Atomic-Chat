@@ -39,6 +39,57 @@ const manifests = [
   '25128bf648077c5ec797b18c561f2471f3a08db8da3cefe0d6628680085960ac',
 ]
 describe('RTX Spark', () => {
+  const n1x = {
+    os_type: 'windows' as const,
+    cpu: {
+      arch: 'arm64',
+      name: 'NVIDIA RTX Spark N1X (6144-core GPU, 20-core CPU)',
+    },
+    total_memory: 32955,
+    gpus: [
+      { name: 'NVIDIA NPU', vendor: 'NVIDIA', total_memory: 0 },
+      {
+        name: 'NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)',
+        total_memory: 31232,
+      },
+    ],
+  }
+
+  it('recognizes split N1X memory and prioritizes installed capacity over GPU and OS sizes', () => {
+    for (const [device, memory] of [
+      [n1x, 64],
+      [{ ...n1x, installed_memory: 65536, gpus: [] }, 64],
+      [{ ...n1x, cpu: { arch: 'aarch64' }, installed_memory: 49152 }, 48],
+      [{ ...n1x, installed_memory: 131072 }, 128],
+      [{ ...n1x, total_memory: 0, gpus: [] }, 48],
+      [{ ...n1x, gpus: [{ name: 'RTX Spark', total_memory: 80000 }] }, 128],
+    ] satisfies Array<[Parameters<typeof sparkMemory>[0], number]>) {
+      expect(describeHardware(device)?.sparkMemory).toBe(memory)
+    }
+  })
+
+  it('never applies the Spark carveout to other platforms or named non-Spark cards', () => {
+    for (const device of [
+      { ...n1x, os_type: 'macos' as const },
+      { ...n1x, os_type: 'linux' as const },
+      { ...n1x, cpu: { arch: 'x86_64' } },
+      {
+        ...n1x,
+        cpu: { arch: 'arm64', name: 'Snapdragon' },
+        total_memory: 65536,
+        gpus: [
+          {
+            name: 'NVIDIA GeForce RTX 4090',
+            vendor: 'NVIDIA',
+            total_memory: 24576,
+          },
+        ],
+      },
+    ]) {
+      expect(sparkMemory(device)).toBeUndefined()
+    }
+  })
+
   it('keeps Bolt out of standard recommendations and general onboarding sources', () => {
     const catalog = atomicModelCatalogBaseline()
     const bolt = sparkProfiles.find((p) => p.bucket === 0)!

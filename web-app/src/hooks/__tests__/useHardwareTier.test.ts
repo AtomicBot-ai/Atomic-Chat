@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   hardwareData: {
     cpu: { arch: 'arm64', core_count: 8, extensions: [], name: 'M1', usage: 0 },
     gpus: [] as Array<{ total_memory?: number }>,
+    installed_memory: undefined as number | undefined,
     os_type: 'macos',
     os_name: 'macOS',
     total_memory: 64 * 1024, // a 64 GiB Mac
@@ -28,11 +29,28 @@ const loadHook = async (forced?: string) => {
 describe('useHardwareTier', () => {
   beforeEach(() => {
     mocks.hardwareData.total_memory = 64 * 1024
+    mocks.hardwareData.installed_memory = undefined
+    mocks.hardwareData.cpu.name = 'M1'
+    mocks.hardwareData.os_type = 'macos'
     mocks.hardwareData.gpus = []
   })
 
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it('uses the Spark capacity for recipes without inflating the OS memory budget', async () => {
+    const useHardwareTier = await loadHook()
+    mocks.hardwareData.os_type = 'windows'
+    mocks.hardwareData.cpu.name = 'NVIDIA RTX Spark N1X'
+    mocks.hardwareData.total_memory = 32955
+    mocks.hardwareData.installed_memory = 65536
+    const { result } = renderHook(() => useHardwareTier())
+    expect(result.current.profile).toMatchObject({
+      sparkMemory: 64,
+      systemRamMib: 32955,
+      budgetMib: 32955,
+    })
   })
 
   it('reports the detected tier when the override is unset', async () => {

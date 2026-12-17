@@ -53,11 +53,12 @@ export type HardwareTierResult = {
  * launch, where there is no persisted blob to fall back on.
  */
 export function useHardwareTier(): HardwareTierResult {
-  const { os_type, cpu, total_memory, gpus } = useHardware(
+  const { os_type, cpu, total_memory, installed_memory, gpus } = useHardware(
     useShallow((s) => ({
       os_type: s.hardwareData.os_type,
       cpu: s.hardwareData.cpu,
       total_memory: s.hardwareData.total_memory,
+      installed_memory: s.hardwareData.installed_memory,
       gpus: s.hardwareData.gpus,
     }))
   )
@@ -70,9 +71,10 @@ export function useHardwareTier(): HardwareTierResult {
         os_type: os_type || (IS_MACOS ? 'macos' : ''),
         cpu,
         total_memory,
+        installed_memory,
         gpus,
       }),
-    [os_type, cpu, total_memory, gpus]
+    [os_type, cpu, total_memory, installed_memory, gpus]
   )
 
   return useMemo(() => {

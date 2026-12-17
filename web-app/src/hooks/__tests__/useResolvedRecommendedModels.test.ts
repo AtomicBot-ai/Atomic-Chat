@@ -75,6 +75,35 @@ describe('useResolvedRecommendedModels', () => {
     mocks.convertHfRepoToCatalogModel.mockReset()
   })
 
+  it('offers the N1X recipe and Bolt from the bundled catalog even before the feed loads', async () => {
+    const { describeHardware } = await import('@/lib/hardware-tier')
+    const profile = describeHardware({
+      os_type: 'windows',
+      cpu: {
+        arch: 'aarch64',
+        name: 'NVIDIA RTX Spark N1X (6144-core GPU, 20-core CPU)',
+      },
+      gpus: [
+        {
+          name: 'NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)',
+          total_memory: 31232,
+        },
+      ],
+      total_memory: 32955,
+      installed_memory: 65536,
+    })!
+    const { result } = renderHook(() =>
+      useResolvedRecommendedModels([], profile.tier, profile)
+    )
+    expect(
+      result.current.map(({ model }) => model?.quants?.[0]?.model_id)
+    ).toEqual([
+      'AtomicChat/Qwen3.8-27B-AD-Q4_K_M',
+      'AtomicChat/NVIDIA-Nemotron-3.5-Bolt-E4B-Q8_0',
+    ])
+    expect(mocks.fetchHuggingFaceRepo).not.toHaveBeenCalled()
+  })
+
   it('retains resolved cards across route remounts', async () => {
     const model: CatalogModel = {
       model_name: 'AtomicChat/remount-model-GGUF',

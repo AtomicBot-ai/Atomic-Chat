@@ -160,6 +160,7 @@ export type MemoryKind = 'unified' | 'vram' | 'system'
 
 export type HardwareProfile = {
   sparkMemory?: 48 | 64 | 128
+  installedMemoryMib?: number
   tier: HardwareTier
   memoryKind: MemoryKind
   /** MiB of the pool the weights will actually occupy. */
@@ -180,11 +181,13 @@ export type HardwareProfile = {
 export type HardwareTierInput = {
   /** 'windows' | 'macos' | 'linux' | 'unknown', per the hardware plugin. */
   os_type?: string
-  cpu?: { arch?: string }
+  cpu?: { arch?: string; name?: string }
   /** System RAM in MiB. On Apple Silicon this is the unified memory pool. */
   total_memory?: number
+  installed_memory?: number
   /** Enumerated accelerators, VRAM in MiB. Always empty on macOS — see below. */
   gpus?: Array<{
+    name?: string
     total_memory?: number
     vendor?: string
     shared_memory?: number
@@ -330,10 +333,17 @@ export function describeHardware(
   }
 
   // 2. Windows on ARM — integrated GPU over a shared pool, budget on RAM.
-  if (hw.os_type === 'windows' && isArmArch(hw.cpu?.arch) && ram > 0) {
-    const memory = sparkMemory(hw)
+  const memory = sparkMemory(hw)
+  if (
+    hw.os_type === 'windows' &&
+    isArmArch(hw.cpu?.arch) &&
+    (ram > 0 || memory)
+  ) {
     return {
-      ...(memory && { sparkMemory: memory }),
+      ...(memory && {
+        sparkMemory: memory,
+        installedMemoryMib: hw.installed_memory,
+      }),
       tier: bucket(ram, UNIFIED_TIER_BOUNDS, 'unified_128_plus'),
       memoryKind: 'unified',
       budgetMib: ram,
