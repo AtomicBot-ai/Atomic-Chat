@@ -85,7 +85,7 @@ title: "Serve Hub staff picks from a separate manifest and rebuild /hub as a spl
     repos consequently read heavier than before and some drop out of the filtered list.
   - A quant published as `-00001-of-000NN` shards is folded into a single variant
     quoted at the size of the whole set. Per-file quants turned
-    `unsloth/DeepSeek-V4-Flash-GGUF` into 49 entries whose header shards weigh 5 MB, so
+    `DeepSeek-V4-Flash-GGUF` into 49 entries whose header shards weigh 5 MB, so
     the Hub offered a 128 GB variant as a 5 MB "Good fit" with a `00001` badge. Both
     sources need it: the Hugging Face converter groups repository files
     (`groupGgufShards`), and `model-catalog-store` folds catalog entries on read

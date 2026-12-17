@@ -16,13 +16,13 @@ title: "Curate the diffusion model catalog in atomic-chat-conf"
   the exact byte count from the Hugging Face API, and files carry `sha256` from
   the LFS metadata. Phase 1 families: Z-Image Turbo, FLUX.2 Klein 4B, FLUX.1
   schnell and Qwen-Image, each with a Q3_K_M…Q8_0 ladder (Q2_K excluded — it
-  aborts on Metal). Side files were taken from Studio's verified family table.
+  aborts on Metal). Each family specifies its required side files.
   Z-Image ships with the 2.4 GB GGUF Qwen3 encoder
-  (`unsloth/Qwen3-4B-Instruct-2507-GGUF`, Q4_K_M) that upstream documents for
+  (`Qwen3-4B-Instruct-2507-GGUF`, Q4_K_M) that upstream documents for
   `--llm`; it was verified on the pinned build on Apple Silicon (readiness,
   job API, step lines, and a correct 512×512 render in 45 s), which cuts the
   default install from 13.3 GB to 7.7 GB. Klein keeps the 8 GB safetensors
-  encoder Studio verified until the GGUF one is tested against it too. Z-Image
+  encoder until the GGUF alternative passes the same tests. Z-Image
   and FLUX.1 share the FLUX VAE — the ungated Z-Image mirror's `ae.safetensors`
   is byte-identical to Black Forest Labs' gated one, so no HF token is needed.
   Shared side files are stored once under `models/shared/<repo>/`.
@@ -40,4 +40,3 @@ title: "Curate the diffusion model catalog in atomic-chat-conf"
 - **Links:**
   - `atomic-chat-conf/models/diffusion.json`, `models/schema.diffusion.json`
   - `web-app/src/services/diffusion-catalog-registry.ts`
-  - Reference: `unsloth/studio/backend/core/inference/diffusion_families.py`

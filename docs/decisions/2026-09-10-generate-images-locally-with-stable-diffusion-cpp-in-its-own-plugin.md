@@ -6,12 +6,9 @@ title: "Generate images locally with stable-diffusion.cpp in its own Tauri plugi
 # 2026-09-10 — Generate images locally with stable-diffusion.cpp in its own Tauri plugin
 
 - **Context:** Users asked for local image (and later video) generation
-  (ATO-513, ATO-514). Nothing in the tree touched diffusion. Unsloth Studio, the
-  reference we followed, runs two engines: Python diffusers on CUDA/ROCm and
-  `stable-diffusion.cpp` (`sd-server`) on CPU and Apple Metal, selected by a pure
-  function. Atomic Chat ships no Python; its only Python-shaped backend is the
-  PyInstaller `mlx-vlm` sidecar, which is bundled into the macOS installer and
-  would be several gigabytes for a torch+CUDA build.
+  (ATO-513, ATO-514). Atomic Chat needed one engine for CPU, Metal, CUDA,
+  Vulkan and ROCm. Bundling a Python runtime with PyTorch and CUDA would
+  add several gigabytes to the installer.
 - **Decision:** Phase 1 generates images with `stable-diffusion.cpp` only, on
   every desktop platform (Metal / CUDA / Vulkan / ROCm / CPU prebuilts), driven
   by a new Rust plugin `tauri-plugin-atomic-diffusion` that spawns one resident
@@ -38,13 +35,13 @@ title: "Generate images locally with stable-diffusion.cpp in its own Tauri plugi
     the renderer is being stopped rather than pretending a soft cancel.
   - Readiness is `GET /v1/models` (the port binds only after the model is
     loaded), disambiguated by `GET /sdcpp/v1/capabilities`, which llama-server
-    404s. Studio additionally proves the listener's pid with psutil; we have no
-    cheap cross-platform equivalent and accept that residual race.
+    404s. The checks cannot establish which process owns the port, so a race
+    remains if another process binds it first.
   - A ggml `unsupported op` abort is the only crash that is retried, once, on
     the CPU backend. OOM kills and real bugs surface as errors.
 - **Owner:** `team`.
 - **Links:**
   - `src-tauri/plugins/tauri-plugin-atomic-diffusion/`
   - `web-app/src/services/diffusion/types.ts` — the contract
-  - Reference: `unsloth/studio/backend/core/inference/sd_cpp_{args,server,engine,backend}.py`
+  - [Later changes to the request adapters](2026-12-16-replace-chatgpt-request-adaptation.md)
   - Plan: image → video phasing, ATO-513 / ATO-514

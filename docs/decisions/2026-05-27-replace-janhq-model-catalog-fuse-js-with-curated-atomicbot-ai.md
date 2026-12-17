@@ -31,7 +31,7 @@ title: "Replace `janhq/model-catalog` + Fuse.js with curated `AtomicBot-ai/atomi
 
  1. **Curated catalog repo + scraper.** `config/orgs.json` is a
     JSON-schema-validated whitelist of trusted HF orgs (GGUF
-    quantizers `bartowski` / `unsloth` / `mradermacher` / `ubergarm`
+    quantizers including `bartowski` / `mradermacher` / `ubergarm`
     / `lmstudio-community` / `MaziyarPanahi` / `QuantFactory` /
     `ggml-org`, MLX contributors `mlx-community` / `prince-canuma` /
     `apple` / `Goekdeniz-Guelmez`, first-parties `Qwen` / `microsoft`

@@ -10,7 +10,7 @@ title: "Build the Hub \"Installed on this device\" list from the provider regist
   `llamacpp` / `llamacpp-upstream` / `mlx`. Anything installed *outside* the
   catalog therefore could not appear at all: long-tail Hugging Face downloads,
   manually imported GGUF files, and everything found by the local scan (LM
-  Studio, Ollama, HF cache, Unsloth). Since the catalog largely overlaps with the
+  Studio, Ollama and other model caches). Since the catalog largely overlaps with the
   recommendation and staff-pick repos, the filter looked like it only listed
   recommended models. On top of that the list stayed subject to the format
   filter, whose default is GGUF, so installed MLX models were hidden as well.

@@ -5,7 +5,7 @@ title: "Text-only fallback in the TurboQuant `llamacpp` provider on unsupported 
 
 # 2026-06-09 — Text-only fallback in the TurboQuant `llamacpp` provider on unsupported multimodal projector (Gemma 4 12B unified `gemma4uv`/`gemma4ua`)
 
-- **Context:** Loading `unsloth/gemma-4-12b-it-IQ4_XS` on the TurboQuant
+- **Context:** Loading `gemma-4-12b-it-IQ4_XS` on the TurboQuant
   macOS provider (`tauri-plugin-llamacpp` + `extensions/llamacpp-extension`,
   bundled binary `turboquant-macos-arm64-0a635dc`) crashed the whole
   `llama-server` during clip warmup:

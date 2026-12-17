@@ -12,9 +12,6 @@ title: "Mark each recommended row with its fit, and list the picks by it"
   nothing else, in the Hub's own order. On an 18 GiB Mac a 20 GB pick could
   head the list above a 7 GB one that runs, and the only way to know which was
   which was to know the machine's memory and Metal's 85 % ceiling by heart.
-  Unsloth's quant picker solves the same problem with a coloured "i" per row
-  and a sentence on hover ("Full offload likely possible on your system",
-  "Exceeds combined VRAM and system RAM budget").
 - **Decision:** Every row wears a small circled mark next to its name/size
   line — green when the model fits comfortably, yellow when it will run but
   tight or spilling into system RAM, red when it will not load — with the

@@ -6,7 +6,7 @@ title: "Probe `llamacpp-upstream` DFlash support and reject mislabeled bundled b
 # 2026-07-10 — Probe `llamacpp-upstream` DFlash support and reject mislabeled bundled binaries
 
 - **Context:** A user enabled DFlash on
-  `unsloth/Qwen3_5-9B-GGUF-Qwen3_5-9B-IQ4_XS` with upstream backend
+  `Qwen3_5-9B-GGUF-Qwen3_5-9B-IQ4_XS` with upstream backend
   `b9937/macos-arm64`. The DFlash draft resolved, but the selected binary rejected
   `--spec-type draft-dflash` with `unknown speculative type: draft-dflash`;
   its help output listed only `none,draft-simple,draft-eagle3,draft-mtp,...`.

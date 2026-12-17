@@ -6,9 +6,7 @@ title: "Arbitrate the GPU between chat and diffusion in the web app"
 # 2026-09-10 — Arbitrate the GPU between chat and diffusion in the web app
 
 - **Context:** An image model and a chat model rarely fit on one consumer GPU
-  together. Studio solves this with a Python `gpu_arbiter` (owners
-  CHAT | DIFFUSION | VIDEO, eviction under one lock, then waiting for the driver
-  to release VRAM). In Atomic Chat the chat engines' caches (`sessionCache`,
+  together. In Atomic Chat the chat engines' caches (`sessionCache`,
   `loadingModels`, idle timers) live in the TypeScript extensions, so a
   Rust-side kill would leave them stale — the same reason the proxy's
   auto-increase reload round-trips into TS.
@@ -32,4 +30,3 @@ title: "Arbitrate the GPU between chat and diffusion in the web app"
 - **Owner:** `team`.
 - **Links:**
   - `web-app/src/lib/diffusion/{arbiter,fit}.ts`
-  - Reference: `unsloth/studio/backend/core/inference/gpu_arbiter.py`

@@ -10,8 +10,8 @@ title: "Gate Hub fuzzy search by term length and drop the Jan name filter"
   Hub rework. (1) `isJanCatalogModel` in `routes/hub/index.tsx` (commit
   `f4d29a4e4`) dropped every catalog hit whose repo name started with `jan`.
   Against the live 2961-model catalog that filter removed exactly four repos —
-  `unsloth/Jan-nano-GGUF`, `unsloth/Jan-nano-128k-GGUF` and both
-  `unsloth/JanusCoder-*-GGUF` builds, the latter a ByteDance model unrelated to
+  `Jan-nano-GGUF`, `Jan-nano-128k-GGUF` and both
+  `JanusCoder-*-GGUF` builds, the latter a ByteDance model unrelated to
   Jan. Upstream's own `janhq/*` repos are already excluded one layer earlier
   (`active: false` in the catalog repo's `config/orgs.json`), so the filter's
   only remaining effect was hiding legitimate third-party quants. (2) MiniSearch

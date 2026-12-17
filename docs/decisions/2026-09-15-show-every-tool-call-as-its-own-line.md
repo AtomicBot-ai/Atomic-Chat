@@ -11,7 +11,7 @@ title: "Show every tool call as its own line in the message"
   about what ran, and each call was titled with a humanized verb ("Read file",
   "Searched: …") that hid the tool the model actually picked — so a failed or
   surprising call could not be diagnosed without opening every level
-  (ATO-529, raised against the same pattern in Unsloth Studio).
+  (ATO-529).
 
 - **Decision:** The activity block renders its calls directly, one line each
   (`ToolRenderer`): an icon for the tool family, the real tool name in mono

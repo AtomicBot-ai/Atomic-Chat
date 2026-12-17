@@ -5,7 +5,7 @@ title: "Auto-start a model found on disk instead of showing the onboarding picke
 
 # 2026-08-12 — Auto-start a model found on disk instead of showing the onboarding picker
 
-- **Context:** onboarding scanned LM Studio / HF cache / Unsloth / Ollama and
+- **Context:** onboarding scanned local model directories and
   listed what it found above the recommended catalog models, but the user still
   had to read two sections and press a button — and the Download column invited a
   multi-gigabyte download next to models they already had. First launch cost a

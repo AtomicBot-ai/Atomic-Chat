@@ -13,7 +13,7 @@ title: "Measure and surface MCP tool cost in chat; never trim or hide schemas"
   llama.cpp providers killed the answer. The chat transport had no notion of
   what its tool block cost. The agent engine already caps and compacts its MCP
   catalogue (`src-tauri/src/core/agent/mcp_tools.rs`); chat had nothing.
-  A survey of Unsloth Studio, Cherry Studio, LM Studio, Open WebUI, Continue,
+  A survey of Cherry Studio, LM Studio, Open WebUI, Continue,
   AnythingLLM, Cline/Roo, Cursor, Claude Code and OpenAI showed that no mature
   client trims tool schemas (it breaks callability); they either let the user
   scope connectors per chat, defer definitions behind a search/activate

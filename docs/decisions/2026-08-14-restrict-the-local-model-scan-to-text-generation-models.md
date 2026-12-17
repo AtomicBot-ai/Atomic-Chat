@@ -6,11 +6,11 @@ title: "Restrict the local-model scan to text-generation models"
 # 2026-08-14 — Restrict the local-model scan to text-generation models
 
 - **Context:** the onboarding scanner treated every `.gguf` file (and every
-  safetensors folder) in the LM Studio / HF / Unsloth / Ollama caches as a
+  safetensors folder) in local model caches as a
   runnable chat model. Those caches also hold embedding and reranker weights,
   pulled in by other tools or by RAG workflows. Since the auto-start picks the
   *smallest* runnable candidate, a small embedding model such as
-  `unsloth/bge-small-en-v1.5-GGUF` won on almost every machine that had one:
+  `bge-small-en-v1.5-GGUF` won on almost every machine that had one:
   `llama-server` aborted on `GGML_ASSERT(n_outputs_max <= cparams.n_outputs_max)`
   and first launch ended on a crash dump instead of a chat.
 - **Decision:** `scanLocalModels()` classifies each candidate before returning

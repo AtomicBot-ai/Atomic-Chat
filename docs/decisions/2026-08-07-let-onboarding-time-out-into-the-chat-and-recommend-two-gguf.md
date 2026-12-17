@@ -22,7 +22,7 @@ title: "Let onboarding time out into the chat and recommend two GGUF models"
   arms a persisted reminder; a bottom-right popup then offers
   `AtomicChat/Qwen3.5-4B-GGUF` at `q4_k_m`. Onboarding recommends exactly two
   GGUF models on every desktop platform: `AtomicChat/Qwen3.5-4B-GGUF` and
-  `unsloth/gemma-4-E2B-it-GGUF`.
+  a third-party Gemma 4 E2B GGUF.
 
 - **Consequences:**
   - Onboarding can no longer trap the user, and the sidebar is in place before

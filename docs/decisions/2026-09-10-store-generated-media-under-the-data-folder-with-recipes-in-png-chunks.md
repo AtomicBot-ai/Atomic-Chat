@@ -6,9 +6,7 @@ title: "Store generated media under the data folder with recipes in PNG chunks"
 # 2026-09-10 — Store generated media under the data folder with recipes in PNG chunks
 
 - **Context:** Generated images need a home, a history and a way to reproduce
-  them. Studio writes `{uuid}.png` with two `tEXt` chunks (`unsloth` JSON recipe
-  + an Automatic1111 `parameters` string), pin/archive flags in a sidecar
-  `.flags.json`, and serves files over authenticated or HMAC-signed routes.
+  them. A saved image should retain its generation settings when exported.
 - **Decision:** Three new data paths, approved by the owner: `<dataFolder>/diffusion/`
   (`backends/`, `models/<family>/`, `models/shared/<repo>/`, `scratch/`),
   `<dataFolder>/images/` and, for phase 2, `<dataFolder>/videos/`. Model files
@@ -34,4 +32,3 @@ title: "Store generated media under the data folder with recipes in PNG chunks"
 - **Links:**
   - `src-tauri/plugins/tauri-plugin-atomic-diffusion/src/gallery.rs`
   - `DEVELOP.md` — data folder table
-  - Reference: `unsloth/studio/backend/core/inference/image_gallery.py`

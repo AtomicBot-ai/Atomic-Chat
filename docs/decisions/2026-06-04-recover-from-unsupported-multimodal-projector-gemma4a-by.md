@@ -8,7 +8,7 @@ title: "Recover from unsupported multimodal projector (`gemma4a`) by falling bac
 - **Context:** Loading a multimodal model whose `mmproj.gguf` declares a
   projector type the bundled `llama.cpp`/`libmtmd` build can't build a graph
   for — e.g. the brand-new Gemma 4 audio projector `gemma4a` in
-  `unsloth/gemma-4-E4B-it-IQ4_XS` on backend `b9495/macos-arm64` — aborts the
+  `gemma-4-E4B-it-IQ4_XS` on backend `b9495/macos-arm64` — aborts the
   whole `llama-server` with `clip.cpp:4391: Unknown projector type` →
   `ggml_abort` → SIGABRT (exit code 6) **during mtmd warmup, before the server
   reports ready** ([issue #44](https://github.com/AtomicBot-ai/Atomic-Chat/issues/44),

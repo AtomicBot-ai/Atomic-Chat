@@ -7,12 +7,8 @@ title: "Unfold the release notes inside the update banner"
 
 - **Context:** The app-update banner (ATO-533) previews four bullets of the
   GitHub release body and offers "Show release notes", which sent the user to
-  the release page in the system browser. The reference banner Danny wants to
-  match (Unsloth Studio) keeps the user in the app: the link unfolds the full
-  notes in place, with a small "Open release" link under them for the browser.
-  Leaving the app to read a changelog is a bigger ask than the banner's own
-  "Update" button, and it hid the part of the notes the four-bullet preview
-  dropped — the intro paragraph and anything after "+N more".
+  the release page in the system browser. Users had to leave the app to see
+  the introduction and anything after "+N more" before deciding to update.
 
 - **Decision:** `<UpdateBanner />` gains an optional expandable body —
   `expanded`, `expandedContent`, `expandedAction` — which, when set, replaces

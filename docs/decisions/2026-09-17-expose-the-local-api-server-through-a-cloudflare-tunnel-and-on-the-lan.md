@@ -10,13 +10,10 @@ title: "Expose the Local API Server through a bundled Cloudflare quick tunnel an
   Until now the only path was "bind `0.0.0.0`, find your own IP, type it into
   Trusted Hosts, and have no answer at all for a client outside the network" —
   and the Trusted Hosts step alone produced a recurring support thread (see the
-  2026-06-09 record). Unsloth Studio ships the shape users ask for: a
-  "Remote & LAN" page where *Remote access* opens a free Cloudflare quick tunnel
-  (`https://<words>.trycloudflare.com`, no account, no domain) and *LAN access*
-  puts the server on the local network. Their implementation is AGPL-3.0, so
-  this mirrors the behaviour and copies no code.
+  2026-06-09 record). Users need separate controls for access over the LAN
+  and remote access through a Cloudflare quick tunnel.
 
-  Four things in our codebase made a naive port impossible:
+  Four constraints shaped the implementation.
 
   1. `is_valid_host` answers **403** to `Host: <random>.trycloudflare.com` and
      to `Host: 192.168.x.y:1337`. `trusted_hosts` is snapshotted into

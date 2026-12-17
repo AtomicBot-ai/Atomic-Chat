@@ -8,8 +8,8 @@ title: "Pin the text encoder to CPU under Metal, and restart on the CPU backend 
 - **Context:** ggml's Metal backend gates `RMS_NORM` on contiguous rows and calls
   `GGML_ABORT` with no per-op CPU fallback, so an LLM text encoder (Qwen3 for
   Z-Image / FLUX.2, T5 for FLUX.1) takes the whole `sd-server` down mid-generation
-  with exit −6. Studio observed this on macos-14 arm64 with FLUX.2-klein Q2_K
-  and documented the fix. Some quants abort in the denoise loop as well.
+  with exit −6. This failure affected FLUX.2-klein Q2_K on macOS 14 arm64.
+  Some quants abort in the denoise loop as well.
 - **Decision:** On macOS the server is always started with `--clip-on-cpu`
   (kill switch `ATOMIC_DIFFUSION_METAL_TE_GPU=1`). The encoder runs once per
   prompt while the DiT runs every step, so pinning only the encoder keeps Metal
@@ -28,5 +28,4 @@ title: "Pin the text encoder to CPU under Metal, and restart on the CPU backend 
 - **Owner:** `team`.
 - **Links:**
   - `src-tauri/plugins/tauri-plugin-atomic-diffusion/src/args.rs`
-  - Reference: `metal_text_encoder_flags`, `is_ggml_unsupported_op_abort` in
-    `unsloth/studio/backend/core/inference/sd_cpp_args.py`
+  - [Later changes to CPU recovery](https://github.com/AtomicBot-ai/atomic-chat-core/commit/21656c6c9176b390793adcd47cb43b07c1ee31b1)

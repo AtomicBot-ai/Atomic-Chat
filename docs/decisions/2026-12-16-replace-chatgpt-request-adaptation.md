@@ -6,13 +6,11 @@ title: "Replace ChatGPT request adaptation in both clients"
 # 2026-12-16 — Replace ChatGPT request adaptation in both clients
 
 - **Context**
-  In [#523](https://github.com/AtomicBot-ai/Atomic-Chat/issues/523), Unsloth AI identified
-  similarities to Unsloth Studio in the ChatGPT instruction prefix and tool schema handling.
-  The September [diffusion](2026-09-10-generate-images-locally-with-stable-diffusion-cpp-in-its-own-plugin.md)
-  and [Metal recovery](2026-09-10-pin-the-text-encoder-to-cpu-under-metal-and-restart-on-cpu-after-a-ggml-abort.md)
-  records also cite Studio. The former diffusion module described its argument builder as a port
-  through the Rust plugin. Statements about other features reusing an approach do not establish
-  the origin of these implementations.
+  [Issue #523](https://github.com/AtomicBot-ai/Atomic-Chat/issues/523) identifies the upstream
+  authors and source files for the former ChatGPT instruction prefix, tool schema handling
+  and diffusion argument builder. The old diffusion module described a port through the
+  Rust plugin. The [core change](https://github.com/AtomicBot-ai/atomic-chat-core/commit/21656c6c9176b390793adcd47cb43b07c1ee31b1)
+  replaces the diffusion and ChatGPT adapters together.
 - **Decision**
   Replace the instruction text and walk a private copy of each function schema with an explicit
   work list. Only schema keywords can introduce work. This keeps defaults and examples intact.

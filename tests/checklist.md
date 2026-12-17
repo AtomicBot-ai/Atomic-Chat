@@ -204,7 +204,7 @@ Ensure that the following section information show up for hardware
 - [ ] Clicking download work on the `Show variants` section
 - [ ] Clicking download work inside the Model card HTML
 - [ ] [0.6.9] Check that the model recommendation base on user hardware work as expected in the Model Hub
-- [ ] [0.6.10] Check that model of the same name but different author can be found in the Hub catalog (test with [https://huggingface.co/unsloth/Qwen3-4B-Thinking-2507-GGUF](https://huggingface.co/unsloth/Qwen3-4B-Thinking-2507-GGUF))
+- [ ] [0.6.10] Search the Hub for a model offered by two publishers and verify that both entries appear with the correct author.
 - [ ] [0.7.0] Support downloading models with the same name from different authors, models not listed on the hub will be prefixed with the author name
 
 ## D. Threads

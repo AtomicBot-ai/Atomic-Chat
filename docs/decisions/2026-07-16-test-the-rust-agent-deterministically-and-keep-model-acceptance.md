@@ -14,9 +14,8 @@ title: "Test the Rust agent deterministically and keep model acceptance local"
   workspaces for filesystem, archive, Git, and shell contracts. Add one
   sequential ignored acceptance ritual that starts an
   env-supplied `AtomicBot-ai/atomic-llama-cpp-turboquant` `llama-server`,
-  requires the exact
-  `unsloth/Qwen3_5-9B-GGUF-Qwen3_5-9B-IQ4_XS` IQ4_XS GGUF, records backend
-  provenance, runs all scenarios against one slot, and owns process cleanup.
+  requires the pinned Qwen3.5 9B IQ4_XS GGUF, records backend provenance,
+  runs all scenarios against one slot, and owns process cleanup.
 - **Consequences:** Normal Rust tests need no model, network, or artifact
   download and can run routinely. Model/tool regressions can be checked
   locally against the production-class stack, but that ignored suite depends

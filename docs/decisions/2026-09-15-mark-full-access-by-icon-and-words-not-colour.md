@@ -10,13 +10,12 @@ title: "Mark Full access by its icon and words, not by colour"
   destructive variant: a red shield-off icon, red title and description in the
   menu, and a red trigger in the toolbar while selected. It read as an error
   state rather than a choice, and users were put off a mode that is legitimately
-  theirs to pick. ATO-532 proposes Unsloth Studio's four-mode menu with Full
-  access marked in orange.
+  theirs to pick. ATO-532 proposed four modes with Full access marked in orange.
 
-- **Decision:** Keep our two modes and adopt the reference layout: a trigger
-  with the mode's icon, label and a chevron; a menu titled "How should tool
-  calls be approved?"; each row an icon, a title, a muted description and a
-  checkmark on the selected one. Full access gets no colour of its own: its
+- **Decision:** Keep two modes. The trigger shows the current mode's icon,
+  label and a chevron. The menu asks "How should tool calls be approved?"
+  Each row has an icon, title and muted description. A checkmark identifies
+  the selected mode. Full access gets no colour of its own: its
   circle-alert icon is muted like the Hand of "Ask for approval", in the menu
   and on the trigger. An amber icon was tried first and still singled the mode
   out as a warning. Its description keeps the same facts in a calmer register
@@ -27,9 +26,8 @@ title: "Mark Full access by its icon and words, not by colour"
   - The risk is stated in words and by the icon's shape. Nothing in colour
     tells the two modes apart at a glance, so the trigger label is what says
     which one is on.
-  - No confirmation step when switching to Full access; Unsloth adds one
-    because its Full access also disables a code sandbox, which ours does not
-    have. Revisit if Full access ever widens beyond skipping prompts.
+  - Switching to Full access skips approval prompts without a confirmation step.
+    Revisit confirmation if the mode gains more permissions.
   - The "Approve for me" / "Run automatically" middle modes from ATO-532 are
     not adopted; the approval engine only knows `manual` and `skip`.
 

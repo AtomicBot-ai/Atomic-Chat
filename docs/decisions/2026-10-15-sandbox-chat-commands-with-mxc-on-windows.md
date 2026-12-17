@@ -8,9 +8,7 @@ title: "Sandbox chat commands with Microsoft MXC on Windows"
 - **Context:** Chat can now run commands and scripts
   (`2026-10-15-run-commands-and-scripts-from-chat.md`). On Windows we use
   Microsoft's MXC (MIT, 1.0.0 since 2026-10-06), as planned with Microsoft.
-  Unsloth Studio uses it too, but pinned to the `0.8.0-alpha` request schema,
-  which current releases reject; its code is AGPL-3.0, so only the approach is
-  reused.
+  MXC 1.0.0 rejects the earlier `0.8.0-alpha` request schema.
 - **Decision:**
   - **Executor:** `wxc-exec.exe` from `@microsoft/mxc-sdk` 1.0.0, x64 or arm64,
     bundled as `resources/bin/mxc/wxc-exec.exe`. `scripts/download-bin.mjs`

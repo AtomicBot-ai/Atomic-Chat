@@ -96,7 +96,7 @@ jan serve [MODEL_ID] [OPTIONS]
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `MODEL_ID` | Model ID to load (omit to pick interactively). Can be a local model ID or a HuggingFace repo ID (e.g., `unsloth/Qwen3.5-9B-GGUF`) | — |
+| `MODEL_ID` | Model ID to load (omit to pick interactively). Can be a local model ID or a HuggingFace repo ID (e.g., `AtomicChat/Qwen3.5-4B-GGUF`) | — |
 | `--port` | Port to listen on (0 = random free port) | `6767` |
 | `--n-gpu-layers` | GPU layers to offload (-1 = all, 0 = CPU only) | `-1` |
 | `--ctx-size` | Context window size in tokens | `32768` |
@@ -128,11 +128,11 @@ jan serve qwen3.5-35b-a3b             # serve a specific model
 jan serve qwen3.5-35b-a3b --fit       # auto-fit context to available VRAM
 jan serve qwen3.5-35b-a3b --detach    # run in background
 jan serve qwen3.5-35b-a3b --port 8080 # serve on a custom port
-jan serve unsloth/Qwen3.5-9B-GGUF     # download and serve a HuggingFace model
+jan serve AtomicChat/Qwen3.5-4B-GGUF  # download and serve a HuggingFace model
 ```
 
 <Callout type="info">
-When using a HuggingFace repo ID (e.g., `unsloth/Qwen3.5-9B-GGUF`), if the model isn't downloaded yet, Jan will automatically download it from HuggingFace.
+When using a HuggingFace repo ID (e.g., `AtomicChat/Qwen3.5-4B-GGUF`), if the model isn't downloaded yet, Jan will automatically download it from HuggingFace.
 </Callout>
 
 #### LlamaCPP Server Arguments

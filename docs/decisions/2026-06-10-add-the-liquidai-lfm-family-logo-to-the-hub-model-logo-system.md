@@ -7,18 +7,15 @@ title: "Add the LiquidAI (LFM) family logo to the Hub model-logo system + render
 
 - **Context:** In Hub model search, LFM models (LiquidAI's *Liquid Foundation
   Models*) showed letter placeholders instead of a brand icon — e.g.
-  `LFM2.5-8B-A1B-GGUF` by Unsloth → `U`, by LiquidAI → `L`,
+  `LFM2.5-8B-A1B-GGUF` by LiquidAI → `L`,
   `LFM2-24B-A2B-MLX-{4,5,6}bit` by Lmstudio-Community → `L`
   ([ATO-138](https://linear.app/atomicchat/issue/ATO-138), v1.1.106). Root
   cause: the family-logo registry in
   [`web-app/src/lib/model-logo.ts`](web-app/src/lib/model-logo.ts) only
   recognized deepseek / gemma / qwen / llama / mistral; LFM matched nothing, so
   [`ModelLogo`](web-app/src/containers/ModelLogo.tsx) fell back to the first
-  letter of the author. The same-family models showed *different* letters
-  because the fallback keys on the quantizer (Unsloth / LiquidAI /
-  Lmstudio-Community), not the family. The system matches on the model **name
-  family** by design (so a community repack still shows the brand mark), exactly
-  per the issue's "show family logo, keep letter only as fallback".
+  letter of the author. This made the placeholder depend on who packaged the
+  weights. Matching the model family keeps the same logo across repacks.
 - **Decision:** Extend the existing local-asset family-logo mechanism (no remote
   avatar fetch — that constraint is preserved). Two facets:
   1. **Asset + rule.** Bundle the official LiquidAI brand mark (from

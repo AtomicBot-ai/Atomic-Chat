@@ -200,8 +200,8 @@ still find models outside the curated orgs by repo id or search term.
   "manifest_version": 1,
   "schema_version": 1,
   "updated_at": "2026-05-27T12:00:00Z",
-  "orgs": ["unsloth", "bartowski", "mlx-community", "..."],
-  "stats": { "total_models": 1234, "by_org": { "unsloth": 421 }, ... },
+  "orgs": ["example-org", "bartowski", "mlx-community", "..."],
+  "stats": { "total_models": 1234, "by_org": { "example-org": 421 }, ... },
   "models": [
     {
       "model_name": "owner/repo",

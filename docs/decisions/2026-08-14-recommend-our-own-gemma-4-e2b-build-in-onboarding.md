@@ -5,11 +5,9 @@ title: 'Recommend our own Gemma 4 E2B build in onboarding'
 
 # 2026-08-14 — Recommend our own Gemma 4 E2B build in onboarding
 
-- **Context:** the second onboarding recommendation pointed at
-  `unsloth/gemma-4-E2B-it-GGUF`, so the first Gemma a new user downloaded came
-  from a third-party quantizer even though `AtomicChat/gemma-4-E2B-it-GGUF`
-  exists and is what Hub staff picks already offer under "Gemma 4 E2B". The two
-  entry points into the same model disagreed on its source.
+- **Context:** Onboarding recommended a third-party Gemma 4 E2B GGUF.
+  Hub staff picks already offered `AtomicChat/gemma-4-E2B-it-GGUF` for the
+  same model. Users got different files depending on where they started.
 
 - **Decision:** onboarding recommends `AtomicChat/gemma-4-E2B-it-GGUF`.
   `atomic-chat-conf/models/recommended.json`, the bundled
@@ -22,7 +20,7 @@ title: 'Recommend our own Gemma 4 E2B build in onboarding'
 
 - **Consequences:**
   - Onboarding's Gemma is now text-only. Our E2B repo ships no `mmproj`, while
-    the unsloth repo shipped `mmproj-{F16,BF16,F32}.gguf` plus MTP draft
+    the previous repo shipped `mmproj-{F16,BF16,F32}.gguf` plus MTP draft
     weights, so the pick loses image and audio input and speculative decoding.
     `SETUP_SCREEN_QUANTIZATIONS` is satisfied — the repo has
     `gemma-4-E2B-it-Q4_K_M.gguf` — so the quick-start download itself is

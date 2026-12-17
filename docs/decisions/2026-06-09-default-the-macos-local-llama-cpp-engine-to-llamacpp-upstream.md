@@ -7,7 +7,7 @@ title: "Default the macOS local llama.cpp engine to `llamacpp-upstream` so the R
 
 - **Context:** On macOS the default local engine was the **TurboQuant fork**
   (`llamacpp`), not vanilla upstream. The Hub "Recommended" model
-  `unsloth/gemma-4-12b-it-IQ4_XS` (vision, ships an `mmproj.gguf`) downloaded
+  `gemma-4-12b-it-IQ4_XS` (vision, ships an `mmproj.gguf`) downloaded
   into and started on TurboQuant, which can't parse Gemma 4's unified
   multimodal projector `gemma4uv` (the fork carries only `gemma4v`/`gemma4a`;
   upstream `b9562` has the full set). The load crashed entirely and the UI

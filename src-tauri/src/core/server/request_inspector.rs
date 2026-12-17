@@ -912,9 +912,6 @@ pub(crate) struct StreamTelemetry {
 ///   * `reasoning` — Ollama and newer vLLM;
 ///   * `reasoning_details` — OpenRouter, a list of `{ text }` parts.
 ///
-/// (Matches the alias set Unsloth normalises in
-/// `studio/backend/core/inference/sse_control_frames.py`.)
-///
 /// First match wins: a payload that carries two of them describes one stream of
 /// thinking, and counting it twice would inflate the token estimate.
 pub(crate) fn extract_reasoning(choice: &serde_json::Value) -> Option<String> {
