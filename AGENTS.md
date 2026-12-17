@@ -127,8 +127,6 @@ telemetry events, user-facing strings and docs use `atomic` / `Atomic Chat`.
 Wiring new code into an existing `@janhq/*` package is fine; adding a new
 `jan*` identifier is not.
 
----
-
 ## 5. Commands
 
 ```bash
@@ -136,6 +134,7 @@ make dev      # first-time setup: deps, core, extensions, icons, launch Tauri
 yarn dev      # hot loop after make dev has run once
 make build    # production build (see Makefile / package.json for per-platform targets)
 make typecheck # web-app `tsc -b` — the release build's type check; lint/Vitest don't check types
+python3 -I scripts/check_candidate.py --base origin/main HEAD  # after resolving conflicts, before pushing
 make verify-fast # local agent gate: lint, typecheck, quality guards, Vitest + critical coverage floors
 make verify   # verify-fast plus every platform-supported Rust suite
 make test-all # pre-release only: exhaustive artefact build + verify + configured live contracts
@@ -149,8 +148,6 @@ Run automated live tests only during pre-release verification. This includes tes
 Mobile builds use `--features mobile`. Per-OS runtime data paths — including
 the three legacy Windows APPDATA folders — are documented in `DEVELOP.md`.
 Do not invent new data paths.
-
----
 
 ## 6. Rules
 
@@ -181,8 +178,6 @@ defaults on conflict.
    UI translations under `web-app/src/locales/` (and each language's own name
    in the language switcher), and non-English test data that a test exists to
    exercise.
-
----
 
 ## 7. Keeping this file small
 

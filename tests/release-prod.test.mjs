@@ -7,7 +7,37 @@ import {
   prepareAnnouncement,
   readDiscordToken,
 } from '../scripts/release-discord.mjs'
-import { updateReadmeDownloads } from '../scripts/release-prod.mjs'
+import {
+  releaseCommit,
+  updateReadmeDownloads,
+  verifyReleaseChecks,
+} from '../scripts/release-prod.mjs'
+
+test('only a successful release check on the draft commit permits publication', () => {
+  const sha = 'a'.repeat(40)
+  assert.equal(releaseCommit('main', sha), sha)
+  assert.equal(releaseCommit(sha, null), sha)
+  assert.throws(() => releaseCommit('main', null))
+  assert.throws(() => releaseCommit(sha, 'b'.repeat(40)))
+  const gate = {
+    name: 'Release candidate integrity',
+    app: { slug: 'github-actions' },
+    head_sha: sha,
+    conclusion: 'success',
+  }
+  verifyReleaseChecks(sha, [gate])
+  assert.throws(() => verifyReleaseChecks('main', [gate]))
+  assert.throws(() => verifyReleaseChecks(sha, []))
+  for (const change of [
+    { conclusion: 'failure' },
+    { conclusion: null },
+    { app: null },
+    { head_sha: 'b'.repeat(40) },
+    { name: 'Candidate integrity' },
+  ]) {
+    assert.throws(() => verifyReleaseChecks(sha, [{ ...gate, ...change }]))
+  }
+})
 
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
 const base =

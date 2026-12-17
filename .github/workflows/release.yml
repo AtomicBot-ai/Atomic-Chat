@@ -60,7 +60,25 @@ env:
   ATOMIC_RUST_TOOLCHAIN: "1.99.0"
 
 jobs:
+  candidate:
+    name: Release candidate integrity
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the release tree against current main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin refs/heads/main
+          git show FETCH_HEAD:scripts/check_candidate.py | python3 -I - --base FETCH_HEAD HEAD
+
   create-draft-release:
+    needs: candidate
     runs-on: ubuntu-latest
     outputs:
       release_id: ${{ steps.create_release.outputs.id }}
@@ -84,6 +102,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+          target_commitish: ${{ github.sha }}
           name: "Atomic Chat v${{ steps.get_version.outputs.version }}"
           draft: true
           prerelease: ${{ github.event_name == 'workflow_dispatch' }}
@@ -219,6 +238,7 @@ jobs:
   # which drops tauri/custom-protocol. Several filters after `--` select the
   # union of their tests, in one compile.
   gate-macos:
+    needs: candidate
     if: github.event_name == 'push' || inputs.build_macos
     # A standard runner on the image macos-latest-xlarge runs too.
     runs-on: macos-latest
@@ -280,6 +300,7 @@ jobs:
           rust-cache-hit: ${{ steps.rust-cache.outputs.cache-hit }}
 
   gate-windows:
+    needs: candidate
     if: github.event_name == 'push' || inputs.build_windows
     runs-on: windows-2022
     timeout-minutes: 45
@@ -371,6 +392,7 @@ jobs:
           rust-cache-hit: ${{ steps.rust-cache.outputs.cache-hit }}
 
   gate-linux:
+    needs: candidate
     if: github.event_name == 'push' || inputs.build_linux
     # The release build's image, for the same system libraries.
     runs-on: ubuntu-22.04

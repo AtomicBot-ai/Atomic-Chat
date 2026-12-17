@@ -116,8 +116,51 @@ function viewRelease(tag) {
     '--repo',
     APP_REPO,
     '--json',
-    'tagName,isDraft,isPrerelease,url,assets,body',
+    'tagName,isDraft,isPrerelease,url,assets,body,targetCommitish',
   ])
+}
+
+// A draft can outlive the workflow that produced it. A moving branch name
+// cannot establish which commit the release job checked.
+export function verifyReleaseChecks(sha, checks) {
+  if (!/^[a-f0-9]{40}$/.test(sha))
+    throw new Error('Rebuild the draft with a pinned commit before publishing.')
+  const gate = checks.find(
+    (check) =>
+      check.head_sha === sha &&
+      check.app?.slug === 'github-actions' &&
+      check.name === 'Release candidate integrity'
+  )
+  if (gate?.conclusion !== 'success')
+    throw new Error(`Missing successful release candidate check for ${sha}`)
+}
+
+export function releaseCommit(target, tagged) {
+  const pinned = /^[a-f0-9]{40}$/.test(target)
+  if (tagged && pinned && tagged !== target)
+    throw new Error('Release tag disagrees with the draft commit.')
+  if (!tagged && !pinned)
+    throw new Error('Rebuild the draft with a pinned commit before publishing.')
+  return tagged || target
+}
+
+function requireCheckedDraft(release) {
+  // A tag push can leave targetCommitish set to "main". A manual draft may
+  // have no tag yet, in which case release.yml pins its exact commit.
+  const ref = `refs/tags/${release.tagName}`
+  const tags = ghJson([
+    'api',
+    `repos/${APP_REPO}/git/matching-refs/tags/${release.tagName}`,
+  ])
+  const tagged = tags.some((tag) => tag.ref === ref)
+    ? ghJson(['api', `repos/${APP_REPO}/commits/${ref}`]).sha
+    : null
+  const sha = releaseCommit(release.targetCommitish, tagged)
+  const checks = ghJson([
+    'api',
+    `repos/${APP_REPO}/commits/${sha}/check-runs?check_name=Release%20candidate%20integrity`,
+  ])
+  verifyReleaseChecks(sha, checks.check_runs)
 }
 
 function pickRelease(releases, tag, latest) {
@@ -466,6 +509,7 @@ async function main() {
   const downloads = findInstallers(release)
 
   if (needsPublish) {
+    requireCheckedDraft(release)
     const kind = picked.isDraft ? 'draft' : 'pre-release'
     console.log(`Latest release: ${latest?.tagName ?? '(none)'}`)
     console.log(`To publish:     ${picked.tagName} (${kind})`)

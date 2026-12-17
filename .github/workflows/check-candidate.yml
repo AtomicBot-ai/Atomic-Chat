@@ -1,0 +1,36 @@
+name: Check candidate
+
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    name: Candidate integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check the merge or release tree with the base policy
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$BASE_SHA" ]]; then
+            git show "$BASE_SHA:scripts/check_candidate.py" | python3 -I - --base "$BASE_SHA" HEAD
+          else
+            python3 -I scripts/check_candidate.py HEAD
+            python3 -I scripts/test_check_candidate.py
+          fi

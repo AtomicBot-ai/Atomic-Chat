@@ -16,7 +16,7 @@
 #   5. Create an annotated git tag: vX.Y.Z
 #
 # After running, push with:
-#   git push && git push --tags
+#   git push --atomic --no-follow-tags origin HEAD refs/tags/<new-tag>
 #
 set -euo pipefail
 
@@ -108,6 +108,7 @@ if [[ "$VERIFY" != "$NEW_VERSION" ]]; then
 fi
 
 git add "$TAURI_CONF" "$CARGO_TOML" "$WEB_PKG"
+python3 -I "$SCRIPT_DIR/check_candidate.py" --base HEAD "$(git write-tree)"
 git commit -m "release: $TAG"
 git tag -a "$TAG" -m "Atomic Chat $TAG"
 
@@ -115,7 +116,7 @@ echo ""
 echo "Done! Created commit and tag $TAG."
 echo ""
 echo "Next steps:"
-echo "  git push && git push --tags"
+echo "  git push --atomic --no-follow-tags origin HEAD refs/tags/$TAG"
 echo ""
 echo "This will trigger the CI workflow to build and create a draft GitHub Release."
 echo "After the build completes, publish it and update the landing page with: make release-prod $NEW_VERSION"
