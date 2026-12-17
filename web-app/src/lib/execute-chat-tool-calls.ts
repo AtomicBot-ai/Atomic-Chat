@@ -88,6 +88,24 @@ export async function executeChatToolCalls({
     if (signal.aborted) break
 
     try {
+      // Schedule requests only produce a preview. The card owns the confirmation.
+      if (
+        toolCall.toolName === 'schedule_task' &&
+        IS_TAURI &&
+        (IS_WINDOWS || IS_MACOS || IS_LINUX)
+      ) {
+        const { scheduleRequest } = await import('./scheduled/proposal')
+        const output = await scheduleRequest(threadId, toolCall.input).catch(
+          (error) => String(error)
+        )
+        if (!signal.aborted)
+          addToolOutput({
+            tool: toolCall.toolName,
+            toolCallId: toolCall.toolCallId,
+            output,
+          })
+        continue
+      }
       const approved = await approve(
         toolCall.toolName,
         threadId,

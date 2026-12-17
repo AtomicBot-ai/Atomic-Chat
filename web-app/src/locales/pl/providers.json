@@ -107,7 +107,9 @@
     }
   },
   "overview": {
+    "unavailable": "Niedostępne na tym urządzeniu",
     "updateStatus": {
+      "unavailable": "Niedostępny",
       "noActiveBuild": "Brak aktywnej kompilacji"
     }
   },

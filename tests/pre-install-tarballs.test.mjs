@@ -248,7 +248,21 @@ test('Strata ships one extension for each desktop OS', () => {
   }
 })
 
-test('Atomic Engine ships a distinct extension on all three desktop platforms', () => {
+test('the Windows ARM64 installer omits only Atomic Engine from the Windows extensions', () => {
+  const { bundle } = JSON.parse(readFileSync(
+    join(REPO_ROOT, 'src-tauri/tauri.windows-arm64.conf.json'), 'utf8'
+  ))
+  const patterns = bundle.resources.filter(path => path.startsWith('resources/pre-install/'))
+  for (const pkg of builtHere('win32')) {
+    const file = `resources/pre-install/${tarballPrefix(pkg.name)}-${pkg.version}.tgz`
+    const bundled = patterns.some(pattern =>
+      new RegExp('^' + pattern.replaceAll('.', '\\.').replaceAll('*', '.*') + '$').test(file)
+    )
+    assert.equal(bundled, pkg.engine !== 'atomic-engine', pkg.name)
+  }
+})
+
+test('Atomic Engine builds a distinct extension on all three desktop platforms', () => {
   for (const platform of ['darwin', 'linux', 'win32']) {
     const packages = builtHere(platform).filter(pkg => pkg.engine === 'atomic-engine')
     assert.deepEqual(packages.map(pkg => pkg.name), ['@atomic-chat/atomic-engine-extension'])

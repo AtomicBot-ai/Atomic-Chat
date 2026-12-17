@@ -28,7 +28,20 @@ import {
   type Delivery,
   type QueuedPrompt,
 } from '@/lib/pi/queue'
-import { holdModel, type ModelHold } from '@/lib/model-lifecycle'
+import {
+  directSchedule,
+  scheduleTurn,
+  withScheduleTurns,
+} from '@/lib/scheduled/direct'
+import type { Draft as ScheduledDraft } from '@/lib/scheduled/store'
+import { scheduleDialog } from '../../../src-tauri/src/core/pi_agent/extension/schedule'
+import {
+  holdModel,
+  pendingModelStart,
+  shareModelStart,
+  type ModelHold,
+} from '@/lib/model-lifecycle'
+import { MODEL_LOAD_WATCHDOG_MS, withTimeout } from '@/lib/utils'
 import { pendingModelSwitch } from '@/utils/switchModel'
 import { piEffort } from '@/lib/pi/effort'
 import { toast } from 'sonner'
@@ -105,6 +118,8 @@ type View = {
   streaming: boolean
   fileRevision: number
   saving?: boolean
+  interrupted?: boolean
+  scheduledNotify?: ScheduledDraft['notify']
   cloning?: boolean
   executingPlan?: boolean
   pendingPrompt?: { text: string; files?: InitialMessageFile[] }
@@ -277,7 +292,7 @@ export function recordPiError(
       .updateThread(id, { metadata: { piFailures: failures } })
 }
 
-function persistContext(id: string) {
+function changedContext(id: string) {
   const { context, sessionModel } = current(id)
   if (!context || !sessionModel) return
   const { tokens, contextWindow } = context
@@ -290,9 +305,19 @@ function persistContext(id: string) {
     saved.tokens === tokens
   )
     return
-  store.updateThread(id, {
-    metadata: { piContext: { model: sessionModel, tokens, contextWindow } },
-  })
+  return { model: sessionModel, tokens, contextWindow }
+}
+
+function persistContext(id: string) {
+  const piContext = changedContext(id)
+  if (piContext) useThreads.getState().updateThread(id, { metadata: { piContext } })
+}
+
+// A closed session's models.json may still have the old fallback (#500).
+// A running Pi process reports its actual window and takes precedence.
+function savedRemoteWindow(model?: ThreadModel) {
+  if (model && !isLocalProvider(model.provider))
+    return getModelContextLength(model.id, model.provider)
 }
 
 export async function openAgentHistory(id: string) {
@@ -324,6 +349,35 @@ export async function openAgentHistory(id: string) {
     persisted.set(id, new Map(rows.map((row) => [row.id, ''])))
 }
 
+/** A numeric step is a local transcript turn, like a schedule card. Never
+ * hand a pure calculation to a session with filesystem or shell access. */
+export async function recordCounterStep(
+  id: string,
+  runId: string,
+  expression: string,
+  value: number
+) {
+  await openAgentHistory(id)
+  const view = current(id)
+  if (view.starting || view.streaming || view.dialogs.length || preparations.has(id))
+    throw new Error('Agent thread is busy')
+  const start = Date.now()
+  const key = 'schedule-run-' + runId
+  const turn: UIMessage[] = [
+    { id: key + '-user', role: 'user', metadata: { createdAt: start }, parts: [{ type: 'text', text: expression }] },
+    { id: key, role: 'assistant', metadata: { createdAt: start + 1 }, parts: [{ type: 'text', text: String(value) }] },
+  ]
+  update(id, { starting: true })
+  try {
+    const service = getServiceHub().messages()
+    for (const message of turn)
+      await service.createMessage(historyRow(id, message))
+    update(id, { messages: [...current(id).messages, ...turn], error: undefined })
+  } finally {
+    update(id, { starting: false })
+  }
+}
+
 export async function reconnectAgent(id: string) {
   await openAgentHistory(id)
   if (preparations.has(id)) return
@@ -342,6 +396,13 @@ export async function reconnectAgent(id: string) {
       finishPiRun(id, 'unobserved')
       const saved = savedAgentInput(id)
       const view = current(id)
+      const contextWindow = savedRemoteWindow(view.sessionModel)
+      if (contextWindow && contextWindow !== view.context?.contextWindow) {
+        update(id, {
+          context: { contextWindow, tokens: view.context?.tokens ?? null },
+        })
+        persistContext(id)
+      }
       const last = view.messages.at(-1)
       const useSavedQuestions =
         saved?.kind === 'questions' &&
@@ -435,7 +496,8 @@ async function saveHistory(id: string, serial: number) {
   }
   if (generation.get(id) === serial) {
     const live = current(id)
-    if (!live.streaming) update(id, { messages })
+    const transcript = withScheduleTurns(messages, live.messages)
+    if (!live.streaming) update(id, { messages: transcript })
     else {
       const recorded = new Set(
         messages.map(
@@ -448,7 +510,7 @@ async function saveHistory(id: string, serial: number) {
       )
       update(id, {
         messages: [
-          ...messages,
+          ...transcript,
           ...live.messages.filter(
             (m) => m.id.startsWith('pi-live-') && !recorded.has(m.id)
           ),
@@ -528,6 +590,19 @@ async function permissionKey(
 }
 
 async function handleDialog(id: string, serial: number, dialog: Dialog) {
+  if (dialog.method === 'input' && dialog.title === scheduleDialog) {
+    let value: string
+    try {
+      const { scheduleRequest } = await import('@/lib/scheduled/proposal')
+      value = await scheduleRequest(id, JSON.parse(dialog.placeholder ?? '{}'))
+    } catch (error) {
+      value = String(error)
+    }
+    if (generation.get(id) !== serial) return
+    await replyPi(id, dialog.id, { value })
+    update(id, { dialogs: current(id).dialogs.filter(d => d.id !== dialog.id) })
+    return
+  }
   const rule = permission(dialog)
   if (
     rule?.connector &&
@@ -569,7 +644,7 @@ function requestUserInput(id: string, dialog: Dialog) {
       item === dialog ? { ...item, awaitingInput: true } : item
     ),
   })
-  if (replay) return
+  if (replay || current(id).scheduledNotify === 'off') return
   notifyUnlessWatching(
     isPageOnScreen('/agent/' + id),
     i18n.t(
@@ -703,15 +778,21 @@ function receive(id: string, serial: number, event: PiEvent) {
       const sameModel =
         model?.id === event.modelId &&
         (!event.provider || event.provider === model.provider)
+      // Only a saved profile omits the provider. Its event may arrive
+      // after attachPi has already returned.
+      const remoteWindow = sameModel && !event.provider
+        ? savedRemoteWindow(model)
+        : undefined
+      const contextWindow = remoteWindow ?? event.contextWindow
       if (
         event.tokens !== undefined ||
         !sameModel ||
-        view.context?.contextWindow !== event.contextWindow
+        view.context?.contextWindow !== contextWindow
       ) {
         update(id, {
           context: {
-            contextWindow: event.contextWindow,
-            tokens: event.tokens ?? null,
+            contextWindow,
+            tokens: event.tokens ?? (remoteWindow ? view.context?.tokens ?? null : null),
           },
           sessionModel: event.provider
             ? { id: event.modelId, provider: event.provider }
@@ -719,7 +800,7 @@ function receive(id: string, serial: number, event: PiEvent) {
               ? model
               : undefined,
         })
-        if (event.tokens !== undefined) persistContext(id)
+        if (event.tokens !== undefined || remoteWindow) persistContext(id)
       }
       break
     }
@@ -741,7 +822,7 @@ function receive(id: string, serial: number, event: PiEvent) {
         dialogs: [],
         status: undefined,
       })
-      if (view.streaming && current(id).writtenQuestion)
+      if (view.streaming && current(id).writtenQuestion && view.scheduledNotify !== 'off')
         notifyUnlessWatching(
           isPageOnScreen('/agent/' + id),
           i18n.t('chat:pi.inputRequired'),
@@ -858,6 +939,7 @@ function receive(id: string, serial: number, event: PiEvent) {
       }
       if (event.type === 'message_end' && typeof event.message === 'object') {
         const msg = event.message
+        if (msg.stopReason === 'aborted') update(id, { interrupted: true })
         const interruption = piInterruption(msg)
         if (interruption) {
           if (!msg.atomicContinue)
@@ -921,15 +1003,14 @@ export async function cloneAgentTask(id: string): Promise<string | undefined> {
     const title = i18n.t('chat:pi.cloneTitle', {
       title: source.title || i18n.t('chat:pi.new'),
     })
-    const approvalMode = useAgentMode.getState().defaultApprovalMode
+    const approvalMode = useAgentMode.getState().getDraftApprovalMode()
     const copy = await persistAgentClone(id, revision, title, messages)
     useThreads.getState().addPersistedThread({
       ...copy,
       model: source.model,
       assistants: source.assistants,
     })
-    if (approvalMode)
-      useAgentMode.getState().setApprovalMode(copy.id, approvalMode)
+    useAgentMode.getState().setApprovalMode(copy.id, approvalMode)
     return copy.id
   } catch (reason) {
     if (String(reason) === 'pi_clone_wait')
@@ -973,7 +1054,8 @@ export async function sendAgent(
   files: InitialMessageFile[] | undefined,
   t: Translate,
   delivery: Delivery = 'steer',
-  executingPlan = false
+  executingPlan = false,
+  scheduled?: ScheduledDraft
 ) {
   const thread = useThreads.getState().threads[id]
   const agent = thread?.metadata?.agent
@@ -982,10 +1064,14 @@ export async function sendAgent(
     current(id).starting ||
     preparations.has(id) ||
     (current(id).executingPlan && !executingPlan)
-  )
+  ) {
+    if (scheduled) throw new Error('Agent thread is unavailable or busy')
     return
+  }
+  if (scheduled && (current(id).streaming || current(id).dialogs.length))
+    throw new Error('Agent thread is busy')
   const planMode =
-    !executingPlan && Boolean(useAgentMode.getState().planModes[id])
+    !scheduled && !executingPlan && Boolean(useAgentMode.getState().planModes[id])
   const preparation = new AbortController()
   const signal = preparation.signal
   const submittedAt = Date.now()
@@ -1060,6 +1146,8 @@ export async function sendAgent(
     update(id, {
       starting: true,
       pendingPrompt: { text, files },
+      scheduledNotify: scheduled?.notify,
+      interrupted: false,
       error: undefined,
     })
     await openAgentHistory(id)
@@ -1081,6 +1169,23 @@ export async function sendAgent(
       })
       signal.throwIfAborted()
     }
+    if (!scheduled && !planMode && !executingPlan && !images.length) {
+      const card = await directSchedule(id, text)
+      signal.throwIfAborted()
+      if (card) {
+        const turn = scheduleTurn(text, card, submittedAt)
+        const service = getServiceHub().messages()
+        for (const message of turn)
+          await service.createMessage(historyRow(id, message))
+        update(id, {
+          messages: [...current(id).messages, ...turn],
+          starting: false,
+          pendingPrompt: undefined,
+          recoveredQuestion: undefined,
+        })
+        return
+      }
+    }
     let switching = switchingAtSubmit ?? pendingModelSwitch()
     while (switching) {
       try {
@@ -1093,11 +1198,12 @@ export async function sendAgent(
       switching = pendingModelSwitch()
     }
     const { selectedModel, selectedProvider } = useModelProvider.getState()
-    const target =
-      servedModel() ??
-      (selectedModel && selectedProvider
-        ? { model: selectedModel.id, provider: selectedProvider }
-        : null)
+    const target = scheduled
+      ? { model: scheduled.model, provider: scheduled.provider }
+      : servedModel() ??
+        (selectedModel && selectedProvider
+          ? { model: selectedModel.id, provider: selectedProvider }
+          : null)
     if (!target) throw new Error(t('chat:pi.modelRequired'))
     preparationHold = holdModel(target.provider, target.model, Infinity)
     signal.addEventListener('abort', preparationHold.release, { once: true })
@@ -1110,9 +1216,34 @@ export async function sendAgent(
       useAppState.getState().setServerStatus('running')
     }
     signal.throwIfAborted()
+    const serving = servedModel()
+    if (
+      scheduled &&
+      serving?.model === target.model &&
+      serving.provider !== target.provider
+    ) throw new Error(t('chat:scheduled.conflict'))
     if (isLocalProvider(target.provider)) {
-      const serving = servedModel()
-      if (
+      if (scheduled) {
+        const owner = useModelProvider.getState().getProviderByName(target.provider)
+        const models = getServiceHub().models()
+        if (
+          !owner ||
+          owner.active === false ||
+          !piModelAvailable(owner, owner.models.find((m) => m.id === target.model))
+        ) throw new Error(t('chat:pi.modelRequired'))
+        // The interactive modelOverride path stops every other model. Share
+        // a load with Chat and leave both its selection and the image GPU alone.
+        const { model, provider } = target
+        if (!(await models.getActiveModels(provider)).includes(model)) {
+          const media = getServiceHub().diffusion()
+          if (media.isSupported() && (await media.getStatus()).model.loaded)
+            throw new Error(t('chat:scheduled.gpu'))
+          signal.throwIfAborted()
+          const load = pendingModelStart(provider, model) ??
+            shareModelStart(provider, model, models.startModel(owner, model, true))
+          await withTimeout(load, MODEL_LOAD_WATCHDOG_MS, t('chat:pi.modelNotReady', { model }))
+        }
+      } else if (
         serving?.model === target.model &&
         serving.provider === target.provider
       )
@@ -1171,7 +1302,7 @@ export async function sendAgent(
         : undefined
     const contextWindow = measuredContext ?? (contextMessage
       ? undefined
-      : ((await requireAgentContextWindow(pi, t, target)) ??
+      : ((scheduled ? undefined : await requireAgentContextWindow(pi, t, target)) ??
           getModelContextLength(target.model, target.provider) ??
           pi.minContextLength!))
     if (contextWindow === undefined || contextWindow < pi.minContextLength!)
@@ -1222,11 +1353,19 @@ export async function sendAgent(
       )
     ) as Record<string, number>
     const effort = piEffort(target.provider, model)
-    const [connectors] = await Promise.all([
-      planMode ? [] : piConnectors(id),
+    if (scheduled?.effort && (scheduled.effort === 'off' || effort.map[scheduled.effort] != null))
+      effort.level = scheduled.effort as typeof effort.level
+    const [availableConnectors] = await Promise.all([
+      planMode || (scheduled && !scheduled.tools) ? [] : piConnectors(id),
       loadInstalled(),
     ])
     signal.throwIfAborted()
+    const connectors = scheduled
+      ? availableConnectors.filter(({ server, name }) =>
+          !scheduled.mutedServers?.includes(server) &&
+          !scheduled.disabledTools?.includes(server + '::' + name)
+        )
+      : availableConnectors
     const serial = (generation.get(id) ?? 0) + 1
     generation.set(id, serial)
     const previous = current(id)
@@ -1246,7 +1385,8 @@ export async function sendAgent(
     const info = await startPi(
       {
         threadId: id,
-        packageIds: selectedPackageIds(usePackageSelection.getState(), id),
+        packageIds: scheduled ? [] : selectedPackageIds(usePackageSelection.getState(), id),
+        ...(scheduled && { scheduled: true, disableSkills: !scheduled.skills }),
         cwd: agent.cwd,
         planMode,
         sessionFile: agent.sessionFile,
@@ -1270,9 +1410,14 @@ export async function sendAgent(
     )
     signal.throwIfAborted()
     if (generation.get(id) !== serial) return
-    if (agent.sessionFile !== info.sessionFile)
+    // Save the remote window with the session path, even before usage arrives.
+    const piContext = localModel ? undefined : changedContext(id)
+    if (agent.sessionFile !== info.sessionFile || piContext)
       useThreads.getState().updateThread(id, {
-        metadata: { agent: { ...agent, sessionFile: info.sessionFile } },
+        metadata: {
+          agent: { ...agent, sessionFile: info.sessionFile },
+          ...(piContext && { piContext }),
+        },
       })
     const [commands, state] = await Promise.all([
       callPi<{ commands: PackageCommand[] }>(id, 'get_commands'),
@@ -1339,7 +1484,7 @@ export async function sendAgent(
     if (signal.aborted) return
     if (!current(id).streaming) releaseModel(id)
     capturePiFailure(stage, reason, id)
-    if (!executingPlan && !usePrompt.getState().getDraft(id))
+    if (!scheduled && !executingPlan && !usePrompt.getState().getDraft(id))
       usePrompt.getState().setDraft(id, text)
     update(id, { pendingPrompt: undefined })
     recordPiError(id, reason)
@@ -1360,12 +1505,14 @@ export async function agentAction(
       is_agent_mode: true,
       agent_action: command,
     })
+  if (command === 'abort') update(id, { interrupted: true })
   if (command === 'abort' && preparation) {
     preparation.abort()
     preparations.delete(id)
     const pending = current(id).pendingPrompt
     if (
       pending &&
+      !current(id).scheduledNotify &&
       !current(id).executingPlan &&
       !usePrompt.getState().getDraft(id)
     )

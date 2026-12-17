@@ -89,6 +89,8 @@ impl Drop for RunRegistration {
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Source {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    public: Option<bool>,
     repo: String,
     revision: String,
     path: String,
@@ -732,6 +734,15 @@ async fn acquire_files<R: Runtime>(
     let mut resolved = local_inputs(&job.plan);
     let mut items = Vec::new();
     let mut draft_items = Vec::new();
+    let public = job
+        .plan
+        .files
+        .iter()
+        .filter_map(|file| file.source.as_ref())
+        .all(|source| {
+            source.public == Some(true)
+                && !crate::core::downloads::modelscope::excluded(&source.repo)
+        });
     for (index, file) in job.plan.files.iter().enumerate() {
         let Some(source) = &file.source else { continue };
         let save_path = match file.group.as_str() {
@@ -760,6 +771,7 @@ async fn acquire_files<R: Runtime>(
             size: Some(file.size),
             model_id: Some(task.clone()),
             resume_key: None,
+            modelscope: public.then(|| "auto".into()),
             hf_authorization: token
                 .filter(|value| !value.is_empty())
                 .map(|value| HuggingFaceAuthorization(format!("Bearer {value}"))),
@@ -2147,6 +2159,7 @@ mod tests {
             size: Some(8),
             model_id: None,
             resume_key: Some("draft-key".into()),
+            modelscope: None,
             hf_authorization: None,
         }];
         fs::write(sidecar_path(&file, "url"), url).await.unwrap();

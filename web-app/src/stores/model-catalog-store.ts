@@ -14,6 +14,7 @@
  */
 
 import { create } from 'zustand'
+import { configureAtomicModelDiscovery } from '@janhq/core'
 import {
   getBundledSeedCatalog,
   getBundledSeedIndex,
@@ -223,6 +224,11 @@ export const ensureCatalogLoaded = async (): Promise<CatalogModel[]> => {
  * enough to start loading; tests can override or skip via mocking.
  */
 if (typeof window !== 'undefined') {
+  configureAtomicModelDiscovery((repo, revision) =>
+    getCatalogSync().find(
+      (model) => model.model_name === repo && model.revision === revision
+    )?.public_files
+  )
   void useModelCatalogStore
     .getState()
     .refresh()

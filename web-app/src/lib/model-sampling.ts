@@ -1,13 +1,26 @@
+import { activeSparkProfile } from './active-spark'
+import { sparkSampling } from './rtx-spark'
 import { useDsparkSelection } from '@/services/drafters'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { withRecommendedSampling } from '@/lib/predefinedParams'
 import type { ResolvedSamplingParams } from '@/lib/samplingParams'
+
+export function servedSparkModel(provider: string, id?: string) {
+  if (provider !== 'llamacpp-upstream' || !id) return
+  const store = useModelProvider.getState()
+  const model =
+    store.getProviderByName?.(provider)?.models?.find((m) => m.id === id) ??
+    (store.selectedModel?.id === id ? store.selectedModel : undefined)
+  const profile = activeSparkProfile(provider, model)
+  if (profile) return { profile, values: model?.sparkOverrides }
+}
 
 export function shouldSuppressToolsForUpstreamDflash(
   providerId: string,
   settings: readonly ProviderSetting[] | undefined,
   modelId = useModelProvider.getState().selectedModel?.id
 ): boolean {
+  if (servedSparkModel(providerId, modelId)) return false
   return (
     !(modelId && useDsparkSelection.getState().ids[modelId]) &&
     providerId === 'llamacpp-upstream' &&
@@ -43,6 +56,8 @@ export function modelSamplingParams(
   settings: readonly ProviderSetting[] | undefined,
   sampling: ResolvedSamplingParams
 ) {
+  const spark = servedSparkModel(providerId, modelId)
+  if (spark) return sparkSampling(spark.profile, spark.values)
   return withUpstreamDflashSampling(
     providerId,
     settings,

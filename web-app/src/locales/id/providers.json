@@ -107,7 +107,9 @@
     }
   },
   "overview": {
+    "unavailable": "Tidak tersedia di perangkat ini",
     "updateStatus": {
+      "unavailable": "Tidak tersedia",
       "noActiveBuild": "Tidak ada build aktif"
     }
   },

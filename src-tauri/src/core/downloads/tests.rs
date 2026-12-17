@@ -166,6 +166,7 @@ async fn a_resume_waits_for_the_cancelled_writer_and_cancellation_does_not_wait_
         size: Some(6),
         model_id: Some("test/model".to_string()),
         resume_key: None,
+        modelscope: None,
         hf_authorization: None,
     };
     let app = mock_app();
@@ -284,6 +285,7 @@ fn preflight_test_item(url: String, size: Option<u64>) -> DownloadItem {
         size,
         model_id: None,
         resume_key: None,
+        modelscope: None,
         hf_authorization: None,
     }
 }
@@ -460,6 +462,7 @@ async fn download_succeeds_when_preflight_head_always_fails() {
         size: None,
         model_id: Some("test/ato-302".to_string()),
         resume_key: None,
+        modelscope: None,
         hf_authorization: None,
     };
     let app = mock_app();
@@ -608,6 +611,7 @@ async fn changed_remote_artifact_fails_once_and_keeps_partial_bytes() {
             size: Some(8),
             model_id: None,
             resume_key: None,
+            modelscope: None,
             hf_authorization: None,
         };
         let partial = &b"abcdef"[..offset];
@@ -699,6 +703,7 @@ async fn run_interrupted_download_test(
         size: Some(6),
         model_id: Some("test/model".to_string()),
         resume_key: None,
+        modelscope: None,
         hf_authorization: None,
     };
     let app = mock_app();
@@ -906,6 +911,7 @@ fn test_download_item_with_ssl_proxy() {
         size: None,
         model_id: None,
         resume_key: None,
+        modelscope: None,
         hf_authorization: None,
     };
 
@@ -928,6 +934,7 @@ fn test_client_creation_with_ssl_settings() {
         size: None,
         model_id: None,
         resume_key: None,
+        modelscope: None,
         hf_authorization: None,
     };
 
@@ -978,6 +985,7 @@ fn test_download_item_creation() {
         size: None,
         model_id: None,
         resume_key: None,
+        modelscope: None,
         hf_authorization: None,
     };
 
@@ -1048,6 +1056,7 @@ async fn downloads_model_fixture_and_enforces_size_and_hash_contract() {
         size: Some(6),
         model_id: Some("fixture/tiny-model".to_string()),
         resume_key: None,
+        modelscope: None,
         hf_authorization: None,
     };
     let app = mock_app();
@@ -1336,6 +1345,7 @@ fn test_item(url: String, save_path: &std::path::Path, size: u64) -> DownloadIte
         size: Some(size),
         model_id: Some("test/model".to_string()),
         resume_key: None,
+        modelscope: None,
         hf_authorization: None,
     }
 }
@@ -1909,6 +1919,7 @@ async fn a_cancelled_multi_connection_download_keeps_its_map_and_resumes_from_it
 fn keyed_item(url: String, save_path: &std::path::Path, key: Option<&str>) -> DownloadItem {
     DownloadItem {
         resume_key: key.map(str::to_string),
+        modelscope: None,
         hf_authorization: None,
         ..test_item(url, save_path, SEGMENTED_TEST_SIZE as u64)
     }
@@ -2212,6 +2223,7 @@ async fn the_hugging_face_token_does_not_follow_a_redirect_to_another_host() {
         size: None,
         model_id: None,
         resume_key: None,
+        modelscope: None,
         hf_authorization: None,
     };
     let mut headers = HashMap::new();
@@ -2345,6 +2357,7 @@ async fn a_finished_hf_file_is_reused_only_after_content_verification() {
         proxy: None,
         model_id: None,
         resume_key: None,
+        modelscope: None,
         hf_authorization: None,
     };
     let cancel = CancellationToken::new();
@@ -2387,6 +2400,7 @@ async fn a_resumed_task_keeps_a_file_it_had_finished_and_fetches_only_the_rest()
         size: Some(body.len() as u64),
         model_id: Some("test/voxtral".to_string()),
         resume_key: None,
+        modelscope: None,
         hf_authorization: None,
     };
     let items = vec![item("model.gguf", &model), item("mmproj.gguf", &mmproj)];

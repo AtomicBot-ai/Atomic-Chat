@@ -54,6 +54,8 @@ export interface HardwareData {
   os_type: string
   os_name: string
   total_memory: number
+  /** Physical MiB before the Windows ARM64 GPU reservation. */
+  installed_memory?: number
   os?: OS
   ram?: RAM
   /** Where the core got these facts: its own probe, or an override injected by a host. */

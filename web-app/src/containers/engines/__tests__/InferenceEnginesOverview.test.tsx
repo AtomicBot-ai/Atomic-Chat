@@ -1,9 +1,11 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { EngineManager, type AIEngine } from '@janhq/core'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { installEngineUpdate } from '@/hooks/useEngineUpdate'
 import { useModelProvider } from '@/hooks/useModelProvider'
+import * as platform from '@/lib/platform/engine'
 import type { AudioStatus } from '@/services/audio/types'
 import type { EngineBuild, EngineVersions } from '@/services/engines/types'
 import { useAudioGenerationStore } from '@/stores/audio-generation-store'
@@ -82,6 +84,109 @@ const versions = (
 
 const statusOf = (provider: string) =>
   within(screen.getByTestId(`engine-row-${provider}`)).getByRole('status')
+
+describe('unavailable engines', () => {
+  const section = () =>
+    within(screen.getByRole('region', { name: 'providers:overview.unavailable' }))
+
+  const toggle = () =>
+    section().getByRole('button', { name: 'providers:overview.unavailable' })
+
+  it('starts folded and toggles the list from its heading', () => {
+    useModelProvider.setState({ providers: [engine('llamacpp-upstream')] })
+    useEngineVersionsStore.setState({ engines: {} })
+    render(<InferenceEnginesOverview />)
+    expect(toggle().getAttribute('aria-expanded')).toBe('false')
+    expect(section().queryByRole('list')).toBeNull()
+    fireEvent.click(toggle())
+    expect(toggle().getAttribute('aria-expanded')).toBe('true')
+    expect(section().getByRole('list').textContent).toContain('MLX')
+    fireEvent.click(toggle())
+    expect(toggle().getAttribute('aria-expanded')).toBe('false')
+    expect(section().queryByRole('list')).toBeNull()
+  })
+
+  it('lists unsupported engines once without actions and keeps disabled or uninstalled engines usable', () => {
+    useModelProvider.setState({
+      providers: [
+        engine('llamacpp-upstream'),
+        { ...engine('llamacpp'), active: false },
+        engine('foundry-local'),
+        engine('atomic-engine'),
+      ],
+    })
+    useEngineVersionsStore.setState({
+      engines: {
+        'llamacpp-upstream': versions('llamacpp-upstream', [], null),
+        'foundry-local': versions('foundry-local', [], null),
+        'atomic-engine': versions('atomic-engine', [], { version: 'old', variant: 'x64' }),
+        strata: {
+          ...versions('strata', [], null),
+          error: { code: 'UPSTREAM_ERROR', message: 'offline' },
+        },
+      },
+    })
+    const excluded = platform.isEngineExcluded
+    const guard = vi.spyOn(platform, 'isEngineExcluded').mockImplementation((id) =>
+      excluded(id, true, true)
+    )
+    render(<InferenceEnginesOverview openEngine="atomic-engine" />)
+    fireEvent.click(toggle())
+    guard.mockRestore()
+
+    expect(screen.queryByTestId('engine-row-atomic-engine')).toBeNull()
+    const atomic = section().getByText('Atomic Engine').closest('li')!
+    expect(within(atomic).getByRole('status').textContent).toBe(
+      'providers:overview.updateStatus.unavailable'
+    )
+    expect(section().getByText('GenieX')).toBeTruthy()
+    expect(section().getByText('MLX')).toBeTruthy()
+    expect(within(section().getByRole('list')).queryByRole('button')).toBeNull()
+    expect(section().queryByText('Strata')).toBeNull()
+    expect(section().queryByText('audio.cpp')).toBeNull()
+    expect(section().queryByText('llama.cpp turboquant')).toBeNull()
+    expect(section().queryByText('Foundry Local')).toBeNull()
+    expect(screen.getByTestId('engine-row-llamacpp')).toBeTruthy()
+    expect(statusOf('foundry-local').dataset.status).toBe('notInstalled')
+  })
+
+  it('waits for the hardware check even when the core has a version entry', async () => {
+    const manager = new EngineManager()
+    const gated = (provider: string, known: boolean) =>
+      ({
+        provider,
+        isHidden: () => true,
+        visibilityKnown: () => known,
+        refreshVisibility: async () => false,
+      }) as unknown as AIEngine
+    manager.register(gated('vllm', true))
+    manager.register(gated('sglang', false))
+    const instance = vi.spyOn(EngineManager, 'instance').mockReturnValue(manager)
+    useModelProvider.setState({ providers: [engine('llamacpp-upstream')] })
+    useEngineVersionsStore.setState({
+      engines: {
+        vllm: versions('vllm', [], null),
+        sglang: versions('sglang', [], null),
+      },
+    })
+    try {
+      render(<InferenceEnginesOverview />)
+      fireEvent.click(toggle())
+      expect(await section().findByText('vLLM')).toBeTruthy()
+      expect(section().queryByText('SGLang')).toBeNull()
+    } finally {
+      instance.mockRestore()
+    }
+  })
+
+  it('does not infer host support from an empty versions store', () => {
+    useModelProvider.setState({ providers: [engine('llamacpp-upstream')] })
+    useEngineVersionsStore.setState({ engines: {} })
+    render(<InferenceEnginesOverview />)
+    fireEvent.click(toggle())
+    expect(section().queryByText('GenieX')).toBeNull()
+  })
+})
 
 describe('the audio engine row', () => {
   const audioVersions = (update?: Partial<EngineVersions['update']>) => ({
@@ -335,6 +440,9 @@ it('shows the message from a serialized Strata update error', async () => {
       within(row).getByRole('button', { name: 'providers:overview.updateEngine' }).click()
     })
 
+    expect(
+      within(row).getByRole('button', { name: 'providers:overview.updateEngine' })
+    ).toBeEnabled()
     expect(toastError).toHaveBeenCalledWith('providers:overview.updateFailed', {
       description: 'Could not install the engine build.',
     })

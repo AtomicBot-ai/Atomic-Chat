@@ -85,9 +85,10 @@ export function OnboardingRuntime() {
     () => chatChoiceForEngine(choice, engineProvider),
     [choice, engineProvider]
   )
+  const engineSetup = useOnboardingStore((state) => state.engineSetup)
   const chatReady = useMemo(
-    () => findChatModel(target, providers),
-    [target, providers]
+    () => (engineSetup ? null : findChatModel(target, providers)),
+    [engineSetup, target, providers]
   )
   const chat = jobs.find((job) => job.kind === 'chat')
 
@@ -317,7 +318,11 @@ export function OnboardingRuntime() {
   // session that saw the setup screen or a download.
   const [seenInApp, setSeenInApp] = useState(phase === 'active')
   const run = { phase, destination, panelDismissed, jobs }
-  const panel = handoffPanelContent(run, { ready: !!chatReady, seenInApp })
+  const engineFailed =
+    phase === 'handedOff' && engineSetup && engineSetup.status !== 'running'
+  const panel = engineFailed
+    ? 'interrupted'
+    : handoffPanelContent(run, { ready: !!chatReady, seenInApp })
   const showPanel = panel !== null
   const downloadsLeft = handoffPanelTracksJobs(run)
   useEffect(() => {
@@ -330,6 +335,7 @@ export function OnboardingRuntime() {
   useEffect(() => {
     if (
       phase === 'handedOff' &&
+      !engineSetup &&
       settled &&
       !guide &&
       !showPanel &&
@@ -337,7 +343,7 @@ export function OnboardingRuntime() {
     ) {
       useOnboardingStore.getState().finish()
     }
-  }, [phase, settled, guide, showPanel, target, chatReady])
+  }, [phase, engineSetup, settled, guide, showPanel, target, chatReady])
 
   return panel ? (
     <OnboardingHandoffPanel yieldsCorner={panel !== 'interrupted'} />

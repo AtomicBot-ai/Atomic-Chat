@@ -158,13 +158,15 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
       }
     )
   const nativeLocal = hardwareOptions.filter((option) => option.installed)
-  const nativePicks = hardwareOptions
-    .filter((option) => !option.installed)
-    .filter(
-      (option, index, list) =>
-        list.findIndex((other) => other.provider === option.provider) ===
-          index || option.key === pickedKey
-    )
+  const nativePicks = options.profile?.sparkMemory
+    ? []
+    : hardwareOptions
+        .filter((option) => !option.installed)
+        .filter(
+          (option, index, list) =>
+            list.findIndex((other) => other.provider === option.provider) ===
+              index || option.key === pickedKey
+        )
   const all = [
     ...nativeLocal,
     ...options.onDevice,
@@ -349,6 +351,7 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
     }
     const weight = weightOf(selected)
     const pending =
+      !options.profile?.sparkMemory &&
       weight &&
       (selected.provider === 'llamacpp-upstream' ||
         selected.provider === 'llamacpp' ||
@@ -425,7 +428,8 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
               hardwareModels: matching,
               ...(target.prismBuild !== null && { pendingDownload: download }),
             }),
-            ...(selected.variant &&
+            ...(!options.profile?.sparkMemory &&
+              selected.variant &&
               isAtomicEngineFile(selected.catalog, selected.variant.path) && {
                 atomicEngineFile: true,
               }),

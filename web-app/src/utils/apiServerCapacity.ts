@@ -13,6 +13,7 @@
 
 import { invoke } from '@tauri-apps/api/core'
 import { useModelProvider } from '@/hooks/useModelProvider'
+import { isLocalProvider } from '@/utils/registerRemoteProvider'
 import { findLocalSession } from '@/lib/model-factory'
 
 type ControllerProps = { value?: unknown } | undefined
@@ -34,6 +35,9 @@ export function getModelContextLength(
       model?.settings?.ctx_len?.controller_props as ControllerProps
     )?.value
     if (typeof value === 'number' && value > 0) return value
+    // Local contextLength can be a training maximum, not the loaded window.
+    if (model?.contextLength && !isLocalProvider(entry.provider))
+      return model.contextLength
   }
   return undefined
 }

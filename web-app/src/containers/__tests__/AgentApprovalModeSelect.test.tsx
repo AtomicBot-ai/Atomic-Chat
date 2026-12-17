@@ -16,18 +16,17 @@ import chat from '@/locales/en/chat.json'
 // lines give, with the longest word (90 px) still fitting on either line.
 const BODY_BUDGET = 135
 
-// The copy Danny signed off on (en/chat.json → agentApprovals); the component
-// takes it as props, so the test pins the words the user reads.
+// Pin the English labels and warning shown by the composer.
 const COPY = {
   menuTitle: 'How should tool calls be approved?',
-  manualSelectedLabel: 'Restricted',
-  manualLabel: 'Restricted',
+  manualSelectedLabel: 'Manual',
+  manualLabel: 'Manual',
   manualDescription:
     'Always ask before tool calls edit files or use the internet',
-  skipSelectedLabel: 'Full access',
-  skipLabel: 'Full access',
+  skipSelectedLabel: 'Auto',
+  skipLabel: 'Auto',
   skipDescription: chat.agentApprovals.skipDescription,
-  skipConfirmTitle: 'Enable Full access?',
+  skipConfirmTitle: 'Enable Auto?',
   skipConfirmBody:
     'Tools can modify or delete files, run commands, and use the internet without asking. New chats inherit this setting.',
   skipConfirmCancel: 'Cancel',
@@ -62,34 +61,52 @@ function Harness({
 }
 
 const openMenu = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(screen.getByRole('button', { name: 'Restricted' }))
+  await user.click(screen.getByRole('button', { name: 'Manual' }))
   expect(screen.getByText(COPY.menuTitle)).toBeInTheDocument()
 }
 
-const pickFullAccess = async (user: ReturnType<typeof userEvent.setup>) => {
+const pickAuto = async (user: ReturnType<typeof userEvent.setup>) => {
   await openMenu(user)
-  await user.click(screen.getByRole('menuitem', { name: /Full access/ }))
+  await user.click(screen.getByRole('menuitem', { name: /Auto/ }))
 }
 
 describe('AgentApprovalModeSelect', () => {
-  it('calls the asking mode Restricted in every shipped language', async () => {
-    const [ja, ru] = await Promise.all([
+  it('uses the same mode names in the menu and trigger in every language', async () => {
+    const [ja, ru, fr] = await Promise.all([
       import('@/locales/ja/chat.json'),
       import('@/locales/ru/chat.json'),
+      import('@/locales/fr/chat.json'),
     ])
-    expect(chat.agentApprovals.manual).toBe('Restricted')
-    expect(chat.agentApprovals.manualSelected).toBe('Restricted')
-    expect(ja.agentApprovals.manual).toBe('制限付き')
-    expect(ru.agentApprovals.manual).toBe('Ограниченный доступ')
-    // "Full access" keeps its name.
-    expect(chat.agentApprovals.skip).toBe('Full access')
+    for (const [copy, manual, auto] of [
+      [chat.agentApprovals, 'Manual', 'Auto'],
+      [ja.agentApprovals, '手動', '自動'],
+      [ru.agentApprovals, 'Вручную', 'Авто'],
+      [fr.agentApprovals, 'Manuel', 'Auto'],
+    ] as const) {
+      expect(copy).toMatchObject({
+        manual,
+        manualSelected: manual,
+        skip: auto,
+        skipSelected: auto,
+      })
+    }
+  })
+
+  it('does not ask for confirmation when Auto is already selected', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<Harness initial="skip" onChange={onChange} />)
+    await user.click(screen.getByRole('button', { name: 'Auto' }))
+    await user.click(screen.getByRole('menuitem', { name: /Auto/ }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onChange).not.toHaveBeenCalled()
   })
 
   it('names the mode in the compact composer too', () => {
     render(<Harness compact onChange={vi.fn()} />)
 
-    const trigger = screen.getByRole('button', { name: 'Restricted' })
-    expect(trigger).toHaveTextContent('Restricted')
+    const trigger = screen.getByRole('button', { name: 'Manual' })
+    expect(trigger).toHaveTextContent('Manual')
   })
 
   it('puts the switches under the modes, each flipped by a pick', async () => {
@@ -127,7 +144,7 @@ describe('AgentApprovalModeSelect', () => {
     expect(screen.getByRole('separator')).toBeInTheDocument()
     expect(
       screen
-        .getByRole('menuitem', { name: /Full access/ })
+        .getByRole('menuitem', { name: /Auto/ })
         .compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
 
@@ -151,12 +168,10 @@ describe('AgentApprovalModeSelect', () => {
 
     await openMenu(user)
 
-    expect(
-      screen.getByRole('menuitem', { name: /Restricted/ })
-    ).toHaveTextContent(COPY.manualDescription)
-    expect(
-      screen.getByRole('menuitem', { name: /Full access/ })
-    ).toHaveTextContent(
+    expect(screen.getByRole('menuitem', { name: /Manual/ })).toHaveTextContent(
+      COPY.manualDescription
+    )
+    expect(screen.getByRole('menuitem', { name: /Auto/ })).toHaveTextContent(
       'Runs every tool call without asking, including access to files and the internet.'
     )
     expect(chat.agentApprovals.skipDescription).toBe(
@@ -165,12 +180,12 @@ describe('AgentApprovalModeSelect', () => {
     expect(screen.queryByText(/sandbox/i)).not.toBeInTheDocument()
   })
 
-  it('asks before enabling Full access instead of switching at once', async () => {
+  it('asks before enabling Auto instead of switching at once', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(<Harness onChange={onChange} />)
 
-    await pickFullAccess(user)
+    await pickAuto(user)
 
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveTextContent(COPY.skipConfirmTitle)
@@ -183,16 +198,16 @@ describe('AgentApprovalModeSelect', () => {
     // The trigger still says the old mode: nothing changed yet. (The modal
     // hides the rest of the page from the accessibility tree while open.)
     expect(
-      screen.getByRole('button', { name: 'Restricted', hidden: true })
+      screen.getByRole('button', { name: 'Manual', hidden: true })
     ).toBeInTheDocument()
   })
 
-  it('switches to Full access once the user says they understand', async () => {
+  it('switches to Auto once the user says they understand', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(<Harness onChange={onChange} />)
 
-    await pickFullAccess(user)
+    await pickAuto(user)
     await user.click(screen.getByRole('button', { name: 'I understand' }))
 
     expect(onChange).toHaveBeenCalledTimes(1)
@@ -200,9 +215,7 @@ describe('AgentApprovalModeSelect', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     )
-    expect(
-      screen.getByRole('button', { name: 'Full access' })
-    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Auto' })).toBeInTheDocument()
   })
 
   it('keeps the mode when the user cancels', async () => {
@@ -210,16 +223,14 @@ describe('AgentApprovalModeSelect', () => {
     const onChange = vi.fn()
     render(<Harness onChange={onChange} />)
 
-    await pickFullAccess(user)
+    await pickAuto(user)
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     )
     expect(onChange).not.toHaveBeenCalled()
-    expect(
-      screen.getByRole('button', { name: 'Restricted' })
-    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Manual' })).toBeInTheDocument()
   })
 
   it('keeps the mode when the user presses Escape', async () => {
@@ -227,54 +238,50 @@ describe('AgentApprovalModeSelect', () => {
     const onChange = vi.fn()
     render(<Harness onChange={onChange} />)
 
-    await pickFullAccess(user)
+    await pickAuto(user)
     await user.keyboard('{Escape}')
 
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     )
     expect(onChange).not.toHaveBeenCalled()
-    expect(
-      screen.getByRole('button', { name: 'Restricted' })
-    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Manual' })).toBeInTheDocument()
   })
 
-  it('asks again the next time Full access is picked', async () => {
+  it('asks again the next time Auto is picked', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(<Harness onChange={onChange} />)
 
-    await pickFullAccess(user)
+    await pickAuto(user)
     await user.click(screen.getByRole('button', { name: 'I understand' }))
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     )
 
-    // Back to Restricted, then Full access once more.
-    await user.click(screen.getByRole('button', { name: 'Full access' }))
-    await user.click(screen.getByRole('menuitem', { name: /Restricted/ }))
+    // Back to Manual, then Auto once more.
+    await user.click(screen.getByRole('button', { name: 'Auto' }))
+    await user.click(screen.getByRole('menuitem', { name: /Manual/ }))
     expect(onChange).toHaveBeenLastCalledWith('manual')
-    await pickFullAccess(user)
+    await pickAuto(user)
 
     expect(screen.getByRole('dialog')).toHaveTextContent(COPY.skipConfirmTitle)
     expect(onChange).not.toHaveBeenCalledWith('skip', expect.anything())
     expect(onChange.mock.calls.filter(([m]) => m === 'skip')).toHaveLength(1)
   })
 
-  it('switches to Restricted without asking', async () => {
+  it('switches to Manual without asking', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(<Harness initial="skip" onChange={onChange} />)
 
-    await user.click(screen.getByRole('button', { name: 'Full access' }))
-    await user.click(screen.getByRole('menuitem', { name: /Restricted/ }))
+    await user.click(screen.getByRole('button', { name: 'Auto' }))
+    await user.click(screen.getByRole('menuitem', { name: /Manual/ }))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(onChange).toHaveBeenCalledWith('manual')
-    expect(
-      screen.getByRole('button', { name: 'Restricted' })
-    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Manual' })).toBeInTheDocument()
   })
 
   it('centres the mode icon and the checkmark on each row', async () => {
@@ -288,7 +295,7 @@ describe('AgentApprovalModeSelect', () => {
     for (const row of rows) {
       // The row centres the icon and the checkmark on the whole title +
       // description block. Pinned to the first line, they sat at the top of
-      // the three-line Full access row and read as "flown up".
+      // the three-line Auto row and read as "flown up".
       expect(row).toHaveClass('items-center')
       expect(row).not.toHaveClass('items-start')
       const icons = row.querySelectorAll('svg')
@@ -297,11 +304,11 @@ describe('AgentApprovalModeSelect', () => {
     }
   })
 
-  it('shows the Full access warning in a wider dialog that holds it in two lines', async () => {
+  it('shows the Auto warning in a wider dialog that holds it in two lines', async () => {
     const user = userEvent.setup()
     render(<Harness onChange={vi.fn()} />)
 
-    await pickFullAccess(user)
+    await pickAuto(user)
 
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveClass('sm:max-w-xl', 'lg:max-w-xl', 'xl:max-w-xl')

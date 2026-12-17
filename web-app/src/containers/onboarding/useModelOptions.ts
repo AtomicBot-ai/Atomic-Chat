@@ -195,7 +195,13 @@ function downloadOption(
     variant ?? undefined,
     mmproj
   )
-  const ceiling = memoryCeilingBytes(profile) || FALLBACK_MEMORY_BYTES
+  // The pinned Spark weights go to the reserved GPU pool, which Windows
+  // excludes from system RAM. Keep the normal fit checks for other models.
+  const fitProfile =
+    recommendation && profile?.sparkMemory
+      ? { ...profile, budgetMib: profile.sparkMemory * 1024 }
+      : profile
+  const ceiling = memoryCeilingBytes(fitProfile) || FALLBACK_MEMORY_BYTES
   const memoryBytes = residentBytes ?? sizeBytes
   const exceedsDevicePool = memoryBytes !== undefined && memoryBytes > ceiling
   const requiredGb = estimatedMemoryGb(memoryBytes)
@@ -235,7 +241,9 @@ function downloadOption(
     sizeBytes,
     residentBytes,
     usesSystemRam,
-    fit: usesPaging ? 'warn' : fitLevel(judgeMemoryFit(memoryBytes, profile)),
+    fit: usesPaging
+      ? 'warn'
+      : fitLevel(judgeMemoryFit(memoryBytes, fitProfile)),
     bestFit,
   }
 }
@@ -248,7 +256,9 @@ function downloadOption(
  *
  * `ready` stays false until the scan and the hardware tier answered (or the
  * {@link MODEL_INPUT_DEADLINE_MS} deadline passed). A tier that answers after
- * that still replaces the provisional one, until
+ * that still replaces the provisional one. Windows ARM64 waits for the full
+ * hardware deadline to avoid offering a generic model before Spark detection.
+ * Other platforms can use provisional offers until
  * {@link HARDWARE_TIER_DEADLINE_MS}, unless `keepRecommendation` says the user
  * has picked a row: then the list stays as they saw it.
  */
@@ -435,6 +445,17 @@ export function useModelOptions({
     }
 
     const tier = recommendedItems.filter(({ rec }) => rec.fromTier)
+    if (profile?.sparkMemory) {
+      return tier
+        .map(pinnedOption)
+        .filter((row): row is Row => row !== null)
+        .map((row, position) => ({
+          ...row,
+          position,
+          source: 'recommended' as const,
+          bestFit: position === 0,
+        }))
+    }
     if (tier.length >= RECOMMENDED_ROWS) {
       const slots = tier.slice(0, RECOMMENDED_ROWS).map(pinnedOption)
       if (slots.includes(null)) {
@@ -522,6 +543,7 @@ export function useModelOptions({
   // Rank before deduplication and the row cap so a fitting AtomicChat upload
   // wins even when a community upload of the same model has more downloads.
   const huggingFace = useMemo<DownloadOption[]>(() => {
+    if (profile?.sparkMemory) return []
     const inLibrary = new Set(library.flatMap((option) => option.matchIds))
     const offered = new Set(
       recommended.map((option) => option.catalog.model_name.toLowerCase())
@@ -584,16 +606,17 @@ export function useModelOptions({
   }, [])
 
   const cpuName = useHardware((state) => state.hardwareData.cpu?.name)
+  const memoryMib = profile?.installedMemoryMib ?? profile?.systemRamMib
   const device: DeviceSummary = {
     name: cpuName?.trim() || null,
-    memoryGb: profile?.systemRamMib
-      ? Math.round(profile.systemRamMib / 1024)
-      : null,
+    memoryGb: memoryMib ? Math.round(memoryMib / 1024) : null,
     freeGb: gb(freeBytes),
   }
 
+  const canShowFallback =
+    IS_WINDOWS && IS_ARM64 ? tierDeadlinePassed : deadlinePassed
   return {
-    ready: candidates !== null && (tierReady || deadlinePassed),
+    ready: candidates !== null && (tierReady || canShowFallback),
     catalogLoading: loading,
     onDevice: [...library, ...detected],
     detected,

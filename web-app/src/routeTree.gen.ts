@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SystemMonitorRouteImport } from './routes/system-monitor'
+import { Route as ScheduledRouteImport } from './routes/scheduled'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as LogsRouteImport } from './routes/logs'
 import { Route as DownloadsRouteImport } from './routes/downloads'
@@ -57,6 +58,11 @@ import { Route as SettingsProvidersProviderNameRouteImport } from './routes/sett
 const SystemMonitorRoute = SystemMonitorRouteImport.update({
   id: '/system-monitor',
   path: '/system-monitor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScheduledRoute = ScheduledRouteImport.update({
+  id: '/scheduled',
+  path: '/scheduled',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -281,6 +287,7 @@ export interface FileRoutesByFullPath {
   '/downloads': typeof DownloadsRoute
   '/logs': typeof LogsRoute
   '/onboarding': typeof OnboardingRoute
+  '/scheduled': typeof ScheduledRoute
   '/system-monitor': typeof SystemMonitorRoute
   '/account/remote': typeof AccountRemoteRoute
   '/agent/$threadId': typeof AgentThreadIdRoute
@@ -327,6 +334,7 @@ export interface FileRoutesByTo {
   '/downloads': typeof DownloadsRoute
   '/logs': typeof LogsRoute
   '/onboarding': typeof OnboardingRoute
+  '/scheduled': typeof ScheduledRoute
   '/system-monitor': typeof SystemMonitorRoute
   '/account/remote': typeof AccountRemoteRoute
   '/agent/$threadId': typeof AgentThreadIdRoute
@@ -374,6 +382,7 @@ export interface FileRoutesById {
   '/downloads': typeof DownloadsRoute
   '/logs': typeof LogsRoute
   '/onboarding': typeof OnboardingRoute
+  '/scheduled': typeof ScheduledRoute
   '/system-monitor': typeof SystemMonitorRoute
   '/account/remote': typeof AccountRemoteRoute
   '/agent/$threadId': typeof AgentThreadIdRoute
@@ -422,6 +431,7 @@ export interface FileRouteTypes {
     | '/downloads'
     | '/logs'
     | '/onboarding'
+    | '/scheduled'
     | '/system-monitor'
     | '/account/remote'
     | '/agent/$threadId'
@@ -468,6 +478,7 @@ export interface FileRouteTypes {
     | '/downloads'
     | '/logs'
     | '/onboarding'
+    | '/scheduled'
     | '/system-monitor'
     | '/account/remote'
     | '/agent/$threadId'
@@ -514,6 +525,7 @@ export interface FileRouteTypes {
     | '/downloads'
     | '/logs'
     | '/onboarding'
+    | '/scheduled'
     | '/system-monitor'
     | '/account/remote'
     | '/agent/$threadId'
@@ -561,6 +573,7 @@ export interface RootRouteChildren {
   DownloadsRoute: typeof DownloadsRoute
   LogsRoute: typeof LogsRoute
   OnboardingRoute: typeof OnboardingRoute
+  ScheduledRoute: typeof ScheduledRoute
   SystemMonitorRoute: typeof SystemMonitorRoute
   AccountRemoteRoute: typeof AccountRemoteRoute
   AgentThreadIdRoute: typeof AgentThreadIdRoute
@@ -610,6 +623,13 @@ declare module '@tanstack/react-router' {
       path: '/system-monitor'
       fullPath: '/system-monitor'
       preLoaderRoute: typeof SystemMonitorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/scheduled': {
+      id: '/scheduled'
+      path: '/scheduled'
+      fullPath: '/scheduled'
+      preLoaderRoute: typeof ScheduledRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -921,6 +941,7 @@ const rootRouteChildren: RootRouteChildren = {
   DownloadsRoute: DownloadsRoute,
   LogsRoute: LogsRoute,
   OnboardingRoute: OnboardingRoute,
+  ScheduledRoute: ScheduledRoute,
   SystemMonitorRoute: SystemMonitorRoute,
   AccountRemoteRoute: AccountRemoteRoute,
   AgentThreadIdRoute: AgentThreadIdRoute,

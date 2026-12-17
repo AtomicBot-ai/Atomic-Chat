@@ -180,6 +180,7 @@ mod tests {
             ("obsidian", vec![Darwin, Linux]),
             ("pandoc", vec![Darwin, Linux, Win32]),
             ("pdf", vec![Darwin, Linux, Win32]),
+            ("schedule-task", vec![Darwin, Linux, Win32]),
             ("skill-creator", vec![Darwin, Linux, Win32]),
             ("wikipedia", vec![Darwin, Linux, Win32]),
             ("wttr-weather", vec![Darwin, Linux, Win32]),

@@ -1,19 +1,23 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import type { DiscoveredModel } from '@/services/providers/types'
 import { useServiceHub } from './useServiceHub'
 
 type UseProviderModelsState = {
-  models: string[]
+  models: DiscoveredModel[]
   loading: boolean
   error: string | null
   refetch: () => void
 }
 
-const modelsCache = new Map<string, { models: string[]; timestamp: number }>()
+const modelsCache = new Map<
+  string,
+  { models: DiscoveredModel[]; timestamp: number }
+>()
 const CACHE_DURATION = 5 * 60 * 1000 // 5 minutes
 
 export const useProviderModels = (provider?: ModelProvider): UseProviderModelsState => {
   const serviceHub = useServiceHub()
-  const [models, setModels] = useState<string[]>([])
+  const [models, setModels] = useState<DiscoveredModel[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const prevProviderKey = useRef<string>('')
@@ -58,7 +62,7 @@ export const useProviderModels = (provider?: ModelProvider): UseProviderModelsSt
     try {
       const fetchedModels = await serviceHub.providers().fetchModelsFromProvider(provider)
       if (currentRequestId !== requestIdRef.current) return
-      const sortedModels = fetchedModels.sort((a, b) => a.localeCompare(b))
+      const sortedModels = [...fetchedModels].sort((a, b) => a.id.localeCompare(b.id))
 
       setModels(sortedModels)
 

@@ -154,6 +154,7 @@ describe('creating a task', () => {
         params: { threadId: 'task' },
       })
     )
+    expect(useAgentMode.getState().getApprovalMode('task')).toBe('skip')
     expect(useInitialMessage.getState().consume('task')?.text).toBe(
       'Review this project'
     )
@@ -164,7 +165,7 @@ describe('creating a task', () => {
     modes.setPlanMode('existing', true)
     modes.setPlanMode(taskDraftKey(), true)
     modes.setPlanMode(taskDraftKey(project.id), true)
-    modes.chooseApprovalMode('existing', 'skip')
+    modes.chooseApprovalMode('existing', 'manual')
 
     expect(startNewChat()).toBe('/agent')
     expect(useAgentMode.getState().planModes).toEqual({
@@ -176,7 +177,7 @@ describe('creating a task', () => {
     render(<TaskComposer project={project} />)
     fireEvent.click(screen.getByRole('button'))
     await waitFor(() => expect(navigate).toHaveBeenCalled())
-    expect(modes.getApprovalMode('task')).toBe('skip')
+    expect(modes.getApprovalMode('task')).toBe('manual')
     expect(useAgentMode.getState().planModes).toEqual({ existing: true })
   })
 

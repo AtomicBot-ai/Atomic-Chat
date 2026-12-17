@@ -98,6 +98,7 @@ In Remote Model Providers:
 	- [ ] Anthropic
 	- [ ] Cohere
 	- [ ] OpenRouter
+	- [ ] OrcaRouter (when available in the cloud provider registry)
 	- [ ] Mistral
 	- [ ] Groq
 	- [ ] Gemini

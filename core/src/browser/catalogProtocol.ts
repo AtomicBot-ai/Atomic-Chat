@@ -7,6 +7,7 @@ export interface AtomicCatalogEntry {
     path: string
     size: number
     sha256?: string
+    modelscope_revision?: string
     model_id?: string
     lazy_tensor_bytes?: number
   }>
@@ -87,6 +88,10 @@ export function parseAtomicModelCatalog(value: unknown): AtomicModelCatalog {
           file.path.split(/[\\/]/).some((part) => !part || part === '.' || part === '..') ||
           !Number.isSafeInteger(file.size) ||
           (file.size as number) < 0 ||
+          (file.modelscope_revision !== undefined &&
+            (typeof file.modelscope_revision !== 'string' ||
+              !ATOMIC_COMMIT_RE.test(file.modelscope_revision) ||
+              !file.sha256)) ||
           (file.sha256 !== undefined &&
             (typeof file.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(file.sha256)))
         )

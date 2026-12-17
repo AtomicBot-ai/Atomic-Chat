@@ -10,7 +10,8 @@
 
 import { toast } from 'sonner'
 import { useModelProvider } from '@/hooks/useModelProvider'
-import { getModelCapabilities } from '@/lib/models'
+import { modelFromListing } from '@/lib/models'
+import type { DiscoveredModel } from '@/services/providers/types'
 import type { ServiceHub } from '@/services'
 import { useProviderModelFetchStore } from '@/stores/provider-model-fetch-store'
 import { useProviderRegistryStore } from '@/stores/provider-registry-store'
@@ -26,6 +27,29 @@ type Translate = (key: string, options?: Record<string, unknown>) => string
 export function deletedModelIds(): Set<string> {
   const { deletedModels } = useModelProvider.getState()
   return new Set(Array.isArray(deletedModels) ? deletedModels : [])
+}
+
+// Manual refresh and loopback auto-discovery must also update known ids.
+export function mergeProviderModels(
+  provider: ModelProvider,
+  listing: DiscoveredModel[]
+): Model[] {
+  const deleted = deletedModelIds()
+  const byId = new Map<string, Model>()
+  for (const model of provider.models) {
+    if (model.id && !byId.has(model.id)) byId.set(model.id, model)
+  }
+  let changed = false
+  for (const entry of listing) {
+    if (deleted.has(entry.id)) continue
+    const saved = byId.get(entry.id)
+    const model = modelFromListing(provider.provider, entry, saved)
+    if (model !== saved) {
+      byId.set(entry.id, model)
+      changed = true
+    }
+  }
+  return changed ? Array.from(byId.values()) : provider.models
 }
 
 export type RefreshProviderModelsParams = {
@@ -88,7 +112,7 @@ export async function refreshProviderModels({
     // expose hundreds of junk/internal IDs at /v1/models). When the flag is
     // explicitly false we show the curated registry list only and skip the
     // live probe. Missing/true keeps the hybrid behavior.
-    let liveNewModels: Model[] = []
+    let liveModels: DiscoveredModel[] = []
     let liveFetchError: Error | null = null
     const registrySupportsListing =
       registryProvider?.supports_model_listing !== false
@@ -98,7 +122,7 @@ export async function refreshProviderModels({
       registrySupportsListing
     ) {
       try {
-        const liveModelIds = await serviceHub
+        liveModels = await serviceHub
           .providers()
           .fetchModelsFromProvider(provider)
 
@@ -108,20 +132,13 @@ export async function refreshProviderModels({
           ...existingIds,
           ...(registryProvider?.models ?? []).map((m) => m.id),
         ])
-        liveNewModels = liveModelIds
-          .filter((id) => !afterRegistryIds.has(id) && !deletedIds.has(id))
-          .map((id) => ({
-            id,
-            model: id,
-            name: id,
-            capabilities: getModelCapabilities(provider.provider, id),
-            version: '1.0',
-          }))
-
-        if (liveNewModels.length > 0) newCount += liveNewModels.length
+        const added = liveModels.filter(
+          ({ id }) => !afterRegistryIds.has(id) && !deletedIds.has(id)
+        ).length
+        newCount += added
 
         console.info(
-          `[providers:${provider.provider}] live /models: ${liveModelIds.length} total, ${liveNewModels.length} new`
+          `[providers:${provider.provider}] live /models: ${liveModels.length} total, ${added} new`
         )
         useProviderModelFetchStore
           .getState()
@@ -157,18 +174,12 @@ export async function refreshProviderModels({
     // silently dropped them (toast said "Added N" but the list stayed empty).
     // updateProvider operates on current state and works for both registry
     // and custom providers.
-    if (liveNewModels.length > 0) {
+    if (liveModels.length > 0) {
       const current =
         useModelProvider.getState().getProviderByName(provider.provider) ??
         provider
-      // Dedupe by id (first-seen wins) so both newly fetched duplicates and
-      // any duplicates already persisted from an earlier refresh collapse to
-      // a single row.
-      const byId = new Map<string, Model>()
-      for (const m of [...current.models, ...liveNewModels]) {
-        if (m.id && !byId.has(m.id)) byId.set(m.id, m)
-      }
-      updateProvider(provider.provider, { models: Array.from(byId.values()) })
+      const models = mergeProviderModels(current, liveModels)
+      if (models !== current.models) updateProvider(provider.provider, { models })
     }
 
     if (newCount > 0) {

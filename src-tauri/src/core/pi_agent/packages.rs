@@ -286,6 +286,21 @@ pub async fn pi_packages_install<R: Runtime>(
     Ok(pkg)
 }
 
+fn set_install_dir(command: &mut tokio::process::Command, dir: &Path, windows: bool) {
+    // Pi appends "npm" to PI_CODING_AGENT_DIR for Bun's --cwd. Bun fails to
+    // link packages when that argument carries a Windows verbatim prefix.
+    let plain = if windows {
+        dir.to_str()
+            .map(crate::core::system::windows_path::strip_verbatim_prefix)
+            // Other namespaces such as \\?\Volume{...} have no plain equivalent.
+            .filter(|path| path.starts_with(r"\\") || path.get(1..3) == Some(r":\"))
+    } else {
+        None
+    };
+    let dir = plain.as_deref().map(Path::new).unwrap_or(dir);
+    command.current_dir(dir).env("PI_CODING_AGENT_DIR", dir);
+}
+
 async fn install(
     root: &Path,
     mut command: tokio::process::Command,
@@ -315,9 +330,8 @@ async fn install(
                 .map_err(|e| e.to_string())?,
         )?;
     }
+    set_install_dir(&mut command, &agent_dir, cfg!(windows));
     command
-        .current_dir(&agent_dir)
-        .env("PI_CODING_AGENT_DIR", &agent_dir)
         .env("npm_config_ignore_scripts", "true")
         .env("PI_SKIP_VERSION_CHECK", "1")
         .args(["install", &format!("npm:{name}@{version}")])
@@ -489,6 +503,32 @@ mod tests {
             ("-g", "1.0.0"),
         ] {
             assert!(check_spec(name, version).is_err());
+        }
+    }
+
+    #[test]
+    fn pi_install_uses_plain_windows_paths_for_bun() {
+        for (input, expected) in [
+            (
+                r"\\?\C:\Atomic Chat\pi-packages\staging-1",
+                r"C:\Atomic Chat\pi-packages\staging-1",
+            ),
+            (
+                r"\\?\UNC\server\share\staging-2",
+                r"\\server\share\staging-2",
+            ),
+            (r"C:\Atomic Chat\staging-3", r"C:\Atomic Chat\staging-3"),
+            (r"\\?\Volume{abc}\staging-4", r"\\?\Volume{abc}\staging-4"),
+        ] {
+            let mut command = tokio::process::Command::new("pi.exe");
+            set_install_dir(&mut command, Path::new(input), true);
+            let command = command.as_std();
+            assert_eq!(command.get_current_dir(), Some(Path::new(expected)));
+            let agent_dir = command
+                .get_envs()
+                .find(|(key, _)| *key == "PI_CODING_AGENT_DIR")
+                .and_then(|(_, value)| value);
+            assert_eq!(agent_dir, Some(std::ffi::OsStr::new(expected)));
         }
     }
 

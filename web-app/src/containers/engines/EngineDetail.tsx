@@ -34,7 +34,7 @@ import { isOnboardingPending } from '@/lib/onboarding'
 import { captureProviderKeyConfigured } from '@/lib/onboarding-telemetry'
 import { buildApiKeyUpdate } from '@/lib/provider-api-key'
 import {
-  deletedModelIds,
+  mergeProviderModels,
   refreshProviderModels,
 } from '@/lib/refresh-provider-models'
 import {
@@ -122,7 +122,6 @@ import { toast } from 'sonner'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isKnownProvider } from '@/stores/provider-registry-store'
 import { EMBEDDING_MODEL_ID } from '@/constants/models'
-import { getModelCapabilities } from '@/lib/models'
 import { useModelLoad } from '@/hooks/useModelLoad'
 import { stopAllLocalModelsByUser, switchToModel } from '@/utils/switchModel'
 import { useLlamacppDevices } from '@/hooks/useLlamacppDevices'
@@ -794,7 +793,7 @@ export function EngineDetail({
       const load = async () => {
         setRefreshingModels(true)
         try {
-          const liveIds = await serviceHub
+          const listing = await serviceHub
             .providers()
             .fetchModelsFromProvider(prov)
           if (cancelled) return
@@ -804,22 +803,9 @@ export function EngineDetail({
           // earlier snapshot back would undo that. Only `models` is written.
           const current =
             useModelProvider.getState().getProviderByName(providerName) ?? prov
-          const existing = new Set(current.models.map((m) => m.id))
-          const deleted = deletedModelIds()
-          const newModels = liveIds
-            .filter((id) => !existing.has(id) && !deleted.has(id))
-            .map((id) => ({
-              id,
-              model: id,
-              name: id,
-              capabilities: getModelCapabilities(current.provider, id),
-              version: '1.0',
-            }))
-
-          if (newModels.length > 0) {
-            updateProvider(current.provider, {
-              models: [...current.models, ...newModels],
-            })
+          const models = mergeProviderModels(current, listing)
+          if (models !== current.models) {
+            updateProvider(current.provider, { models })
           }
         } catch (err) {
           console.warn(

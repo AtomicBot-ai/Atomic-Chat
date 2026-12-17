@@ -1,3 +1,5 @@
+import { activeSparkProfile } from '@/lib/active-spark'
+import { SparkSettings } from './SparkSettings'
 import { useState, type ReactNode } from 'react'
 import { ChevronDown, PanelRight, RotateCcw } from 'lucide-react'
 import { IconChevronDown, IconCirclePlus } from '@tabler/icons-react'
@@ -115,9 +117,13 @@ export function RunSettingsPanel({
     !IS_IOS && !IS_ANDROID && context.provider?.provider === 'llamacpp-upstream'
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [createAssistantOpen, setCreateAssistantOpen] = useState(false)
-  const exposesLocalSampling = Boolean(
-    context.provider && isLocalEngineProvider(context.provider)
+  const spark = activeSparkProfile(
+    context.provider?.provider ?? '',
+    context.selectedModel
   )
+
+  const exposesLocalSampling =
+    !spark && Boolean(context.provider && isLocalEngineProvider(context.provider))
 
   // A new assistant made from here is meant for the chat at hand, so it
   // becomes the active one straight away instead of only landing in Settings.
@@ -292,7 +298,18 @@ export function RunSettingsPanel({
           </div>
 
           {/* Model: only local engines expose a context knob and load options. */}
-          {(showContext || showDrafter) &&
+          {spark && context.selectedModel && (
+            <Section title={t('chat:runSettings.model')}>
+              <SparkSettings
+                key={context.selectedModel.id}
+                model={context.selectedModel}
+                profile={spark}
+                disabled={chatActive || isGenerating}
+              />
+            </Section>
+          )}
+          {!spark &&
+            (showContext || showDrafter) &&
             context.provider &&
             context.selectedModel && (
               <Section title={t('chat:runSettings.model')}>

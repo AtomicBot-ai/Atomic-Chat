@@ -34,7 +34,8 @@ type ThreadState = {
     assistant?: Assistant,
     projectMetadata?: { id: string; name: string; updated_at: number },
     isTemporary?: boolean,
-    metadata?: Thread['metadata']
+    metadata?: Thread['metadata'],
+    background?: boolean
   ) => Promise<Thread>
   awaitThreadPersistence: (threadId: string) => Promise<void>
   updateCurrentThreadModel: (model: ThreadModel) => void
@@ -353,6 +354,8 @@ export const useThreads = create<ThreadState>()((set, get) => ({
     return get().threads[threadId]
   },
   setCurrentThreadId: (threadId) => {
+    // Both chat and agent routes can reopen the same thread after a background run.
+    if (threadId) useThreadReadStatus.getState().markRead(threadId)
     if (threadId !== get().currentThreadId) set({ currentThreadId: threadId })
   },
   createThread: async (
@@ -361,7 +364,8 @@ export const useThreads = create<ThreadState>()((set, get) => ({
     assistant,
     projectMetadata,
     isTemporary,
-    metadata
+    metadata,
+    background = false
   ) => {
     const newThread: Thread = {
       id: isTemporary ? TEMPORARY_CHAT_ID : ulid(),
@@ -390,7 +394,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
       const existingThreads = Object.values(state.threads)
       const reorderedThreads = [newThread, ...existingThreads]
       get().setThreads(reorderedThreads)
-      return { currentThreadId: newThread.id }
+      return background ? {} : { currentThreadId: newThread.id }
     })
 
     if (isTemporary) {

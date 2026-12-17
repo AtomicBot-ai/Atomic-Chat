@@ -153,3 +153,25 @@ it('does not persist an MLX plan if HF substitutes the selected commit', async (
   ).rejects.toThrow('another MLX model commit')
   expect(readAtomicDownloadPlan('request:mlx/substituted')).toBeUndefined()
 })
+
+it('uses the pinned MLX tree including tokenizer and config without a live HF request', async () => {
+  const { atomicModelCatalogBaseline } = await import('@janhq/core')
+  const repo = 'AtomicChat/Qwen3.6-27B-MLX-4bit'
+  const entry = atomicModelCatalogBaseline().models['chat:' + repo]
+  const fetchHuggingFaceRepo = vi.fn().mockRejectedValue(new Error('offline'))
+  const service = { fetchHuggingFaceRepo } as unknown as ModelsService
+  const result = await mlxDownloadOptions(
+    service,
+    'offline',
+    repo,
+    false,
+    undefined,
+    String(entry.definition.revision)
+  )
+  expect(fetchHuggingFaceRepo).not.toHaveBeenCalled()
+  expect(result.files.map((file) => file.filename)).toEqual(
+    expect.arrayContaining(['config.json', 'tokenizer.json'])
+  )
+  expect(result.files.every((file) => file.sha256?.length === 64)).toBe(true)
+  expect(result.files.length + 1).toBe(entry.files?.length)
+})

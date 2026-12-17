@@ -107,7 +107,9 @@
     }
   },
   "overview": {
+    "unavailable": "此裝置上無法使用",
     "updateStatus": {
+      "unavailable": "無法使用",
       "noActiveBuild": "無啟用中的建置"
     }
   },

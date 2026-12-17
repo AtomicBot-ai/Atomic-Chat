@@ -9,13 +9,14 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-588 records, 2026-05-19 → 2026-12-15.
+608 records, 2026-05-19 → 2026-12-16.
 
 ---
 
 ## Load-bearing — read before touching platform / provider / agent code
 
-- **2026-12-15** — [Include the selected DeepSeek vision projector and keep DSpark optional](2026-12-15-maya-projector-download.md)
+- **2026-12-15** — [Execute one occurrence and checkpoint its result](2026-12-15-execute-one-scheduled-step.md)
+- **2026-12-15** — [Guide scheduling requests with a bundled skill](2026-12-15-guide-agent-scheduling.md)
 - **2026-12-15** — [Show SSD streaming for Maya weights in the Hub](2026-12-15-maya-hub-streaming.md)
 - **2026-12-15** — [Scope Maya settings to DeepSeek loads](2026-12-15-scope-maya-settings-to-deepseek-loads.md)
 - **2026-12-11** — [Version the Qwen4 catalog entry for CUDA support](2026-12-11-version-strata-qwen4-catalog-entry.md)
@@ -102,8 +103,10 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-02** — [Add a `/v1/responses` translation shim to the local proxy so Codex CLI works on llama.cpp models](2026-06-02-add-a-v1-responses-translation-shim-to-the-local-proxy-so-codex.md)
 - **2026-06-01** — [Add a "Launch" page to install + configure external coding agents / assistants against the local OpenAI-compatible API](2026-06-01-add-a-launch-page-to-install-configure-external-coding-agents.md)
 
-## Agent mode — autonomous loop, tools, skills, workspace (63)
+## Agent mode — autonomous loop, tools, skills, workspace (65)
 
+- **2026-12-14** — [Schedule desktop agent tasks locally](2026-12-14-schedule-desktop-agent-tasks.md)
+- **2026-12-14** — [Default new chats and agent tasks to Auto](2026-12-14-default-new-chats-to-auto.md)
 - **2026-12-09** — [Snapshot local Pi package imports](2026-12-09-import-custom-pi-packages.md)
 - **2026-12-10** — [Enable installed Pi packages by default](2026-12-10-enable-installed-pi-packages.md)
 - **2026-12-09** — [Load selected Pi packages per chat](2026-12-09-load-selected-pi-packages.md)
@@ -267,7 +270,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-05-22** — [Ship `janhq/llama.cpp` cudart DLLs with every Windows CUDA backend](2026-05-22-ship-janhq-llama-cpp-cudart-dlls-with-every-windows-cuda-backend.md)
 - **2026-05-19** — [Windows uses upstream `ggml-org/llama.cpp`, not the TurboQuant fork](2026-05-19-windows-uses-upstream-ggml-org-llama-cpp-not-the-turboquant-fork.md)
 
-## Models, Hub & downloads (60)
+## Models, Hub & downloads (61)
+
+- **2026-12-15** — [Retry identical public model files on ModelScope](2026-12-15-retry-public-model-files-on-modelscope.md)
 
 - **2026-12-07** — [Curate three onboarding downloads per hardware tier](2026-12-07-curate-three-onboarding-downloads-per-tier.md)
 
@@ -340,7 +345,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-04** — [Recover from unsupported multimodal projector (`gemma4a`) by falling back to text-only instead of crashing the load (issue #44)](2026-06-04-recover-from-unsupported-multimodal-projector-gemma4a-by.md)
 - **2026-05-27** — [Replace `janhq/model-catalog` + Fuse.js with curated `AtomicBot-ai/atomic-chat-model-catalog` and a pre-built MiniSearch index](2026-05-27-replace-janhq-model-catalog-fuse-js-with-curated-atomicbot-ai.md)
 
-## Local API server & OpenAI compatibility (23)
+## Local API server & OpenAI compatibility (24)
+
+- **2026-12-16** — [Replace ChatGPT request adaptation in both clients](2026-12-16-replace-chatgpt-request-adaptation.md)
 
 - **2026-11-26** — [Use the OpenAI-compatible tool default for custom endpoints](2026-11-26-default-tool-calls-for-custom-endpoints.md)
 
@@ -444,8 +451,9 @@ decision is reversed, add a new one that says which record it supersedes.
 ## UI / UX (2)
 - **2026-10-20** — [Show hosted providers on Cloud and the user's own servers on Custom Endpoint](2026-10-20-show-hosted-providers-on-cloud-and-own-servers-on-custom-endpoint.md)
 - **2026-10-20** — [List everything downloaded on a Downloads page](2026-10-20-list-everything-downloaded-on-a-downloads-page.md)
-## UI / UX (135)
+## UI / UX (136)
 
+- **2026-12-14** — [List unavailable engines separately in Models Hub](2026-12-14-list-unavailable-engines.md)
 - **2026-12-11** — [Recommend hardware-specific models on first run](2026-12-11-recommend-hardware-models-on-first-run.md)
 - **2026-12-10** — [Choose a model and engine on first run](2026-12-10-choose-model-and-engine-on-first-run.md)
 - **2026-11-05** — [Link to an engine's settings on its unfolded row](2026-11-05-link-to-an-engines-settings-on-its-unfolded-row.md) — the picker's gear, Logs, Hub install and update links open Inference engines with the row unfolded; the engine's page keeps only its models; supersedes in part 2026-10-20.
@@ -699,3 +707,6 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-11-23** — [Compact chat history instead of growing the window](2026-11-23-compact-chat-history-instead-of-growing-the-window.md)
 - **2026-11-24** — [Let the core size the default window](2026-11-24-let-the-core-size-the-default-window.md) (supersedes 2026-06-15 MLX 16K default)
 - **2026-12-11** — [Recover PDF extractor panics in release builds](2026-12-11-recover-pdf-extractor-panics.md)
+- **2026-12-16** — [Let users open Atomic Chat during engine installation](2026-12-16-background-engine-setup.md)
+- **2026-12-16** — [Offer pinned NVIDIA recipes on RTX Spark](2026-12-16-rtx-spark.md)
+- **2026-12-17** — [Use installed capacity for RTX Spark onboarding](2026-12-17-rtx-spark-memory.md)

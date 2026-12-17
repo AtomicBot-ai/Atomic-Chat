@@ -152,21 +152,12 @@ it('uses SSD streaming only for a Maya catalog selection and keeps the full shar
     sha256: String(part).repeat(64),
   }))
   const catalog = structuredClone(atomicModelCatalogBaseline())
-  const projector = { path: 'mmproj-Example-BF16.gguf', size: 1024 ** 3, sha256: 'b'.repeat(64) }
-  const draft = { path: 'Example-DSpark.gguf', size: 8 * 1024 ** 3, sha256: 'c'.repeat(64) }
   catalog.models[model] = {
     kind: 'chat',
     format: 'gguf',
     definition: { model_name: repo, revision: 'a'.repeat(40) },
-    variants: {
-      selected: {
-        runtime: 'maya-ds4',
-        files: files.map((f) => f.path),
-        projector: projector.path,
-        dspark: draft.path,
-      },
-    },
-    files: [...files, draft, { ...projector, path: 'mmproj-other.gguf' }, projector],
+    variants: { selected: { runtime: 'maya-ds4', files: files.map((f) => f.path) } },
+    files,
   }
   catalog.collections['atomic-engine-models'].entries!.push({ model, variant: 'selected' })
 
@@ -175,13 +166,9 @@ it('uses SSD streaming only for a Maya catalog selection and keeps the full shar
   const maya = cards.get(repo.toLowerCase())!
   const standard = catalogChatModel(repo, catalog)!
   expect(maya.quants).toHaveLength(1)
-  expect(maya.mmproj_models).toHaveLength(1)
-  expect(maya.mmproj_models?.[0].path).toBe(
-    'https://huggingface.co/' + repo + '/resolve/' + 'a'.repeat(40) + '/' + projector.path
-  )
   expect(hubModelFacts(maya, { budgetBytes })).toMatchObject({
     fit: 'streaming',
-    sizeBytes: 273 * 1024 ** 3,
+    sizeBytes: 272 * 1024 ** 3,
   })
   expect(modelFitsBudget(maya, budgetBytes)).toBe(true)
   expect(hubModelFacts(standard, { budgetBytes }).fit).toBe('no')

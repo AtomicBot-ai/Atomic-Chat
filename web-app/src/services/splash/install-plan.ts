@@ -14,7 +14,7 @@ import type { CatalogModel } from '@/services/models/types'
 type InstallFile = SplashFileInput & {
   sha256_source?: 'hf-lfs' | 'hf-lfs-etag' | 'hf-git-blob'
   source_oid?: string
-  source?: { repo: string; revision: string; path: string }
+  source?: { repo: string; revision: string; path: string; public?: boolean }
 }
 
 export interface SplashInstallPlan {
@@ -92,7 +92,7 @@ export function splashInstallPlan(
       relative_path: install_path ?? path,
       ...(knownPath || folder
         ? { local_path: knownPath ?? `${folder?.replace(/\/+$/, '')}/${path}` }
-        : { source: { repo: source.repo, revision: source.revision, path } }),
+        : { source: { repo: source.repo, revision: source.revision, path, ...(source.access === 'public' && { public: true }) } }),
     }))
   }
 

@@ -16,7 +16,7 @@
           "role": "user"
         }
       ],
-      "instructions": "You are operating inside Atomic Chat. Follow the user's instructions, use only tools supplied in this request, and return concise, accurate results.\n\nbe brief",
+      "instructions": "Answer the user directly in Atomic Chat. Keep replies focused and flag uncertainty. You can call the tools listed for this turn and no others. If none are available, reply in text.\n\nbe brief",
       "model": "gpt-5",
       "parallel_tool_calls": true,
       "prompt_cache_key": "11111111-2222-3333-4444-555555555555",
@@ -87,7 +87,7 @@
   },
   "name": "upstream_request_without_account",
   "source": {
-    "commit": "6ee6e471782c8f32b0c63824f8174fef9c1990d6",
+    "commit": "a6a369e8e6de138ceae221ad517ae04b7ee43132",
     "file": "src-tauri/src/core/server/chatgpt_route.rs"
   }
 }

@@ -35,6 +35,8 @@ import {
   offeredChatExecToolNames,
   runChatExecToolCall,
 } from '@/lib/chat-exec-tools'
+import { useOnboardingStore } from '@/stores/onboarding-store'
+import { chatChoiceForEngine, findChatModel } from '@/lib/onboarding/jobs'
 import { useDeferredFirstSend } from '@/stores/deferred-first-send-store'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import { switchToModel } from '@/utils/switchModel'
@@ -94,6 +96,38 @@ export function DeferredFirstSendProvider() {
   const providers = useModelProvider((state) => state.providers)
   const selectedProvider = useModelProvider((state) => state.selectedProvider)
   const selectedModel = useModelProvider((state) => state.selectedModel)
+  const run = useOnboardingStore((state) =>
+    queued?.onboardingRun != null ? state : null
+  )
+  const draftChanged = usePrompt(
+    (state) =>
+      !!run &&
+      !!queued?.composerKey &&
+      state.getDraft(queued.composerKey) !== queued.prompt
+  )
+  const target =
+    run && !run.engineSetup
+      ? findChatModel(
+          chatChoiceForEngine(run.choice, run.engineProvider),
+          providers
+        )
+      : null
+  const setupModel = target?.modelId
+  const setupProvider = target?.provider
+  const holdSetup = !!run && !target
+  const cancelSetup =
+    !!run &&
+    (run.phase === 'active' ||
+      run.startedAt !== queued?.onboardingRun ||
+      !run.choice ||
+      draftChanged ||
+      (!!selectedModel &&
+        (selectedModel.id !== setupModel ||
+          selectedProvider !== setupProvider)) ||
+      (!target &&
+        !run.engineSetup &&
+        run.choice.source === 'download' &&
+        !run.jobs.some((job) => job.kind === 'chat')))
   const activeModels = useAppState((state) => state.activeModels)
   const resumableDownloads = useDownloadStore(
     (state) => state.resumableDownloads
@@ -279,19 +313,34 @@ export function DeferredFirstSendProvider() {
     }
   }, [clearQueue, queued, resumableDownloads])
 
+  useEffect(() => {
+    if (!queued || cancelSetup) startingIdRef.current = null
+    if (queued && cancelSetup) clearQueue(queued.id)
+  }, [cancelSetup, clearQueue, queued])
+
   // The import itself remains library-only. Only this exact queued model gets
   // selected and started, because pressing Send supplied explicit intent.
   useEffect(() => {
-    if (!queued || worker || startingIdRef.current) return
+    if (!queued || worker || startingIdRef.current || holdSetup || cancelSetup)
+      return
     // The home composer owns the fast path and can hand the turn to the full
     // ThreadDetail flow. This provider is the fallback once navigation unmounts
     // that composer; standing down here also avoids two simultaneous starts.
     if (claimedId === queued.id) return
-    if (!queued.project && window.location.pathname === route.home) return
+    if (
+      !setupModel &&
+      !queued.project &&
+      window.location.pathname === route.home
+    )
+      return
 
-    for (const expectedId of queued.downloadModelIds) {
-      const provider = providers.find((entry) =>
-        entry.models.some((model) => matchesModelId(model.id, expectedId))
+    for (const expectedId of setupModel
+      ? [setupModel]
+      : queued.downloadModelIds) {
+      const provider = providers.find(
+        (entry) =>
+          (!setupProvider || setupProvider === entry.provider) &&
+          entry.models.some((model) => matchesModelId(model.id, expectedId))
       )
       const model = provider?.models.find((entry) =>
         matchesModelId(entry.id, expectedId)
@@ -305,24 +354,39 @@ export function DeferredFirstSendProvider() {
       void switchToModel({
         modelId: model.id,
         providerName: provider.provider,
+        ...(setupProvider && { updateCurrentThread: false }),
         serviceHub,
       }).catch((error) => {
         startingIdRef.current = null
+        if (setupProvider) clearQueue(queued.id)
         console.error('[DeferredFirstSend] failed to start model', error)
       })
       return
     }
-  }, [claimedId, providers, queued, serviceHub, worker])
+  }, [
+    claimedId,
+    clearQueue,
+    providers,
+    queued,
+    serviceHub,
+    worker,
+    holdSetup,
+    cancelSetup,
+    setupModel,
+    setupProvider,
+  ])
 
   // Once the selected local model is actually serving, create the chat and
   // hand it to the background session. Route movement is decided at this
   // moment: New Chat follows the new conversation; every other page stays put.
   useEffect(() => {
-    if (!queued || worker || !selectedModel?.id) return
+    if (!queued || worker || !selectedModel?.id || holdSetup || cancelSetup)
+      return
     // New Chat is still mounted and sends this one itself.
     if (claimedId === queued.id) return
     if (!activeModels.includes(selectedModel.id)) return
     if (
+      !setupModel &&
       !queued.downloadModelIds.some((id) =>
         matchesModelId(selectedModel.id, id)
       )
@@ -387,6 +451,9 @@ export function DeferredFirstSendProvider() {
     }
   }, [
     activeModels,
+    cancelSetup,
+    holdSetup,
+    setupModel,
     claimedId,
     clearQueue,
     queued,

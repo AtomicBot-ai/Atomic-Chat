@@ -24,7 +24,11 @@ describe('useProviderModels', () => {
     models: [],
   }
 
-  const mockModels = ['gpt-4', 'gpt-3.5-turbo', 'gpt-4-turbo']
+  const mockModels = [
+    { id: 'gpt-4', contextLength: 8192 },
+    { id: 'gpt-3.5-turbo' },
+    { id: 'gpt-4-turbo' },
+  ]
 
   let fetchModelsSpy: ReturnType<typeof vi.fn>
 
@@ -67,9 +71,9 @@ describe('useProviderModels', () => {
 
     await waitFor(() => {
       expect(result.current.models).toEqual([
-        'gpt-3.5-turbo',
-        'gpt-4',
-        'gpt-4-turbo',
+        mockModels[1],
+        mockModels[0],
+        mockModels[2],
       ])
     })
 
@@ -88,9 +92,9 @@ describe('useProviderModels', () => {
     await waitFor(
       () => {
         expect(result.current.models).toEqual([
-          'gpt-3.5-turbo',
-          'gpt-4',
-          'gpt-4-turbo',
+          mockModels[1],
+          mockModels[0],
+          mockModels[2],
         ])
         expect(result.current.loading).toBe(false)
       },

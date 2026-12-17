@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { localStorageKey } from '@/constants/localStorage'
 import { getServiceHub } from '@/hooks/useServiceHub'
+import { isEngineExcluded } from '@/lib/platform/engine'
 import { modelSettings } from '@/lib/predefined'
 import { DEFAULT_CTX_LEN } from '@janhq/core'
 import { LOCAL_LLAMACPP_PROVIDER } from '@/lib/utils'
@@ -124,12 +125,15 @@ export const useModelProvider = create<ModelProviderState>()(
           // filtered out of the merge here. `llamacpp-upstream` stays the
           // default selection; the user picks turboquant explicitly in
           // Settings → Model Providers.
-          const incoming = providers
+          const incoming = providers.filter((p) => !isEngineExcluded(p.provider))
           const existingProviders = state.providers
             // Filter out legacy cortex `llama.cpp` provider for migration
             // Can remove after a couple of releases
             .filter((e) => e.provider !== 'llama.cpp')
-            .filter((e) => !WITHDRAWN_PROVIDERS.has(e.provider))
+            .filter(
+              (e) =>
+                !WITHDRAWN_PROVIDERS.has(e.provider) && !isEngineExcluded(e.provider)
+            )
             .map((provider) => {
               return {
                 ...provider,
@@ -202,6 +206,10 @@ export const useModelProvider = create<ModelProviderState>()(
               return {
                 ...model,
                 settings: settings,
+                ...(model.rtxSparkRecipe &&
+                model.rtxSparkRecipe === persistedModel?.rtxSparkRecipe
+                  ? { sparkOverrides: persistedModel.sparkOverrides }
+                  : {}),
                 capabilities:
                   mergedCapabilities.length > 0
                     ? mergedCapabilities
@@ -265,7 +273,8 @@ export const useModelProvider = create<ModelProviderState>()(
             // real selection existed, however, provider and model are one
             // atomic selection and must be cleared together when invalidated.
             selectedProvider:
-              state.selectedModel && !nextSelectedModel
+              isEngineExcluded(state.selectedProvider) ||
+              (state.selectedModel && !nextSelectedModel)
                 ? ''
                 : state.selectedProvider,
             selectedModel: nextSelectedModel,
@@ -385,6 +394,7 @@ export const useModelProvider = create<ModelProviderState>()(
         }))
       },
       addProvider: (provider: ModelProvider) => {
+        if (isEngineExcluded(provider.provider)) return
         set((state) => ({
           providers: [...state.providers, provider],
         }))
@@ -406,6 +416,17 @@ export const useModelProvider = create<ModelProviderState>()(
     {
       name: localStorageKey.modelProvider,
       storage: createJSONStorage(() => localStorage),
+      merge: (saved, current) => {
+        const state = { ...current, ...(saved as Partial<ModelProviderState>) }
+        state.providers = state.providers.filter(
+          (p) => !isEngineExcluded(p.provider)
+        )
+        if (isEngineExcluded(state.selectedProvider)) {
+          state.selectedProvider = ''
+          state.selectedModel = null
+        }
+        return state
+      },
       migrate: (persistedState: unknown, version: number) => {
         const state = persistedState as ModelProviderState & {
           providers: Array<

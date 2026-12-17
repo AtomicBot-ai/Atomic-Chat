@@ -27,13 +27,16 @@ const provider = {
   models: [],
 } as unknown as ProviderObject
 
-const run = (liveIds: string[]) => {
+const run = (listing: Model[], models: Model[] = []) => {
   const updateProvider = vi.fn()
-  const fetchModelsFromProvider = vi.fn().mockResolvedValue(liveIds)
+  const fetchModelsFromProvider = vi.fn().mockResolvedValue(listing)
   return refreshProviderModels({
-    provider,
+    provider: { ...provider, models },
     serviceHub: {
-      providers: () => ({ getProviders: async () => [], fetchModelsFromProvider }),
+      providers: () => ({
+        getProviders: async () => [],
+        fetchModelsFromProvider,
+      }),
     } as never,
     setProviders: vi.fn(),
     updateProvider,
@@ -49,7 +52,9 @@ describe('refreshProviderModels with the registry unreachable', () => {
   })
 
   it("still asks the provider's own endpoint and adds what it lists", async () => {
-    const { updateProvider, fetchModelsFromProvider } = await run(['served-model'])
+    const { updateProvider, fetchModelsFromProvider } = await run([
+      { id: 'served-model' },
+    ])
 
     expect(fetchModelsFromProvider).toHaveBeenCalledTimes(1)
     expect(updateProvider.mock.calls[0]?.[1].models).toEqual([
@@ -60,6 +65,25 @@ describe('refreshProviderModels with the registry unreachable', () => {
     ])
     expect(mocks.toast.success).toHaveBeenCalledTimes(1)
     expect(mocks.toast.error).not.toHaveBeenCalled()
+  })
+
+  it('refreshes context for an existing id without replacing user settings', async () => {
+    const saved = {
+      id: 'served-model',
+      displayName: 'Custom',
+      capabilities: ['tools'],
+      settings: {
+        ctx_len: { controller_props: { value: 65536 } } as ProviderSetting,
+      },
+    }
+    const { updateProvider } = await run(
+      [{ id: saved.id, contextLength: 262144 }],
+      [saved]
+    )
+    expect(updateProvider.mock.calls[0]?.[1].models).toEqual([
+      { ...saved, contextLength: 262144 },
+    ])
+    expect(mocks.toast.success).not.toHaveBeenCalled()
   })
 
   it('says the registry could not be asked when nothing new turned up', async () => {
@@ -80,15 +104,18 @@ describe('refreshProviderModels with deleted models', () => {
   })
 
   it('does not bring back a model the user deleted while the endpoint still lists it', async () => {
-    const { updateProvider } = await run(['deleted-model', 'served-model'])
-
-    expect(updateProvider.mock.calls[0]?.[1].models.map((m: Model) => m.id)).toEqual([
-      'served-model',
+    const { updateProvider } = await run([
+      { id: 'deleted-model' },
+      { id: 'served-model' },
     ])
+
+    expect(
+      updateProvider.mock.calls[0]?.[1].models.map((m: Model) => m.id)
+    ).toEqual(['served-model'])
   })
 
   it('reports no new models when the endpoint only lists deleted ones', async () => {
-    const { updateProvider } = await run(['deleted-model'])
+    const { updateProvider } = await run([{ id: 'deleted-model' }])
 
     expect(updateProvider).not.toHaveBeenCalled()
     expect(mocks.toast.success.mock.calls[0]?.[1]).toEqual({

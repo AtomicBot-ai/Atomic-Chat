@@ -1,4 +1,4 @@
-import { showForbiddenDownload } from '@/lib/downloadAccessError'
+import { showDownloadAccessError } from '@/lib/downloadAccessError'
 import { Button } from '@/components/ui/button'
 import { route } from '@/constants/routes'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
@@ -214,8 +214,9 @@ export const ModelDownloadAction = ({
       ) {
         return
       }
-      if (showForbiddenDownload(variant.model_id, error, t)) {
-        clearResumableDownload(variant.model_id)
+      const accessError = showDownloadAccessError(variant.model_id, error, t)
+      if (accessError) {
+        if (accessError === 'forbidden') clearResumableDownload(variant.model_id)
         return
       }
       toast.error(t('hub:downloadFailed'), {

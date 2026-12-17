@@ -45,6 +45,11 @@ export type OnboardingPermissionResult = 'granted' | 'denied'
 export type OnboardingGuide = { path: 'endpoint' | 'agents'; hint: number }
 
 type OnboardingData = {
+  engineSetup: {
+    option: import('@/lib/onboarding/engines').EngineOption
+    status: 'running' | 'failed' | 'environment'
+    error?: string
+  } | null
   variant: OnboardingVariant
   phase: OnboardingPhase
   step: OnboardingStepId | null
@@ -92,6 +97,7 @@ type OnboardingState = OnboardingData & {
 }
 
 const initialData: OnboardingData = {
+  engineSetup: null,
   variant: ONBOARDING_FLOW,
   engineProvider: null,
   selectedEngine: null,
@@ -120,7 +126,12 @@ export const useOnboardingStore = create<OnboardingState>()(
         ),
       goTo: (step) => set({ step }),
       choose: (choice) =>
-        set({ choice, engineProvider: null, selectedEngine: null }),
+        set({
+          choice,
+          engineProvider: null,
+          selectedEngine: null,
+          engineSetup: null,
+        }),
       selectModelOption: (selectedModelKey) => set({ selectedModelKey }),
       enqueue: (job) =>
         set((state) => {
@@ -203,6 +214,11 @@ export const useOnboardingStore = create<OnboardingState>()(
         }
       },
       partialize: (state): OnboardingData => ({
+        // No installer survives a process exit. Offer an explicit retry on relaunch.
+        engineSetup:
+          state.engineSetup && state.phase === 'handedOff'
+            ? { option: state.engineSetup.option, status: 'failed' }
+            : null,
         variant: state.variant,
         engineProvider: state.engineProvider,
         selectedEngine: state.selectedEngine,

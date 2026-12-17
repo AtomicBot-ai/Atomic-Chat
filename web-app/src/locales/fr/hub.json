@@ -1,4 +1,6 @@
 {
+  "modelscopeFallback": "Poursuite du téléchargement depuis ModelScope",
+  "modelscopeUnavailable": "Hugging Face est indisponible et ModelScope n’a pas pu fournir un fichier identique. Réessayez plus tard.",
   "splash": {
     "allFormats": "Tous les formats",
     "installEngine": "Installer Splash",

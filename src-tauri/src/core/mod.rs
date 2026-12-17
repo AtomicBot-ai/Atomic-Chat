@@ -1,6 +1,8 @@
 pub mod account;
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
 pub mod pi_agent;
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
+pub mod scheduled_tasks;
 pub mod app;
 pub mod artifact;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]

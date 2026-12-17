@@ -1,3 +1,4 @@
+import { activeSparkProfile } from '../active-spark'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import {
   buildReasoningRequestFields,
@@ -34,6 +35,8 @@ export function piEffort(provider: string, model: Model) {
       null,
     ])
   )
+  if (activeSparkProfile(provider, model))
+    return { level: shownLevel ?? 'off', map, fields, supportsThinking: false }
   if (canDisable || !levels.length) delete map.off
   if (canDisable && model.reasoning?.offValue)
     map.off = model.reasoning.offValue

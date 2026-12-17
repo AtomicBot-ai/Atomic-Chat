@@ -21,12 +21,12 @@
 
 use super::disk::{disk_err_to_string, remove_file_best_effort, rename_retrying};
 use super::helpers::{
-    build_client_for_item, next_chunk_with_watchdog, request_download_response,
-    request_download_response_with_retry, retry_delay, sidecar_path, wait_for_retry,
-    DownloadRequestError, NextChunk, StageReporter, TransferTuning, MAX_STREAM_RETRIES,
-    RETRY_RESET_PROGRESS_BYTES,
+    next_chunk_with_watchdog, request_download_response_with_retry, retry_delay, sidecar_path,
+    wait_for_retry, DownloadRequestError, NextChunk, StageReporter, TransferTuning,
+    MAX_STREAM_RETRIES, RETRY_RESET_PROGRESS_BYTES,
 };
 use super::models::{DownloadEvent, DownloadItem, DownloadStage, ProgressTracker};
+use super::modelscope::Transport;
 use reqwest::header::HeaderMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -299,7 +299,7 @@ fn write_all_at(file: &std::fs::File, buf: &[u8], offset: u64) -> std::io::Resul
 struct Shared {
     plan: Mutex<Plan>,
     file: Arc<std::fs::File>,
-    client: reqwest::Client,
+    client: Transport,
     url: String,
     size: u64,
     tuning: TransferTuning,
@@ -386,13 +386,13 @@ async fn fetch_range(
                 let request = tokio::select! {
                     biased;
                     _ = shared.cancel.cancelled() => return Err(WorkerError::Cancelled),
-                    request = request_download_response(
-                        &shared.client,
+                    request = shared.client.get(
                         &shared.url,
                         from,
                         Some(end - 1),
                         shared.size,
                         shared.tuning.response_timeout,
+                        retry_count,
                     ) => request,
                 };
                 match request {
@@ -410,9 +410,10 @@ async fn fetch_range(
                     Err(DownloadRequestError::RestartRequired(error)) => {
                         return Err(WorkerError::Restart(error))
                     }
-                    Err(DownloadRequestError::Fatal(error)) => {
-                        return Err(WorkerError::Failed(error))
-                    }
+                    Err(
+                        DownloadRequestError::Fatal(error)
+                        | DownloadRequestError::Unavailable(error),
+                    ) => return Err(WorkerError::Failed(error)),
                 }
             }
         };
@@ -640,7 +641,7 @@ pub(super) async fn download<R: Runtime>(job: FileJob<'_, R>) -> Result<Segmente
         ),
     };
 
-    let client = build_client_for_item(item, job.header_map, true)?;
+    let client = Transport::new(item, job.header_map, true, job.stage)?;
 
     // The first range doubles as the probe: a server that ignores ranges
     // answers it with a 200, and the file goes the single-stream way.

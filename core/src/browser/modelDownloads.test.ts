@@ -7,6 +7,7 @@ import {
   saveAtomicDownloadPlan,
   beginAtomicModelPreparation,
   cancelAtomicModelPreparation,
+  configureAtomicModelDiscovery,
 } from './modelDownloads'
 import {
   atomicModelCatalogBaseline,
@@ -332,4 +333,144 @@ describe('unified catalog contract and fallback', () => {
     await loadAtomicModelCatalog({ fetch: request })
     expect(atomicModelCatalogStatus().source).toBe('baseline')
   })
+})
+
+describe('public ModelScope mirrors', () => {
+  it('uses the exact Hub commits for all shards and an independent projector offline', async () => {
+    const first = 'm-00001-of-00002.gguf'
+    const second = 'm-00002-of-00002.gguf'
+    const request = vi.fn().mockRejectedValue(new Error('offline'))
+    configureAtomicModelDiscovery((repo, revision) => {
+      if (repo === 'o/r' && revision === A)
+        return [first, second].map((path, i) => ({ path, size: 4 + i, sha256: HASH }))
+      if (repo === 'o/vision' && revision === B)
+        return [{ path: 'mmproj.gguf', size: 6, sha256: HASH }]
+    })
+    try {
+      const options = { fetch: request, expandGguf: true }
+      const url = `https://huggingface.co/o/r/resolve/${A}/${first}`
+      const projector = `https://huggingface.co/o/vision/resolve/${B}/mmproj.gguf`
+      const { files } = await prepareAtomicDownload(
+        [{ ...item(first), url }, { ...item('mmproj.gguf'), url: projector }],
+        options
+      )
+      expect(request).not.toHaveBeenCalled()
+      expect(files).toMatchObject([
+        { source: { path: first, revision: A }, size: 4, modelscope: 'auto' },
+        { source: { path: second, revision: A }, size: 5, modelscope: 'auto' },
+        { source: { path: 'mmproj.gguf', revision: B }, size: 6, modelscope: 'auto' },
+      ])
+      await expect(
+        prepareAtomicDownload([{ ...item(first), url: url.replace(A, B) }], options)
+      ).rejects.toThrow('offline')
+    } finally {
+      configureAtomicModelDiscovery(() => undefined)
+    }
+  })
+
+  it('prepares the bundled onboarding selection with HF offline and preserves its mirror on resume', async () => {
+    const repo = 'AtomicChat/Qwen3.5-4B-GGUF'
+    const entry = atomicModelCatalogBaseline().models['chat:' + repo]
+    const path = 'qwen35-4b-Q4_K_M.gguf'
+    const file = entry.files!.find((f) => f.path === path)!
+    const url = `https://huggingface.co/${repo}/resolve/${entry.definition.revision}/${path}`
+    const request = vi.fn().mockRejectedValue(new Error('offline'))
+    const plan = await atomicDownloadFiles(
+      'onboarding',
+      [{ url, save_path: 'model.gguf' }],
+      false,
+      { fetch: request, token: 'secret' }
+    )
+    expect(request).not.toHaveBeenCalled()
+    expect(file.modelscope_revision).toMatch(/^[a-f0-9]{40}$/)
+    expect(plan[0]).toMatchObject({
+      url,
+      size: file.size,
+      sha256: file.sha256,
+      modelscope: file.modelscope_revision,
+    })
+    expect(await atomicDownloadFiles('onboarding', [], true, { fetch: request })).toEqual(plan)
+    expect(JSON.stringify(readAtomicDownloadPlan('onboarding'))).not.toContain('secret')
+    await expect(
+      prepareAtomicDownload([{ url, save_path: 'm', sha256: HASH }], { fetch: request })
+    ).rejects.toThrow('hash disagrees')
+  })
+
+  it('uses the pinned component metadata for a multi-repository diffusion model', async () => {
+    const catalog = atomicModelCatalogBaseline()
+    const definition = catalog.models['diffusion:z-image'].definition
+    const source = definition.transformer as {
+      repo: string
+      revision: string
+      quants: Array<{ filename: string; sha256: string }>
+    }
+    const file = source.quants[0]
+    const url = `https://huggingface.co/${source.repo}/resolve/${source.revision}/${file.filename}`
+    const request = vi.fn().mockRejectedValue(new Error('offline'))
+    const plan = await prepareAtomicDownload([{ url, save_path: 'm' }], { fetch: request })
+    expect(request).not.toHaveBeenCalled()
+    expect(plan.files[0]).toMatchObject({ modelscope: 'auto', sha256: file.sha256 })
+  })
+
+  it.each([
+    ['o/r', false, false, 'auto'],
+    ['o/r-UnCensored', false, false, undefined],
+    ['o/r-abliterated', false, false, undefined],
+    ['o/r', true, false, undefined],
+    ['o/r', false, 'manual', undefined],
+  ] as const)(
+    'checks eligibility for %s private=%s gated=%s',
+    async (repo, hidden, gated, expected) => {
+      const request = vi.fn(async () =>
+        Response.json({
+          sha: A,
+          private: hidden,
+          gated,
+          siblings: [{ rfilename: 'm.gguf', lfs: { size: 2, sha256: HASH } }],
+        })
+      )
+      const files = await atomicDownloadFiles('job', [item('m.gguf', repo)], false, {
+        fetch: request,
+      })
+      expect(Reflect.get(files[0], 'modelscope')).toBe(expected)
+      expect(request).toHaveBeenCalledOnce()
+    }
+  )
+
+  it('keeps an independent projector on HF for Uncensored downloads', async () => {
+    const request = vi.fn(async () =>
+      Response.json({
+        sha: A,
+        private: false,
+        gated: false,
+        siblings: ['m.gguf', 'mmproj.gguf'].map((rfilename) => ({
+          rfilename,
+          lfs: { size: 2, sha256: HASH },
+        })),
+      })
+    )
+    const files = await atomicDownloadFiles(
+      'job',
+      [item('m.gguf', 'o/Uncensored'), item('mmproj.gguf', 'o/shared')],
+      false,
+      { fetch: request }
+    )
+    expect(files.every((file) => !('modelscope' in file))).toBe(true)
+  })
+})
+
+it('rejects a stale transfer when resuming an RTX Spark draft', async () => {
+  const draft = {
+    url: 'https://huggingface.co/o/r/resolve/' + A + '/draft.gguf',
+    save_path: 'spark-draft.gguf',
+    size: 10,
+    sha256: HASH,
+    purpose: 'draft',
+    source: { repo: 'o/r', revision: A, path: 'draft.gguf' },
+  }
+  saveAtomicDownloadPlan('spark', { version: 1, files: [draft] })
+  await expect(atomicDownloadFiles('spark', [draft], true)).resolves.toMatchObject([draft])
+  await expect(atomicDownloadFiles('spark', [{ ...draft, size: 20 }], true)).rejects.toThrow(
+    /transfer has changed/
+  )
 })

@@ -26,6 +26,10 @@ pub struct StartRequest {
     #[serde(default)]
     pub plan_mode: bool,
     #[serde(default)]
+    pub scheduled: bool,
+    #[serde(default)]
+    pub disable_skills: bool,
+    #[serde(default)]
     pub reasoning: bool,
     #[serde(default)]
     pub local_model: bool,
@@ -184,6 +188,9 @@ pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option
     // A resumed Pi transcript may restore the preceding turn's declared tools.
     // Apply the host's current selection both at startup and after session restore.
     let mut tools = vec![String::from("ask_user")];
+    if !request.plan_mode && !request.scheduled {
+        tools.push("schedule_task".into());
+    }
     if !request.secure_project {
         let builtin = if request.plan_mode {
             vec!["read", "ls", "find", "grep"]
@@ -235,6 +242,7 @@ pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option
     }
     catalog["activeTools"] = json!(tools);
     catalog["planMode"] = json!(request.plan_mode);
+    catalog["scheduled"] = json!(request.scheduled);
     catalog["secureProject"] = json!(request.secure_project);
     write_file(
         &dir.join("integrations.json"),
@@ -245,6 +253,10 @@ pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option
     write_file(
         &dir.join("questions.ts"),
         include_bytes!("extension/questions.ts"),
+    )?;
+    write_file(
+        &dir.join("schedule.ts"),
+        include_bytes!("extension/schedule.ts"),
     )?;
     write_file(&dir.join("atomic-approval.ts"), EXTENSION.as_bytes())?;
     Ok(resume)
@@ -334,6 +346,7 @@ mod tests {
         for shell in ["bash", "powershell"] {
             let expected = json!([
                 "ask_user",
+                "schedule_task",
                 "read",
                 shell,
                 "edit",
@@ -351,6 +364,29 @@ mod tests {
             let tools = catalog["tools"].as_array().unwrap();
             assert!(!tools.is_empty());
             assert_eq!(tools.len(), request.connectors.len());
+        }
+    }
+
+    #[test]
+    fn scheduled_sessions_cannot_propose_recursive_schedules() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut req = request();
+        req.scheduled = true;
+        prepare(dir.path(), &req, "bash").unwrap();
+        let catalog: Value = serde_json::from_slice(
+            &std::fs::read(dir.path().join("integrations.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(catalog["scheduled"], true);
+        for (file, key) in [
+            ("settings.json", "defaultTools"),
+            ("integrations.json", "activeTools"),
+        ] {
+            let config: Value =
+                serde_json::from_slice(&std::fs::read(dir.path().join(file)).unwrap()).unwrap();
+            let tools = config[key].as_array().unwrap();
+            assert!(tools.contains(&json!("ask_user")));
+            assert!(!tools.contains(&json!("schedule_task")));
         }
     }
 
@@ -399,6 +435,7 @@ mod tests {
             read("settings.json")["defaultTools"],
             json!([
                 "ask_user",
+                "schedule_task",
                 "atomic_project_list_files",
                 "atomic_project_read_file",
                 "atomic_project_run_command"

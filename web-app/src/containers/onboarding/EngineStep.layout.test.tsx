@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import { page } from '@vitest/browser/context'
 import { expect, it, vi } from 'vitest'
 import i18n from '@/i18n/setup'
@@ -23,7 +23,7 @@ it.each([
     await page.viewport(width, 800)
     setFontSize(font)
     setTheme(theme)
-    await i18n.changeLanguage('ru')
+    await i18n.changeLanguage(width === 1024 ? 'ru' : 'en')
     const refresh = vi
       .spyOn(useEngineVersionsStore.getState(), 'refresh')
       .mockResolvedValue()
@@ -49,8 +49,12 @@ it.each([
       )
       await settle(container)
       expectNoHorizontalOverflow(container.querySelector('.ob-main')!)
-      const primary = screen.getByRole('button', { name: 'Открыть чат' })
-      const back = screen.getByRole('button', { name: 'Назад' })
+      const primary = screen.getByRole('button', {
+        name: i18n.t('onboarding:engine.openChat'),
+      })
+      const back = screen.getByRole('button', {
+        name: i18n.t('onboarding:back'),
+      })
       const rows = within(screen.getByRole('group')).getAllByRole('button')
       const lastRow = rows[rows.length - 1]!
       const box = primary.getBoundingClientRect()
@@ -59,7 +63,32 @@ it.each([
       expect(back.getBoundingClientRect().right).toBeLessThan(box.left)
       expect(back.getBoundingClientRect().bottom).toBeGreaterThan(box.top)
       expect(screen.queryByRole('button', { name: /встроенн/i })).toBeNull()
+      act(() =>
+        useOnboardingStore.setState({
+          engineSetup: {
+            option: {
+              id: 'llamacpp-upstream',
+              description: 'gpu',
+              install: 'v1/cuda',
+              hardware: 'NVIDIA GeForce',
+            },
+            status: 'running',
+          },
+        })
+      )
+      await settle(container)
+      expectNoHorizontalOverflow(container.querySelector('.ob-main')!)
+      const open = screen.getByRole('button', {
+        name: i18n.t('onboarding:engine.openApp'),
+      })
+      const note = screen.getByText(i18n.t('onboarding:engine.background'))
+      expect(open.getBoundingClientRect().bottom).toBeLessThanOrEqual(800)
+      expect(note.getBoundingClientRect().right).toBeLessThan(
+        open.getBoundingClientRect().left
+      )
+      expect(open.hasAttribute('disabled')).toBe(false)
     } finally {
+      act(() => useOnboardingStore.getState().reset())
       refresh.mockRestore()
     }
   }

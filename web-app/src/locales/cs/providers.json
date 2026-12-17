@@ -107,7 +107,9 @@
     }
   },
   "overview": {
+    "unavailable": "Na tomto zařízení není k dispozici",
     "updateStatus": {
+      "unavailable": "Nedostupný",
       "noActiveBuild": "Žádné aktivní sestavení"
     }
   },

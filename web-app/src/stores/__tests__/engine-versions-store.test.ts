@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import * as platform from '@/lib/platform/engine'
 import type {
   EngineVersions,
   EngineVersionsRequest,
@@ -76,6 +77,21 @@ describe('engine versions store', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('ignores Atomic Engine builds from an older core on Windows ARM64', async () => {
+    const excluded = platform.isEngineExcluded
+    const guard = vi.spyOn(platform, 'isEngineExcluded').mockImplementation((id) =>
+      excluded(id, true, true)
+    )
+    engineVersions.mockResolvedValue({
+      engines: [entry('atomic-engine'), entry('llamacpp-upstream')],
+    })
+    await useEngineVersionsStore.getState().refresh()
+    guard.mockRestore()
+    expect(useEngineVersionsStore.getState().engines).toEqual({
+      'llamacpp-upstream': entry('llamacpp-upstream'),
+    })
   })
 
   it('keeps the last answer per engine, each with its own error', async () => {

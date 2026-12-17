@@ -134,6 +134,9 @@ fn build_tauri() {
 }
 
 fn main() {
+    // Tauri watches existing glob matches. Also refresh the copied resource
+    // tree when a branch adds a new bundled skill to an incremental build.
+    println!("cargo:rerun-if-changed=resources/agent-skills");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         println!("cargo:rerun-if-changed=src/shutdown/termination.m");
         cc::Build::new()

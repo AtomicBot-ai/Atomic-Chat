@@ -11,6 +11,7 @@ import {
   emptyView,
   executeAgentPlan,
   reconnectAgent,
+  recordCounterStep,
   sendAgent,
   usePiStore,
 } from './pi-agent-store'
@@ -24,15 +25,24 @@ import {
   startPi,
 } from '@/services/pi-agent/tauri'
 import { getSamplingParamsForThread } from '@/lib/samplingParams'
+import { invoke } from '@tauri-apps/api/core'
+import { mergeProviderModels } from '@/lib/refresh-provider-models'
+import { TauriProvidersService } from '@/services/providers/tauri'
 import { ensureServedModelRunning } from '@/utils/servedModel'
+import { readCards } from '@/lib/scheduled/proposal'
 
-const { getActiveModels, pendingSwitch, captureStreamError, served } =
+const { startModel, getActiveModels, pendingSwitch, captureStreamError, served } =
   vi.hoisted(() => ({
     getActiveModels: vi.fn(),
+    startModel: vi.fn(),
     served: vi.fn(),
     pendingSwitch: vi.fn(),
     captureStreamError: vi.fn(),
   }))
+vi.mock('@tauri-apps/api/core', async (original) => ({
+  ...(await original<typeof import('@tauri-apps/api/core')>()),
+  invoke: vi.fn(),
+}))
 vi.mock('@/utils/switchModel', () => ({ pendingModelSwitch: pendingSwitch }))
 vi.mock('@/lib/sentry', () => ({ captureHandledError: captureStreamError }))
 vi.mock('@/lib/telemetry-queue', () => ({ queuedCapture: vi.fn() }))
@@ -61,7 +71,8 @@ const { threads } = vi.hoisted(() => ({
 }))
 vi.mock('@/hooks/useServiceHub', () => ({
   getServiceHub: () => ({
-    models: () => ({ getActiveModels }),
+    models: () => ({ getActiveModels, startModel }),
+    diffusion: () => ({ isSupported: () => false }),
     messages: () => ({
       fetchMessages: async () => [],
       createMessage: async () => {},
@@ -85,15 +96,27 @@ vi.mock('@/hooks/useThreads', () => ({
 }))
 vi.mock('@/utils/servedModel', () => ({
   servedModel: served,
+  servedContextLength: async () => undefined,
   ensureServedModelRunning: vi.fn(),
 }))
+const endpoint: ModelProvider = {
+  provider: 'MyStrata',
+  base_url: 'http://127.0.0.1:8080/v1',
+  active: true,
+  settings: [],
+  models: [],
+}
 vi.mock('@/hooks/useModelProvider', () => ({
   useModelProvider: {
     getState: () => ({
-      getProviderByName: (provider: string) => ({
-        provider,
-        models: [{ id: 'test' }, { id: 'next' }, { id: served()?.model }],
-      }),
+      providers: [endpoint],
+      getProviderByName: (provider: string) =>
+        provider === endpoint.provider
+          ? endpoint
+          : {
+              provider,
+              models: [{ id: 'test' }, { id: 'next' }, { id: served()?.model }],
+            },
     }),
   },
 }))
@@ -113,8 +136,10 @@ vi.mock('@/lib/model-sampling', () => ({ modelSamplingParams: () => ({}) }))
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(invoke).mockResolvedValue([])
   useAgentMode.getState().clearAll()
   resetModelLifecycleForTests()
+  endpoint.models = []
   served.mockReturnValue({ provider: 'strata', model: 'test' })
   getActiveModels.mockImplementation(async () => [served()?.model ?? 'test'])
   vi.mocked(getSamplingParamsForThread).mockReturnValue({
@@ -192,6 +217,123 @@ it('keeps task cloning out of slash suggestions before and after reconnecting', 
   vi.mocked(attachPi).mockResolvedValue(true)
   await reconnectAgent('task')
   expect(usePiStore.getState().threads.task.commands).not.toContain('clone')
+})
+
+// Standalone Strata /v1/models, GitHub #500.
+const strataEntry = {
+  id: 'qwen4-35b-a3b-custom-qwen4-sc117-compact',
+  object: 'model',
+  created: 1797038283,
+  owned_by: 'strata',
+  status: { value: 'loaded' },
+  max_model_len: 262144,
+  context_length: 262144,
+  max_context_length: 262144,
+  limit: { context: 262144, output: 262136 },
+  meta: { n_ctx: 262144, llamaswap: { max_output_tokens: 262136 } },
+  architecture: {
+    input_modalities: ['text', 'image'],
+    output_modalities: ['text'],
+  },
+}
+
+async function discoverRemote(entry: { id: string }) {
+  vi.mocked(invoke).mockResolvedValueOnce(JSON.stringify({ data: [entry] }))
+  const listing = await new TauriProvidersService().fetchModelsFromProvider(
+    endpoint
+  )
+  endpoint.models = mergeProviderModels(endpoint, listing)
+  served.mockReturnValue({ provider: endpoint.provider, model: entry.id })
+}
+
+it.each([
+  [262144, strataEntry],
+  [32768, { id: strataEntry.id }],
+] as const)(
+  'starts a new remote Agent with a %i token window',
+  async (contextWindow, entry) => {
+    await discoverRemote(entry)
+    await sendAgent('task', 'hello', undefined, (key) => key)
+    expect(startPi).toHaveBeenCalledWith(
+      expect.objectContaining({ contextWindow, maxOutputTokens: undefined }),
+      expect.any(Function)
+    )
+    expect(threads.task.metadata?.piContext?.contextWindow).toBe(contextWindow)
+  }
+)
+
+function savedRemoteTask() {
+  threads.task.metadata = {
+    agent: { cwd: '/work', sessionFile: 'saved.jsonl' },
+    piContext: {
+      model: { id: strataEntry.id, provider: endpoint.provider },
+      contextWindow: 32768,
+      tokens: 420,
+    },
+  }
+}
+
+it.each([true, false])(
+  'refreshes the remote window on a cold reopen and resume (saved profile: %s)',
+  async (hasProfile) => {
+    await discoverRemote(strataEntry)
+    savedRemoteTask()
+    vi.mocked(attachPi).mockImplementation(async (_id, receive) => {
+      if (hasProfile)
+        receive({
+          type: 'atomic_context_window',
+          modelId: strataEntry.id,
+          contextWindow: 32768,
+        })
+      return false
+    })
+    await reconnectAgent('task')
+    expect(usePiStore.getState().threads.task.context).toMatchObject({
+      contextWindow: 262144,
+      tokens: 420,
+    })
+    expect(threads.task.metadata.piContext?.contextWindow).toBe(262144)
+    expect(startPi).not.toHaveBeenCalled()
+    await sendAgent('task', 'resume', undefined, (key) => key)
+    expect(startPi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionFile: 'saved.jsonl',
+        contextWindow: 262144,
+      }),
+      expect.any(Function)
+    )
+  }
+)
+
+it('uses the running Pi window when reconnecting to a live remote session', async () => {
+  await discoverRemote(strataEntry)
+  savedRemoteTask()
+  vi.mocked(attachPi).mockImplementation(async (_id, receive) => {
+    receive({
+      type: 'atomic_context_window',
+      modelId: strataEntry.id,
+      provider: endpoint.provider,
+      contextWindow: 65536,
+    })
+    return true
+  })
+  await reconnectAgent('task')
+  expect(usePiStore.getState().threads.task.context?.contextWindow).toBe(65536)
+  expect(startPi).not.toHaveBeenCalled()
+})
+
+it('keeps the manual window and output limit independent of discovery', async () => {
+  await discoverRemote(strataEntry)
+  endpoint.models[0].settings = {
+    ctx_len: { controller_props: { value: 65536 } } as ProviderSetting,
+    max_output_tokens: { controller_props: { value: 4096 } } as ProviderSetting,
+  }
+  await sendAgent('task', 'hello', undefined, (key) => key)
+  expect(threads.task.metadata?.piContext?.contextWindow).toBe(65536)
+  expect(startPi).toHaveBeenCalledWith(
+    expect.objectContaining({ contextWindow: 65536, maxOutputTokens: 4096 }),
+    expect.any(Function)
+  )
 })
 
 it('starts Agent with the capabilities and context of the exact running Splash binding', async () => {
@@ -705,6 +847,7 @@ it('publishes the projected history once and keeps planning on the original chat
     content: [{ type: 'text', text: { value: 'Result' } }],
   })
   expect(useAgentMode.getState().planModes).toEqual({ task: true })
+  expect(useAgentMode.getState().getApprovalMode('copy')).toBe('skip')
   expect(threads.copy.title).toBe('Copy')
   expect(startPi).not.toHaveBeenCalled()
 })
@@ -718,4 +861,105 @@ it.each([
   usePiStore.setState({ threads: { task: { ...emptyView, ...busy } } })
   expect(await cloneAgentTask('task')).toBeUndefined()
   expect(cloneSnapshot).not.toHaveBeenCalled()
+})
+
+it('loads the pinned model for a scheduled run without switching the interactive model', async () => {
+  startModel.mockResolvedValue(undefined)
+  getActiveModels
+    .mockResolvedValueOnce(['test'])
+    .mockResolvedValueOnce(['test', 'next'])
+  await sendAgent(
+    'task',
+    'review',
+    undefined,
+    (key) => key,
+    'follow_up',
+    false,
+    {
+      title: 'Review',
+      prompt: 'review',
+      provider: 'strata',
+      model: 'next',
+      cwd: '/work',
+      auto: false,
+      newChat: false,
+      notify: 'off',
+      tools: false,
+      skills: false,
+      schedule: {
+        frequency: 'daily',
+        date: '2026-01-01',
+        time: '12:00',
+        zone: 'UTC',
+        interval: 1,
+        weekdays: [],
+      },
+    }
+  )
+  expect(usePiStore.getState().threads.task).toMatchObject({
+    sessionModel: { provider: 'strata', id: 'next' },
+    scheduledNotify: 'off',
+    pendingPrompt: { text: 'review' },
+  })
+  expect(startModel).toHaveBeenCalledWith(
+    expect.objectContaining({ provider: 'strata' }),
+    'next',
+    true
+  )
+  expect(ensureServedModelRunning).not.toHaveBeenCalled()
+  expect(startPi).toHaveBeenCalledWith(
+    expect.objectContaining({
+      scheduled: true,
+      model: 'next',
+      provider: 'strata',
+      disableSkills: true,
+      packageIds: [],
+      connectors: [],
+      planMode: false,
+    }),
+    expect.any(Function)
+  )
+  expect(callPi).toHaveBeenCalledWith('task', 'prompt', {
+    message: 'review',
+    images: [],
+  })
+})
+
+it('records the numeric result in the task conversation without submitting a Pi prompt', async () => {
+  await recordCounterStep('task', 'first', '100 + 100', 200)
+  await recordCounterStep('task', 'second', '200 + 100', 300)
+  expect(usePiStore.getState().threads.task.messages).toMatchObject([
+    { role: 'user', parts: [{ text: '100 + 100' }] },
+    { role: 'assistant', parts: [{ text: '200' }] },
+    { role: 'user', parts: [{ text: '200 + 100' }] },
+    { role: 'assistant', parts: [{ text: '300' }] },
+  ])
+  expect(startPi).not.toHaveBeenCalled()
+  expect(callPi).not.toHaveBeenCalled()
+})
+
+it('opens an hourly proposal directly without starting a Pi turn or creating a task', async () => {
+  const request = 'Можешь сделать мне таску по расписанию которая каждый час прибавляла бы к числу 100 по 10'
+  vi.mocked(invoke).mockResolvedValueOnce({ tasks: [], receipts: {} }).mockResolvedValueOnce(Date.now() + 3600000)
+  await sendAgent('task', request, undefined, key => key)
+  const { messages, pendingPrompt, error } = usePiStore.getState().threads.task
+  expect(error).toBeUndefined()
+  expect(pendingPrompt).toBeUndefined()
+  expect(messages).toMatchObject([
+    {role:'user',parts:[{text:request}]},
+    {role:'assistant',parts:[{ type:'tool-schedule_task', state:'output-available',
+      input: {frequency:'hourly', interval:1, title:'Увеличивать число на 10'} }]}
+  ])
+  const proposal = readCards()[0]
+  expect(proposal.draft.newChat).toBe(false)
+  expect(proposal.draft.prompt).toContain('число 100')
+  expect(proposal.draft.prompt).toContain('Прибавь 10 один раз')
+  expect(proposal.example).toContain('110 → 120 → 130')
+  expect(proposal.draft.prompt).not.toContain('110')
+  expect(startPi).not.toHaveBeenCalled()
+  expect(vi.mocked(invoke).mock.calls.map(([name])=>name)).toEqual(['scheduled_tasks','scheduled_preview'])
+  expect(invoke).toHaveBeenCalledWith('scheduled_tasks',{change:null})
+  vi.mocked(attachPi).mockResolvedValue(true)
+  await reconnectAgent('task')
+  expect(usePiStore.getState().threads.task.messages).toEqual(messages)
 })

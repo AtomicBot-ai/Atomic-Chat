@@ -3,6 +3,7 @@ use super::disk::{
     ensure_path_within_limit, remove_file_best_effort, rename_retrying, required_free_bytes,
 };
 use super::models::{DownloadEvent, DownloadItem, DownloadStage, ProgressTracker, ProxyConfig};
+use super::modelscope::Transport;
 use super::segmented;
 use super::volume::allocated_bytes;
 use crate::core::app::commands::get_jan_data_folder_path;
@@ -176,6 +177,10 @@ impl StageReporter {
     pub(super) fn new<R: Runtime>(app: tauri::AppHandle<R>, evt_name: String) -> Self {
         Self {
             emit: std::sync::Arc::new(move |stage| {
+                if stage.kind == "modelscope" {
+                    let _ = app.emit("atomic-modelscope-fallback", &evt_name);
+                    return;
+                }
                 // A stage update carries no byte counts; consumers treat it as
                 // a status change so a retry never rewinds the progress bar.
                 let _ = app.emit(
@@ -211,6 +216,7 @@ impl StageReporter {
 #[derive(Debug)]
 pub(super) enum DownloadRequestError {
     Retryable(String),
+    Unavailable(String),
     RestartRequired(String),
     Fatal(String),
 }
@@ -218,9 +224,10 @@ pub(super) enum DownloadRequestError {
 impl std::fmt::Display for DownloadRequestError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Retryable(message) | Self::RestartRequired(message) | Self::Fatal(message) => {
-                f.write_str(message)
-            }
+            Self::Retryable(message)
+            | Self::Unavailable(message)
+            | Self::RestartRequired(message)
+            | Self::Fatal(message) => f.write_str(message),
         }
     }
 }
@@ -946,7 +953,15 @@ pub async fn _download_files_internal(
     // download against an unreachable host spends its first silent minute.
     let stage_reporter = StageReporter::new(app.clone(), evt_name.clone());
 
-    // Calculate sizes for each file
+    // A projector in another repository belongs to the same selection.
+    let excluded = super::modelscope::excluded(task_id)
+        || items.iter().any(|item| {
+            super::modelscope::excluded(&item.url)
+                || item
+                    .model_id
+                    .as_deref()
+                    .is_some_and(super::modelscope::excluded)
+        });
     let mut file_sizes: HashMap<String, u64> = HashMap::new();
     for item in items.iter() {
         let client = _get_client_for_item(item, &header_map).map_err(err_to_string)?;
@@ -1054,7 +1069,10 @@ pub async fn _download_files_internal(
 
     for (index, (item, save_path)) in items.iter().zip(save_paths).enumerate() {
         // Spawn download task for each file
-        let item_clone = item.clone();
+        let mut item_clone = item.clone();
+        if excluded {
+            item_clone.modelscope = None;
+        }
         let app_clone = app.clone();
         let file_id = format!("{task_id}-{index}");
         let file_size = file_sizes.get(&item.url).copied().unwrap_or(0);
@@ -1266,7 +1284,7 @@ async fn download_single_file(
         .map(|u| u.to_string())
         .unwrap_or_else(|_| item.url.clone());
     log::info!("Started downloading: {decoded_url}");
-    let client = _get_client_for_item(item, &header_map).map_err(err_to_string)?;
+    let client = Transport::new(item, &header_map, false, &stage_reporter)?;
     let mut download_delta = 0u64;
     let mut initial_progress = 0u64;
 
@@ -1560,31 +1578,31 @@ async fn download_single_file(
                 wait_for_retry(delay, &cancel_token).await?;
                 retry_count += 1;
 
-                match request_download_response(
-                    &client,
-                    &item.url,
-                    durable_offset,
-                    None,
-                    expected_size,
-                    tuning.response_timeout,
-                )
-                .await
-                {
+                let reconnect = |offset| {
+                    let request = client.get(
+                        &item.url,
+                        offset,
+                        None,
+                        expected_size,
+                        tuning.response_timeout,
+                        retry_count,
+                    );
+                    let cancel = &cancel_token;
+                    async move {
+                        tokio::select! {
+                            biased;
+                            _ = cancel.cancelled() => Err(DownloadRequestError::Fatal("Download cancelled".into())),
+                            result = request => result,
+                        }
+                    }
+                };
+                match reconnect(durable_offset).await {
                     Ok(response) => {
                         stream = response.bytes_stream();
                         break;
                     }
                     Err(DownloadRequestError::RestartRequired(range_error)) => {
-                        match request_download_response(
-                            &client,
-                            &item.url,
-                            0,
-                            None,
-                            expected_size,
-                            tuning.response_timeout,
-                        )
-                        .await
-                        {
+                        match reconnect(0).await {
                             Ok(response) => {
                                 let new_file = File::create(&tmp_save_path)
                                     .await
@@ -1793,6 +1811,27 @@ async fn send_with_timeout(
     }
 }
 
+fn http_failure(status: reqwest::StatusCode, body: &str, action: &str) -> DownloadRequestError {
+    let message = format!("{action}: HTTP status {status}, {body}");
+    let reason = body.to_ascii_lowercase();
+    let restricted = [
+        "gated",
+        "private repo",
+        "access to model",
+        "authenticated",
+        "access request",
+        "access token",
+        "not authorized",
+        "authorized list",
+    ]
+    .iter()
+    .any(|term| reason.contains(term));
+    if matches!(status.as_u16(), 403 | 451) && !restricted {
+        return DownloadRequestError::Unavailable(message);
+    }
+    DownloadRequestError::Fatal(message)
+}
+
 /// Request `url` from `start_bytes`, up to and including `end_inclusive` when
 /// given. Anything but a plain GET from byte 0 is a Range request and must be
 /// answered with a matching 206.
@@ -1850,9 +1889,7 @@ pub(super) async fn request_download_response(
                 } else {
                     "Failed to download"
                 };
-                Err(DownloadRequestError::Fatal(format!(
-                    "{action}: HTTP status {status}, {body}"
-                )))
+                Err(http_failure(status, &body, action))
             }
         }
     } else {
@@ -1867,7 +1904,7 @@ pub(super) async fn request_download_response(
             {
                 return Err(DownloadRequestError::Retryable(message));
             }
-            return Err(DownloadRequestError::Fatal(message));
+            return Err(http_failure(status, &body, "Failed to download"));
         }
         if resp.status() == reqwest::StatusCode::PARTIAL_CONTENT {
             validate_content_range(&resp, 0, expected_size)?;
@@ -1880,7 +1917,7 @@ pub(super) async fn request_download_response(
 
 #[allow(clippy::too_many_arguments)]
 pub(super) async fn request_download_response_with_retry(
-    client: &reqwest::Client,
+    client: &Transport,
     url: &str,
     start_bytes: u64,
     end_inclusive: Option<u64>,
@@ -1896,13 +1933,13 @@ pub(super) async fn request_download_response_with_retry(
             _ = cancel_token.cancelled() => {
                 return Err(DownloadRequestError::Fatal("Download cancelled".to_string()));
             }
-            response = request_download_response(
-                client,
+            response = client.get(
                 url,
                 start_bytes,
                 end_inclusive,
                 expected_size,
                 response_timeout,
+                retry_count,
             ) => response,
         };
         match response {

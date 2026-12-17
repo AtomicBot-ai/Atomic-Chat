@@ -33,6 +33,9 @@ export function DownloadStrip() {
   const pausedDownloads = useDownloadStore((state) => state.pausedDownloads)
   const providers = useModelProvider((state) => state.providers)
 
+  const installing = useOnboardingStore(
+    (state) => state.engineSetup?.status === 'running'
+  )
   const active = jobs.find((job) => job.phase !== 'done')
   const ready = findChatModel(choice, providers)
   if (!active && !ready) return null
@@ -51,7 +54,9 @@ export function DownloadStrip() {
           </span>
           <div>
             <strong>
-              {t('onboarding:download.ready', { name: choice?.title ?? '' })}
+              {installing
+                ? choice?.title
+                : t('onboarding:download.ready', { name: choice?.title ?? '' })}
             </strong>
             <span>{t('onboarding:download.onDevice')}</span>
           </div>

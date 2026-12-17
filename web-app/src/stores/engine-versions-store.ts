@@ -3,6 +3,7 @@ import { create } from 'zustand'
 
 import { createSafeUnlisten } from '@/lib/tauriEvent'
 import { engineVersions } from '@/services/engines/core'
+import { isEngineExcluded } from '@/lib/platform/engine'
 import { engineBuildProxy } from '@/services/engine-builds/core'
 import type {
   EngineErrorBody,
@@ -89,7 +90,9 @@ export const useEngineVersionsStore = create<EngineVersionsState>()((
       })
       set({
         engines: Object.fromEntries(
-          answer.engines.map((entry) => [entry.engine, entry])
+          answer.engines
+            .filter((entry) => !isEngineExcluded(entry.engine))
+            .map((entry) => [entry.engine, entry])
         ),
         error: null,
       })

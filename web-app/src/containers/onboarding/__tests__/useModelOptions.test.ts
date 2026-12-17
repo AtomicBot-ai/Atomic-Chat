@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { HardwareProfile } from '@/lib/hardware-tier'
+import { describeHardware, type HardwareProfile } from '@/lib/hardware-tier'
 import type { LocalModelCandidate } from '@/services/models/localScan'
 import type { CatalogModel } from '@/services/models/types'
 
@@ -131,6 +131,48 @@ describe('model step options', () => {
       },
     }))
   })
+
+  it.each([48, 64, 128])(
+    'shows exactly two pinned RTX Spark rows at %i GiB',
+    async (memory) => {
+      const { sparkOffers } = await import('@/lib/rtx-spark')
+      const { sparkCard } = await import('@/lib/rtx-spark-download')
+      mocks.profile = describeHardware({
+        os_type: 'windows',
+        cpu: { arch: 'aarch64', name: 'NVIDIA RTX Spark N1X' },
+        total_memory: memory === 64 ? 32955 : 16 * 1024,
+        installed_memory: memory * 1024,
+        gpus: [{ name: 'NVIDIA RTX Spark N1X', total_memory: 31232 }],
+      })
+      const offers = sparkOffers(memory)
+      mocks.recommended = offers.map((p) => ({
+        rec: {
+          modelName: p.repo,
+          fromTier: true,
+          mmprojQuant: memory === 128 && p.bucket ? 'BF16' : 'F16',
+        },
+        model: sparkCard(p),
+      }))
+      mocks.picks = [
+        {
+          pick: { model_name: 'Other/Uncensored' },
+          model: gguf('Other/Uncensored', 1),
+        },
+      ]
+      mocks.sources = [gguf('Other/More', 1)]
+      const { result } = renderHook(() => useModelOptions())
+      await waitFor(() => expect(result.current.ready).toBe(true))
+      expect(result.current.device.memoryGb).toBe(memory)
+      expect(result.current.recommended.map((r) => r.taskId)).toEqual(
+        offers.map((p) => p.id)
+      )
+      expect(result.current.recommended.map((r) => r.bestFit)).toEqual([
+        true,
+        false,
+      ])
+      expect(result.current.huggingFace).toEqual([])
+    }
+  )
 
   it('does not fetch or offer FLM models during onboarding, including installed variants', async () => {
     useModelProvider.setState({
@@ -468,6 +510,22 @@ describe('model step options', () => {
       mocks.tier = 'vram_8'
       rerender()
     }
+
+    it('waits for Spark detection on Windows ARM64 before offering a generic pick', async () => {
+      vi.stubGlobal('IS_WINDOWS', true)
+      vi.stubGlobal('IS_ARM64', true)
+      try {
+        const { result, rerender } = renderHook(() => useModelOptions())
+        await act(async () => {
+          vi.advanceTimersByTime(MODEL_INPUT_DEADLINE_MS)
+        })
+        expect(result.current.ready).toBe(false)
+        await act(async () => answer(rerender))
+        expect(result.current.ready).toBe(true)
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
 
     it('opens on a provisional offer and replaces it when the probe answers', async () => {
       const { result, rerender } = renderHook(() => useModelOptions())

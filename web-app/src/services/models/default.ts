@@ -1,3 +1,9 @@
+import type { AtomicTransferItem } from '@janhq/core'
+import { useHardware } from '@/hooks/useHardware'
+import { activeSparkProfile } from '@/lib/active-spark'
+import { sparkProfiles } from '@/lib/rtx-spark-profiles'
+import { sparkMemory } from '@/lib/rtx-spark'
+import { sparkDownload, verifySparkPlan } from '@/lib/rtx-spark-download'
 import { allowDownloadRecovery } from '@/lib/downloadRecovery'
 import { hfRepoToCatalogModel } from './hf-catalog'
 import {
@@ -609,9 +615,11 @@ export class DefaultModelsService implements ModelsService {
     mmprojSha256?: string,
     mmprojSize?: number,
     resume: boolean = false,
-    provider?: string
+    provider?: string,
+    rtxSpark?: { recipe: string; files: AtomicTransferItem[] }
   ): Promise<void> {
     return this.getEngine(provider)?.import(id, {
+      ...(rtxSpark ? { rtxSpark } : {}),
       modelPath,
       mmprojPath,
       modelSha256,
@@ -644,6 +652,23 @@ export class DefaultModelsService implements ModelsService {
         ? readAtomicDownloadPlan(requestId)
         : undefined
 
+      const resumeSpark = savedRequest?.files.some(
+        (file) => file.purpose === 'draft'
+      )
+      const spark =
+        (!resume || resumeSpark) && sparkProfiles.some((p) => p.id === id)
+          ? sparkDownload(
+              sparkMemory(useHardware.getState().hardwareData),
+              options.provider ?? defaultProvider,
+              id,
+              modelPath,
+              mmprojPath
+            )
+          : undefined
+      if (resumeSpark && !spark)
+        throw new Error(
+          'Cannot resume this RTX Spark profile. Start a new download.'
+        )
       const source = atomicHfSource(modelPath)
       if (
         resume &&
@@ -659,8 +684,8 @@ export class DefaultModelsService implements ModelsService {
         // File URLs and expected metadata are taken from one commit before space checks or imports.
         const plan =
           savedRequest ??
-          (await prepareAtomicDownload(
-            [
+          (await prepareAtomicDownload<AtomicTransferItem>(
+            spark?.files ?? [
               {
                 url: modelPath,
                 save_path: 'model.gguf',
@@ -680,11 +705,12 @@ export class DefaultModelsService implements ModelsService {
                   ]
                 : []),
             ],
-            { token: hfToken, signal: controller.signal, expandGguf: true }
+            { token: hfToken, signal: controller.signal, expandGguf: !spark }
           ).catch((error) => {
             if (controller.signal.aborted) throw new Error('Download cancelled')
             throw error
           }))
+        if (spark) verifySparkPlan(spark, plan.files)
         prepared = plan
         const model = plan.files[0]!
         modelPath = model.url
@@ -733,7 +759,9 @@ export class DefaultModelsService implements ModelsService {
       // is known here; otherwise it is left to the Rust check.
       {
         const weights = prepared
-          ? prepared.files.filter((file) => file.purpose === 'weights')
+          ? prepared.files.filter(
+              (file) => file.purpose === 'weights' || file.purpose === 'draft'
+            )
           : []
         const refusal = await preflightDownloadDiskSpace({
           modelPath,
@@ -828,7 +856,10 @@ export class DefaultModelsService implements ModelsService {
         mmprojSha256,
         mmprojSize,
         resume,
-        options.provider
+        options.provider,
+        ...(spark && prepared
+          ? ([{ recipe: spark.recipe, files: prepared.files }] as const)
+          : [])
       )
       return undefined
     } catch (error) {
@@ -1021,11 +1052,20 @@ export class DefaultModelsService implements ModelsService {
 
     // FastFlowLM and Strata use their provider schemas for launch settings. The
     // generic text-model settings can override defaults or add unsupported fields.
-    const settings =
-      provider.provider !== 'fastflowlm' &&
-      provider.provider !== 'strata' &&
-      provider.provider !== 'atomic-engine' &&
-      modelConfig?.settings
+    const spark = activeSparkProfile(provider.provider, modelConfig)
+    const settings = spark
+      ? {
+          rtx_spark_recipe: spark.recipe,
+          rtx_spark: modelConfig?.sparkOverrides ?? {},
+          ctx_size: Number(
+            modelConfig?.sparkOverrides?.['--ctx-size'] ??
+              spark.flags['--ctx-size']
+          ),
+        }
+      : provider.provider !== 'fastflowlm' &&
+          provider.provider !== 'strata' &&
+          provider.provider !== 'atomic-engine' &&
+          modelConfig?.settings
         ? Object.fromEntries(
             Object.entries(modelConfig.settings)
               .filter(
@@ -1056,7 +1096,7 @@ export class DefaultModelsService implements ModelsService {
       })
     // The core chose the window: show the one it chose (MLX has no `/props`
     // for its extension to mirror it from, as the llama.cpp ones do).
-    if (!sendCtxSize) {
+    if (!spark && !sendCtxSize) {
       void mirrorPlannedWindow(provider.provider, model, {
         measure: (providerId, modelId) =>
           measureContext(providerId, modelId, { messages: [] }),

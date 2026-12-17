@@ -20,11 +20,13 @@ export type EndpointCheckResult = {
   responseBody?: string
 }
 
+export type DiscoveredModel = Pick<Model, 'id' | 'contextLength'>
+
 export interface ProvidersService {
   getProviders(
     onSettings?: (provider: ModelProvider) => void
   ): Promise<ModelProvider[]>
-  fetchModelsFromProvider(provider: ModelProvider): Promise<string[]>
+  fetchModelsFromProvider(provider: ModelProvider): Promise<DiscoveredModel[]>
   checkProviderEndpoint(provider: ModelProvider): Promise<EndpointCheckResult>
   /**
    * One GET of `url` with the provider's key and headers: its registry

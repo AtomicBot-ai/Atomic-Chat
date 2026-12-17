@@ -8,6 +8,7 @@ export interface AtomicTransferItem {
   size?: number | null
   sha256?: string | null
   resume_key?: string
+  modelscope?: string
   source?: AtomicDownloadSource
   purpose?: string
 }
@@ -28,12 +29,28 @@ export interface AtomicDownloadOptions {
   expandGguf?: boolean
 }
 
+export interface AtomicPublicFile {
+  path: string
+  size: number
+  sha256?: string
+  modelscope_revision?: string
+}
+
+type Discovery = (repo: string, revision: string) => AtomicPublicFile[] | undefined
+const DISCOVERY = Symbol.for('atomic.model-metadata.discovery')
+const excluded = /uncensored|abliterated/i
+
 const CANCEL_EVENT = 'atomic-model-preparation-cancel'
 const METADATA_FETCH = Symbol.for('atomic.model-metadata.fetch')
 
 /** The app supplies its existing native/proxy transport; bundles share it without a runtime dependency. */
 export function configureAtomicModelMetadataFetch(request: typeof fetch): void {
   Reflect.set(globalThis, METADATA_FETCH, request)
+}
+
+/** Register only when the discovery store loads. Local config overrides stay offline. */
+export function configureAtomicModelDiscovery(discovery: Discovery): void {
+  Reflect.set(globalThis, DISCOVERY, discovery)
 }
 
 export function atomicModelMetadataFetch(): typeof fetch {
@@ -80,21 +97,64 @@ export function atomicHfSource(value: string): AtomicDownloadSource | undefined 
   return { repo, revision: decodeURIComponent(match[2]), path }
 }
 
-function catalogFile(catalog: AtomicModelCatalog | undefined, source: AtomicDownloadSource) {
-  for (const entry of Object.values(catalog?.models ?? {})) {
+/** A discovery weight list or an auxiliary subset cannot describe an MLX install. */
+export function atomicMlxFileTree(repo: string, revision: string) {
+  if (!ATOMIC_COMMIT_RE.test(revision) || excluded.test(repo)) return
+  const entry = Object.values(atomicModelCatalogSnapshot().models).find(
+    ({ kind, format, definition }) =>
+      kind === 'chat' &&
+      format === 'mlx' &&
+      definition.model_name === repo &&
+      definition.revision === revision &&
+      !definition.gated &&
+      !definition.private
+  )
+  return entry?.files
+}
+
+// Keep the plan tied to the selected commit. Never use a managed recommendation
+// as evidence for another revision of the same Hub repository.
+function atomicPublicModelFiles(
+  repo: string,
+  revision: string,
+  catalog: AtomicModelCatalog = atomicModelCatalogSnapshot()
+): AtomicPublicFile[] | undefined {
+  if (!ATOMIC_COMMIT_RE.test(revision) || excluded.test(repo)) return
+  const files: AtomicPublicFile[] = []
+  function collect(value: unknown, active = false) {
+    if (Array.isArray(value)) return value.forEach((v) => collect(v, active))
+    if (!value || typeof value !== 'object') return
+    const row = value as Record<string, unknown>
+    if (row.gated || row.private) return
+    if (row.repo || row.model_name)
+      active = (row.repo ?? row.model_name) === repo && row.revision === revision
+    const path = row.path ?? row.filename ?? row.file
+    const size = row.size ?? row.bytes
     if (
-      (entry.definition.model_name ?? entry.definition.repo) !== source.repo ||
-      entry.definition.revision !== source.revision
+      active &&
+      typeof path === 'string' &&
+      typeof size === 'number' &&
+      typeof row.sha256 === 'string' &&
+      !excluded.test(path)
     )
-      continue
-    const file = entry.files?.find((file) => file.path === source.path)
-    if (file) return file
-    const variant = Object.values(entry.variants).find(
-      (file) => file.path === source.path && Number.isSafeInteger(file.size)
-    )
-    if (variant) return variant as { size: number; sha256?: string }
+      files.push({ path, size, sha256: row.sha256 })
+    for (const child of Object.values(row)) collect(child, active)
   }
-  return undefined
+  for (const entry of Object.values(catalog.models)) {
+    const d = entry.definition
+    if (d.gated || d.private || excluded.test(String(d.model_name ?? d.repo))) {
+      if ((d.model_name ?? d.repo) === repo && d.revision === revision) return
+      continue
+    }
+    if ((d.model_name ?? d.repo) === repo && d.revision === revision) {
+      if (entry.files) files.push(...entry.files)
+      collect(entry.variants, true)
+    }
+    if (entry.kind !== 'chat') collect(d)
+  }
+  const discovery = Reflect.get(globalThis, DISCOVERY) as Discovery | undefined
+  const extra = discovery?.(repo, revision)
+  return extra ? files.concat(extra) : files
 }
 
 /** Metadata and URLs come from the same resolved commit, including every shard and projector. */
@@ -104,13 +164,22 @@ export async function prepareAtomicDownload<T extends AtomicTransferItem>(
 ): Promise<AtomicDownloadPlan<T>> {
   const request = options.fetch ?? atomicModelMetadataFetch()
   const curated = options.revisionFor ? undefined : atomicModelCatalogSnapshot()
+  const known = new Map<string, AtomicPublicFile[]>()
+  const allowMirror = !items.some(
+    (item) =>
+      excluded.test(item.url) ||
+      excluded.test(item.save_path) ||
+      excluded.test(atomicHfSource(item.url)?.path ?? '')
+  )
   const revisions = new Map<
     string,
     Promise<{
       sha: string
+      publicRepo: boolean
       siblings: Array<{ rfilename: string; size?: number; lfs?: { size: number; sha256: string } }>
     }>
   >()
+  options.signal?.throwIfAborted()
   const selected = options.expandGguf
     ? items.flatMap((item) => {
         const source = atomicHfSource(item.url)
@@ -142,7 +211,26 @@ export async function prepareAtomicDownload<T extends AtomicTransferItem>(
           ? (options.revisionFor?.(source.repo) ?? 'main')
           : source.revision
       const key = `${source.repo}@${ref}`
-      let reading = revisions.get(key)
+      if (curated && !known.has(key))
+        known.set(key, atomicPublicModelFiles(source.repo, ref, curated) ?? [])
+      const pinnedFile = known.get(key)?.find((f) => f.path === source.path)
+      // A pinned catalog already supplies the immutable HF metadata. The
+      // native downloader still tries HF first and verifies the final bytes.
+      const local =
+        pinnedFile?.sha256 && allowMirror
+          ? {
+              sha: ref,
+              publicRepo: true,
+              siblings: [
+                {
+                  rfilename: source.path,
+                  size: pinnedFile.size,
+                  lfs: { size: pinnedFile.size, sha256: pinnedFile.sha256 },
+                },
+              ],
+            }
+          : undefined
+      let reading = local ? Promise.resolve(local) : revisions.get(key)
       if (!reading) {
         reading = (async () => {
           const response = await request(
@@ -160,6 +248,8 @@ export async function prepareAtomicDownload<T extends AtomicTransferItem>(
             )
           const data = (await response.json()) as {
             sha?: string
+            private?: boolean
+            gated?: boolean | string
             siblings?: Array<{
               rfilename: string
               size?: number
@@ -173,12 +263,25 @@ export async function prepareAtomicDownload<T extends AtomicTransferItem>(
             (ATOMIC_COMMIT_RE.test(ref) && data.sha !== ref)
           )
             throw new Error(`Hugging Face did not confirm commit ${source.repo}@${ref}`)
-          return { sha: data.sha, siblings: data.siblings }
+          return {
+            sha: data.sha,
+            publicRepo: data.private === false && !data.gated,
+            siblings: data.siblings,
+          }
         })()
         revisions.set(key, reading)
       }
       const data = await reading
-      const declared = catalogFile(curated, { ...source, revision: data.sha })
+      options.signal?.throwIfAborted()
+      const declared =
+        pinnedFile ??
+        Object.values(curated?.models ?? {})
+          .find(
+            (entry) =>
+              (entry.definition.model_name ?? entry.definition.repo) === source.repo &&
+              entry.definition.revision === data.sha
+          )
+          ?.files?.find((file) => file.path === source.path)
       const file = data.siblings.find((f) => f.rfilename === source.path)
       if (!file) throw new Error(`Missing file ${source.path} at ${source.repo}@${data.sha}`)
       const size = file.lfs?.size ?? file.size
@@ -199,6 +302,9 @@ export async function prepareAtomicDownload<T extends AtomicTransferItem>(
         url: `https://huggingface.co/${source.repo}/resolve/${data.sha}/${source.path.split('/').map(encodeURIComponent).join('/')}`,
         size: size as number,
         ...(hash ? { sha256: hash } : {}),
+        ...(hash && allowMirror && data.publicRepo && !excluded.test(source.path)
+          ? { modelscope: declared?.modelscope_revision ?? 'auto' }
+          : {}),
         source: pinned,
         purpose:
           item.purpose ??
@@ -247,6 +353,14 @@ export function readAtomicDownloadPlan<T extends AtomicTransferItem = AtomicTran
         return undefined
       const source = atomicHfSource(item.url)
       if (source && !plannedFile(item)) return undefined
+      if (
+        item.modelscope !== undefined &&
+        (!source ||
+          !item.sha256 ||
+          typeof item.modelscope !== 'string' ||
+          (item.modelscope !== 'auto' && !ATOMIC_COMMIT_RE.test(item.modelscope)))
+      )
+        return undefined
     }
     return plan
   } catch {
@@ -261,7 +375,17 @@ export function saveAtomicDownloadPlan<T extends AtomicTransferItem>(
 ): void {
   const files = plan.files.map((item) =>
     Object.fromEntries(
-      ['url', 'save_path', 'size', 'sha256', 'source', 'purpose', 'resume_key', 'model_id']
+      [
+        'url',
+        'save_path',
+        'size',
+        'sha256',
+        'source',
+        'purpose',
+        'resume_key',
+        'model_id',
+        'modelscope',
+      ]
         .filter((key) => key in item)
         .map((key) => [
           key,
@@ -283,6 +407,21 @@ export async function atomicDownloadFiles<T extends AtomicTransferItem>(
 ): Promise<Array<T & { source?: AtomicDownloadSource }>> {
   const stored = resume ? readAtomicDownloadPlan<T>(id) : undefined
   if (stored) {
+    // A resumed recipe must still have exactly the files verified by the caller.
+    if (
+      items.some((item) => item.purpose === 'draft') &&
+      (items.length !== stored.files.length ||
+        items.some((item, index) => {
+          const saved = stored.files[index]!
+          return (
+            item.url !== saved.url ||
+            item.save_path !== saved.save_path ||
+            item.size !== saved.size ||
+            item.sha256 !== saved.sha256
+          )
+        }))
+    )
+      throw new Error('RTX Spark transfer has changed. Start a new download.')
     const proxy = (items[0] as T & { proxy?: unknown })?.proxy
     return stored.files.map((file) => ({ ...file, ...(proxy ? { proxy } : {}) }))
   }

@@ -230,6 +230,8 @@ pub fn run() {
         core::pi_agent::packages::pi_packages_import_folder,
         core::pi_agent::packages::pi_packages_install,
         core::pi_agent::packages::pi_packages_remove,
+        core::scheduled_tasks::scheduled_tasks,
+        core::scheduled_tasks::calendar::scheduled_preview,
         core::pi_agent::pi_agent_status,
         core::pi_agent::pi_agent_start,
         core::pi_agent::pi_agent_attach,
@@ -622,6 +624,9 @@ pub fn run() {
             // connections to other computers, and follow sign-in changes.
             #[cfg(not(any(target_os = "ios", target_os = "android")))]
             crate::core::account::remote::commands::init(app.handle());
+
+            #[cfg(not(any(target_os = "ios", target_os = "android")))]
+            core::scheduled_tasks::setup(app.handle(), &get_jan_data_folder_path(app.handle().clone()));
 
             #[cfg(not(any(target_os = "ios", target_os = "android")))]
             core::pi_agent::setup(

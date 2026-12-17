@@ -7,6 +7,9 @@ import {
   useUpdateBannerSlots,
 } from '@/stores/update-banner-store'
 
+import { FastFlowLmPreparation } from '@/containers/fastflowlm/FastFlowLmPreparation'
+import { installOnboardingEngine } from '@/lib/onboarding/install-engine'
+import { getProviderTitle } from '@/lib/utils'
 import { DownloadStrip } from './DownloadStrip'
 // First: the root layout loads this panel ahead of `index.css`, and
 // `handoff.css` opens with the app's layer order.
@@ -28,6 +31,8 @@ export function OnboardingHandoffPanel({
   yieldsCorner?: boolean
 }) {
   const { t } = useTranslation()
+  const setup = useOnboardingStore((state) => state.engineSetup)
+  const failed = setup && setup.status !== 'running'
   const updateBanner = useUpdateBannerSlots(
     (state) => activeUpdateBannerSlot(state.claimed) !== null
   )
@@ -44,13 +49,42 @@ export function OnboardingHandoffPanel({
         aria-label={t('onboarding-handoff:panel.label')}
         data-testid="onboarding-handoff"
       >
-        <DownloadStrip />
+        {failed ? (
+          <section className="ob-download has-error" role="alert">
+            <div className="ob-download-row">
+              <div>
+                <strong>{getProviderTitle(setup.option.id)}</strong>
+                <span title={setup.error}>
+                  {setup.error || t('onboarding:engine.installFailed')}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="ob-text"
+                onClick={() => void installOnboardingEngine(setup.option, t)}
+              >
+                {t('onboarding-handoff:retry')}
+              </button>
+            </div>
+            {setup.status === 'environment' && <FastFlowLmPreparation />}
+          </section>
+        ) : (
+          <DownloadStrip />
+        )}
         <div className="ob-handoff-links">
           <button
             type="button"
             className="ob-text"
             data-testid="onboarding-handoff-dismiss"
-            onClick={() => useOnboardingStore.getState().dismissPanel()}
+            onClick={() => {
+              if (failed) {
+                useOnboardingStore.setState({
+                  engineSetup: null,
+                  choice: null,
+                  panelDismissed: true,
+                })
+              } else useOnboardingStore.getState().dismissPanel()
+            }}
           >
             {t('onboarding-handoff:panel.dismiss')}
           </button>

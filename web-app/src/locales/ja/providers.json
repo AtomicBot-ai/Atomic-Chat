@@ -109,7 +109,9 @@
     }
   },
   "overview": {
+    "unavailable": "このデバイスでは利用できません",
     "updateStatus": {
+      "unavailable": "利用不可",
       "noActiveBuild": "有効なビルドなし"
     }
   },

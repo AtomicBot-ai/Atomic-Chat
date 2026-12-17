@@ -582,6 +582,7 @@
     "findModels": "Модели Bonsai"
   },
   "overview": {
+    "unavailable": "Недоступно на этом устройстве",
     "language": "Языковые модели",
     "media": "Медиамодели",
     "voice": "Голосовые модели",
@@ -595,6 +596,7 @@
       "disabled": "Выключен"
     },
     "updateStatus": {
+      "unavailable": "Недоступен",
       "updating": "Обновляется…",
       "available": "Есть обновление",
       "upToDate": "Актуальная версия",

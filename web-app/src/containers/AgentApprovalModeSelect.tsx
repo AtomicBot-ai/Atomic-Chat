@@ -56,7 +56,7 @@ type AgentApprovalModeSelectProps = {
 }
 
 /**
- * Full access is told apart by its icon and its words, not by colour. It used
+ * Auto is told apart by its icon and its words, not by colour. It used
  * to paint the whole row and the composer trigger red, which read as an error
  * rather than a choice and scared people off a mode that is theirs to pick;
  * an amber icon still singled it out as a warning.
@@ -83,8 +83,7 @@ export function AgentApprovalModeSelect({
   skipConfirmAccept,
   toggles = [],
 }: AgentApprovalModeSelectProps) {
-  // Picking Full access asks first, every time: the mode only changes from
-  // the dialog's accept button, and Cancel / Escape leave it as it was.
+  // Only a switch from Manual to Auto needs confirmation.
   const [confirmSkipOpen, setConfirmSkipOpen] = useState(false)
   const selectedLabel =
     mode === 'manual' ? manualSelectedLabel : skipSelectedLabel
@@ -100,7 +99,7 @@ export function AgentApprovalModeSelect({
 
   const handleSelect = (value: AgentApprovalMode) => {
     if (value === 'skip') {
-      setConfirmSkipOpen(true)
+      if (mode === 'manual') setConfirmSkipOpen(true)
       return
     }
     onChange(value)
@@ -147,7 +146,7 @@ export function AgentApprovalModeSelect({
               // The item's own `items-center` keeps the icon and the
               // checkmark on the middle of the title + description block.
               // Pinned to the title line they sat at the top of the
-              // three-line Full access row and read as "flown up".
+              // three-line Auto row and read as "flown up".
               <DropdownMenuItem
                 key={option.value}
                 onSelect={() => handleSelect(option.value)}

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
+import { useToolApproval } from '@/hooks/useToolApproval'
 import { localStorageKey } from '@/constants/localStorage'
 import { captureLegacyAgentThreads } from '@/lib/legacy-agent-mode'
 
@@ -26,7 +27,7 @@ type AgentModeState = {
   setPlanMode: (id: string, enabled: boolean) => void
   defaultApprovalMode?: AgentApprovalMode
   chooseApprovalMode: (id: string, mode: AgentApprovalMode) => void
-  getDraftApprovalMode: (id: string) => AgentApprovalMode | undefined
+  getDraftApprovalMode: (id?: string) => AgentApprovalMode
   getDraftState: (id: string) => AgentThreadState
   approvalModes: Record<string, AgentApprovalMode>
   workspaces: Record<string, AgentWorkspace>
@@ -74,10 +75,12 @@ export const useAgentMode = create<AgentModeState>()(
           defaultApprovalMode: mode,
           approvalModes: { ...state.approvalModes, [id]: mode },
         })),
-      // An existing chat uses its own saved permissions. Only draft composers
-      // inherit the last confirmed choice, including drafts created before it.
+      // New chats and clones start in Auto until the user chooses a mode.
+      // Keep the Manual fallback for older threads without a recorded choice.
       getDraftApprovalMode: (id) =>
-        get().defaultApprovalMode ?? get().approvalModes[id],
+        get().defaultApprovalMode ??
+        (id ? get().approvalModes[id] : undefined) ??
+        (useToolApproval.getState().allowAllMCPPermissions ? 'skip' : 'manual'),
 
       getDraftState: (id) => ({
         approvalMode: get().getDraftApprovalMode(id),

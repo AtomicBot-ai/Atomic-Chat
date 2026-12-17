@@ -108,12 +108,14 @@ export function handOffOnboarding({
       ? cloudExitOf(store.clouds, models.providers)
       : null
   const target = chatChoiceForEngine(store.choice, store.engineProvider)
-  const local = findChatModel(target, models.providers)
+  const local = store.engineSetup
+    ? null
+    : findChatModel(target, models.providers)
   // Select up front, so the picker's "first local model" fallback cannot
   // override the provider the user just connected.
   const ready =
     local ??
-    (cloud?.modelId
+    (!store.engineSetup && cloud?.modelId
       ? { provider: cloud.provider, modelId: cloud.modelId }
       : null)
 

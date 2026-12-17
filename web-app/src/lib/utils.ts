@@ -125,6 +125,8 @@ export function getProviderLogo(provider: string) {
       return '/images/model-provider/mistral.svg'
     case 'openrouter':
       return '/images/model-provider/open-router.svg'
+    case 'orcarouter':
+      return '/images/model-provider/orcarouter.png'
     case 'groq':
       return '/images/model-provider/groq.svg'
     case 'cohere':
@@ -273,6 +275,8 @@ export const getProviderTitle = (provider: string) => {
       return 'ChatGPT subscription (Codex)'
     case 'openrouter':
       return 'OpenRouter'
+    case 'orcarouter':
+      return 'OrcaRouter'
     case 'gemini':
       return 'Gemini'
     case 'huggingface':

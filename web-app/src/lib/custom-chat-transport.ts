@@ -1,6 +1,13 @@
+import { directSchedule, scheduleStream } from './scheduled/direct'
+import {
+  needsScheduleSkill,
+  scheduleSkillName,
+  scheduleTool,
+} from '../../../src-tauri/src/core/pi_agent/extension/schedule'
 import { useDsparkSelection } from '@/services/drafters'
 import {
   modelSamplingParams,
+  servedSparkModel,
   shouldSuppressToolsForUpstreamDflash,
 } from '@/lib/model-sampling'
 export {
@@ -859,6 +866,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           (tool) => !(execTools.length > 0 && isChatExecTool(tool.name))
         ),
         ...execTools,
+        ...(IS_TAURI && (IS_WINDOWS || IS_MACOS || IS_LINUX) ? [scheduleTool] : []),
       ],
       disabledToolKeys
     )
@@ -1034,9 +1042,27 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     if (this.skillCacheRevision !== agentSkillRevision()) {
       this.invalidateSkillCache()
     }
-    const skillsBlock = renderChatSkillsBlock(
-      await loadChatSkillDetails(invokedSkillNames, this.skillDetailCache)
+    const invoked = await loadChatSkillDetails(
+      invokedSkillNames,
+      this.skillDetailCache
     )
+    let skillsBlock = renderChatSkillsBlock(invoked)
+    // Keep implicit guidance out of persistent skill selection and history.
+    const lastUser = messages.findLast((message) => message.role === 'user')
+    if (
+      activeTools?.[scheduleTool.name] &&
+      !invokedSkillNames.includes(scheduleSkillName) &&
+      lastUser?.parts.some(
+        (part) => part.type === 'text' && needsScheduleSkill(part.text)
+      )
+    ) {
+      const [skill] = await loadChatSkillDetails(
+        [scheduleSkillName],
+        this.skillDetailCache
+      )
+      if (skill?.reserved && skill.compatible)
+        skillsBlock = composeSystemMessage(skillsBlock, skill.body)
+    }
     const documentsHint =
       activeTools && 'retrieve' in activeTools
         ? ATTACHED_DOCUMENTS_HINT
@@ -1727,6 +1753,19 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     await this.refreshTools()
     ttftMark('gammaEnd')
 
+    const last = options.messages.at(-1)
+    if (
+      this.tools[scheduleTool.name] &&
+      options.trigger === 'submit-message' &&
+      last?.role === 'user' &&
+      last.parts.length === 1 &&
+      last.parts[0].type === 'text'
+    ) {
+      const card = await directSchedule(this.threadId ?? options.chatId, last.parts[0].text)
+      options.abortSignal?.throwIfAborted()
+      if (card) return scheduleStream(card)
+    }
+
     // Capture the effective provider name early so the Anthropic serial
     // tool-use repair later uses the same value that was used to create the
     // model, even if the user switches provider mid-request.
@@ -1840,11 +1879,14 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
             buildRemoteReasoningRequestFields(activeReasoningBudget)
           )
         }
-        const effectiveReasoningOverride = withUpstreamDflashReasoningOverride(
-          providerId,
-          providerSettings,
-          reasoningOverride
-        )
+        const effectiveReasoningOverride: Record<string, unknown> =
+          servedSparkModel(providerId, modelId)
+            ? {}
+            : withUpstreamDflashReasoningOverride(
+                providerId,
+                providerSettings,
+                reasoningOverride
+              )
         const hasOverride = Object.keys(effectiveReasoningOverride).length > 0
 
         // The SDK rejects audio file parts. These local chat endpoints accept

@@ -74,9 +74,14 @@ export function startGgufCatalogDownload(
       resume,
       provider ? { provider } : undefined
     )
-    .then((refusal) => {
-      if (refusal) onRefused?.(refusal)
-    })
+    .then(
+      (refusal) => {
+        if (refusal) onRefused?.(refusal)
+      },
+      // The service emits the download error for DownloadManagement, including
+      // an unavailable mirror. This fire-and-forget call has no second reporter.
+      () => undefined
+    )
   return variant.model_id
 }
 

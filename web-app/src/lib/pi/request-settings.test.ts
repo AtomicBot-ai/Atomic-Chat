@@ -16,6 +16,89 @@ afterEach(() => {
   rmSync(scratch, { recursive: true, force: true })
 })
 
+it('runs scheduled tasks once with execution guidance and no scheduling tool', () => {
+  const file = join(scratch, 'integrations.json')
+  writeFileSync(
+    file,
+    JSON.stringify({
+      scheduled: true,
+      skills: [],
+      tools: [],
+      activeTools: ['read', 'bash'],
+      assistantInstructions: 'Use plain language.',
+    })
+  )
+  vi.stubEnv('ATOMIC_PI_INTEGRATIONS', file)
+  const on = vi.fn()
+  const registerTool = vi.fn()
+  register({ on, registerTool } as unknown as Parameters<typeof register>[0])
+  const start = on.mock.calls.find(
+    ([name]) => name === 'before_agent_start'
+  )![1]
+  const { systemPrompt } = start({
+    systemPrompt: 'base',
+    prompt: 'Every hour send a report',
+  })
+  expect(systemPrompt).toContain('ONE occurrence')
+  expect(systemPrompt).toContain('Use plain language.')
+  expect(systemPrompt).not.toContain('schedule_task')
+  expect(registerTool.mock.calls.map(([tool]) => tool.name)).not.toContain(
+    'schedule_task'
+  )
+})
+
+it('preloads scheduling only for a matching agent turn and passes the draft receipt through Pi', async () => {
+  const file = join(scratch, 'integrations.json')
+  const guidance = 'Fixture for the built-in scheduling skill'
+  writeFileSync(
+    file,
+    JSON.stringify({
+      skills: [{ name: 'schedule-task', path: 'fixture', guidance }],
+      tools: [],
+      activeTools: ['schedule_task', 'ask_user', 'read'],
+    })
+  )
+  vi.stubEnv('ATOMIC_PI_INTEGRATIONS', file)
+  const on = vi.fn()
+  const registerTool = vi.fn()
+  register({ on, registerTool } as unknown as Parameters<typeof register>[0])
+  const system = (prompt: string) =>
+    on.mock.calls
+      .filter(([name]) => name === 'before_agent_start')
+      .reduce(
+        (systemPrompt, [, hook]) =>
+          hook({ prompt, systemPrompt })?.systemPrompt ?? systemPrompt,
+        'base'
+      )
+  expect(system('Делай такую сводку по пятницам в 12:00')).toContain(guidance)
+  expect(system('Send me the same report every Friday')).toContain(guidance)
+  expect(system('Explain how cron runs every hour')).not.toContain(guidance)
+  expect(system('Update every file')).not.toContain(guidance)
+  expect(system('Проверь каждый файл')).not.toContain(guidance)
+  const tool = registerTool.mock.calls.find(
+    ([t]) => t.name === 'schedule_task'
+  )![0]
+  const draft = {
+    action: 'create',
+    prompt: 'Summarize updates',
+    frequency: 'weekly',
+    weekdays: [5],
+    time: '12:00',
+  }
+  const receipt = JSON.stringify({ scheduledProposal: 'draft-id' })
+  const input = vi.fn().mockResolvedValue(receipt)
+  const result = await tool.execute('call', draft, undefined, undefined, {
+    hasUI: true,
+    ui: { input },
+  })
+  expect(input).toHaveBeenCalledWith(
+    'atomic-schedule-proposal-v1',
+    JSON.stringify(draft),
+    expect.anything()
+  )
+  expect(result.content).toEqual([{ type: 'text', text: receipt }])
+})
+
 it('applies the assistant prompt and sampling to the provider payload while preserving pi tools and streaming', () => {
   const file = join(scratch, 'integrations.json')
   writeFileSync(

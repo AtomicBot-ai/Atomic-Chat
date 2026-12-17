@@ -25,6 +25,8 @@ type ProviderSetting = {
  * The model object structure
  */
 type Model = {
+  rtxSparkRecipe?: string
+  sparkOverrides?: import('@/lib/rtx-spark-profiles').SparkValues
   id: string
   model?: string
   name?: string

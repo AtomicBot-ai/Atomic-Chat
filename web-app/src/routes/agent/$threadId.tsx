@@ -89,7 +89,19 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
   const [dismissedPlan, setDismissedPlan] = useState<string>()
   const pending = view.pendingPrompt ?? initial
   const messages = useMemo(() => {
-    const groups = groupPiSteps(view.messages)
+    // Pi replaces live IDs with entry IDs on save. Keep both the React rows
+    // and MessageItem's nested block keys stable across that handoff.
+    const seen = new Map<string, number>()
+    const groups = groupPiSteps(
+      view.messages.map((message) => {
+        const timestamp = piMessageTimestamp(message)
+        if (!Number.isFinite(timestamp)) return message
+        const key = `${message.role}-${timestamp}`
+        const count = seen.get(key) ?? 0
+        seen.set(key, count + 1)
+        return { ...message, id: `${key}-${count}` }
+      })
+    )
     if (pending) {
       groups.push({
         id: 'pending-' + id,
@@ -305,8 +317,9 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
                     <MessageItem
                       planPreviewId={planPreviewId}
                       message={
-                        (i === messages.length - 1 && written?.message) ||
-                        message
+                        i === messages.length - 1 && written
+                          ? { ...written.message, id: message.id }
+                          : message
                       }
                       status={view.streaming ? 'streaming' : 'ready'}
                       isFirstMessage={i === 0}

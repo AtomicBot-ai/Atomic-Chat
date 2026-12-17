@@ -45,6 +45,7 @@ import { NavPinned } from './NavPinned'
 import { NavProjects } from './NavProjects'
 import { NavServerAgents } from './NavServerAgents'
 import { NavGroupLabel, NavRow } from './NavRow'
+import { ScheduledNavRow } from './ScheduledNavRow'
 import { NavigationRail } from './NavigationRail'
 import { isPathActive, navigationSection } from '@/lib/navigation'
 import { WindowTitlebar } from './WindowTitlebar'
@@ -74,6 +75,9 @@ function WorkspaceNavigation({
             <span>{mode === 'agent' ? t('chat:pi.new') : t('common:newChat')}</span>
           </SidebarMenuButton>
         </SidebarMenuItem>
+        {IS_TAURI && (IS_MACOS || IS_LINUX || IS_WINDOWS) && (
+          <ScheduledNavRow active={isPathActive(pathname, '/scheduled')} />
+        )}
         {/* Local image and video generation need the native plugin that
             supervises sd-server, so the rows are gated rather than shown and
             then refused. */}

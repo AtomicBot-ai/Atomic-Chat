@@ -563,6 +563,31 @@ describe('OnboardingRuntime', () => {
   })
 
   describe('after the handoff', () => {
+    it('holds a downloaded model until the requested engine is active', () => {
+      startRun([chat])
+      downloadingChat()
+      useOnboardingStore.setState({
+        engineProvider: 'llamacpp-upstream',
+        engineSetup: {
+          option: {
+            id: 'llamacpp-upstream',
+            description: 'gpu',
+            install: 'v1/cuda',
+          },
+          status: 'running',
+        },
+      })
+      render(<OnboardingRuntime />)
+      landChatModel()
+      expect(phaseOf(chat.key)).toBe('done')
+      expect(useModelProvider.getState().selectedModel).toBeNull()
+      expect(useOnboardingStore.getState().phase).toBe('handedOff')
+      expect(screen.queryByTestId('onboarding-handoff')).toBeNull()
+      act(() => useOnboardingStore.setState({ engineSetup: null }))
+      expect(useModelProvider.getState().selectedModel?.id).toBe(chat.taskId)
+      expect(screen.getByTestId('onboarding-handoff')).toBeVisible()
+    })
+
     it('puts the model in the empty composer once it lands', () => {
       startRun([chat])
       downloadingChat()

@@ -39,6 +39,7 @@ export interface SafetensorsFile {
 }
 
 export interface CatalogModel {
+  public_files?: Array<{ path: string; size: number; sha256: string }>
   displayName?: string
   revision?: string
   model_name: string

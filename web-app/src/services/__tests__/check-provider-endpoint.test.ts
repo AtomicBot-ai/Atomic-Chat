@@ -195,6 +195,59 @@ describe('fetchModelsFromProvider', () => {
     })
   })
 
+  it('keeps the first valid window per id and ignores output-only limits', async () => {
+    invoke.mockResolvedValueOnce(
+      JSON.stringify({
+        models: [
+          'a',
+          { id: 'b', context_length: 0, max_model_len: 65536 },
+          { id: 'a', context_length: 131072, max_context_length: 262144 },
+          { id: 'a', contextWindow: 8192 },
+          { id: 'c', max_context_length: 40960 },
+          { id: 'd', limit: { context: 98304 } },
+          { id: 'e', meta: { n_ctx: 262144 } },
+          { id: 'f', contextWindow: 32768 },
+          {
+            id: 'g',
+            limit: { output: 262136 },
+            meta: { llamaswap: { max_output_tokens: 262136 } },
+          },
+        ],
+      })
+    )
+
+    await expect(
+      new TauriProvidersService().fetchModelsFromProvider(provider())
+    ).resolves.toEqual([
+      { id: 'a', contextLength: 131072 },
+      { id: 'b', contextLength: 65536 },
+      { id: 'c', contextLength: 40960 },
+      { id: 'd', contextLength: 98304 },
+      { id: 'e', contextLength: 262144 },
+      { id: 'f', contextLength: 32768 },
+      { id: 'g' },
+    ])
+  })
+
+  it('accepts a bare list and discards invalid windows before Pi IPC', async () => {
+    invoke.mockResolvedValueOnce(
+      JSON.stringify([
+        'bare',
+        null,
+        {
+          id: 'invalid',
+          context_length: -1,
+          max_model_len: 1.5,
+          max_context_length: 2 ** 32,
+          limit: { context: '65536' },
+        },
+      ])
+    )
+    await expect(
+      new TauriProvidersService().fetchModelsFromProvider(provider())
+    ).resolves.toEqual([{ id: 'bare' }, { id: 'invalid' }])
+  })
+
   it("does not take the app's own models for an endpoint pointing back at it", async () => {
     await expect(
       new TauriProvidersService().fetchModelsFromProvider(

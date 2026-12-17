@@ -2,14 +2,14 @@
  * Default Providers Service - Generic implementation with minimal returns
  */
 
-import type { EndpointCheckResult, ProvidersService } from './types'
+import type { DiscoveredModel, EndpointCheckResult, ProvidersService } from './types'
 
 export class DefaultProvidersService implements ProvidersService {
   async getProviders(): Promise<ModelProvider[]> {
     return []
   }
 
-  async fetchModelsFromProvider(provider: ModelProvider): Promise<string[]> {
+  async fetchModelsFromProvider(provider: ModelProvider): Promise<DiscoveredModel[]> {
     console.log('fetchModelsFromProvider called with provider:', provider)
     return []
   }
