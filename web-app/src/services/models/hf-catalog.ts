@@ -115,7 +115,8 @@ export function hfRepoToCatalogModel(
   // Extract safetensors files (MLX models)
   const safetensorsFiles =
     repo.siblings?.filter((file) =>
-      file.rfilename.toLowerCase().endsWith('.safetensors')
+      file.rfilename.toLowerCase().endsWith('.safetensors') &&
+      !/^dflash2\//i.test(file.rfilename)
     ) || []
 
   // Check if this repository has MLX model files (safetensors + associated files)
@@ -235,6 +236,7 @@ export function atomicEngineCards(catalog = atomicModelCatalogSnapshot()) {
     const files = paths.flatMap((path) => entry.files?.filter((file) => file.path === path) ?? [])
     if (!files.length) continue
     const model = managedChatModel({ ...entry, files })
+    if (typeof entry.definition.title === 'string') model.displayName = entry.definition.title
     const summary = variant.summary ?? entry.definition.summary
     if (typeof summary === 'string') model.description = summary
     if (variant.runtime === 'maya-ds4') model.atomicRuntime = variant.runtime
