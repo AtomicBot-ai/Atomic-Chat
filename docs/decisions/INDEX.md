@@ -712,3 +712,4 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-12-16** — [Let users open Atomic Chat during engine installation](2026-12-16-background-engine-setup.md)
 - **2026-12-16** — [Offer pinned NVIDIA recipes on RTX Spark](2026-12-16-rtx-spark.md)
 - **2026-12-17** — [Use installed capacity for RTX Spark onboarding](2026-12-17-rtx-spark-memory.md)
+- **2026-12-18** — [Keep DFlash2 out of Hub model choices](2026-12-18-atomic-engine-rco.md)

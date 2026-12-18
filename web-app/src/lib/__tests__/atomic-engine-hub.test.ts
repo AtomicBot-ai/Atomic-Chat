@@ -176,3 +176,33 @@ it('uses SSD streaming only for a Maya catalog selection and keeps the full shar
   const qwen = cards.get('atomicchat/qwen4-35b-a3b-gguf')!
   expect(hubModelFacts(qwen, { budgetBytes }).fit).not.toBe('streaming')
 })
+
+it('keeps the first RCO card and hides DFlash2 in both catalog views', () => {
+  const catalog = structuredClone(atomicModelCatalogBaseline())
+  const repo = 'AtomicChat/Qwen4-35B-A3B-Uncensored-GSQ-RCO-GGUF'
+  const model = 'chat:' + repo
+  const path = 'Qwen4-35B-A3B-Uncensored-v6-IQ2_XS-RCO.gguf'
+  const model_id = 'AtomicChat/Qwen4-35B-A3B-Uncensored-v6-RCO-IQ2_XS'
+  const title = 'Qwen4 35B A3B Uncensored v6 RCO'
+  const dflash2 = 'dflash2/dflash2-Qwen4-35B-A3B-Q4-K-Mixed.gguf'
+  catalog.models[model] = {
+    kind: 'chat',
+    format: 'gguf',
+    definition: { model_name: repo, revision: 'a'.repeat(40), title },
+    variants: { 'atomic-engine': { files: [path] } },
+    files: [
+      { path, model_id, size: 24e9, sha256: 'a'.repeat(64), lazy_tensor_bytes: 11e9 },
+      { path: dflash2, size: 472657632, sha256: 'b'.repeat(64) },
+      { path: 'dflash2/model.safetensors', size: 790326352, sha256: 'c'.repeat(64) },
+    ],
+  }
+  catalog.collections['atomic-engine-models'].entries!.unshift({ model, variant: 'atomic-engine' })
+  const card = [...atomicEngineDiscoveryCards(catalog).values()][0]
+  expect(card.displayName).toBe(title)
+  expect(pickDownloadQuant(card)?.model_id).toBe(model_id)
+  for (const view of [card, catalogChatModel(repo, catalog)]) {
+    expect(view?.quants).toHaveLength(1)
+    expect(view?.safetensors_files).toEqual([])
+    expect(view?.quants?.[0]).toMatchObject({ model_id, residentWeightBytes: 13e9 })
+  }
+})
