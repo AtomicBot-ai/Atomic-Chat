@@ -1583,6 +1583,7 @@ export class ModelFactory {
       case 'orcarouter':
       case 'aimlapi':
       case 'edenai':
+      case 'standardcompute':
       case 'huggingface':
       case 'nvidia':
       case 'ollama':
