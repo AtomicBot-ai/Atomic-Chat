@@ -72,7 +72,8 @@
     "perplexity": "Real-time web research with cited answers from Perplexity.",
     "zapier": "Run actions across thousands of apps through your Zapier MCP server.",
     "resend": "Send transactional emails through the Resend API.",
-    "shopify-dev": "Shopify developer docs and GraphQL schemas for building apps."
+    "shopify-dev": "Shopify developer docs and GraphQL schemas for building apps.",
+    "healthvietnam": "Read-only medical guides in 15 languages and WHO Asia-Pacific clinical calculators (non-diagnostic; avoid PHI)."
   },
   "taglines": {
     "exa": "Web search",
@@ -96,6 +97,7 @@
     "zapier": "App automations",
     "resend": "Transactional email",
     "shopify-dev": "Shopify dev docs",
-    "github": "Repos & pull requests"
+    "github": "Repos & pull requests",
+    "healthvietnam": "WHO-APAC health reference"
   }
 }
