@@ -217,6 +217,10 @@ pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option
     let mut catalog = super::bridge::catalog(&request.skills, &request.connectors);
     catalog["assistantInstructions"] = json!(request.assistant_instructions);
     if request.local_model {
+        settings["compaction"] = json!({
+            "reserveTokens": (request.context_window / 4).min(16_384),
+            "keepRecentTokens": (request.context_window / 8).min(20_000),
+        });
         let sampling: serde_json::Map<_, _> = request
             .sampling
             .iter()
@@ -336,6 +340,24 @@ mod tests {
         assert_eq!(prepare(&dir, &request, "bash").unwrap(), None);
         request.session_file = Some(scratch.path().join("unflushed.jsonl"));
         assert!(prepare(&dir, &request, "bash").is_err());
+    }
+
+    #[test]
+    fn local_compaction_leaves_room_for_the_next_turn() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut req = request();
+        let settings = || -> Value {
+            serde_json::from_slice(&std::fs::read(dir.path().join("settings.json")).unwrap())
+                .unwrap()
+        };
+        prepare(dir.path(), &req, "bash").unwrap();
+        assert_eq!(
+            settings()["compaction"],
+            json!({"reserveTokens":8192,"keepRecentTokens":4096})
+        );
+        req.local_model = false;
+        prepare(dir.path(), &req, "bash").unwrap();
+        assert!(settings().get("compaction").is_none());
     }
 
     #[test]

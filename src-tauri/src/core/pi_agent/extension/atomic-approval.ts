@@ -416,7 +416,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
           type: 'custom_message',
           customType: continuationType,
           content:
-            'Continue from the partial response. Give the user the answer or take the next necessary action. Avoid repeating earlier reasoning or completed actions.',
+            'Continue from the partial response in the language requested by the user. Give the user the answer or take the next necessary action. Avoid repeating earlier reasoning or completed actions.',
           display: false,
         },
       ],
@@ -514,7 +514,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
       systemPrompt:
         event.systemPrompt +
         (scheduling ? '\n' + instructions : '') +
-        '\nFor multi-step work, briefly tell the user your plan and report meaningful findings or changes of direction as ordinary assistant text between actions. Keep simple tasks concise.' +
+        '\nUse the language of the user’s request for progress updates and the final reply unless asked otherwise. Report only useful milestones and blockers. Do not narrate internal reasoning. Read large files in sections and limit command output to relevant lines.' +
         '\nAnswer everyday questions directly (e.g. how to cook soup). Use ask_user only if the conversation and available project context leave an important decision to the user. For an unspecified game in an empty project, call ask_user with platform and genre together. Put choices into its options arrays. Do not write a Markdown questionnaire when ask_user can present the choices. Start directly for browser Tetris or when asked to choose yourself. Accept skipped preferences and continue with reasonable defaults. Never use ask_user for permissions.' +
         (catalog.secureProject
           ? ''

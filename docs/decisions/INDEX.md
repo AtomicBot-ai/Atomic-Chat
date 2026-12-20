@@ -103,7 +103,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-02** — [Add a `/v1/responses` translation shim to the local proxy so Codex CLI works on llama.cpp models](2026-06-02-add-a-v1-responses-translation-shim-to-the-local-proxy-so-codex.md)
 - **2026-06-01** — [Add a "Launch" page to install + configure external coding agents / assistants against the local OpenAI-compatible API](2026-06-01-add-a-launch-page-to-install-configure-external-coding-agents.md)
 
-## Agent mode — autonomous loop, tools, skills, workspace (65)
+## Agent mode — autonomous loop, tools, skills, workspace (66)
+
+- **2026-12-20** — [Bound recent history for local sessions](2026-12-20-local-compaction.md)
 
 - **2026-12-14** — [Schedule desktop agent tasks locally](2026-12-14-schedule-desktop-agent-tasks.md)
 - **2026-12-14** — [Default new chats and agent tasks to Auto](2026-12-14-default-new-chats-to-auto.md)
