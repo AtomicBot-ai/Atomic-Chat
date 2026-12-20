@@ -54,7 +54,9 @@ import { ServiceHubProvider } from '@/providers/ServiceHubProvider'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { LeftSidebar } from '@/components/left-sidebar'
 import {
+  MIN_CHAT_WIDTH,
   MIN_PAGE_WIDTH,
+  navigationSection,
   NAVIGATION_RAIL_WIDTH,
   WINDOW_TITLEBAR_HEIGHT,
 } from '@/lib/navigation'
@@ -82,6 +84,12 @@ const AppLayout = () => {
   // the user back to it.
   const onOnboarding = useRouterState({
     select: (state) => isOnboardingOnScreen(state.matches),
+  })
+  const minInsetWidth = useRouterState({
+    select: (state) =>
+      navigationSection(state.location.pathname) === 'chat'
+        ? MIN_CHAT_WIDTH
+        : MIN_PAGE_WIDTH,
   })
   const isLeftPanelOpen = useLeftPanel((state) => state.open)
   const setLeftPanel = useLeftPanel((state) => state.setLeftPanel)
@@ -130,7 +138,7 @@ const AppLayout = () => {
         // Below the page's minimum width the sidebar opens over the page
         // instead of docking; the saved open state and width are kept.
         insetOffset={NAVIGATION_RAIL_WIDTH}
-        minInsetWidth={MIN_PAGE_WIDTH}
+        minInsetWidth={minInsetWidth}
       >
         <AnalyticProvider />
         {!onOnboarding && <KeyboardShortcutsProvider />}

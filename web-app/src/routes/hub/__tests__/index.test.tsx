@@ -1170,6 +1170,18 @@ describe('/hub route', () => {
     expect(screen.queryByText('Qwen3.5 4B')).not.toBeInTheDocument()
   })
 
+  it('requests MLX candidates when searching the MLX tab', async () => {
+    vi.stubGlobal('IS_MACOS', true)
+    setHubFormat('mlx')
+    mocks.search = { q: 'samplequery' }
+    render(<HubPage />)
+    await waitFor(() =>
+      expect(mocks.searchHuggingFaceCandidates).toHaveBeenCalledWith(
+        'samplequery', expect.anything(), 10, 'mlx'
+      )
+    )
+  })
+
   it('opens on GGUF on a new launch even when another format was saved', () => {
     vi.stubGlobal('IS_MACOS', true)
     localStorage.setItem(

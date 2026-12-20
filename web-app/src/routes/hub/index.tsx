@@ -13,7 +13,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { Loader } from 'lucide-react'
+import { KeyRound, Loader } from 'lucide-react'
 import { AudioHub } from '@/containers/hub/AudioHub'
 import { DecisionHub } from '@/containers/hub/DecisionHub'
 import { EmbeddingHub } from '@/containers/hub/EmbeddingHub'
@@ -867,7 +867,6 @@ function ChatHub({
     null
   )
   const hfCandidatesFetchedForRef = useRef<string>('')
-  const exactRepoTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const updateFilters = useCallback((next: HubFilterState) => {
     setFilters(next)
@@ -907,7 +906,7 @@ function ChatHub({
       setDebouncedSearchValue('')
       return
     }
-    const handler = setTimeout(() => setDebouncedSearchValue(searchValue), 80)
+    const handler = setTimeout(() => setDebouncedSearchValue(searchValue.trim()), 80)
     return () => clearTimeout(handler)
   }, [searchValue])
 
@@ -1016,7 +1015,7 @@ function ChatHub({
   // Uncensored builds are a search of their own: the curated picks carry none,
   // so the filter opens the whole catalog plus Hugging Face even with no query.
   const isSearchMode =
-    debouncedSearchValue.length > 0 || showOnlyDownloaded || filters.uncensored
+    debouncedSearchValue.trim().length > 0 || showOnlyDownloaded || filters.uncensored
 
   // Under the picks, the rest of Hugging Face in the order the sort dropdown
   // names — its own trending score by default — a page at a time.
@@ -1144,35 +1143,32 @@ function ChatHub({
     return { ...huggingFaceRepo, is_mlx: false, is_managed: true }
   }, [managedFormat, huggingFaceRepo, debouncedSearchValue])
 
-  // Exact-repo lookup: the user pasted a full `owner/name`.
-  const fetchExactRepo = useCallback(
-    (rawValue: string) => {
-      const normalized = rawValue.trim()
-      if (normalized.length < 3) return
+  useEffect(() => {
+    const query = searchValue.trim()
+    setHuggingFaceRepo(null)
+    setIsSearching(false)
+    if (showOnlyDownloaded || managedPanel || ownListFormat || !query.includes('/')) return
 
-      setIsSearching(true)
-      if (exactRepoTimeoutRef.current) {
-        clearTimeout(exactRepoTimeoutRef.current)
-      }
-      exactRepoTimeoutRef.current = setTimeout(async () => {
-        try {
-          const repoInfo = await serviceHub
-            .models()
-            .fetchHuggingFaceRepo(normalized, huggingfaceToken)
-          if (repoInfo) {
-            setHuggingFaceRepo(
-              serviceHub.models().convertHfRepoToCatalogModel(repoInfo)
-            )
-          }
-        } catch (error) {
-          console.error('Error fetching repository info:', error)
-        } finally {
-          setIsSearching(false)
+    let cancelled = false
+    setIsSearching(true)
+    const timer = setTimeout(async () => {
+      try {
+        const models = serviceHub.models()
+        const repo = await models.fetchHuggingFaceRepo(query, huggingfaceToken)
+        if (!cancelled && repo) {
+          setHuggingFaceRepo(models.convertHfRepoToCatalogModel(repo))
         }
-      }, 500)
-    },
-    [serviceHub, huggingfaceToken]
-  )
+      } catch (error) {
+        if (!cancelled) console.error('Error fetching repository info:', error)
+      } finally {
+        if (!cancelled) setIsSearching(false)
+      }
+    }, 500)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [searchValue, showOnlyDownloaded, managedPanel, ownListFormat, serviceHub, huggingfaceToken])
 
   // Long-tail Hugging Face fallback (Path B): fan out to HF's public search
   // when the curated catalog returns sparse hits for a non-trivial query.
@@ -1194,16 +1190,18 @@ function ChatHub({
     }
     const query = debouncedSearchValue.trim()
     if (query.length < 3 || (!splashSelected && catalogResults.length >= 5)) {
-      if (catalogResults.length >= 5) setHfCandidates([])
+      hfCandidatesFetchedForRef.current = ''
+      setHfCandidates((current) => (current.length ? [] : current))
       return
     }
     const queries = huggingFaceQueries(query, false)
     const formats = splashSelected
       ? (['gguf', 'mlx', 'safetensors'] as const)
-      : [managedFormat ? ('safetensors' as const) : undefined]
+      : [listSources.feedFormat]
     const cacheKey =
       `${splashSelected ? formats.join(',') : listSources.feedFormat}\n${queries.join('\n')}`.toLowerCase()
     if (hfCandidatesFetchedForRef.current === cacheKey) return
+    setHfCandidates((current) => (current.length ? [] : current))
     hfCandidatesFetchedForRef.current = cacheKey
 
     // A managed format's hits are narrowed by the prefilter afterwards, so it asks for more.
@@ -1819,19 +1817,8 @@ function ChatHub({
   }, [debouncedSearchValue, querySearchParam, navigate])
 
   const handleSearchChange = (next: string) => {
-    setIsSearching(false)
     setSearchValue(next)
     setHubSearchQuery(next)
-    // Only drop the "found outside catalog" card when the new query can not
-    // yield a result anyway (matches the `< 3` early return in
-    // `fetchExactRepo`); clearing it on every keystroke read as a flicker.
-    if (next.trim().length < 3) {
-      setHuggingFaceRepo(null)
-    }
-    // A format with its own list asks Hugging Face nothing.
-    if (!showOnlyDownloaded && !ownListFormat) {
-      fetchExactRepo(next)
-    }
   }
 
   // ---- Rows on screen ---------------------------------------------------
@@ -2078,21 +2065,25 @@ function ChatHub({
         placeholder={t('hub:searchPlaceholder')}
         busy={isSearching || hfSearching}
         controls={
-          <HubFilters
-            state={filters}
-            onChange={updateFilters}
-            showStrata={availableFormats.includes('strata')}
-            showLikesSort={showLikesSort}
-            showOnlyDownloaded={showOnlyDownloaded}
-            onShowOnlyDownloadedChange={(checked) => {
-              setShowOnlyDownloaded(checked)
-              if (checked) {
-                setHuggingFaceRepo(null)
-              } else if (!ownListFormat) {
-                fetchExactRepo(searchValue)
-              }
-            }}
-          />
+          <>
+            <button
+              type="button"
+              className="rounded-md p-2 hover:bg-muted"
+              title={t('settings:general.huggingfaceToken')}
+              aria-label={t('settings:general.huggingfaceToken')}
+              onClick={() => void navigate({ to: route.settings.general, hash: 'hf-token' })}
+            >
+              <KeyRound className="size-4" />
+            </button>
+            <HubFilters
+              state={filters}
+              onChange={updateFilters}
+              showStrata={availableFormats.includes('strata')}
+              showLikesSort={showLikesSort}
+              showOnlyDownloaded={showOnlyDownloaded}
+              onShowOnlyDownloadedChange={setShowOnlyDownloaded}
+            />
+          </>
         }
       />
 

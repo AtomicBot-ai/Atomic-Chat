@@ -468,6 +468,15 @@ describe('HubFilters', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('counts and resets a format selected without an engine', async () => {
+    const user = userEvent.setup()
+    const { onChange } = renderFilters({ formats: ['mlx'], onlyFitting: false })
+    expect(screen.getByRole('button', { name: 'hub:filters.label' })).toHaveTextContent('1')
+    await openFilters(user)
+    await user.click(screen.getByRole('menuitem', { name: 'hub:filters.clear' }))
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ formats: ['gguf'] }))
+  })
+
   it('clears every filter at once, and only offers to when one is on', async () => {
     const user = userEvent.setup()
     const onShowOnlyDownloadedChange = vi.fn()

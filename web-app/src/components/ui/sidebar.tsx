@@ -486,7 +486,7 @@ const Sidebar = React.forwardRef<
         {/* This is what handles the sidebar gap on desktop */}
         <div
           className={cn(
-            'duration-200 relative h-svh w-(--sidebar-width) bg-transparent transition-[width] ease-linear',
+            'duration-200 relative h-svh w-(--sidebar-width) bg-transparent transition-[width] ease-out motion-reduce:transition-none',
             'group-data-[collapsible=offcanvas]:w-0',
             // Over the page, the panel takes no room from it.
             'group-data-[overlay=true]:w-0',
@@ -502,7 +502,7 @@ const Sidebar = React.forwardRef<
           className={cn(
             // The app shell can reserve a title bar row above the panel and a
             // navigation rail to its left; both default to 0 outside it.
-            'duration-200 fixed bottom-0 top-[var(--window-titlebar-height,0px)] z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] ease-linear md:flex',
+            'duration-200 fixed bottom-0 top-[var(--window-titlebar-height,0px)] z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] ease-out motion-reduce:transition-none md:flex',
             side === 'left'
               ? 'left-[var(--navigation-rail-width,0px)] group-data-[collapsible=offcanvas]:left-[calc(var(--navigation-rail-width,0px)-var(--sidebar-width))]'
               : 'right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]',

@@ -20,6 +20,7 @@ export const WINDOW_TITLEBAR_HEIGHT = 42
  * width would not, it stops docking and opens over the page instead.
  */
 export const MIN_PAGE_WIDTH = 768
+export const MIN_CHAT_WIDTH = 640
 
 const SERVER_PATHS = [
   '/api',

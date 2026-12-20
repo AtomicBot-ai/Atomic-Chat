@@ -7,6 +7,7 @@ import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { useLeftPanel } from '@/hooks/useLeftPanel'
 import { KeyboardShortcutsProvider } from '@/providers/KeyboardShortcuts'
 import {
+  MIN_CHAT_WIDTH,
   MIN_PAGE_WIDTH,
   NAVIGATION_RAIL_WIDTH,
   WINDOW_TITLEBAR_HEIGHT,
@@ -91,7 +92,7 @@ const DEFAULT_WIDTH = 240
 const MIN_WIDTH = 224
 
 /** The navigation shell exactly as `__root.tsx` wires it to the saved state. */
-function Shell() {
+function Shell({ minWidth = MIN_PAGE_WIDTH }: { minWidth?: number }) {
   const open = useLeftPanel((state) => state.open)
   const setOpen = useLeftPanel((state) => state.setLeftPanel)
   const width = useLeftPanel((state) => state.width)
@@ -110,7 +111,7 @@ function Shell() {
       defaultWidth={width}
       onWidthChange={setWidth}
       insetOffset={RAIL}
-      minInsetWidth={MIN_PAGE_WIDTH}
+      minInsetWidth={minWidth}
     >
       <KeyboardShortcutsProvider />
       <LeftSidebar />
@@ -360,6 +361,23 @@ describe('the sidebar at a narrow window', () => {
     expectPanelShown()
     expect(Math.round(pageBox().left)).toBe(RAIL + DEFAULT_WIDTH)
     expect(useLeftPanel.getState().open).toBe(true)
+  })
+
+  it('reflows a 1024px chat beside the open panel and restores its width', async () => {
+    await resizeWindow(1024)
+    useLeftPanel.setState({ open: false })
+    render(<Shell minWidth={MIN_CHAT_WIDTH} />)
+    await settle()
+    expectPageFillsWindow(1024)
+    fireEvent.click(toggle())
+    await settle()
+    expectPanelShown()
+    expect(Math.round(pageBox().left)).toBe(Math.round(panelBox().right))
+    expect(Math.round(pageBox().width)).toBe(1024 - RAIL - DEFAULT_WIDTH)
+    expectNoPageScroll(1024)
+    fireEvent.click(toggle())
+    await settle()
+    expectPageFillsWindow(1024)
   })
 
   it('narrows a wide saved sidebar before it would squeeze the page', async () => {

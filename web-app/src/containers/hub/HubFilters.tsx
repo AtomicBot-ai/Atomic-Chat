@@ -119,6 +119,8 @@ export function HubFilters({
   const selectedFormat = state.formats[0] ?? 'gguf'
   const activeCount = [
     Boolean(state.engine),
+    !state.engine && selectedFormat !== 'gguf',
+    splashSelected && Boolean(state.splashFormat),
     onlyLiked,
     state.uncensored,
     showOnlyDownloaded,
@@ -275,6 +277,7 @@ export function HubFilters({
               onChange({
                 ...state,
                 engine: undefined,
+                formats: ['gguf'],
                 splashFormat: undefined,
                 uncensored: false,
                 onlyFitting: false,

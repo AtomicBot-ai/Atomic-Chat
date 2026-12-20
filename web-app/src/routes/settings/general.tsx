@@ -781,7 +781,16 @@ function General() {
                 })}
                 actions={
                   <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void handleOpenContactLink('https://huggingface.co/settings/tokens')}
+                    >
+                      Hugging Face ↗
+                    </Button>
                     <Input
+                      type="password"
+                      autoComplete="off"
                       id="hf-token"
                       value={huggingfaceToken || ''}
                       onChange={(e) => setHuggingfaceToken(e.target.value)}
