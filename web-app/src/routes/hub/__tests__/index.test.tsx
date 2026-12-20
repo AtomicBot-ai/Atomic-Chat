@@ -1175,6 +1175,7 @@ describe('/hub route', () => {
     setHubFormat('mlx')
     mocks.search = { q: 'samplequery' }
     render(<HubPage />)
+    expect(screen.getByRole('textbox', { name: 'hub:searchPlaceholder' })).toHaveValue('samplequery')
     await waitFor(() =>
       expect(mocks.searchHuggingFaceCandidates).toHaveBeenCalledWith(
         'samplequery', expect.anything(), 10, 'mlx'
