@@ -453,7 +453,9 @@ decision is reversed, add a new one that says which record it supersedes.
 ## UI / UX (2)
 - **2026-10-20** — [Show hosted providers on Cloud and the user's own servers on Custom Endpoint](2026-10-20-show-hosted-providers-on-cloud-and-own-servers-on-custom-endpoint.md)
 - **2026-10-20** — [List everything downloaded on a Downloads page](2026-10-20-list-everything-downloaded-on-a-downloads-page.md)
-## UI / UX (136)
+## UI / UX (137)
+
+- **2026-12-20** — [Edit workspace text in file tabs](2026-12-20-workspace-editor.md)
 
 - **2026-12-14** — [List unavailable engines separately in Models Hub](2026-12-14-list-unavailable-engines.md)
 - **2026-12-11** — [Recommend hardware-specific models on first run](2026-12-11-recommend-hardware-models-on-first-run.md)

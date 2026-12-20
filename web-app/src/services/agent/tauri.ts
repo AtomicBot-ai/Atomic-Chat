@@ -39,3 +39,11 @@ export function readAgentWorkspaceText(
 ): Promise<AgentWorkspaceText> {
   return invoke<AgentWorkspaceText>('agent_workspace_read_text', { request })
 }
+
+export function saveAgentWorkspaceText(
+  request: AgentWorkspaceRequest,
+  original: string,
+  content: string
+): Promise<boolean> {
+  return invoke<boolean>('agent_workspace_save_text', { request, original, content })
+}

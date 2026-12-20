@@ -218,6 +218,75 @@ pub async fn agent_workspace_read_text<R: Runtime>(
     })
 }
 
+#[tauri::command]
+pub async fn agent_workspace_save_text<R: Runtime>(
+    app_handle: AppHandle<R>,
+    request: AgentWorkspaceRequest,
+    original: String,
+    content: String,
+) -> Result<bool, String> {
+    let relative = request
+        .relative_path
+        .as_deref()
+        .ok_or("Missing file path")?;
+    let (root, path) = resolve_workspace_path(app_handle, &request, relative).await?;
+    workspace_file_metadata(&path).await?;
+    if content.len() > MAX_WORKSPACE_TEXT_BYTES || content.contains('\0') {
+        return Err("Only text files up to 1 MiB can be saved".into());
+    }
+    let choice = rfd::AsyncMessageDialog::new()
+        .set_title("Save workspace changes?")
+        .set_description(format!("Replace the contents of {}?", path.display()))
+        .set_buttons(rfd::MessageButtons::OkCancel)
+        .show()
+        .await;
+    if choice != rfd::MessageDialogResult::Ok {
+        return Ok(false);
+    }
+    if resolve_workspace_candidate(&root, relative).await? != path {
+        return Err("Workspace path changed".into());
+    }
+    save_text(&path, &original, &content).await?;
+    Ok(true)
+}
+
+async fn save_text(path: &Path, original: &str, content: &str) -> Result<(), String> {
+    use tokio::io::AsyncWriteExt;
+    let permissions = workspace_file_metadata(path).await?.permissions();
+    if permissions.readonly() {
+        return Err("The file is read-only".into());
+    }
+    let temp = path.with_file_name(format!(".{}.tmp", uuid::Uuid::new_v4()));
+    let mut options = tokio::fs::OpenOptions::new();
+    options.create_new(true).write(true);
+    #[cfg(unix)]
+    options.mode(0o600);
+    let mut file = options.open(&temp).await.map_err(|e| e.to_string())?;
+    let result = async {
+        file.write_all(content.as_bytes())
+            .await
+            .map_err(|e| e.to_string())?;
+        file.set_permissions(permissions)
+            .await
+            .map_err(|e| e.to_string())?;
+        file.sync_all().await.map_err(|e| e.to_string())?;
+        drop(file);
+        let (current, truncated) = read_workspace_text(path, MAX_WORKSPACE_TEXT_BYTES).await?;
+        if truncated || current != original {
+            return Err(
+                "The file changed on disk. Copy your edits before reopening it.".to_string(),
+            );
+        }
+        crate::core::filesystem::atomic_write::atomic_replace(&temp, path)
+            .map_err(|e| e.to_string())
+    }
+    .await;
+    if result.is_err() {
+        let _ = tokio::fs::remove_file(temp).await;
+    }
+    result
+}
+
 async fn workspace_file_metadata(path: &Path) -> Result<std::fs::Metadata, String> {
     let metadata = tokio::fs::metadata(&path)
         .await
@@ -574,6 +643,17 @@ mod tests {
         let error = workspace_file_metadata(workspace.path()).await.unwrap_err();
 
         assert!(error.contains("not a file"));
+    }
+
+    #[tokio::test]
+    async fn workspace_save_rejects_stale_edits() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("example.txt");
+        fs::write(&path, "first").unwrap();
+        save_text(&path, "first", "second").await.unwrap();
+        assert!(save_text(&path, "first", "lost").await.is_err());
+        assert_eq!(fs::read_to_string(path).unwrap(), "second");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 
     #[tokio::test]

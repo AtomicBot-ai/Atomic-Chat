@@ -23,16 +23,20 @@ import {
   AttachmentPreviewDialog,
 } from './AttachmentPreviewDialog'
 import { cn } from '@/lib/utils'
+import { WorkspaceEditor } from './WorkspaceEditor'
 import { HtmlArtifact } from './HtmlArtifact'
 
 type AgentWorkspacePreviewProps = {
+  editable?: boolean
   isGenerating?: boolean
 }
 
 export function WorkspaceFilePreview({
+  editable,
   tab,
   onClose,
 }: {
+  editable?: boolean
   tab: WorkspaceFilePreviewTab
   onClose?: () => void
 }) {
@@ -51,13 +55,11 @@ export function WorkspaceFilePreview({
 
   if (onClose)
     return <AttachmentPreviewDialog source={source} onClose={onClose} />
-  return (
-    <AttachmentPreviewBody
-      docked
-      source={source}
-      kind={classifyAttachmentPreview(tab.name)}
-    />
-  )
+  const kind = classifyAttachmentPreview(tab.name)
+  const preview = <AttachmentPreviewBody docked source={source} kind={kind} />
+  return editable && ['text', 'markdown', 'html'].includes(kind) ? (
+    <WorkspaceEditor tab={tab}>{preview}</WorkspaceEditor>
+  ) : preview
 }
 
 export function WorkspacePlanPreview({
@@ -79,6 +81,7 @@ export function WorkspacePlanPreview({
 }
 
 export function AgentWorkspacePreview({
+  editable = false,
   isGenerating = false,
 }: AgentWorkspacePreviewProps) {
   const { t } = useTranslation('chat')
@@ -108,7 +111,7 @@ export function AgentWorkspacePreview({
                   ? 'bg-background text-foreground shadow-sm ring-1 ring-border/60'
                   : 'hover:bg-background/60 hover:text-foreground'
               )}
-              title={tab.name}
+              title={tab.kind === 'file' ? tab.relativePath : tab.name}
             >
               {tab.kind === 'plan' ? (
                 <IconBulb className="size-3.5 shrink-0" />
@@ -124,6 +127,7 @@ export function AgentWorkspacePreview({
                   useWorkspacePreviewStore.setState({ activeTabId: tab.id })
                 }
               >
+                {tab.kind === 'file' && tab.draft && tab.draft.original !== tab.draft.text && '* '}
                 {tab.name}
               </button>
               <button
@@ -132,6 +136,7 @@ export function AgentWorkspacePreview({
                 aria-label={
                   tab.kind === 'plan' ? t('pi.returnPlan') : `Close ${tab.name}`
                 }
+                disabled={tab.kind === 'file' && !!tab.draft && tab.draft.original !== tab.draft.text}
                 onClick={() => close(tab.id)}
               >
                 <IconX className="size-3.5" />
@@ -157,7 +162,7 @@ export function AgentWorkspacePreview({
               ) : (
                 <>
                   {activeTab?.kind === 'file' && (
-                    <WorkspaceFilePreview tab={activeTab} />
+                    <WorkspaceFilePreview tab={activeTab} editable={editable} />
                   )}
                   {activeTab?.kind === 'plan' && (
                     <WorkspacePlanPreview tab={activeTab} />

@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AgentWorkspacePreview } from './AgentWorkspacePreview'
 import { useWorkspacePreviewStore } from '@/stores/workspace-preview-store'
 import { seedServiceHub } from '@/test/service-hub'
-import { readAgentWorkspaceText } from '@/services/agent/tauri'
+import { readAgentWorkspaceText, saveAgentWorkspaceText } from '@/services/agent/tauri'
 
 vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tauri-apps/api/core')>()),
@@ -11,6 +11,7 @@ vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
 }))
 
 vi.mock('@/services/agent/tauri', () => ({
+  saveAgentWorkspaceText: vi.fn(async () => true),
   statAgentWorkspaceFile: vi.fn(
     async ({ relativePath }: { relativePath: string }) => ({
       absolutePath: `/workspace/${relativePath}`,
@@ -59,6 +60,32 @@ describe('AgentWorkspacePreview', () => {
     writeText.mockClear()
     seedServiceHub()
     useWorkspacePreviewStore.getState().reset()
+  })
+
+  it('keeps view-only workspaces in preview mode', async () => {
+    openFile('example.ts')
+    render(<AgentWorkspacePreview />)
+    expect(await screen.findByText('hello')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+  })
+
+  it('finds text, shows edits and saves against the original file', async () => {
+    openFile('example.ts')
+    render(<AgentWorkspacePreview editable />)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    const field = await screen.findByRole('textbox', { name: 'example.ts' }) as HTMLTextAreaElement
+    fireEvent.change(field, { target: { value: 'hello world' } })
+    fireEvent.change(screen.getByLabelText('Find in file'), { target: { value: 'world' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(field.value.slice(field.selectionStart, field.selectionEnd)).toBe('world')
+    expect(screen.getByLabelText('Close example.ts')).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Changes' }))
+    expect(screen.getByText(/- hello/)).toHaveTextContent('+ hello world')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.getByLabelText('Close example.ts')).toBeEnabled())
+    expect(saveAgentWorkspaceText).toHaveBeenCalledWith(
+      expect.objectContaining({ relativePath: 'example.ts' }), 'hello', 'hello world'
+    )
   })
 
   it('renders Markdown and copies its exact source from the preview', async () => {

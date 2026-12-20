@@ -6,7 +6,7 @@ describe('useWorkspacePreviewStore', () => {
     useWorkspacePreviewStore.getState().reset()
   })
 
-  it('replaces the current file tab when another file opens', () => {
+  it('keeps both files open and activates the latest one', () => {
     const store = useWorkspacePreviewStore.getState()
     store.openFile({
       rootId: 'project',
@@ -20,6 +20,7 @@ describe('useWorkspacePreviewStore', () => {
     })
 
     expect(useWorkspacePreviewStore.getState().tabs).toEqual([
+      expect.objectContaining({ name: 'index.ts' }),
       {
         id: 'file:project:README.md',
         kind: 'file',
@@ -34,7 +35,25 @@ describe('useWorkspacePreviewStore', () => {
     )
   })
 
-  it('keeps the artifact tab when replacing a file tab', () => {
+  it('restores a pending edit only when the same file reopens', () => {
+    const store = useWorkspacePreviewStore.getState()
+    const file = { rootId: 'project', rootPath: '/workspace', relativePath: 'draft.ts' }
+    store.openFile(file)
+    const tab = useWorkspacePreviewStore.getState().tabs[0]
+    if (tab.kind !== 'file') throw new Error('Expected file tab')
+    const draft = { original: 'old', text: 'edited' }
+    useWorkspacePreviewStore.setState({ tabs: [{ ...tab, draft }] })
+    store.reset()
+    store.openFile({ ...file, rootId: 'another', rootPath: '/other' })
+    expect(useWorkspacePreviewStore.getState().tabs[0]).not.toHaveProperty('draft')
+    store.openFile(file)
+    store.openFile(file)
+    expect(useWorkspacePreviewStore.getState().tabs).toHaveLength(2)
+    expect(useWorkspacePreviewStore.getState().tabs[1]).toMatchObject({ draft })
+    useWorkspacePreviewStore.setState({ tabs: [] })
+  })
+
+  it('keeps the artifact tab alongside file tabs', () => {
     const store = useWorkspacePreviewStore.getState()
     store.openArtifact('Artifact')
     store.openFile({
@@ -50,6 +69,7 @@ describe('useWorkspacePreviewStore', () => {
 
     expect(useWorkspacePreviewStore.getState().tabs).toEqual([
       { id: 'artifact', kind: 'artifact', name: 'Artifact' },
+      expect.objectContaining({ name: 'one.txt' }),
       {
         id: 'file:external:two.txt',
         kind: 'file',

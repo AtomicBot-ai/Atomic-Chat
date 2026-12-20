@@ -294,10 +294,7 @@ export function AgentWorkspaceLayout({
   )
 
   if (!docked) {
-    const file =
-      activeTab?.kind === 'plan'
-        ? undefined
-        : tabs.find((tab) => tab.kind === 'file')
+    const file = activeTab?.kind === 'file' ? activeTab : undefined
     return (
       <main className="relative flex h-full w-full min-w-0 overflow-hidden">
         {children}
@@ -383,7 +380,13 @@ export function AgentWorkspaceLayout({
                 exit={{ x: '100%' }}
                 transition={RIGHT_PANEL_TRANSITION}
               >
-                <AgentWorkspacePreview isGenerating={isGenerating} />
+                <AgentWorkspacePreview
+                  isGenerating={isGenerating}
+                  editable={activeTab?.kind === 'file' &&
+                    [workspace.primaryRoot, ...workspace.externalRoots].some(
+                      (root) => root?.canEdit && root.rootId === activeTab.rootId && root.path === activeTab.rootPath
+                    )}
+                />
               </motion.div>
             )}
           </AnimatePresence>
