@@ -169,15 +169,20 @@ describe('MessageItem inline editing', () => {
     expect(screen.getByText('original text')).toBeInTheDocument()
   })
 
-  it('edits an assistant message in place too', () => {
+  it('edits an assistant message in place from the actions menu', async () => {
     renderMessage({
       id: 'a1',
       role: 'assistant',
       parts: [{ type: 'text', text: 'assistant reply' }],
     })
 
-    fireEvent.click(editButton())
-    const textarea = screen.getByTestId('inline-message-editor')
+    fireEvent.keyDown(
+      screen.getByRole('button', { name: 'chat:moreMessageActions' }),
+      { key: 'Enter' }
+    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'common:editMessage' }))
+    const textarea = await screen.findByTestId('inline-message-editor')
+    expect(textarea).toHaveFocus()
     fireEvent.change(textarea, { target: { value: 'corrected reply' } })
     fireEvent.keyDown(textarea, { key: 'Enter' })
 

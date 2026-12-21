@@ -7,10 +7,12 @@ import {
 } from '@/hooks/useGeneralSetting'
 import { useReasoningEffort } from '@/hooks/useReasoningEffort'
 import { useTranslation } from '@/i18n/react-i18next-compat'
+import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 
 type ReasoningEffortPanelProps = {
   className?: string
+  showToggle?: boolean
 }
 
 /**
@@ -37,12 +39,12 @@ const clampIndex = (value: number, last: number) =>
  * which is also what clears a drag the closing panel cut short.
  *
  * The first stop is "Off": it switches the thinking phase off, and any stop
- * past it switches it back on at that level — the only on/off control the
- * composer has. Renders nothing while no model is selected, or for a model
- * with no thinking phase.
+ * past it switches it back on at that level. The optional switch restores
+ * the last effort without requiring another slider adjustment.
  */
 const ReasoningEffortPanel = memo(function ReasoningEffortPanel({
   className,
+  showToggle = false,
 }: ReasoningEffortPanelProps) {
   const { t } = useTranslation()
   const setReasoningBudget = useGeneralSetting(
@@ -54,6 +56,9 @@ const ReasoningEffortPanel = memo(function ReasoningEffortPanel({
   const {
     enabled,
     canDisable,
+    canToggle,
+    setReasoningEnabled,
+    shownLevel,
     preferenceDisabled,
     hasModel,
     levels: modelLevels,
@@ -139,13 +144,7 @@ const ReasoningEffortPanel = memo(function ReasoningEffortPanel({
       if (next === level && !preferenceDisabled) return
       setReasoningBudget(next)
     },
-    [
-      levels,
-      level,
-      preferenceDisabled,
-      setDisableReasoning,
-      setReasoningBudget,
-    ]
+    [levels, level, preferenceDisabled, setDisableReasoning, setReasoningBudget]
   )
 
   /** Commit the exact value Radix reports at the end of a pointer pass. */
@@ -205,7 +204,7 @@ const ReasoningEffortPanel = memo(function ReasoningEffortPanel({
 
   return (
     <div className={className} data-test-id="reasoning-effort-panel">
-      <div className="flex items-center gap-1.5 text-xs">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <span className="text-muted-foreground">
           {t('common:reasoningEffort.title')}
         </span>
@@ -231,6 +230,15 @@ const ReasoningEffortPanel = memo(function ReasoningEffortPanel({
             </span>
           ))}
         </span>
+        {showToggle && canToggle && (
+          <Switch
+            className="ms-auto focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={t('common:reasoning')}
+            title={t('common:reasoning')}
+            checked={Boolean(shownLevel)}
+            onCheckedChange={setReasoningEnabled}
+          />
+        )}
       </div>
       {levels.length > 1 && (
         <>

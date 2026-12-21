@@ -1,4 +1,6 @@
-import type { LucideIcon } from 'lucide-react'
+import { Arrow as DropdownArrow } from '@radix-ui/react-dropdown-menu'
+import { ComposerMenuPointer } from '@/components/ComposerMenuPointer'
+import { RoundedHand, RoundedShieldAlert } from '@/components/icons/composer'
 import { useState, type ReactNode } from 'react'
 import { Check, ChevronDown, CircleAlert, Hand } from 'lucide-react'
 import {
@@ -39,6 +41,7 @@ export type ApprovalMenuToggle = {
 
 type AgentApprovalModeSelectProps = {
   compact?: boolean
+  standardLayout?: boolean
   mode: AgentApprovalMode
   onChange: (mode: AgentApprovalMode) => void
   menuTitle: string
@@ -55,19 +58,15 @@ type AgentApprovalModeSelectProps = {
   toggles?: ApprovalMenuToggle[]
 }
 
-/**
- * Auto is told apart by its icon and its words, not by colour. It used
- * to paint the whole row and the composer trigger red, which read as an error
- * rather than a choice and scared people off a mode that is theirs to pick;
- * an amber icon still singled it out as a warning.
- */
-const MODE_ICONS: Record<AgentApprovalMode, LucideIcon> = {
+// Keep the names visible in both layouts, including compact toolbars.
+const MODE_ICONS = {
   manual: Hand,
   skip: CircleAlert,
 }
 
 export function AgentApprovalModeSelect({
   compact = false,
+  standardLayout = false,
   mode,
   onChange,
   menuTitle,
@@ -87,7 +86,10 @@ export function AgentApprovalModeSelect({
   const [confirmSkipOpen, setConfirmSkipOpen] = useState(false)
   const selectedLabel =
     mode === 'manual' ? manualSelectedLabel : skipSelectedLabel
-  const SelectedIcon = MODE_ICONS[mode]
+  const icons = standardLayout
+    ? { manual: RoundedHand, skip: RoundedShieldAlert }
+    : MODE_ICONS
+  const SelectedIcon = icons[mode]
   const options: Array<{
     value: AgentApprovalMode
     label: string
@@ -121,6 +123,7 @@ export function AgentApprovalModeSelect({
               compact ? 'px-1' : 'gap-1.5 px-1.5'
             )}
             aria-label={selectedLabel}
+            data-approval-mode={standardLayout ? mode : undefined}
           >
             <SelectedIcon className="size-4" />
             {/* The label stays in the compact composer too: an icon alone
@@ -128,80 +131,97 @@ export function AgentApprovalModeSelect({
             <span className={cn('truncate', compact && 'ml-1.5')}>
               {selectedLabel}
             </span>
-            <ChevronDown className="size-3.5 opacity-60" />
+            {!standardLayout && <ChevronDown className="size-3.5 opacity-60" />}
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"
           collisionPadding={16}
-          className="w-[26rem] max-w-[calc(100vw-2rem)] p-1"
+          arrowPadding={standardLayout ? 20 : undefined}
+          className={cn(
+            'w-[26rem] max-w-[calc(100vw-2rem)] p-1',
+            standardLayout && 'composer-menu composer-approval-menu'
+          )}
         >
-          <DropdownMenuLabel className="px-2 pt-1.5 pb-1 text-xs font-normal text-muted-foreground">
-            {menuTitle}
-          </DropdownMenuLabel>
-          {options.map((option) => {
-            const Icon = MODE_ICONS[option.value]
-            const selected = mode === option.value
-            return (
-              // The item's own `items-center` keeps the icon and the
-              // checkmark on the middle of the title + description block.
-              // Pinned to the title line they sat at the top of the
-              // three-line Auto row and read as "flown up".
+          {standardLayout && (
+            <DropdownArrow asChild width={28} height={11}>
+              <ComposerMenuPointer />
+            </DropdownArrow>
+          )}
+          <div
+            className={
+              standardLayout ? 'composer-approval-options' : 'contents'
+            }
+          >
+            <DropdownMenuLabel className="px-2 pt-1.5 pb-1 text-xs font-normal text-muted-foreground">
+              {menuTitle}
+            </DropdownMenuLabel>
+            {options.map((option) => {
+              const Icon = icons[option.value]
+              const selected = mode === option.value
+              return (
+                // The item's own `items-center` keeps the icon and the
+                // checkmark on the middle of the title + description block.
+                // Pinned to the title line they sat at the top of the
+                // three-line Auto row and read as "flown up".
+                <DropdownMenuItem
+                  key={option.value}
+                  data-approval-mode={standardLayout ? option.value : undefined}
+                  data-selected={standardLayout && selected ? true : undefined}
+                  onSelect={() => handleSelect(option.value)}
+                  className="gap-2.5 px-2 py-2"
+                >
+                  <Icon className="size-4 text-muted-foreground" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm">{option.label}</span>
+                    <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">
+                      {option.description}
+                    </span>
+                  </span>
+                  <Check
+                    className={cn(
+                      'size-4 text-foreground',
+                      !selected && 'invisible'
+                    )}
+                  />
+                </DropdownMenuItem>
+              )
+            })}
+            {toggles.length > 0 && <DropdownMenuSeparator />}
+            {toggles.map((toggle) => (
               <DropdownMenuItem
-                key={option.value}
-                onSelect={() => handleSelect(option.value)}
+                key={toggle.id}
+                role="menuitemcheckbox"
+                aria-checked={toggle.checked}
+                data-testid={toggle.testId}
+                onSelect={() => toggle.onCheckedChange(!toggle.checked)}
                 className="gap-2.5 px-2 py-2"
               >
-                <Icon className="size-4 text-muted-foreground" />
+                {toggle.icon}
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm">{option.label}</span>
-                  <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">
-                    {option.description}
-                  </span>
-                </span>
-                <Check
-                  className={cn(
-                    'size-4 text-foreground',
-                    !selected && 'invisible'
+                  <span className="block text-sm">{toggle.label}</span>
+                  {toggle.description && (
+                    <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">
+                      {toggle.description}
+                    </span>
                   )}
-                />
-              </DropdownMenuItem>
-            )
-          })}
-          {toggles.length > 0 && <DropdownMenuSeparator />}
-          {toggles.map((toggle) => (
-            <DropdownMenuItem
-              key={toggle.id}
-              role="menuitemcheckbox"
-              aria-checked={toggle.checked}
-              data-testid={toggle.testId}
-              onSelect={() => toggle.onCheckedChange(!toggle.checked)}
-              className="gap-2.5 px-2 py-2"
-            >
-              {toggle.icon}
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm">{toggle.label}</span>
-                {toggle.description && (
-                  <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">
-                    {toggle.description}
-                  </span>
-                )}
-              </span>
-              {/* Drawn like the app's Switch, but inert: the whole row is the
+                </span>
+                {/* Drawn like the app's Switch, but inert: the whole row is the
                   control, and a button inside a menu item would be a second
                   focus stop for the same action. */}
-              <span
-                aria-hidden
-                data-state={toggle.checked ? 'checked' : 'unchecked'}
-                className="inline-flex h-[18px] w-8.5 shrink-0 items-center rounded-full border shadow-xs transition-colors motion-reduce:transition-none data-[state=checked]:bg-primary data-[state=unchecked]:bg-input"
-              >
                 <span
+                  aria-hidden
                   data-state={toggle.checked ? 'checked' : 'unchecked'}
-                  className="block size-4 rounded-full bg-background transition-transform motion-reduce:transition-none data-[state=checked]:translate-x-full"
-                />
-              </span>
-            </DropdownMenuItem>
-          ))}
+                  className="inline-flex h-[18px] w-8.5 shrink-0 items-center rounded-full border shadow-xs transition-colors motion-reduce:transition-none data-[state=checked]:bg-primary data-[state=unchecked]:bg-input"
+                >
+                  <span
+                    data-state={toggle.checked ? 'checked' : 'unchecked'}
+                    className="block size-4 rounded-full bg-background transition-transform motion-reduce:transition-none data-[state=checked]:translate-x-full"
+                  />
+                </span>
+              </DropdownMenuItem>
+            ))}
+          </div>
         </DropdownMenuContent>
       </DropdownMenu>
       <Dialog open={confirmSkipOpen} onOpenChange={setConfirmSkipOpen}>

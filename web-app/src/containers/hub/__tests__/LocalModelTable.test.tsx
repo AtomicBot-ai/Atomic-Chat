@@ -446,7 +446,7 @@ describe('LocalModelTable', () => {
     act(() =>
       observer.show(['bartowski/Llama-4-8B-GGUF', 'Qwen/Qwen3.5-4B-GGUF'])
     )
-    // Fewer rows than the prefetch margin: the first row is the end's mark.
+    // Fewer rows than the prefetch margin: any visible row is near the end.
     expect(onEndVisibleChange).toHaveBeenLastCalledWith(true)
     act(() => vi.advanceTimersToNextFrame())
     expect(onVisibleRowsChange).toHaveBeenLastCalledWith([
@@ -456,10 +456,14 @@ describe('LocalModelTable', () => {
 
     act(() => observer.show(['Qwen/Qwen3.5-4B-GGUF'], false))
     act(() => vi.advanceTimersToNextFrame())
-    expect(onEndVisibleChange).toHaveBeenLastCalledWith(false)
+    // Another row in the final page remains visible, so paging stays enabled.
+    expect(onEndVisibleChange).toHaveBeenLastCalledWith(true)
     expect(onVisibleRowsChange).toHaveBeenLastCalledWith([
       'bartowski/Llama-4-8B-GGUF',
     ])
+    act(() => observer.show(['bartowski/Llama-4-8B-GGUF'], false))
+    act(() => vi.advanceTimersToNextFrame())
+    expect(onEndVisibleChange).toHaveBeenLastCalledWith(false)
     vi.useRealTimers()
   })
 

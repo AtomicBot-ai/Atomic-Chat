@@ -104,11 +104,13 @@ describe('RemoteRequestNotice', () => {
     expect(screen.getByText('Check code 123456')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Review' }))
-    expect(router.navigate.mock.calls).toEqual([[{ to: '/account/remote' }]])
+    expect(router.navigate.mock.calls).toEqual([
+      [{ to: '/settings/account/remote' }],
+    ])
   })
 
   it('stays off the Remote models page, and a request seen there does not come back', () => {
-    router.pathname = '/account/remote'
+    router.pathname = '/settings/account/remote'
     const { rerender } = render(ui())
     setStatus(asking('g1'))
 

@@ -39,6 +39,8 @@ import { DownloadsPage } from './DownloadsPage'
 
 const GB = 1024 ** 3
 
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
+
 // Importing the registry store fires a background fetch.
 vi.mock('@/stores/provider-registry-store', () => ({
   useProviderRegistryStore: Object.assign(
@@ -212,6 +214,8 @@ function seed() {
       },
     },
   })
+  const splash = 'splash-00000000-0000-4000-8000-000000000001'
+  const paused = 'AtomicChat/Paused-Model-Q4_K_M'
   useDownloadStore.setState({
     downloads: {
       'unsloth/GLM-4.6-Q4_K_M': {
@@ -222,10 +226,26 @@ function seed() {
         total: 20 * GB,
         speed: { bytesPerSecond: 0, atBytes: 0, atTime: 0 },
       },
+      [splash]: {
+        id: splash,
+        name: LONG_ID,
+        progress: 1,
+        current: 18.6 * GB,
+        total: 18.6 * GB,
+        speed: { bytesPerSecond: 0, atBytes: 0, atTime: 0 },
+      },
+      [paused]: {
+        id: paused,
+        name: paused,
+        progress: 0.5,
+        current: 10 * GB,
+        total: 20 * GB,
+        speed: { bytesPerSecond: 0, atBytes: 0, atTime: 0 },
+      },
     },
     localDownloadingModels: new Set(),
-    pausedDownloads: new Set(),
-    downloadOriginByModelId: {},
+    pausedDownloads: new Set([paused]),
+    downloadOriginByModelId: { [splash]: LONG_ID },
   })
 }
 
@@ -342,10 +362,11 @@ describe.each(['light', 'dark'] as const)('Downloads, %s theme', (theme) => {
       }
 
       // Search and category sit on one line.
-      expectVerticallyCentered(
-        screen.getByLabelText('Download category'),
-        screen.getByLabelText('Search downloads')
-      )
+      const category = screen.getByLabelText('Download category')
+      const search = screen.getByLabelText('Search downloads')
+      expectVerticallyCentered(category, search)
+      expectSameHeight([category, search])
+      expect(search.getBoundingClientRect().height).toBe(32)
 
       const table = container.querySelector('table') as HTMLElement
       const rows = screen.getAllByTestId('downloads-row')
@@ -366,6 +387,19 @@ describe.each(['light', 'dark'] as const)('Downloads, %s theme', (theme) => {
       const running = rows[0]
       expectOneLine(within(running).getByText('62%'))
       expectOneLine(within(running).getByText('12.34 / 20.00 GB'))
+
+      const percent = screen.getByText('100%')
+      expectOneLine(percent)
+      expectTextShown(percent.closest('tr')!, '18.60 / 18.60 GB')
+      for (const label of ['Pause download', 'Resume download']) {
+        const button = screen.getByRole('button', { name: label })
+        const cell = button.closest('td')!
+        expectFits(button, cell)
+        expectFits(
+          within(cell).getByRole('button', { name: 'Cancel download' }),
+          cell
+        )
+      }
 
       // A build the core keeps says why on its detail line, on one line.
       const kept = rows.find((row) =>
@@ -412,7 +446,8 @@ describe.each(['light', 'dark'] as const)('Downloads, %s theme', (theme) => {
 
       // Remove and Cancel form one column of equal controls.
       const actions = rows.map(
-        (row) => row.querySelector('td:last-child button') as HTMLElement
+        (row) =>
+          row.querySelector('td:last-child button:last-child') as HTMLElement
       )
       expectSameWidth(actions)
       const lefts = actions.map((button) =>

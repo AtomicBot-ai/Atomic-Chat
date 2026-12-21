@@ -194,6 +194,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
         chat_template_kwargs?: Record<string, unknown>
         reasoning_effort?: string
         reasoning_budget_tokens?: number
+        reasoning_budget_message?: string
         thinking_budget?: number
         thinking?: Record<string, unknown>
         reasoning?: Record<string, unknown>
@@ -285,6 +286,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
           'reasoning_effort',
           'thinking_budget',
           'reasoning_budget_tokens',
+          'reasoning_budget_message',
           'thinking',
           'reasoning',
         ] as const) {

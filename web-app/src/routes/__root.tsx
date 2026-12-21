@@ -52,6 +52,7 @@ import { GlobalEventHandler } from '@/providers/GlobalEventHandler'
 import { StartupBackendCoordinator } from '@/providers/StartupBackendCoordinator'
 import { ServiceHubProvider } from '@/providers/ServiceHubProvider'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { SettingsProvider, SettingsWorkspace } from '@/containers/SettingsWorkspace'
 import { LeftSidebar } from '@/components/left-sidebar'
 import {
   MIN_PAGE_WIDTH,
@@ -117,6 +118,7 @@ const AppLayout = () => {
         // The navigation shell: a title bar row on top, the icon rail on the
         // left. The sidebar panel and every page offset themselves by these.
         className="app-shell"
+        data-onboarding={onOnboarding}
         style={
           {
             '--navigation-rail-width': `${NAVIGATION_RAIL_WIDTH}px`,
@@ -153,12 +155,16 @@ const AppLayout = () => {
           <>
             <SuboptimalBackendDialog />
             <WhatsNewDialog />
-            <LeftSidebar />
-            <SidebarInset>
-              <div className="bg-neutral-50 dark:bg-background size-full">
-                <Outlet />
-              </div>
-            </SidebarInset>
+            <SettingsProvider>
+              <LeftSidebar />
+              <SidebarInset>
+                <div className="bg-neutral-50 dark:bg-background size-full">
+                  <SettingsWorkspace>
+                    <Outlet />
+                  </SettingsWorkspace>
+                </div>
+              </SidebarInset>
+            </SettingsProvider>
           </>
         )}
 
@@ -218,7 +224,8 @@ function RootLayout() {
     const pathname = window.location.pathname
     return (
       pathname === route.localApiServerlogs ||
-      pathname === route.systemMonitor ||
+      (pathname === route.systemMonitor &&
+        new URLSearchParams(window.location.search).get('section') !== 'settings') ||
       pathname === route.appLogs
     )
   }

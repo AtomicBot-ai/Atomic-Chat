@@ -1,11 +1,11 @@
 import { useGitHubStarPrompt } from '@/hooks/useGitHubStarPrompt'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, createFileRoute, useParams, useSearch, useNavigate } from '@tanstack/react-router'
-import { cn, getModelDisplayName } from '@/lib/utils'
+import { getModelDisplayName } from '@/lib/utils'
 import { selectThreadModelIfNone } from '@/utils/switchModel'
 
-import ConversationHeader from '@/components/ConversationHeader'
-import HeaderContextSize from '@/containers/HeaderContextSize'
+import { composeQuotedReply, type QuotedReply } from '@/lib/quoted-reply'
+import { ChatThreadLayout } from '@/components/ChatThreadLayout'
 import { useThreads } from '@/hooks/useThreads'
 import ChatInput from '@/containers/ChatInput'
 import { useShallow } from 'zustand/react/shallow'
@@ -26,12 +26,6 @@ import { restoreFailedPrompt } from '@/hooks/usePrompt'
 import { useChat } from '@/hooks/use-chat'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { renderInstructions } from '@/lib/instructionTemplate'
-import {
-  Conversation,
-  ConversationAutoScroll,
-  ConversationContent,
-  ConversationScrollButton,
-} from '@/components/ai-elements/conversation'
 import { generateId } from 'ai'
 import type { UIMessage } from '@ai-sdk/react'
 import { useChatSessions } from '@/stores/chat-session-store'
@@ -144,6 +138,7 @@ import { ExtensionTypeEnum, VectorDBExtension } from '@janhq/core'
 import { ExtensionManager } from '@/lib/extension'
 import { Shimmer } from '@/components/ai-elements/shimmer'
 import { useAgentMode } from '@/hooks/useAgentMode'
+import { collectChatResources } from '@/lib/chat-results'
 import { AgentWorkspaceLayout } from '@/containers/AgentWorkspaceLayout'
 import { useArtifactStore } from '@/stores/artifact-store'
 import {
@@ -217,6 +212,9 @@ function ThreadDetail() {
   const { threadId } = useParams({ from: Route.id })
   const search = useSearch({ from: Route.id })
   const searchThreadModel = search.threadModel
+  const [quotedReply, setQuotedReply] = useState<QuotedReply | null>(null)
+  useLayoutEffect(() => setQuotedReply(null), [threadId])
+  const clearQuote = useCallback(() => setQuotedReply(null), [])
   const setCurrentThreadId = useThreads((state) => state.setCurrentThreadId)
   const setCurrentAssistant = useAssistant((state) => state.setCurrentAssistant)
   const assistants = useAssistant((state) => state.assistants)
@@ -876,7 +874,8 @@ function ThreadDetail() {
       text: string,
       files?: InitialMessageFile[],
       documentsFromPayload?: Attachment[],
-      agentSkillName?: string
+      agentSkillName?: string,
+      quote?: QuotedReply
     ) => {
       // Documents may be passed explicitly via the initial-message payload
       // (home → new thread flow). In that case the store has already been
@@ -1010,6 +1009,9 @@ function ThreadDetail() {
           ...(userMessage.metadata ?? {}),
           agent_skill_name: agentSkillName,
         }
+      }
+      if (quote) {
+        userMessage.metadata = { ...userMessage.metadata, quoted_reply: quote }
       }
       addMessage(userMessage)
 
@@ -1167,9 +1169,17 @@ function ThreadDetail() {
       files?: InitialMessageFile[],
       agentSkillName?: string
     ) => {
-      await processAndSendMessage(text, files, undefined, agentSkillName)
+      await processAndSendMessage(
+        composeQuotedReply(text, quotedReply),
+        files,
+        undefined,
+        agentSkillName,
+        quotedReply ?? undefined
+      )
+      // Keep a newer selection made while attachments were processed.
+      setQuotedReply((current) => current === quotedReply ? null : current)
     },
-    [processAndSendMessage]
+    [processAndSendMessage, quotedReply]
   )
 
   // Handle regenerate from any message (user or assistant)
@@ -1842,6 +1852,10 @@ function ThreadDetail() {
     }
     return undefined
   }, [chatMessages])
+  const resources = useMemo(
+    () => collectChatResources(chatMessages, agentWorkspace),
+    [chatMessages, agentWorkspace]
+  )
   const agentAttachmentReferencesByMessageId = useMemo(() => {
     const referencesByMessageId = new Map<string, AgentFileReference[]>()
     const references: AgentFileReference[] = []
@@ -1891,189 +1905,175 @@ function ThreadDetail() {
 
   return (
     <AgentWorkspaceLayout
+      resources={resources}
       threadId={threadId}
+      projectId={thread?.metadata?.project?.id}
       workspace={agentWorkspace ?? { externalRoots: [] }}
       onAddExternal={() => void addExternalAgentRoot()}
       refreshKey={0}
       isGenerating={requestActive}
     >
-      <div className="flex flex-1 flex-col overflow-hidden min-w-0">
-        <ConversationHeader mode="chat" threadId={threadId}>
-          <div className="flex items-center justify-end w-full pr-2">
-            {/* The model is picked from the composer; the header keeps the
-                context gauge, which appears once the conversation has begun. */}
-            {chatMessages.length > 0 && <HeaderContextSize />}
-          </div>
-        </ConversationHeader>
-        <div className="flex flex-1 overflow-hidden">
-          <div className="flex flex-1 flex-col h-full overflow-hidden min-w-0">
-            {/* Messages Area */}
-            <div className="flex-1 relative">
-              <Conversation className="absolute inset-0 text-start">
-                <ConversationContent
-                  className={cn('mx-auto w-full max-w-3xl md:w-4/5 xl:w-4/6')}
-                >
-                  {chatMessages.map((message, index) => {
-                    // The error card below stands in for a failed turn that
-                    // produced nothing; it is no empty reply to act on.
-                    if (isEmptyFailedTurn(message)) return null
-                    const isLastMessage = index === chatMessages.length - 1
-                    const isFirstMessage = index === 0
-                    const item = (
-                      <MessageItem
-                        key={message.id}
-                        message={message}
-                        isFirstMessage={isFirstMessage}
-                        isLastMessage={isLastMessage}
-                        status={inputStatus}
-                        requestActive={requestActive}
-                        reasoningContainerRef={reasoningContainerRef}
-                        onReasoningScroll={onReasoningScroll}
-                        onRegenerate={handleRegenerate}
-                        onEdit={handleEditMessage}
-                        onDelete={handleDeleteMessage}
-                        isAnimating={!pendingContinueMessage}
-                        hideActions={!!pendingContinueMessage}
-                        agentAttachmentReferences={agentAttachmentReferencesByMessageId.get(
-                          message.id
-                        )}
-                      />
-                    )
-                    // The messages above the divider are summarized: the
-                    // model gets the summary in their place.
-                    if (shownCompaction?.upToMessageId !== message.id) {
-                      return item
-                    }
-                    return [
-                      <CompactionDivider
-                        key={`compaction-${message.id}`}
-                        compaction={shownCompaction}
-                      />,
-                      item,
-                    ]
-                  })}
-                  {pendingInitialUserMessage && (
-                    <>
-                      <MessageItem
-                        key={`pending-user-${pendingInitialUserMessage.id}`}
-                        message={pendingInitialUserMessage}
-                        isFirstMessage={chatMessages.length === 0}
-                        isLastMessage={true}
-                        status={status}
-                        reasoningContainerRef={reasoningContainerRef}
-                        onReasoningScroll={onReasoningScroll}
-                        onRegenerate={handleRegenerate}
-                        onEdit={handleEditMessage}
-                        onDelete={handleDeleteMessage}
-                        hideActions
-                        isAnimating={false}
-                      />
-                      <div className="flex flex-row items-center gap-2 mt-2">
-                        <Shimmer duration={1}>Indexing attachments...</Shimmer>
-                      </div>
-                    </>
-                  )}
-                  {pendingContinueMessage && status === 'submitted' && (
-                    <MessageItem
-                      key={`continue-placeholder-${pendingContinueMessage.id}`}
-                      message={pendingContinueMessage}
-                      isFirstMessage={false}
-                      isLastMessage={true}
-                      status={status}
-                      // The placeholder is a frozen snapshot: its activity must
-                      // read "Worked for Xs", not add a second live "Working"
-                      // shimmer under "Adding context".
-                      requestActive={false}
-                      reasoningContainerRef={reasoningContainerRef}
-                      onReasoningScroll={onReasoningScroll}
-                      onRegenerate={handleRegenerate}
-                      onEdit={handleEditMessage}
-                      onDelete={handleDeleteMessage}
-                      hideActions
-                      isAnimating={false}
-                    />
-                  )}
-                  {(inputStatus === CHAT_STATUS.SUBMITTED ||
-                    isAutoIncreasingContext ||
-                    threadContextActivity) && (
-                    <div className="flex flex-row items-center gap-2 empty:hidden">
-                      {pendingContinueMessage ||
-                      isAutoIncreasingContext ||
-                      threadContextActivity ? (
-                        <ContextActivity threadId={threadId} />
-                      ) : engineRecovery === 'restarting' ? (
-                        <Shimmer duration={1}>
-                          {t('chat:turnRecovery.engineRestarting')}
-                        </Shimmer>
-                      ) : (
-                        inputStatus === CHAT_STATUS.SUBMITTED &&
-                        !hasActiveAssistantMessage && <PromptProgress />
-                      )}
-                    </div>
-                  )}
-                  {shownError &&
-                    !isAutoIncreasingContext &&
-                    !threadContextActivity &&
-                    engineRecovery !== 'restarting' && (
-                      <TurnErrorCard
-                        error={shownError}
-                        providerId={selectedProvider}
-                        contextGrowthBlocked={
-                          contextGrowthBlocked || atMeasuredMaximum
-                        }
-                        shorteningAvailable={shorteningAvailable}
-                        compactionAvailable={compactionAvailable}
-                        engineRecoveryFailed={engineRecovery === 'failed'}
-                        settingsRestartModel={settingsRestartModel}
-                        onRetry={() => {
-                          // Acted on: a later failure is no longer this
-                          // restart's doing.
-                          if (settingsRestartModel && selectedModel) {
-                            clearSettingsRestart(
-                              selectedProvider,
-                              selectedModel.id
-                            )
-                          }
-                          void handleRegenerate(failedTurnMessageId)
-                        }}
-                        onShortenHistory={() =>
-                          void handleShortenHistoryAndRetry(failedTurnMessageId)
-                        }
-                        onCompactHistory={() =>
-                          void handleCompactAndRetry(
-                            failedTurnMessageId,
-                            'manual'
-                          )
-                        }
-                        onIncreaseContext={() =>
-                          void handleContextSizeIncrease('manual')
-                        }
-                        onOpenEngineSettings={(engineId) =>
-                          void navigate(engineSettingsLink(engineId))
-                        }
-                      />
-                    )}
-                </ConversationContent>
-                <ConversationAutoScroll
-                  trigger={requestActive ? latestUserMessageId : undefined}
-                />
-                <ConversationScrollButton />
-              </Conversation>
+      <ChatThreadLayout
+        onQuote={setQuotedReply}
+        threadId={threadId}
+        title={thread?.title}
+        scrollTrigger={requestActive ? latestUserMessageId : undefined}
+        composer={
+          <ChatInput
+            standardLayout
+            showContext={chatMessages.length > 0}
+            threadId={threadId}
+            model={threadModel}
+            quotedReply={quotedReply}
+            onClearQuote={clearQuote}
+            onSubmit={handleSubmit}
+            onStop={handleStop}
+            chatStatus={inputStatus}
+          />
+        }
+      >
+        {chatMessages.map((message, index) => {
+          // The error card below stands in for a failed turn that
+          // produced nothing; it is no empty reply to act on.
+          if (isEmptyFailedTurn(message)) return null
+          const isLastMessage = index === chatMessages.length - 1
+          const isFirstMessage = index === 0
+          const item = (
+            <MessageItem
+              key={message.id}
+              message={message}
+              chatThreadId={threadId}
+              isFirstMessage={isFirstMessage}
+              isLastMessage={isLastMessage}
+              status={inputStatus}
+              requestActive={requestActive}
+              reasoningContainerRef={reasoningContainerRef}
+              onReasoningScroll={onReasoningScroll}
+              onRegenerate={handleRegenerate}
+              onEdit={handleEditMessage}
+              onDelete={handleDeleteMessage}
+              isAnimating={!pendingContinueMessage}
+              hideActions={!!pendingContinueMessage}
+              agentAttachmentReferences={agentAttachmentReferencesByMessageId.get(
+                message.id
+              )}
+            />
+          )
+          // The messages above the divider are summarized: the
+          // model gets the summary in their place.
+          if (shownCompaction?.upToMessageId !== message.id) {
+            return item
+          }
+          return [
+            <CompactionDivider
+              key={`compaction-${message.id}`}
+              compaction={shownCompaction}
+            />,
+            item,
+          ]
+        })}
+        {pendingInitialUserMessage && (
+          <>
+            <MessageItem
+              key={`pending-user-${pendingInitialUserMessage.id}`}
+              message={pendingInitialUserMessage}
+              isFirstMessage={chatMessages.length === 0}
+              isLastMessage={true}
+              status={status}
+              reasoningContainerRef={reasoningContainerRef}
+              onReasoningScroll={onReasoningScroll}
+              onRegenerate={handleRegenerate}
+              onEdit={handleEditMessage}
+              onDelete={handleDeleteMessage}
+              hideActions
+              isAnimating={false}
+            />
+            <div className="flex flex-row items-center gap-2 mt-2">
+              <Shimmer duration={1}>Indexing attachments...</Shimmer>
             </div>
-
-            {/* Chat Input - Fixed at bottom */}
-            <div className="py-4 mx-auto w-full md:w-4/5 xl:w-4/6">
-              <ChatInput
-                threadId={threadId}
-                model={threadModel}
-                onSubmit={handleSubmit}
-                onStop={handleStop}
-                chatStatus={inputStatus}
-              />
-            </div>
+          </>
+        )}
+        {pendingContinueMessage && status === 'submitted' && (
+          <MessageItem
+            key={`continue-placeholder-${pendingContinueMessage.id}`}
+            message={pendingContinueMessage}
+            isFirstMessage={false}
+            isLastMessage={true}
+            status={status}
+            // The placeholder is a frozen snapshot: its activity must
+            // read "Worked for Xs", not add a second live "Working"
+            // shimmer under "Adding context".
+            requestActive={false}
+            reasoningContainerRef={reasoningContainerRef}
+            onReasoningScroll={onReasoningScroll}
+            onRegenerate={handleRegenerate}
+            onEdit={handleEditMessage}
+            onDelete={handleDeleteMessage}
+            hideActions
+            isAnimating={false}
+          />
+        )}
+        {(inputStatus === CHAT_STATUS.SUBMITTED ||
+          isAutoIncreasingContext ||
+          threadContextActivity) && (
+          <div className="flex flex-row items-center gap-2 empty:hidden">
+            {pendingContinueMessage ||
+            isAutoIncreasingContext ||
+            threadContextActivity ? (
+              <ContextActivity threadId={threadId} />
+            ) : engineRecovery === 'restarting' ? (
+              <Shimmer duration={1}>
+                {t('chat:turnRecovery.engineRestarting')}
+              </Shimmer>
+            ) : (
+              inputStatus === CHAT_STATUS.SUBMITTED &&
+              !hasActiveAssistantMessage && <PromptProgress />
+            )}
           </div>
-        </div>
-      </div>
+        )}
+        {shownError &&
+          !isAutoIncreasingContext &&
+          !threadContextActivity &&
+          engineRecovery !== 'restarting' && (
+            <TurnErrorCard
+              error={shownError}
+              providerId={selectedProvider}
+              contextGrowthBlocked={
+                contextGrowthBlocked || atMeasuredMaximum
+              }
+              shorteningAvailable={shorteningAvailable}
+              compactionAvailable={compactionAvailable}
+              engineRecoveryFailed={engineRecovery === 'failed'}
+              settingsRestartModel={settingsRestartModel}
+              onRetry={() => {
+                // Acted on: a later failure is no longer this
+                // restart's doing.
+                if (settingsRestartModel && selectedModel) {
+                  clearSettingsRestart(
+                    selectedProvider,
+                    selectedModel.id
+                  )
+                }
+                void handleRegenerate(failedTurnMessageId)
+              }}
+              onShortenHistory={() =>
+                void handleShortenHistoryAndRetry(failedTurnMessageId)
+              }
+              onCompactHistory={() =>
+                void handleCompactAndRetry(
+                  failedTurnMessageId,
+                  'manual'
+                )
+              }
+              onIncreaseContext={() =>
+                void handleContextSizeIncrease('manual')
+              }
+              onOpenEngineSettings={(engineId) =>
+                void navigate(engineSettingsLink(engineId))
+              }
+            />
+          )}
+      </ChatThreadLayout>
     </AgentWorkspaceLayout>
   )
 }

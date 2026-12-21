@@ -578,7 +578,7 @@ export function DownloadManagement({
             'This model requires a Hugging Face access token. Add your token in Settings and retry.',
           action: {
             label: 'Open Settings',
-            onClick: () => navigate({ to: route.settings.general }),
+            onClick: () => navigate({ to: route.settings.storage }),
           },
         })
         return
@@ -592,7 +592,7 @@ export function DownloadManagement({
             'You have been rate-limited. Adding a token can increase rate limits. Please try again later.',
           action: {
             label: 'Open Settings',
-            onClick: () => navigate({ to: route.settings.general }),
+            onClick: () => navigate({ to: route.settings.storage }),
           },
         })
         return
@@ -625,7 +625,7 @@ export function DownloadManagement({
           duration: 30000,
           action: {
             label: t('common:toast.downloadWontFit.changeFolder'),
-            onClick: () => navigate({ to: route.settings.general }),
+            onClick: () => navigate({ to: route.settings.storage }),
           },
         })
         return
@@ -659,7 +659,7 @@ export function DownloadManagement({
           ...(diskReason === 'disk_full' && {
             action: {
               label: t('common:toast.downloadWontFit.changeFolder'),
-              onClick: () => navigate({ to: route.settings.general }),
+              onClick: () => navigate({ to: route.settings.storage }),
             },
           }),
         })

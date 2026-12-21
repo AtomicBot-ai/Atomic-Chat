@@ -17,6 +17,7 @@ const HeaderPage = memo(function HeaderPage({
 }: HeaderPageProps) {
   return (
     <div
+      data-page-header
       className={cn(
         'relative h-(--page-header-height) flex shrink-0 items-center pl-4 pr-4',
         children === undefined && 'border-none',

@@ -1,0 +1,96 @@
+/* The remote catalog and endpoint list share the chat canvas. */
+.remote-providers {
+  --background: #f8f8f8;
+  --card: #ebebeb;
+  background: var(--background);
+}
+.dark .remote-providers {
+  --background: #1c1c1e;
+  --card: #2c2c2f;
+}
+.provider-page .font-studio {
+  font-family: var(--font-sans);
+}
+.remote-providers .content-card {
+  border-width: 0;
+}
+.remote-providers [data-slot='input']:not(.management-field) {
+  border: 0;
+  background: var(--background);
+  box-shadow: none;
+}
+.remote-providers [data-slot='input']:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.provider-page {
+  --control-height: 2rem;
+  --control-height-compact: 1.75rem;
+  --control-height-large: 2.25rem;
+}
+
+/* Portals use the prototype's dialog button sizes outside the app shell. */
+.provider-dialog {
+  --control-height: 2rem;
+}
+.provider-dialog [data-slot='button'][data-size='default'] {
+  --control-height: 2.5rem;
+}
+.provider-dialog [data-slot='button'][data-size='sm'] {
+  --control-height: 2.25rem;
+}
+:is(.provider-page, .provider-dialog) [data-slot='button'][data-size='sm'] {
+  padding-inline: 12px;
+  font-size: 13px;
+}
+:is(.provider-page, .provider-dialog)
+  [data-slot='button']:is(
+    [data-variant='outline'],
+    [data-variant='secondary']
+  ) {
+  border: 0;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--foreground);
+}
+:is(.provider-page, .provider-dialog)
+  [data-slot='button']:is(
+    [data-variant='outline'],
+    [data-variant='secondary']
+  ):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+}
+:is(.provider-page, .provider-dialog) [data-slot='button']:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+.provider-page [data-page-header] [data-slot='button'][data-variant='outline'] {
+  background: var(--management-panel);
+}
+.provider-page
+  [data-page-header]
+  [data-slot='button'][data-variant='outline']:hover:not(:disabled) {
+  background: var(--management-hover);
+}
+
+.provider-page .engine-build-list {
+  border: 0;
+  border-radius: 10px;
+  background: var(--background);
+}
+.provider-page .engine-build-list > li {
+  border: 0;
+}
+.provider-page .engine-build-list > li:nth-child(even) {
+  background: var(--management-panel);
+}
+.provider-page .engine-build-list > li:last-child {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+.provider-page .engine-build-active {
+  background: var(--management-field);
+  color: var(--management-blue);
+}

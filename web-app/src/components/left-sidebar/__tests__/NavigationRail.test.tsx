@@ -144,6 +144,7 @@ describe('NavigationRail account item', () => {
   }
 
   beforeEach(() => {
+    useSupportChatStore.setState({ sheetOpen: false })
     resetAccountStore()
     platform.accounts = true
     location.pathname = '/'
@@ -160,13 +161,18 @@ describe('NavigationRail account item', () => {
     expect(account.status).not.toHaveBeenCalled()
   })
 
-  it('links to the Account section and comes first in the bottom group', async () => {
+  it('links to Account inside Settings through the profile menu', async () => {
     render(<NavigationRail section="chat" />)
 
     const item = screen.getByTestId('rail-account')
-    expect(item).toHaveAttribute('href', '/account/')
+    await userEvent.click(item)
+    expect(
+      await screen.findByRole('link', { name: 'common:navigation.signIn' })
+    ).toHaveAttribute('href', '/settings/account')
     expect(item).not.toHaveAttribute('aria-current')
-    expect(item.parentElement?.firstElementChild).toBe(item)
+    expect(item.previousElementSibling).toBe(
+      screen.getByTestId('rail-settings')
+    )
     await waitFor(() => expect(account.status).toHaveBeenCalledTimes(1))
     expect(account.onChanged).toHaveBeenCalledTimes(1)
   })
@@ -189,19 +195,25 @@ describe('NavigationRail account item', () => {
     const item = screen.getByTestId('rail-account')
     expect(item).toContainElement(avatar)
     expect(avatar).toHaveTextContent('AL')
+    await userEvent.click(item)
+    expect(await screen.findByText(ada.displayName)).toBeInTheDocument()
+    expect(screen.getByText(ada.email)).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'common:navigation.account' })
+    ).toHaveAttribute('href', '/settings/account')
     expect(item).toHaveAttribute('aria-label', 'common:navigation.account')
     expect(item.querySelector('.lucide-circle-user-round')).toBeNull()
   })
 
-  it('is the lit item while the Account section is open', async () => {
-    location.pathname = '/account/'
-    render(<NavigationRail section="account" />)
+  it('keeps Settings active while Account is open', async () => {
+    location.pathname = '/settings/account'
+    render(<NavigationRail section="settings" />)
 
-    expect(screen.getByTestId('rail-account')).toHaveAttribute(
+    expect(screen.getByTestId('rail-settings')).toHaveAttribute(
       'aria-current',
       'page'
     )
-    expect(screen.getByTestId('rail-settings')).not.toHaveAttribute(
+    expect(screen.getByTestId('rail-account')).not.toHaveAttribute(
       'aria-current'
     )
     await waitFor(() => expect(account.status).toHaveBeenCalled())

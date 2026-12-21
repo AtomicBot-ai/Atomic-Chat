@@ -134,7 +134,7 @@ const extractCodeBlockPayload = (
   return { code, language, fileName: resolveFileName(block, language) }
 }
 
-const downloadViaTauri = async (
+export const downloadViaTauri = async (
   payload: CodeBlockPayload,
 ): Promise<void> => {
   const languageExt = extensionForLanguage(payload.language)

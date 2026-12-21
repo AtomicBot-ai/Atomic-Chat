@@ -116,7 +116,8 @@ describe('Plugins connector icon geometry', () => {
             await settle()
           })
 
-          expect(menu).toHaveClass('w-72', 'min-w-72')
+          expect(menu).toHaveClass('w-72', 'min-w-72', 'composer-menu')
+          expect(menu.querySelector('.composer-menu-pointer')).toBeVisible()
           const scroller = menu.querySelector<HTMLElement>('.max-h-72')!
           expect(scroller).toHaveClass(
             'overflow-y-auto',

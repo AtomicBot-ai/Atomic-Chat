@@ -4,15 +4,10 @@ import {
   shortModelName,
 } from '@/lib/downloadFormat'
 import { quantFromModelId } from '@/lib/telemetry'
+import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import {
-  IconCpu,
-  IconDownload,
-  IconPlayerPause,
-  IconPlayerPlay,
-  IconX,
-} from '@tabler/icons-react'
+import { Cpu, Download, Pause, Play, X } from '@/components/icons/downloads'
 
 import './download-panel.css'
 import type { SharedDraftProgress } from '@/hooks/useDownloadStore'
@@ -114,8 +109,10 @@ export function DownloadProgressRow({
     { runningWord: false }
   )
   const preparing = !paused && isStrataPreparation(stage)
-  const percent = total > 0 && !preparing ? Math.round(progress * 100) : null
-  const barPercent = Math.min(100, Math.max(0, Math.round(progress * 100)))
+  const percent =
+    total > 0 && !preparing && Number.isFinite(progress)
+      ? Math.min(100, Math.max(0, Math.round(progress * 100)))
+      : null
   const reconnecting =
     !paused && (stage?.kind === 'stalled' || stage?.kind === 'retrying')
 
@@ -129,19 +126,26 @@ export function DownloadProgressRow({
       <div className="flex items-center gap-3 px-4 py-3">
         <span className="flex shrink-0 text-[var(--dl-strong)]">
           {engine ? (
-            <IconCpu size={18} aria-hidden data-icon="engine" />
+            <Cpu size={18} aria-hidden data-icon="engine" />
           ) : (
-            <IconDownload size={18} aria-hidden />
+            <Download size={18} aria-hidden />
           )}
         </span>
         <div className="min-w-0 flex-1">
           {onOpen ? (
-            <button type="button" onClick={onOpen} title={label}
-              className="block max-w-full truncate text-left text-xs font-semibold text-[var(--dl-title)] hover:underline">
+            <button
+              type="button"
+              onClick={onOpen}
+              title={label}
+              className="block max-w-full truncate text-left text-xs font-semibold text-[var(--dl-title)] hover:underline"
+            >
               {label}
             </button>
           ) : (
-            <p className="truncate text-xs font-semibold text-[var(--dl-title)]" title={id}>
+            <p
+              className="truncate text-xs font-semibold text-[var(--dl-title)]"
+              title={id}
+            >
               {label}
               {quantApart && (
                 <span className="font-normal text-[var(--dl-text)]">
@@ -176,7 +180,7 @@ export function DownloadProgressRow({
                 onClick={onResume}
                 aria-label={t('common:resumeDownload')}
               >
-                <IconPlayerPlay size={15} aria-hidden />
+                <Play size={15} aria-hidden />
               </button>
             ) : (
               <button
@@ -185,42 +189,36 @@ export function DownloadProgressRow({
                 onClick={onPause}
                 aria-label={t('common:pauseDownload')}
               >
-                <IconPlayerPause size={15} aria-hidden />
+                <Pause size={15} aria-hidden />
               </button>
             ))}
           {onCancel && (
-          <button
-            type="button"
-            className={ROUND_BUTTON}
-            onClick={onCancel}
-            aria-label={t('common:cancelDownload')}
-          >
-            <IconX size={15} aria-hidden />
-          </button>
+            <button
+              type="button"
+              className={ROUND_BUTTON}
+              onClick={onCancel}
+              aria-label={t('common:cancelDownload')}
+            >
+              <X size={15} aria-hidden />
+            </button>
           )}
         </div>
       </div>
 
-      {/* The strip's hairline, filled by width as on the setup screen: a
-          translated fill would sit outside the row it is clipped by. */}
-      <div
-        role="progressbar"
+      <Progress
+        value={percent}
         aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={preparing ? undefined : barPercent}
-        aria-valuetext={preparing ? line : `${barPercent}%`}
+        aria-valuetext={percent === null ? line : `${percent}%`}
         className="h-[3px] bg-[var(--dl-track)]"
-      >
-        <i
-          data-slot="progress-indicator"
-          className={cn(
-            'block h-full transition-[width] duration-500 motion-reduce:transition-none',
-            DOWNLOAD_PROGRESS_INDICATOR
-          )}
-          style={{ width: `${preparing ? 0 : barPercent}%` }}
-        />
-      </div>
+        indicatorClassName={cn(
+          DOWNLOAD_PROGRESS_INDICATOR,
+          'rounded-full transition-[transform,background-color] duration-500 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none',
+          percent === null &&
+            !paused &&
+            stage?.kind !== 'splash-confirmation' &&
+            'dl-progress-sweep'
+        )}
+      />
     </li>
   )
 }

@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react'
 import { invoke } from '@tauri-apps/api/core'
 import { toast } from 'sonner'
@@ -22,7 +23,16 @@ vi.mock('@/i18n/react-i18next-compat', () => ({
   }),
 }))
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
+    <a href={to}>{children}</a>
+  ),
+  useNavigate: () => navigate,
+}))
+vi.mock('@/hooks/useServiceHub', () => ({ useServiceHub: () => ({}) }))
+vi.mock('@/hooks/useLocalApiServerControl', () => ({
+  useLocalApiServerControl: () => ({ isBusy: false }),
+}))
 
 // Connect is measured by its own tests; here it is the call it makes.
 const connect = vi.hoisted(() => vi.fn())
@@ -34,6 +44,8 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 
 import { useApiServerLog } from '@/hooks/useApiServerLog'
 import { useAppState } from '@/hooks/useAppState'
+import { useLocalApiServer } from '@/hooks/useLocalApiServer'
+import { useModelProvider } from '@/hooks/useModelProvider'
 import { useServerSetup } from '@/hooks/useServerSetup'
 import { useLaunchStore } from '@/stores/launch-store'
 
@@ -44,6 +56,8 @@ describe('Connections, connected tools', () => {
     vi.clearAllMocks()
     useAppState.setState({ serverStatus: 'running' })
     useServerSetup.setState({
+      setupDone: false,
+      setupDismissed: false,
       configuredAgents: [],
       endpointConfigured: false,
       guide: null,
@@ -64,14 +78,72 @@ describe('Connections, connected tools', () => {
       screen.getByRole('button', { name: 'api:connected.disconnectAction' })
     )
 
-  it('says when nothing is connected, and adds a connection through the guide', () => {
+  it('opens and cancels Add connection inside Connected tools', () => {
     render(<ConnectedTools />)
 
     expect(screen.getByText('api:connected.empty')).toBeInTheDocument()
 
+    const add = screen.getByRole('button', { name: 'api:connected.add' })
+    fireEvent.click(add)
+
+    const tools = screen.getByRole('region', { name: 'api:connected.title' })
+    const guide = within(tools).getByRole('region', { name: 'api:guide.label' })
+    expect(guide).toHaveFocus()
+    expect(add).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(
+      within(guide).getByRole('button', { name: 'api:guide.close' })
+    )
+
+    expect(guide).not.toBeInTheDocument()
+    expect(add).toHaveAttribute('aria-expanded', 'false')
+    expect(add).toHaveFocus()
+    expect(useServerSetup.getState()).toMatchObject({
+      guide: null,
+      guideActive: false,
+      setupDismissed: false,
+    })
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('lists the new endpoint when Done closes the guide without navigation', async () => {
+    const model = { provider: 'llamacpp-upstream', model: 'qwen3.5-4b' }
+    useLocalApiServer.setState({
+      defaultModelLocalApiServer: model,
+      lastServerModels: [model],
+      serverPort: 1337,
+    })
+    useModelProvider.setState({
+      providers: [
+        {
+          provider: model.provider,
+          active: true,
+          settings: [],
+          models: [{ id: model.model }],
+        } as ModelProvider,
+      ],
+    })
+    render(<ConnectedTools />)
+
     fireEvent.click(screen.getByRole('button', { name: 'api:connected.add' }))
-    expect(useServerSetup.getState().guide).toEqual({ path: 'choose' })
-    expect(navigate).toHaveBeenCalledWith({ to: '/api/' })
+    const guide = screen.getByRole('region', { name: 'api:guide.label' })
+    fireEvent.click(
+      within(guide).getByRole('button', { name: /api:guide\.endpointChoice/ })
+    )
+    fireEvent.click(
+      within(guide).getByRole('button', { name: 'api:guide.continue' })
+    )
+    fireEvent.click(
+      within(guide).getByRole('button', { name: 'api:guide.configure' })
+    )
+
+    fireEvent.click(
+      await within(guide).findByRole('button', { name: 'api:guide.done' })
+    )
+
+    expect(guide).not.toBeInTheDocument()
+    expect(screen.getByText('api:connected.endpoint')).toBeInTheDocument()
+    expect(useServerSetup.getState().guideActive).toBe(false)
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('lists the tools set up here and the custom application, ready while the server runs', () => {
@@ -221,6 +293,10 @@ describe('Connections, connected tools', () => {
 
   it('disconnects Codex for real before the row goes', async () => {
     vi.mocked(invoke).mockResolvedValue(undefined)
+    useLaunchStore.setState({
+      opened: { codex: { at: 1, model: 'qwen' } },
+      connected: { codex: true },
+    })
     useServerSetup.setState({ configuredAgents: [{ id: 'codex', at: 1 }] })
     render(<ConnectedTools />)
 
@@ -234,10 +310,14 @@ describe('Connections, connected tools', () => {
     expect(invoke).not.toHaveBeenCalled()
     confirmDisconnect()
 
-    expect(invoke).toHaveBeenCalledWith('disconnect_agent', { agentId: 'codex' })
+    expect(invoke).toHaveBeenCalledWith('disconnect_agent', {
+      agentId: 'codex',
+    })
     await waitFor(() =>
       expect(useServerSetup.getState().configuredAgents).toEqual([])
     )
+    expect(useLaunchStore.getState().opened.codex).toBeUndefined()
+    expect(useLaunchStore.getState().connected.codex).toBeUndefined()
   })
 
   it('keeps Codex listed and says why when the disconnect fails', async () => {

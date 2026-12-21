@@ -1,3 +1,4 @@
+import { useInterfaceSettings } from '@/hooks/useInterfaceSettings'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { EMBEDDING_MODEL_ID } from '@/constants/models'
 import TextareaAutosize from 'react-textarea-autosize'
@@ -33,7 +34,7 @@ import {
   DropdownMenuItem,
   DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu'
-import { ArrowRight, ChevronDown } from 'lucide-react'
+import { ArrowRight, ArrowUp, ChevronDown } from 'lucide-react'
 import {
   IconBulb,
   IconCodeCircle2,
@@ -43,6 +44,7 @@ import {
   IconPlus,
   IconLoader2,
 } from '@tabler/icons-react'
+import type { QuotedReply } from '@/lib/quoted-reply'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useModelProvider } from '@/hooks/useModelProvider'
@@ -85,9 +87,12 @@ import { useSecureEnvironments } from '@/hooks/useSecureEnvironments'
 import { usePackageSelection, commandNames, loadInstalled, selectedPackageIds, usePiPackages, usePackageCommands } from '@/stores/pi-packages'
 import DropdownPlugins from '@/containers/DropdownPlugins'
 import ToolCostHint from '@/containers/ToolCostHint'
+import { RoundedPuzzle } from '@/components/icons/composer'
 import { PuzzleIcon } from '@/components/animated-icon/puzzle'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useTools } from '@/hooks/useTools'
+import { ContextSizeControl } from './ContextSizeControl'
+import { AssistantSettingsButton } from './chatInput/AssistantSettingsButton'
 import { TokenCounter } from '@/components/TokenCounter'
 import { useMessages } from '@/hooks/useMessages'
 import { useShallow } from 'zustand/react/shallow'
@@ -150,6 +155,8 @@ import { useAgentMode } from '@/hooks/useAgentMode'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import DropdownModelProvider from '@/containers/DropdownModelProvider'
 import WebSearchToggle from '@/containers/WebSearchToggle'
+import { ComposerPlusMenu } from './ComposerPlusMenu'
+import { useHomeMultiline } from './chatInput/useHomeMultiline'
 import VoiceInputToggle from '@/containers/VoiceInputToggle'
 import VoiceRecordingBar from '@/containers/chatInput/VoiceRecordingBar'
 import { useVoiceInput } from '@/hooks/useVoiceInput'
@@ -208,14 +215,34 @@ type AttachRouteOptions = {
   onImagesNeedVision?: () => void
 }
 
+const getFileTypeFromExtension = (fileName: string): string => {
+  const extension = fileName.toLowerCase().split('.').pop()
+  switch (extension) {
+    case 'jpg':
+    case 'jpeg':
+      return 'image/jpeg'
+    case 'png':
+      return 'image/png'
+    case 'webp':
+      return 'image/webp'
+    default:
+      return ''
+  }
+}
+
 type ChatInputProps = {
   mode?: 'agent' | 'chat'
   planDecision?: { onExecute: () => void; onSkip: () => void }
   planModeLocked?: boolean
   composerKey?: string
+  showContext?: boolean
+  agentContextControl?: React.ReactNode
   approvalSlot?: React.ReactNode
   className?: string
   containerClassName?: string
+  quotedReply?: QuotedReply | null
+  onClearQuote?: () => void
+  standardLayout?: boolean
   minRows?: number
   showSpeedToken?: boolean
   model?: ThreadModel
@@ -242,12 +269,17 @@ type ChatInputProps = {
 const ChatInput = memo(function ChatInput({
   mode = 'chat',
   composerKey,
+  showContext,
+  agentContextControl,
   approvalSlot,
   planModeLocked = false,
   planDecision,
   className,
   containerClassName,
-  minRows = 2,
+  quotedReply,
+  onClearQuote,
+  standardLayout: allowStandardLayout = false,
+  minRows: requestedRows,
   initialMessage,
   preselectedAgentSkillName,
   projectId,
@@ -258,10 +290,14 @@ const ChatInput = memo(function ChatInput({
   onStop,
   chatStatus,
 }: ChatInputProps) {
+  const layout = useInterfaceSettings(state => state.composerLayout)
+  const standardLayout = allowStandardLayout && layout !== 'compact'
+  const minRows = requestedRows ?? (standardLayout ? 1 : 2)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const pendingAgentSkillCaretRef = useRef<number | null>(null)
   const composerAnchorRef = useRef<HTMLDivElement>(null)
   const [compactComposer, setCompactComposer] = useState(false)
+  const [chipSlot, setChipSlot] = useState<HTMLDivElement | null>(null)
   const toolbarStartRef = useRef<HTMLDivElement>(null)
   const toolbarStartContentRef = useRef<HTMLDivElement>(null)
   const modelPillSlotRef = useRef<HTMLDivElement>(null)
@@ -274,7 +310,8 @@ const ChatInput = memo(function ChatInput({
   const serverStatus = useAppState((state) => state.serverStatus)
   const tools = useAppState((state) => state.tools)
   const cancelToolCall = useAppState((state) => state.cancelToolCall)
-  const reducedMotion = useReducedMotion()
+  const reduceMotion = useInterfaceSettings(state => state.reduceMotion)
+  const reducedMotion = useReducedMotion() || reduceMotion
   // Narrow selectors on purpose. Subscribing to the whole voice store
   // would pull in `level`, which updates ~20 times a second.
   const voicePhase = useVoiceInput((state) => state.phase)
@@ -428,7 +465,7 @@ const ChatInput = memo(function ChatInput({
     committedCompactModelPillRef.current = compactModelPill
   }, [compactModelPill])
 
-  // The model pill folds down to its mark only when the toolbar has no room
+  // The model pill folds down only when the toolbar has no room
   // for the whole pill. Its room is its own slot plus the width the controls
   // on the left leave unused; folding only moves width between the two, so
   // the sum, and with it the decision, holds once taken. The unfolded width
@@ -452,14 +489,34 @@ const ChatInput = memo(function ChatInput({
       if (startBox.width === 0) return
       const rem =
         parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+      const slotWidth = slot.getBoundingClientRect().width
+      if (!committedCompactModelPillRef.current) unfoldedRem = slotWidth / rem
+      const row = start.parentElement
+      const trailing = slot.parentElement
+      if (standardLayout && row && trailing) {
+        // Measure the whole line even after the controls wrap. The model
+        // keeps its name and regains Effort on a line of its own.
+        const rowStyle = getComputedStyle(row)
+        const gap = parseFloat(rowStyle.columnGap) || 0
+        const space =
+          row.getBoundingClientRect().width -
+          gap -
+          startContent.getBoundingClientRect().width -
+          (trailing.getBoundingClientRect().width - slotWidth)
+        const compactWidth = parseFloat(
+          rowStyle.getPropertyValue('--compact-model-width')
+        )
+        setCompactModelPill(
+          space >= compactWidth && space + 0.5 < unfoldedRem * rem
+        )
+        return
+      }
       const startStyle = getComputedStyle(start)
       const unused =
         startBox.width -
         parseFloat(startStyle.paddingLeft) -
         parseFloat(startStyle.paddingRight) -
         startContent.getBoundingClientRect().width
-      const slotWidth = slot.getBoundingClientRect().width
-      if (!committedCompactModelPillRef.current) unfoldedRem = slotWidth / rem
       // Half a pixel of slack keeps subpixel rounding from flipping it.
       setCompactModelPill(unused + slotWidth + 0.5 < unfoldedRem * rem)
     }
@@ -468,8 +525,10 @@ const ChatInput = memo(function ChatInput({
     observer.observe(start)
     observer.observe(startContent)
     observer.observe(slot)
+    if (standardLayout && start.parentElement) observer.observe(start.parentElement)
+    if (standardLayout && slot.parentElement) observer.observe(slot.parentElement)
     return () => observer.disconnect()
-  }, [])
+  }, [standardLayout])
 
   useEffect(() => {
     if (!preselectedAgentSkillName) {
@@ -815,6 +874,19 @@ const ChatInput = memo(function ChatInput({
       (state) => state.getAttachments(attachmentsKey),
       [attachmentsKey]
     )
+  )
+  const uploadedImages = useMemo(
+    () =>
+      attachments
+        .filter((a) => a.type === 'image' && a.dataUrl)
+        .map((a) => ({
+          name: a.name,
+          type: a.mimeType || getFileTypeFromExtension(a.name),
+          size: a.size || 0,
+          base64: a.base64 || '',
+          dataUrl: a.dataUrl!,
+        })),
+    [attachments]
   )
   const attachmentsKeyRef = useRef(attachmentsKey)
   const setAttachmentsForThread = useChatAttachments(
@@ -2059,21 +2131,6 @@ const ChatInput = memo(function ChatInput({
     await processNewDocumentAttachments([cleaned])
   }
 
-  const getFileTypeFromExtension = (fileName: string): string => {
-    const extension = fileName.toLowerCase().split('.').pop()
-    switch (extension) {
-      case 'jpg':
-      case 'jpeg':
-        return 'image/jpeg'
-      case 'png':
-        return 'image/png'
-      case 'webp':
-        return 'image/webp'
-      default:
-        return ''
-    }
-  }
-
   const embeddingModelStatusText = useMemo(() => {
     if (!hasPendingDocumentAttachments || !isEmbeddingModelDownloading) {
       return undefined
@@ -3057,6 +3114,272 @@ const ChatInput = memo(function ChatInput({
   const isStreaming = chatStatus === 'submitted' || chatStatus === 'streaming'
   const canSteer = mode === 'agent' && chatStatus === 'streaming'
   const showSendControl = Boolean(prompt.trim()) || isStreaming
+  const deliveryMenu = standardLayout && canSteer && Boolean(prompt.trim())
+
+  const multiline = useHomeMultiline(textareaRef, standardLayout, prompt)
+  const showToolLabels = standardLayout && mode === 'chat' && !compactComposer
+  const toolsLabel = t(
+    mode === 'agent'
+      ? 'common:tools'
+      : showToolLabels
+        ? 'common:connectors'
+        : 'plugins'
+  )
+  const SendIcon = standardLayout ? ArrowUp : ArrowRight
+  const sendActionClass = standardLayout
+    ? 'relative hit-area-40 rounded-full'
+    : COMPOSER_SEND_ACTION
+  const attachButton = standardLayout ? (
+    <ComposerPlusMenu
+      className={COMPOSER_ICON_ACTION}
+      onAttach={handleAttachClick}
+      initialMessage={isDraftComposer}
+      projectId={packageProject}
+      threadId={threadId}
+      searchSupported={mode === 'agent' || supportsTools}
+      agentPlan={
+        mode === 'agent'
+          ? {
+              enabled: planning,
+              locked: planModeLocked || isStreaming,
+              onChange: (enabled) => setPlanMode(composerThreadKey, enabled),
+            }
+          : undefined
+      }
+      ingesting={ingestingDocs}
+      disabled={isStreaming}
+      chipSlot={chipSlot}
+      compact={compactComposer}
+    />
+  ) : mode === 'agent' ? (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className={COMPOSER_ICON_ACTION}
+          aria-label={t('chat:pi.composerActions')}
+        >
+          <IconPlus size={18} />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" side="top">
+        <DropdownMenuItem
+          onSelect={() => void handleAttachClick()}
+        >
+          <IconPaperclip size={16} />
+          {t('chat:composer.attachFiles')}
+        </DropdownMenuItem>
+        <DropdownMenuCheckboxItem
+          className="pl-2 pr-8 [&>span.absolute]:left-auto [&>span.absolute]:right-2"
+          checked={planning}
+          disabled={planModeLocked || isStreaming}
+          onCheckedChange={(checked) =>
+            setPlanMode(composerThreadKey, checked)
+          }
+        >
+          <IconBulb size={16} aria-hidden />
+          {t('chat:pi.planMode')}
+        </DropdownMenuCheckboxItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ) : (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className={COMPOSER_ICON_ACTION}
+          aria-label={t('chat:composer.attachFiles')}
+          data-testid="composer-attach"
+          onClick={() => void handleAttachClick()}
+        >
+          {ingestingDocs ? (
+            <IconLoader2
+              size={18}
+              className="text-muted-foreground animate-spin"
+            />
+          ) : (
+            <IconPaperclip
+              size={18}
+              className="text-muted-foreground"
+            />
+          )}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        {t('chat:composer.attachFiles')}
+      </TooltipContent>
+    </Tooltip>
+  )
+  const sendActions = (
+    <>
+      {/* Beside Send, which is where users expect a microphone.
+          Note this cluster has no streaming guard of its own (the
+          left one does), so the disable is passed explicitly — and
+          the toggle deliberately stays clickable while it is the one
+          recording, or sending a message would strand an
+          unstoppable recording. */}
+      <VoiceInputToggle
+        threadKey={composerThreadKey}
+        captureAnchor={captureVoiceAnchor}
+        disabled={isStreaming}
+        className={cn(
+          COMPOSER_ICON_ACTION,
+          deliveryMenu && !isVoiceActive && 'hidden'
+        )}
+      />
+
+      {/* Send shows once there is something to send, and Stop while
+          a reply streams; an empty composer keeps the corner quiet.
+          It grows from zero width so the pill and the microphone
+          slide aside instead of jumping, and it is clipped only
+          while it moves, so a focus ring is never cut off. */}
+      <AnimatePresence initial={false}>
+        {showSendControl && (
+          <motion.div
+            key="send"
+            data-testid="send-control"
+            className={cn(
+              'flex shrink-0 items-center gap-1',
+              standardLayout && 'home-send -mr-1 pr-1',
+              sendControlMoving && 'overflow-hidden'
+            )}
+            initial={{ width: 0, opacity: 0, marginLeft: 0 }}
+            animate={{ width: 'auto', opacity: 1, marginLeft: 8 }}
+            exit={{ width: 0, opacity: 0, marginLeft: 0 }}
+            transition={{
+              duration: reducedMotion ? 0 : 0.24,
+              ease: 'easeOut',
+            }}
+            onAnimationStart={() => setSendControlMoving(true)}
+            onAnimationComplete={() => setSendControlMoving(false)}
+          >
+            {canSteer && prompt.trim() && (deliveryMenu || onFollowUp) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="rounded-full"
+                    aria-label={t('chat:pi.sendOptions')}
+                  >
+                    <ChevronDown />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  side="top"
+                  sideOffset={14}
+                  className="chat-action-menu"
+                >
+                  {deliveryMenu && (
+                    <DropdownMenuItem
+                      disabled={isAttachmentPipelineBusy || blockSendUntilModelReady}
+                      onSelect={() => void handleSendMessage(prompt)}
+                    >
+                      <ArrowUp />
+                      {t('chat:pi.steer')}
+                    </DropdownMenuItem>
+                  )}
+                  {onFollowUp && (
+                    <DropdownMenuItem
+                      disabled={isAttachmentPipelineBusy || blockSendUntilModelReady}
+                      onSelect={() => void handleSendMessage(prompt, true)}
+                    >
+                      <ArrowRight />
+                      {t('chat:pi.follow_up')}
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            {isStreaming &&
+              (standardLayout ||
+                !canSteer ||
+                !prompt.trim() ||
+                Boolean(onFollowUp)) && (
+                <Button
+                  variant="destructive"
+                  size="icon-sm"
+                  className={sendActionClass}
+                  aria-label={t('common:stop')}
+                  onClick={() => {
+                    if (mode === 'agent') onStop?.()
+                    else if (currentThreadId)
+                      stopStreaming(currentThreadId)
+                  }}
+                >
+                  <IconPlayerStopFilled />
+                </Button>
+              )}
+            {(!isStreaming || (!standardLayout && canSteer && prompt.trim())) &&
+              (needsReplyModel ? (
+                // Nothing is selected. When pressing Send would start
+                // a model, the button says which one and looks like
+                // Send, because it is: it loads that model and sends
+                // (ATO-461). Only when nothing resolves does it read
+                // as a choice — and then pressing it opens the choice.
+                // A control labelled as a choice must never send
+                // (AC-02).
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant={
+                        replyModelPreview || canQueueSetup
+                          ? 'default'
+                          : 'secondary'
+                      }
+                      size="icon-sm"
+                      disabled={
+                        !!setupSend ||
+                        !prompt.trim() ||
+                        isAttachmentPipelineBusy
+                      }
+                      data-test-id="send-message-button"
+                      data-needs-model="true"
+                      data-reply-model={replyModelPreview?.option.key}
+                      aria-label={needsModelSendLabel}
+                      onClick={() => handleSendMessage(prompt)}
+                      className={sendActionClass}
+                    >
+                      <SendIcon
+                        className={cn(
+                          (replyModelPreview || canQueueSetup) &&
+                            'text-primary-fg'
+                        )}
+                      />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {needsModelSendLabel}
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <Button
+                  variant="default"
+                  size="icon-sm"
+                  disabled={
+                    !prompt.trim() ||
+                    !!setupSend ||
+                    isAttachmentPipelineBusy ||
+                    blockSendUntilModelReady
+                  }
+                  data-test-id="send-message-button"
+                  aria-label={t(
+                    canSteer ? 'chat:pi.steer' : 'chat:sendMessage'
+                  )}
+                  onClick={() => handleSendMessage(prompt)}
+                  className={sendActionClass}
+                >
+                  <SendIcon className="text-primary-fg" />
+                </Button>
+              ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  )
 
   return (
     // ATO-462: the download panel docks above this element when the composer is
@@ -3068,6 +3391,22 @@ const ChatInput = memo(function ChatInput({
       data-composer-anchor
       className={cn('relative mx-auto w-full max-w-3xl', containerClassName)}
     >
+      {quotedReply && (
+        <div className="composer-quote" data-composer-quote>
+          <span aria-hidden="true" className="composer-quote-mark">
+            “
+          </span>
+          <p>{quotedReply.text}</p>
+          <button
+            type="button"
+            onClick={onClearQuote}
+            aria-label={t('chat:quote.remove')}
+            title={t('chat:quote.remove')}
+          >
+            <IconX size={14} />
+          </button>
+        </div>
+      )}
       <div className="relative">
         <div
           className={cn(
@@ -3084,12 +3423,18 @@ const ChatInput = memo(function ChatInput({
             {approvalSlot}
             <div
               className={cn(
-                'relative z-20 px-0 pb-10 border rounded-3xl border-input bg-white dark:bg-input/30 group-has-[[data-slot=composer-approval]]/approval:rounded-t-none',
-                mode === 'agent' && '@max-[30rem]/plan:pb-20',
-                isStreaming && 'opacity-70',
-                isFocused && 'ring-1 ring-ring/50',
+                standardLayout
+                  ? 'home-field relative'
+                  : 'relative z-20 px-0 pb-10 border rounded-3xl border-input bg-white dark:bg-input/30 group-has-[[data-slot=composer-approval]]/approval:rounded-t-none',
+                !standardLayout && mode === 'agent' && '@max-[30rem]/plan:pb-20',
+                !standardLayout && isStreaming && 'opacity-70',
+                !standardLayout && isFocused && 'ring-1 ring-ring/50',
                 isDragOver && 'ring-2 ring-ring/50 border-primary'
               )}
+              data-multiline={
+                multiline || (standardLayout && isVoiceActive) || undefined
+              }
+              data-dragging={(standardLayout && isDragOver) || undefined}
               data-drop-zone={attachmentsEnabled ? 'true' : undefined}
               onDragEnter={attachmentsEnabled ? handleDragEnter : undefined}
               onDragLeave={attachmentsEnabled ? handleDragLeave : undefined}
@@ -3098,7 +3443,7 @@ const ChatInput = memo(function ChatInput({
             >
               {planDecision && (
                 <div
-                  className="px-2.5 pt-2.5"
+                  className={cn('px-2.5', standardLayout ? 'pb-3' : 'pt-2.5')}
                   role="group"
                   aria-label={t('chat:pi.implementPrompt')}
                 >
@@ -3319,13 +3664,17 @@ const ChatInput = memo(function ChatInput({
                 onSelect={handleAgentSkillSelect}
                 onActiveIndexChange={setAgentSkillActiveIndex}
               />
-              <div className="relative min-w-0 w-full px-4 pt-3">
+              <div
+                className={
+                  standardLayout ? 'home-prompt' : 'relative min-w-0 w-full px-4 pt-3'
+                }
+              >
                 <TextareaAutosize
                   dir="auto"
                   ref={textareaRef}
                   minRows={planDecision ? 1 : minRows}
                   rows={1}
-                  maxRows={10}
+                  maxRows={standardLayout ? undefined : maxRows}
                   value={prompt}
                   data-testid={'chat-input'}
                   onChange={(e) => {
@@ -3458,6 +3807,12 @@ const ChatInput = memo(function ChatInput({
                   left cluster is pointer-events-none while a reply streams, and
                   a recording you cannot stop is worse than no recording. */}
               <VoiceRecordingBar threadKey={composerThreadKey} />
+              {standardLayout && (
+                <div className="home-actions">
+                  <div className="mr-auto flex pr-0.5">{attachButton}</div>
+                  {sendActions}
+                </div>
+              )}
             </div>
           </div>
 
@@ -3470,8 +3825,10 @@ const ChatInput = memo(function ChatInput({
             className={cn(
               // The right 8 px are split with the cluster below, which keeps
               // the last control's click target inside its own box.
-              'absolute z-20 bg-transparent bottom-0 inset-x-0.5 py-2 pl-2 pr-1',
-              isStreaming && 'opacity-70'
+              standardLayout
+                ? 'home-controls relative mt-2'
+                : 'absolute z-20 bg-transparent bottom-0 inset-x-0.5 py-2 pl-2 pr-1',
+              !standardLayout && isStreaming && 'opacity-70'
             )}
           >
             {/* The row's bottom pad lifts every control by the same 2 px; a
@@ -3479,86 +3836,37 @@ const ChatInput = memo(function ChatInput({
                 globe and the tools button sat lower than the paperclip. */}
             <div
               className={cn(
-                'flex justify-between items-center w-full pb-1',
+                'flex justify-between items-center w-full',
+                !standardLayout && 'pb-1',
                 mode === 'agent' &&
                   '@max-[30rem]/plan:flex-col @max-[30rem]/plan:items-stretch @max-[30rem]/plan:gap-1'
               )}
             >
               <div
                 ref={toolbarStartRef}
-                className="px-1 flex items-center gap-1 flex-1 min-w-0"
+                className={cn(
+                  'flex min-w-0 items-center gap-1',
+                  standardLayout ? 'max-w-full flex-auto shrink-0' : 'flex-1 px-1'
+                )}
               >
                 {/* Sized to its controls, not the row: its width is what
                     the model pill measures its room against. */}
                 <div
                   ref={toolbarStartContentRef}
+                  inert={standardLayout && isStreaming}
                   className={cn(
-                    'px-1 flex items-center w-max gap-2',
+                    'flex items-center w-max',
+                    standardLayout
+                      ? 'max-w-full flex-wrap gap-1 pe-1'
+                      : 'px-1 gap-2',
                     mode === 'agent' && '@max-[30rem]/plan:max-w-full',
-                    isStreaming && 'opacity-50 pointer-events-none'
+                    isStreaming &&
+                      (standardLayout
+                        ? 'opacity-75 pointer-events-none'
+                        : 'opacity-50 pointer-events-none')
                   )}
                 >
-                  {mode === 'agent' ? (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className={COMPOSER_ICON_ACTION}
-                          aria-label={t('chat:pi.composerActions')}
-                        >
-                          <IconPlus size={18} />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" side="top">
-                        <DropdownMenuItem
-                          onSelect={() => void handleAttachClick()}
-                        >
-                          <IconPaperclip size={16} />
-                          {t('chat:composer.attachFiles')}
-                        </DropdownMenuItem>
-                        <DropdownMenuCheckboxItem
-                          className="pl-2 pr-8 [&>span.absolute]:left-auto [&>span.absolute]:right-2"
-                          checked={planning}
-                          disabled={planModeLocked || isStreaming}
-                          onCheckedChange={(checked) =>
-                            setPlanMode(composerThreadKey, checked)
-                          }
-                        >
-                          <IconBulb size={16} aria-hidden />
-                          {t('chat:pi.planMode')}
-                        </DropdownMenuCheckboxItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  ) : (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className={COMPOSER_ICON_ACTION}
-                          aria-label={t('chat:composer.attachFiles')}
-                          data-testid="composer-attach"
-                          onClick={() => void handleAttachClick()}
-                        >
-                          {ingestingDocs ? (
-                            <IconLoader2
-                              size={18}
-                              className="text-muted-foreground animate-spin"
-                            />
-                          ) : (
-                            <IconPaperclip
-                              size={18}
-                              className="text-muted-foreground"
-                            />
-                          )}
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        {t('chat:composer.attachFiles')}
-                      </TooltipContent>
-                    </Tooltip>
-                  )}
+                  {!standardLayout && attachButton}
                   <input
                     type="file"
                     ref={fileInputRef}
@@ -3577,6 +3885,7 @@ const ChatInput = memo(function ChatInput({
                   />
                   <AgentApprovalModeSelect
                     compact={compactComposer}
+                    standardLayout={standardLayout}
                     mode={approvalMode}
                     onChange={handleApprovalModeChange}
                     menuTitle={t('chat:agentApprovals.menuTitle')}
@@ -3713,29 +4022,34 @@ const ChatInput = memo(function ChatInput({
                             // "sent/active" once some are muted, which needs
                             // more than the square.
                             const showCount = activeConnectors > sentConnectors
+                            const ConnectorIcon = standardLayout
+                              ? RoundedPuzzle
+                              : PuzzleIcon
                             return (
                               <TooltipTrigger asChild>
                                 <Button
                                   variant="ghost"
-                                  size={showCount ? 'sm' : 'icon-sm'}
+                                  size={showCount || showToolLabels ? 'sm' : 'icon-sm'}
                                   className={cn(
                                     COMPOSER_ICON_ACTION,
+                                    standardLayout && 'composer-connectors',
                                     showCount && 'gap-1 has-[>svg]:px-1.5'
                                   )}
-                                  aria-label={t(
-                                    mode === 'agent'
-                                      ? 'common:tools'
-                                      : 'plugins'
-                                  )}
+                                  aria-label={toolsLabel}
                                   onClick={(e) => e.stopPropagation()}
                                 >
-                                  <PuzzleIcon
-                                    size={18}
+                                  <ConnectorIcon
+                                    {...(!standardLayout && { size: 18 })}
                                     className={cn(
                                       'text-muted-foreground',
                                       sentConnectors > 0 && 'text-primary'
                                     )}
                                   />
+                                  {showToolLabels && (
+                                    <span className="text-muted-foreground font-normal">
+                                      {toolsLabel}
+                                    </span>
+                                  )}
                                   {showCount && (
                                     <span
                                       className="text-[10px] text-muted-foreground"
@@ -3750,17 +4064,18 @@ const ChatInput = memo(function ChatInput({
                           }}
                         </DropdownPlugins>
                         <TooltipContent>
-                          <p>
-                            {t(mode === 'agent' ? 'common:tools' : 'plugins')}
-                          </p>
+                          <p>{toolsLabel}</p>
                         </TooltipContent>
                       </Tooltip>
                     ))}
 
-                  {/* Web search lives on the globe. On the chat transport it
-                      switches the Exa (or equivalent) MCP server; agent turns
-                      read the same state as their per-turn web_search flag. */}
-                  {(mode === 'agent' || supportsTools) && (
+                  {/* The Add menu renders its active options into the toolbar. */}
+                  {standardLayout ? (
+                    <div
+                      className="flex min-w-0 items-center gap-2 empty:hidden"
+                      ref={setChipSlot}
+                    />
+                  ) : (mode === 'agent' || supportsTools) && (
                     <WebSearchToggle
                       initialMessage={isDraftComposer}
                       projectId={projectId}
@@ -3769,7 +4084,7 @@ const ChatInput = memo(function ChatInput({
                   )}
                   {/* Reserve the translated Plan control's width so toggling it
                       also keeps the model picker and Send in place. */}
-                  {mode === 'agent' && (
+                  {!standardLayout && mode === 'agent' && (
                     <div
                       className={cn(
                         'flex shrink-0 items-center border-s border-border ps-1',
@@ -3800,166 +4115,36 @@ const ChatInput = memo(function ChatInput({
                 </div>
               </div>
 
-              <div className="flex items-center justify-end pr-1">
+              <div
+                className={cn(
+                  'flex items-center justify-end',
+                  standardLayout ? 'ml-auto max-w-full gap-1' : 'pr-1'
+                )}
+              >
+                {showContext && (
+                  <ContextSizeControl
+                    messages={threadMessages || []}
+                    uploadedFiles={uploadedImages}
+                  />
+                )}
+                {agentContextControl}
                 {/* The model rides with the microphone rather than the
                     attachment cluster: both change how the next message is
                     produced. The pill names the model and, while thinking is
-                    on, how hard it thinks — its panel holds the effort slider,
-                    whose first stop switches thinking off, and leads into the
-                    model list. */}
-                <div ref={modelPillSlotRef} className="flex shrink-0">
+                    on, how hard it thinks. */}
+                <div
+                  ref={modelPillSlotRef}
+                  className={standardLayout ? 'flex min-w-0' : 'flex shrink-0'}
+                >
                   <DropdownModelProvider
-                    className="mr-2"
+                    standardLayout={standardLayout}
+                    className={standardLayout ? 'home-model' : 'mr-2'}
                     compact={compactModelPill}
                   />
                 </div>
 
-                {/* Beside Send, which is where users expect a microphone.
-                    Note this cluster has no streaming guard of its own (the
-                    left one does), so the disable is passed explicitly — and
-                    the toggle deliberately stays clickable while it is the one
-                    recording, or sending a message would strand an
-                    unstoppable recording. */}
-                <VoiceInputToggle
-                  threadKey={composerThreadKey}
-                  captureAnchor={captureVoiceAnchor}
-                  disabled={isStreaming}
-                  className={COMPOSER_ICON_ACTION}
-                />
-
-                {/* Send shows once there is something to send, and Stop while
-                    a reply streams; an empty composer keeps the corner quiet.
-                    It grows from zero width so the pill and the microphone
-                    slide aside instead of jumping, and it is clipped only
-                    while it moves, so a focus ring is never cut off. */}
-                <AnimatePresence initial={false}>
-                  {showSendControl && (
-                    <motion.div
-                      key="send"
-                      data-testid="send-control"
-                      className={cn(
-                        'flex shrink-0 items-center gap-1',
-                        sendControlMoving && 'overflow-hidden'
-                      )}
-                      initial={{ width: 0, opacity: 0, marginLeft: 0 }}
-                      animate={{ width: 'auto', opacity: 1, marginLeft: 8 }}
-                      exit={{ width: 0, opacity: 0, marginLeft: 0 }}
-                      transition={{
-                        duration: reducedMotion ? 0 : 0.24,
-                        ease: 'easeOut',
-                      }}
-                      onAnimationStart={() => setSendControlMoving(true)}
-                      onAnimationComplete={() => setSendControlMoving(false)}
-                    >
-                      {isStreaming &&
-                        (!canSteer ||
-                          !prompt.trim() ||
-                          Boolean(onFollowUp)) && (
-                          <Button
-                            variant="destructive"
-                            size="icon-sm"
-                            className={COMPOSER_SEND_ACTION}
-                            aria-label={t('common:stop')}
-                            onClick={() => {
-                              if (mode === 'agent') onStop?.()
-                              else if (currentThreadId)
-                                stopStreaming(currentThreadId)
-                            }}
-                          >
-                            <IconPlayerStopFilled />
-                          </Button>
-                        )}
-                      {(!isStreaming || (canSteer && prompt.trim())) &&
-                        (needsReplyModel ? (
-                          // Nothing is selected. When pressing Send would start
-                          // a model, the button says which one and looks like
-                          // Send, because it is: it loads that model and sends
-                          // (ATO-461). Only when nothing resolves does it read
-                          // as a choice — and then pressing it opens the choice.
-                          // A control labelled as a choice must never send
-                          // (AC-02).
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant={
-                                  replyModelPreview || canQueueSetup
-                                    ? 'default'
-                                    : 'secondary'
-                                }
-                                size="icon-sm"
-                                disabled={
-                                  !!setupSend ||
-                                  !prompt.trim() ||
-                                  isAttachmentPipelineBusy
-                                }
-                                data-test-id="send-message-button"
-                                data-needs-model="true"
-                                data-reply-model={replyModelPreview?.option.key}
-                                aria-label={needsModelSendLabel}
-                                onClick={() => handleSendMessage(prompt)}
-                                className={COMPOSER_SEND_ACTION}
-                              >
-                                <ArrowRight
-                                  className={cn(
-                                    (replyModelPreview || canQueueSetup) &&
-                                      'text-primary-fg'
-                                  )}
-                                />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              {needsModelSendLabel}
-                            </TooltipContent>
-                          </Tooltip>
-                        ) : (
-                          <Button
-                            variant="default"
-                            size="icon-sm"
-                            disabled={
-                              !prompt.trim() ||
-                              !!setupSend ||
-                              isAttachmentPipelineBusy ||
-                              blockSendUntilModelReady
-                            }
-                            data-test-id="send-message-button"
-                            aria-label={t(
-                              canSteer ? 'chat:pi.steer' : 'chat:sendMessage'
-                            )}
-                            onClick={() => handleSendMessage(prompt)}
-                            className={COMPOSER_SEND_ACTION}
-                          >
-                            <ArrowRight className="text-primary-fg" />
-                          </Button>
-                        ))}
-                      {canSteer && onFollowUp && prompt.trim() && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon-xs"
-                              aria-label={t('chat:pi.sendOptions')}
-                            >
-                              <ChevronDown />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              disabled={
-                                isAttachmentPipelineBusy ||
-                                blockSendUntilModelReady
-                              }
-                              onSelect={() =>
-                                void handleSendMessage(prompt, true)
-                              }
-                            >
-                              {t('chat:pi.follow_up')}
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                <AssistantSettingsButton />
+                {!standardLayout && sendActions}
               </div>
             </div>
           </div>
@@ -4022,15 +4207,7 @@ const ChatInput = memo(function ChatInput({
           <div className="flex-1 w-full flex justify-start px-2">
             <TokenCounter
               messages={threadMessages || []}
-              uploadedFiles={attachments
-                .filter((a) => a.type === 'image' && a.dataUrl)
-                .map((a) => ({
-                  name: a.name,
-                  type: a.mimeType || getFileTypeFromExtension(a.name),
-                  size: a.size || 0,
-                  base64: a.base64 || '',
-                  dataUrl: a.dataUrl!,
-                }))}
+              uploadedFiles={uploadedImages}
             />
           </div>
         )}

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { ArrowRight } from '@/components/icons/setup'
 import { useNavigate } from '@tanstack/react-router'
 import { localStorageKey } from '@/constants/localStorage'
 import { useTranslation } from '@/i18n/react-i18next-compat'
@@ -90,7 +91,7 @@ export function Onboarding() {
             step === 'engine' && 'ob-engine-step'
           )}
         >
-          <p className="ob-note">
+          <p className="sr-only">
             {t('onboarding:progress', { index, count: 2 })}
           </p>
           {step === 'model' ? (
@@ -115,6 +116,7 @@ export function Onboarding() {
                 onClick={() => advance('skip_model')}
               >
                 {t('onboarding:skipModel')}
+                <ArrowRight size={15} />
               </button>
             </div>
           </footer>

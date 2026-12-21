@@ -1,4 +1,25 @@
 {
+  "tabs": {
+    "label": "開いているチャット",
+    "moveEarlier": "タブを前に移動",
+    "moveLater": "タブを後ろに移動",
+    "closeSingle": "タブを閉じる",
+    "close": "「{{title}}」のタブを閉じる",
+    "closePane": "ペインを閉じる",
+    "dropLeft": "左側に開く",
+    "dropRight": "右側に開く",
+    "historyUnavailable": "会話を読み込めませんでした。"
+  },
+  "composer": {
+    "add": "追加",
+    "file": "ファイル",
+    "webSearch": "ウェブを検索",
+    "disableWebSearch": "ウェブ検索をオフにする",
+    "disableReasoning": "推論をオフにする",
+    "reasoningRequired": "このモデルは常に推論を使用します",
+    "searchNotConfigured": "設定で検索プロバイダーに接続してください",
+    "searchUnsupported": "ツールに対応したモデルを選択してください"
+  },
   "githubStar": {
     "title": "Atomic Chat は気に入りましたか？",
     "description": "スターを付けると、ほかの人がこのプロジェクトを見つけやすくなります。",
@@ -25,6 +46,9 @@
     "executePlan": "計画を実行"
   },
   "welcome": "こんにちは、何かお手伝いできることはありますか？",
+  "moreMessageActions": "メッセージのその他の操作",
+  "confirmMessageDeletion": "このメッセージを削除しますか？この操作は取り消せません。",
+  "homeHeading": "一緒に何を解決しましょうか？",
   "description": "今日はどのようなご用件でしょうか？",
   "temporaryChat": "一時的なチャット",
   "temporaryChatDescription": "チャット履歴に保存されない一時的な会話を開始します。",
@@ -84,6 +108,7 @@
     "denied": "拒否されました"
   },
   "workspacePreview": {
+    "code": "コード",
     "generating": "プレビューは生成完了後に利用可能になります。"
   },
   "agentMode": {
@@ -154,12 +179,18 @@
     "folderOptions": "フォルダのオプション",
     "allowEditing": "編集を許可",
     "makeViewOnly": "閲覧のみにする",
-    "removeFolder": "エージェントから削除"
+    "removeFolder": "エージェントから削除",
+    "openFiles": "ファイルパネルを開く",
+    "closeFiles": "ファイルパネルを閉じる",
+    "expandFolder": "{{name}}を展開",
+    "collapseFolder": "{{name}}を折りたたむ",
+    "directoryUnavailable": "フォルダを読み込めません。更新してもう一度お試しください。"
   },
   "runSettings": {
-    "title": "実行設定",
-    "open": "実行設定を開く",
-    "close": "実行設定を閉じる",
+    "openInModels": "モデルで開く",
+    "title": "アシスタント設定",
+    "open": "アシスタント設定を開く",
+    "close": "アシスタント設定を閉じる",
     "model": "モデル",
     "advancedSettings": "詳細設定",
     "advancedSettingsHint": "読み込み時のオプションです。変更すると実行中のモデルが再起動します。",
@@ -167,7 +198,10 @@
     "resetSampling": "デフォルトに戻す",
     "resetSuccess": "モデル設定をリセットしました",
     "resetSuccessDescription": "サンプリング設定をデフォルト値に戻しました。",
-    "resetModel": "モデル設定をデフォルトにリセット"
+    "resetModel": "モデル設定をデフォルトにリセット",
+    "assistant": "アシスタント",
+    "assistantScope": "指示とサンプリング設定はこのアシスタントに保存されます。",
+    "modelScope": "変更は選択したローカルモデルに適用されます。"
   },
   "agentErrors": {
     "audioUnsupported": "エージェントモードは音声添付に対応していません。",

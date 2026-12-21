@@ -17,7 +17,7 @@ import {
   Trash2,
   X,
   Zap,
-} from 'lucide-react'
+} from '@/components/icons/downloads'
 import { toast } from 'sonner'
 import { useNavigate } from '@tanstack/react-router'
 import { route } from '@/constants/routes'
@@ -273,13 +273,9 @@ export function DownloadsPage() {
     isManagedProvider(confirming.removal.provider)
 
   return (
-    <div className="flex h-svh w-full min-w-0 flex-col">
+    <div className="management-page flex h-svh w-full min-w-0 flex-col [--control-height:2rem]">
       <HeaderPage>
-        <div className="flex items-center justify-between">
-          <h1 className="font-studio text-lg font-semibold">
-            {t('downloads:title')}
-          </h1>
-        </div>
+        <h1 className="management-title">{t('downloads:title')}</h1>
       </HeaderPage>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
         <div
@@ -287,13 +283,10 @@ export function DownloadsPage() {
           data-testid="downloads-summary"
         >
           {tiles.map(({ icon: Icon, value, label, hint, pending }) => (
-            <div
-              key={label}
-              className="min-w-0 rounded-xl border border-border bg-card p-4"
-            >
+            <div key={label} className="management-panel min-w-0 p-4">
               <Icon size={17} className="mb-3 text-muted-foreground" />
               <div
-                className="font-studio truncate text-xl font-semibold tabular-nums"
+                className="truncate text-xl font-semibold tracking-tight tabular-nums"
                 aria-label={label}
                 aria-busy={pending || undefined}
               >
@@ -327,7 +320,7 @@ export function DownloadsPage() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t('downloads:search')}
-              className="pl-9"
+              className="management-field rounded-full pl-9"
             />
           </div>
           <select
@@ -336,7 +329,7 @@ export function DownloadsPage() {
             onChange={(event) =>
               setCategory(event.target.value as CategoryFilter)
             }
-            className="h-9 max-w-[45%] shrink-0 rounded-md border border-input bg-background px-3 text-sm"
+            className="management-field h-8 max-w-[45%] shrink-0 rounded-full px-3 text-sm"
           >
             {(['all', ...INVENTORY_CATEGORIES] as const).map((value) => (
               <option key={value} value={value}>
@@ -345,12 +338,12 @@ export function DownloadsPage() {
             ))}
           </select>
         </div>
-        <div className="overflow-hidden rounded-xl border border-border">
+        <div className="management-panel overflow-hidden">
           <table
             className="w-full table-fixed text-left text-sm"
             aria-busy={loading || undefined}
           >
-            <thead className="bg-secondary/30 text-xs text-muted-foreground">
+            <thead className="bg-foreground/[.035] text-xs text-muted-foreground">
               <tr>
                 <th className="p-3 font-medium">
                   {t('downloads:column.download')}
@@ -358,7 +351,7 @@ export function DownloadsPage() {
                 <th className="w-[11em] p-3 font-medium">
                   {t('downloads:column.storage')}
                 </th>
-                <th className="w-[3.75rem] p-3">
+                <th className="w-[calc(2*var(--control-height)+0.75rem)] py-3 pr-3">
                   <span className="sr-only">
                     {t('downloads:column.actions')}
                   </span>
@@ -375,11 +368,11 @@ export function DownloadsPage() {
                   <tr
                     key={item.key}
                     data-testid="downloads-row"
-                    className="group border-t border-border hover:bg-secondary/20"
+                    className="group even:bg-foreground/[.02] hover:bg-foreground/[.04]"
                   >
                     <td className="p-3">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-foreground/[.055]">
                           <Icon size={17} />
                         </div>
                         <div className="min-w-0">
@@ -436,7 +429,7 @@ export function DownloadsPage() {
                         </span>
                       )}
                     </td>
-                    <td className="p-3 text-right whitespace-nowrap">
+                    <td className="py-3 pr-3 text-right whitespace-nowrap">
                       {/* A paused download, also one a quit cut off and the
                           relaunch brought back, picks up from its bytes. */}
                       {item.download?.paused && (
@@ -507,7 +500,7 @@ export function DownloadsPage() {
                       key={`pending-${index}`}
                       aria-hidden="true"
                       data-testid="downloads-row-pending"
-                      className="border-t border-border"
+                      className="even:bg-foreground/[.02]"
                     >
                       <td className="p-3">
                         <div className="flex min-w-0 items-center gap-3">

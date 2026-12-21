@@ -1,4 +1,4 @@
-import { openGeneralSettings } from '@/services/models/downloadPreflight'
+import { openStorageSettings } from '@/services/models/downloadPreflight'
 import { toast } from 'sonner'
 
 /** Both the pull rejection and the transfer event can report the same refusal. */
@@ -27,7 +27,7 @@ export function showDownloadAccessError(
     ...(status === '401' && {
       action: {
         label: t('settings:shortcuts.goToSettings'),
-        onClick: openGeneralSettings,
+        onClick: openStorageSettings,
       },
     }),
     description: t(gated ? 'hub:downloadGated' : 'hub:downloadForbidden'),

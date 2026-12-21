@@ -109,14 +109,12 @@ import {
 } from '@/utils/registerRemoteProvider'
 import { syncActiveModelsFromEngines } from '@/utils/activeModelsSync'
 import {
-  IconAlertTriangle,
-  IconFolderPlus,
-  IconLoader,
-  IconRefresh,
-  IconRocket,
-  IconSearch,
-  IconUpload,
-} from '@tabler/icons-react'
+  TriangleAlert,
+  RefreshCircle,
+  Refresh,
+  Search,
+} from '@/components/icons/providers'
+import { IconFolderPlus, IconRocket, IconUpload } from '@tabler/icons-react'
 import { useBackendMismatch } from '@/hooks/useBackendMismatch'
 import { toast } from 'sonner'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -183,7 +181,7 @@ function EngineModelsSummary({
             to={route.hub.index}
             search={{ engine: 'atomic-engine', q: '' }}
           >
-            <IconSearch aria-hidden="true" />
+            <Search aria-hidden="true" />
             {t('providers:findModel')}
           </Link>
         </Button>
@@ -1951,13 +1949,16 @@ export function EngineDetail({
   )
 
   return (
-    <div className={cn('flex w-full flex-col', !embedded && 'h-svh')}>
+    <div
+      className={cn(
+        'flex w-full min-w-0 flex-col',
+        !embedded && 'management-page provider-page h-svh'
+      )}
+    >
       {!embedded && (
         <HeaderPage>
           <div className="flex items-center gap-2 w-full">
-            <span className="font-medium text-base font-studio">
-              {t('common:settings')}
-            </span>
+            <span className="management-title">{t('common:settings')}</span>
           </div>
         </HeaderPage>
       )}
@@ -2204,7 +2205,7 @@ export function EngineDetail({
                       ) : needsBackendConfig &&
                         setting.key === 'version_backend' ? (
                         <div className="flex items-center gap-1 text-sm">
-                          <IconLoader size={16} className="animate-spin" />
+                          <RefreshCircle size={16} className="animate-spin" />
                           <span>loading</span>
                         </div>
                       ) : setting.key === 'version_backend' &&
@@ -2267,7 +2268,7 @@ export function EngineDetail({
                               UX. The spinner only covers the short MLX
                               reload window after the download. */}
                           {isTogglingDflash && (
-                            <IconLoader
+                            <RefreshCircle
                               size={14}
                               className="animate-spin text-muted-foreground"
                             />
@@ -2296,7 +2297,7 @@ export function EngineDetail({
                             }}
                           />
                           {isTogglingMtp && (
-                            <IconLoader
+                            <RefreshCircle
                               size={14}
                               className="animate-spin text-muted-foreground"
                             />
@@ -2325,7 +2326,7 @@ export function EngineDetail({
                             }}
                           />
                           {isTogglingEagle3 && (
-                            <IconLoader
+                            <RefreshCircle
                               size={14}
                               className="animate-spin text-muted-foreground"
                             />
@@ -2349,7 +2350,7 @@ export function EngineDetail({
                             }}
                           />
                           {isTogglingLlamacppDflash && (
-                            <IconLoader
+                            <RefreshCircle
                               size={14}
                               className="animate-spin text-muted-foreground"
                             />
@@ -2373,7 +2374,7 @@ export function EngineDetail({
                             }}
                           />
                           {isTogglingLlamacppMtp && (
-                            <IconLoader
+                            <RefreshCircle
                               size={14}
                               className="animate-spin text-muted-foreground"
                             />
@@ -2656,7 +2657,7 @@ export function EngineDetail({
                           {setting.key === 'version_backend' &&
                             runningBackendNotice && (
                               <div className="mt-1 flex items-center gap-1.5 text-sm text-amber-600 dark:text-amber-500">
-                                <IconAlertTriangle size={14} />
+                                <TriangleAlert size={14} />
                                 <span>{runningBackendNotice}</span>
                               </div>
                             )}
@@ -2707,12 +2708,12 @@ export function EngineDetail({
                                     data-testid="mlx-engine-check"
                                   >
                                     {mlxEngineCheck.checking ? (
-                                      <IconLoader
+                                      <RefreshCircle
                                         size={12}
                                         className="animate-spin text-muted-foreground"
                                       />
                                     ) : (
-                                      <IconRefresh
+                                      <Refresh
                                         size={12}
                                         className="text-muted-foreground"
                                       />
@@ -2753,12 +2754,12 @@ export function EngineDetail({
                                         and no floor width fixes that for
                                         every locale. */}
                                     {isCheckingEngineUpdate ? (
-                                      <IconLoader
+                                      <RefreshCircle
                                         size={12}
                                         className="animate-spin text-muted-foreground"
                                       />
                                     ) : (
-                                      <IconRefresh
+                                      <Refresh
                                         size={12}
                                         className="text-muted-foreground"
                                       />
@@ -2804,7 +2805,7 @@ export function EngineDetail({
                                       className="min-w-[12rem]"
                                     >
                                       {optimalBackend.busy ? (
-                                        <IconLoader
+                                        <RefreshCircle
                                           size={12}
                                           className="animate-spin text-muted-foreground"
                                         />
@@ -2912,12 +2913,12 @@ export function EngineDetail({
                                   disabled={refreshingModels}
                                 >
                                   {refreshingModels ? (
-                                    <IconLoader
+                                    <RefreshCircle
                                       size={18}
                                       className="text-muted-foreground animate-spin"
                                     />
                                   ) : (
-                                    <IconRefresh
+                                    <Refresh
                                       size={18}
                                       className="text-muted-foreground"
                                     />
@@ -2954,7 +2955,7 @@ export function EngineDetail({
                                   })
                                 }
                               >
-                                <IconSearch size={18} />
+                                <Search size={18} />
                                 <span>{t('providers:findModel')}</span>
                               </Button>
                             )}
@@ -3121,7 +3122,7 @@ export function EngineDetail({
                                             >
                                               {isStopping ? (
                                                 <div className="flex items-center gap-2">
-                                                  <IconLoader
+                                                  <RefreshCircle
                                                     size={16}
                                                     className="animate-spin"
                                                   />
@@ -3145,7 +3146,7 @@ export function EngineDetail({
                                         >
                                           {isLoading ? (
                                             <div className="flex items-center gap-2">
-                                              <IconLoader
+                                              <RefreshCircle
                                                 size={16}
                                                 className="animate-spin"
                                               />
@@ -3200,7 +3201,7 @@ export function EngineDetail({
                           <div className="flex items-center gap-2">
                             <div className="flex items-center gap-2 animate-pulse">
                               <div className="flex gap-2 px-2 py-1 rounded-full text-xs">
-                                <IconLoader
+                                <RefreshCircle
                                   size={16}
                                   className="animate-spin"
                                 />

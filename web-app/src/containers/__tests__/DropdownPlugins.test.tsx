@@ -61,6 +61,12 @@ vi.mock('@/hooks/useThreads', () => ({
 
 // The dropdown lives in a radix portal that jsdom never opens; rendering the
 // primitives inline lets the test read the rows the menu would show.
+vi.mock('@radix-ui/react-dropdown-menu', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@radix-ui/react-dropdown-menu')>()),
+  // The arrow needs the portal's positioning context. Its geometry is
+  // covered by DropdownPlugins.layout.test.tsx with the real menu.
+  Arrow: () => null,
+}))
 vi.mock('@/components/ui/dropdrawer', () => {
   type Props = {
     children?: React.ReactNode

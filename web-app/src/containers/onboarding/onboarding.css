@@ -35,7 +35,6 @@
   --ob-surface-hover-line: #28786c80;
   --ob-selected: color-mix(in oklab, #28786c 9%, var(--card));
   --ob-selected-line: #28786c;
-  --ob-radio-on: #28786c;
   --ob-icon-line: var(--border);
   --ob-icon-bg: color-mix(in oklab, #28786c 4%, var(--card));
   --ob-icon-text: #2f6f61;
@@ -85,7 +84,6 @@
   --ob-surface-hover-line: #7a9986;
   --ob-selected: #22362a;
   --ob-selected-line: #9ac5ab;
-  --ob-radio-on: #bee8df;
   --ob-icon-line: #ffffff17;
   --ob-icon-bg: #ffffff06;
   --ob-icon-text: #a5c5b0;
@@ -111,8 +109,7 @@
   --ob-bar-shadow: 0 -10px 28px #101211aa, 0 6px 20px #0003;
 }
 
-/* Over the whole window: the app shell keeps its title-bar offset, and the
- * title bar is not drawn on this route. */
+/* Setup owns the whole window, including the macOS drag region. */
 .ob-shell {
   position: fixed;
   inset: 0;
@@ -205,6 +202,7 @@
     animation: ob-enter 0.25s ease-out;
   }
   .ob-lead {
+    overflow-wrap: anywhere;
     max-width: 540px;
     margin-bottom: 30px;
     color: var(--ob-muted);
@@ -212,6 +210,7 @@
     line-height: 1.7;
   }
   .ob-note {
+    overflow-wrap: anywhere;
     margin: 18px 0;
     color: var(--ob-subtle);
     font-size: calc(var(--font-size-base) * 0.75);
@@ -294,7 +293,7 @@
   .ob-footer-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 16px;
     width: 100%;
   }
@@ -361,6 +360,11 @@
     gap: 12px;
     padding: 12px 16px;
   }
+  /* Retry replaces the 32px pause control without moving the step below. */
+  .ob-download-row .ob-text {
+    min-height: 32px;
+    padding-block: 0;
+  }
   .ob-download-row.is-ready {
     animation: ob-ready-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
@@ -377,6 +381,9 @@
     white-space: nowrap;
   }
   .ob-download-row > div > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     display: block;
     margin-top: 2px;
     color: var(--ob-download-text);
@@ -392,21 +399,27 @@
     display: inline-flex;
     color: var(--ob-download-strong);
   }
-  .ob-progress {
-    height: 3px;
-    background: var(--ob-progress-track);
-  }
-  .ob-progress i {
-    display: block;
-    height: 100%;
-    background: var(--ob-progress);
-    transition: width 0.6s linear;
-  }
   .ob-download.has-error {
     border-color: var(--ob-warn-line);
   }
-  .ob-download.has-error .ob-progress i {
-    background: var(--ob-warn);
+  .ob-engine-progress {
+    display: block;
+    margin-top: 8px;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--ob-progress-track);
+  }
+  .ob-engine-progress .ob-progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ob-progress);
+  }
+  .ob-engine-progress:not([aria-valuenow]) .ob-progress-fill {
+    width: 40%;
+    transform: translateX(75%);
+    animation: ob-sweep 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
   }
 
   .ob-device {
@@ -437,6 +450,7 @@
 
   .ob-model-list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
   .ob-model {
@@ -554,12 +568,6 @@
   .ob-engine-step .ob-model:disabled[aria-pressed='true'] {
     opacity: 1;
   }
-  .ob-engine-step .ob-progress {
-    display: block;
-    margin-top: 8px;
-    overflow: hidden;
-    border-radius: 4px;
-  }
   .ob-engine-actions > .ob-engine-background {
     display: grid;
     justify-content: start;
@@ -615,9 +623,11 @@
   }
   .ob-model-actionbar strong {
     display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font-size: calc(var(--font-size-base) * 0.875);
     font-weight: 550;
-    overflow-wrap: anywhere;
   }
   .ob-model-actionbar small {
     display: block;
@@ -627,9 +637,13 @@
   }
   .ob-model-actionbar .ob-primary {
     flex-shrink: 0;
+    max-width: 60%;
     border-color: var(--ob-bar-action);
     background: var(--ob-bar-action);
     color: var(--ob-bar-action-text);
+  }
+  .ob-model-actionbar .ob-primary svg {
+    flex: none;
   }
   .ob-model-actionbar .ob-primary:hover:not(:disabled) {
     background: var(--ob-bar-action-hover);
@@ -638,16 +652,40 @@
     outline-color: var(--ob-bar-action);
   }
   .ob-radio {
-    flex-shrink: 0;
-    width: 17px;
-    height: 17px;
-    border: 1px solid var(--ob-surface-hover-line);
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border: 1px solid color-mix(in srgb, var(--foreground) 26%, transparent);
     border-radius: 50%;
+    background: transparent;
+    transition:
+      background-color 150ms ease-out,
+      border-color 150ms ease-out;
+  }
+  .ob-radio::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #fff;
+    opacity: 0;
+    scale: 0.55;
+    transition:
+      opacity 150ms ease-out,
+      scale 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .ob-model:is([aria-checked='true'], [aria-pressed='true']) .ob-radio {
-    border-color: var(--ob-radio-on);
-    background: var(--ob-radio-on);
-    box-shadow: inset 0 0 0 4px var(--ob-selected);
+    background: #050505;
+    border-color: #050505;
+  }
+  .dark .ob-model:is([aria-checked='true'], [aria-pressed='true']) .ob-radio {
+    border-color: #8a8a8e;
+  }
+  .ob-model:is([aria-checked='true'], [aria-pressed='true']) .ob-radio::after {
+    opacity: 1;
+    scale: 1;
   }
   .ob-status {
     display: grid;
@@ -719,18 +757,34 @@
     font-size: calc(var(--font-size-base) * 0.75);
   }
   .ob-model-actionbar .ob-primary {
-    max-width: 60%;
     padding-inline: 14px;
     white-space: normal;
   }
 }
+/* Override the shared progress indicator's default utility transition. */
+.ob-progress-fill {
+  transition:
+    transform 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease-out;
+}
+@keyframes ob-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .ob-engine-progress:not([aria-valuenow]) .ob-progress-fill,
   .ob-content,
   .ob-download,
   .ob-download-row.is-ready {
     animation: none;
   }
-  .ob-progress i,
+  .ob-progress-fill,
+  .ob-radio,
+  .ob-radio::after,
   .ob-primary {
     transition: none;
   }

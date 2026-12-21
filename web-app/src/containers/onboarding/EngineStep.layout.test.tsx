@@ -40,7 +40,6 @@ it.each([
           <div className="ob-shell">
             <main className="ob-main">
               <div className="ob-content ob-model-step ob-engine-step">
-                <p className="ob-note">2 / 2</p>
                 <EngineStep finish={vi.fn()} back={vi.fn()} />
               </div>
             </main>
@@ -78,6 +77,9 @@ it.each([
       )
       await settle(container)
       expectNoHorizontalOverflow(container.querySelector('.ob-main')!)
+      const track = screen.getByRole('progressbar')
+      expect(track.getBoundingClientRect().height).toBe(3)
+      expect(track.getBoundingClientRect().width).toBeGreaterThan(100)
       const open = screen.getByRole('button', {
         name: i18n.t('onboarding:engine.openApp'),
       })

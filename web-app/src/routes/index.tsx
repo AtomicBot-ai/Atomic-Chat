@@ -100,6 +100,7 @@ function Index() {
       <ChatInput
         showSpeedToken={false}
         model={threadModel}
+        standardLayout
         initialMessage
         preselectedAgentSkillName={agentSkill}
       />

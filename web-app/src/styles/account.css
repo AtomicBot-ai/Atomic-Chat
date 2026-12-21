@@ -1,0 +1,197 @@
+/* Account uses the settings column and grouped cards, with spacing between rows. */
+.account-settings-body {
+  container: account / inline-size;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.account-settings-body
+  [data-card-body]
+  > [data-card-row]
+  ~ [data-card-row]::before {
+  content: none;
+}
+.account-section-description,
+.account-device-detail {
+  color: var(--settings-secondary, var(--muted-foreground));
+  font-size: 12px;
+  line-height: 17px;
+}
+.account-section-description {
+  padding-block: 12px 4px;
+}
+.account-device-name {
+  min-height: 20px;
+  line-height: 20px;
+}
+.account-device-detail {
+  min-height: 17px;
+}
+.account-device-label,
+.account-device-detail {
+  overflow-wrap: anywhere;
+}
+.account-device-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 52px;
+  padding-block: 8px;
+  gap: 12px;
+}
+.account-device-row .font-medium {
+  font-weight: 400;
+}
+.account-profile-row {
+  padding-block: 12px;
+}
+.account-device-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: color-mix(
+    in srgb,
+    var(--foreground) 6%,
+    var(--settings-group, var(--card))
+  );
+  color: var(--muted-foreground);
+}
+.account-shared-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-block-end: 6px;
+}
+.account-device-list-title {
+  margin: 4px 0 2px;
+  color: var(--settings-secondary, var(--muted-foreground));
+  font-size: 12px;
+  font-weight: 500;
+}
+.account-inline-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 8px;
+}
+.account-pair-form {
+  padding-block: 10px 12px;
+}
+.account-name-form [data-slot='input'] {
+  flex: 1 1 12rem;
+}
+.account-pair-form [data-slot='input'] {
+  flex-basis: min(100%, 12rem);
+}
+.account-settings-body .account-sign-in-actions {
+  max-width: min(100%, 54%);
+}
+.account-dialog {
+  border-radius: 20px;
+}
+.account-settings-body
+  [data-slot='button']:is(
+    [data-variant='secondary'],
+    [data-variant='destructive']
+  ) {
+  border: 0;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--foreground) 5%, var(--settings-group));
+}
+.account-settings-body
+  [data-slot='button']:is(
+    [data-variant='secondary'],
+    [data-variant='destructive']
+  ):hover {
+  background: color-mix(in srgb, var(--foreground) 9%, var(--settings-group));
+}
+.account-settings-body [data-slot='button'][data-variant='destructive'] {
+  color: var(--destructive);
+}
+
+:is(.account-settings-body, .account-dialog) [data-slot='input'] {
+  max-width: 100%;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(
+    in srgb,
+    var(--foreground) 5%,
+    var(--settings-group, var(--card))
+  );
+  box-shadow: none;
+}
+:is(.account-settings-body, .account-dialog) [data-slot='input']:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  background: color-mix(
+    in srgb,
+    var(--foreground) 8%,
+    var(--settings-group, var(--card))
+  );
+}
+:is(.account-settings-body, .account-dialog)
+  [data-slot='input'][aria-invalid='true']:focus-visible {
+  outline-color: var(--destructive);
+}
+@container account (max-width: 540px) {
+  .account-settings-body .account-sign-in [data-card-row] {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .account-settings-body .account-sign-in [data-card-row] [data-card-copy] {
+    flex-basis: 100%;
+  }
+  .account-settings-body .account-sign-in-actions {
+    max-width: 100%;
+  }
+  .account-shared-details .account-device-row {
+    flex-wrap: wrap;
+  }
+  .account-settings-body .account-sign-in [data-card-actions] {
+    max-width: 100%;
+  }
+}
+
+@container account (max-width: 440px) {
+  .account-settings-body [data-card-row] {
+    flex-wrap: wrap;
+  }
+  .account-settings-body [data-card-actions] {
+    max-width: 100%;
+  }
+  .account-device-row:has(> .account-device-actions) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .account-device-name {
+    flex-wrap: wrap;
+  }
+  .account-device-actions {
+    grid-column: 2;
+    justify-self: start;
+    width: auto;
+    flex-wrap: wrap;
+  }
+  .account-device-actions:empty {
+    display: none;
+  }
+}
+.account-initial-avatar {
+  background:
+    radial-gradient(
+      ellipse at center,
+      rgb(91 39 150 / 65%) 8%,
+      rgb(91 39 150 / 42%) 40%,
+      transparent 85%
+    ),
+    radial-gradient(ellipse at 38% 5%, #f47abb, transparent 56%),
+    radial-gradient(ellipse at 39% 102%, #f7ccfe, transparent 64%),
+    linear-gradient(137deg, #dcaefb, #b78aef 66%, #eabcf7);
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(52 23 89 / 35%);
+}

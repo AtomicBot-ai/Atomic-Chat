@@ -59,7 +59,6 @@ export function ServerAgents() {
       <div className="sp-section-heading">
         <div className="min-w-0">
           <h2>{t('api:agents.title')}</h2>
-          <p>{t('api:agents.subtitle')}</p>
         </div>
         <div className="sp-actions">
           <label className="sp-search">
@@ -192,7 +191,9 @@ export function ServerAgents() {
         })}
       </div>
       {visible.length === 0 && (
-        <p className="sp-empty">{t('api:agents.noMatch', { query })}</p>
+        <p className="sp-empty" role="status">
+          {t('api:agents.noMatch', { query })}
+        </p>
       )}
       <button
         type="button"

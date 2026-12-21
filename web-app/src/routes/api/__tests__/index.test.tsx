@@ -92,14 +92,20 @@ describe('Server → Overview', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('names what the server serves once set up, and opens the guide on request', () => {
-    useLocalApiServer.setState({
-      lastServerModels: [{ model: 'gemma-4', provider: 'mlx' }],
-    })
+  it('shows the running server and opens the guide on request', () => {
     render(<ServerOverviewPage />)
-
-    expect(screen.getByText('api:overview.readyTitle')).toBeInTheDocument()
-    expect(screen.getByText('gemma-4 · MLX')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'common:navigation.overview' })
+    ).toBeVisible()
+    const server = screen.getByRole('region', {
+      name: 'api:overview.localServer',
+    })
+    expect(within(server).getByRole('status')).toHaveTextContent(
+      'api:status.running'
+    )
+    expect(
+      within(server).getByRole('button', { name: 'api:connections.sendTest' })
+    ).toBeEnabled()
 
     fireEvent.click(
       screen.getByRole('button', { name: /api:overview\.guideMe/ })
@@ -148,6 +154,7 @@ describe('Server → Overview', () => {
       ])
     })
 
+    fireEvent.click(screen.getByText('api:overview.activityTitle'))
     const rows = within(
       screen.getByText('api:overview.activityTitle').closest('details')!
     ).getAllByRole('listitem')

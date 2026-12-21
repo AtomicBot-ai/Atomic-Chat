@@ -120,6 +120,7 @@ export function TaskComposer({
         </p>
       )}
       <ChatInput
+        standardLayout
         mode="agent"
         planModeLocked={submitting}
         composerKey={composer}

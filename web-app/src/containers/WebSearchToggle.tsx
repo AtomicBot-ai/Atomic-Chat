@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react'
+import { memo, useMemo, useState, type ReactNode } from 'react'
 import { IconLoader2, IconWorld } from '@tabler/icons-react'
 import { toast } from 'sonner'
 
@@ -29,16 +29,26 @@ import { cn } from '@/lib/utils'
 
 type WebSearchToggleProps = {
   className?: string
+  renderControl?: (control: {
+    available: boolean
+    enabled: boolean
+    pending: boolean
+    block: ReturnType<typeof connectorBlock>
+    toggle: () => Promise<void>
+  }) => ReactNode
   // The index page edits the defaults for new threads instead of a thread.
   initialMessage?: boolean
   // A project page's composer: that project's secure policy applies.
   projectId?: string
+  threadId?: string
 }
 
 const WebSearchToggle = memo(function WebSearchToggle({
   className,
+  renderControl,
   initialMessage = false,
   projectId,
+  threadId: routeThreadId,
 }: WebSearchToggleProps) {
   const { t } = useTranslation()
   const serviceHub = useServiceHub()
@@ -67,7 +77,9 @@ const WebSearchToggle = memo(function WebSearchToggle({
   // A secure project that keeps web search out of its chats: the globe shows
   // off and cannot be switched (the chat would not send its tools anyway).
   const block = server ? connectorBlock(secure, server.key, true) : null
-  const threadId = initialMessage ? undefined : getCurrentThread()?.id
+  const threadId = initialMessage
+    ? undefined
+    : routeThreadId ?? getCurrentThread()?.id
   const disabledTools = threadId
     ? getDisabledToolsForThread(threadId)
     : getDefaultDisabledTools()
@@ -86,8 +98,6 @@ const WebSearchToggle = memo(function WebSearchToggle({
       : enabled
         ? t('common:webSearchToggleEnabled')
         : t('common:webSearchToggleDisabled')
-
-  if (!server) return null
 
   // Turning the globe on has to clear any per-tool switches the tools dropdown
   // left behind, otherwise the server comes up but its tools stay muted.
@@ -114,7 +124,7 @@ const WebSearchToggle = memo(function WebSearchToggle({
   }
 
   const handleClick = async () => {
-    if (pending) return
+    if (!server || block || pending) return
     const { key, config } = server
     setPending(true)
     setFailed(false)
@@ -157,6 +167,16 @@ const WebSearchToggle = memo(function WebSearchToggle({
     }
   }
 
+  if (renderControl) {
+    return renderControl({
+      available: Boolean(server),
+      enabled,
+      pending,
+      block,
+      toggle: handleClick,
+    })
+  }
+  if (!server) return null
   if (block) {
     return (
       <TooltipProvider>

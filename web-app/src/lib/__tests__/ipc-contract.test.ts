@@ -118,6 +118,7 @@ const EXPECTED_DESKTOP_ONLY = new Set([
   // The session resolver answers from the app's mirror of atomic-chat-core's session table, and
   // no core runs on the mobile targets.
   'list_local_sessions',
+  'model_process_memory',
   'resolve_local_session',
   'is_update_available',
   // `lib/package-managed.ts` reads a rejection as "not package-managed" for

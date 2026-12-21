@@ -1,4 +1,5 @@
-import { Check, Download, Pause, Play } from 'lucide-react'
+import { Check, Download, Pause, Play } from '@/components/icons/setup'
+import { Progress } from '@/components/ui/progress'
 
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import { useModelProvider } from '@/hooks/useModelProvider'
@@ -21,8 +22,8 @@ import { useOnboardingStore } from '@/stores/onboarding-store'
 /**
  * The run's downloads, one line: the job in flight with its progress and
  * Pause/Resume (Retry once interrupted, its progress kept), how many wait
- * behind it, or the chat model ready once it is. Shown above every step after
- * Welcome, and in the panel after the handoff.
+ * behind it, or the chat model ready once it is. Shown during setup and
+ * in the panel after the handoff.
  */
 export function DownloadStrip() {
   const { t } = useTranslation()
@@ -143,16 +144,17 @@ export function DownloadStrip() {
           </button>
         )}
       </div>
-      <div
-        className="ob-progress"
-        role="progressbar"
+      <Progress
+        value={view.percent}
+        className="h-[3px] bg-[var(--ob-progress-track)]"
         aria-label={t('onboarding:download.progress', { name: active.title })}
-        aria-valuenow={view.percent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-      >
-        <i style={{ width: `${view.percent}%` }} />
-      </div>
+        indicatorClassName={cn(
+          'ob-progress-fill rounded-full',
+          view.state === 'interrupted'
+            ? 'bg-[var(--ob-warn)]'
+            : 'bg-[var(--ob-progress)]'
+        )}
+      />
     </section>
   )
 }

@@ -1,6 +1,8 @@
 export const localStorageKey = {
   LeftPanel: 'left-panel',
   threads: 'threads',
+  conversationTabs: 'atomic-conversation-tabs',
+  chatTaskPrefix: 'atomic-chat-task-marks:',
   messages: 'messages',
   theme: 'theme',
   modelProvider: 'model-provider',

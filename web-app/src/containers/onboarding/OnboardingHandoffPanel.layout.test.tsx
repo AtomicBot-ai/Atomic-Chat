@@ -177,7 +177,21 @@ describe.each(['light', 'dark'] as const)(
         )
         expect(readout.textContent).toContain('7.81 / 18.60 GB')
         expectOneLine(readout)
-        expect(within(panel).getByText('42%')).toBeVisible()
+        expectOneLine(within(panel).getByText('42%'))
+        const track = within(panel).getByRole('progressbar')
+        const fill = track.querySelector<HTMLElement>(
+          '[data-slot="progress-indicator"]'
+        )!
+        const bounds = track.getBoundingClientRect()
+        expect(bounds.height).toBe(3)
+        expect(
+          (fill.getBoundingClientRect().right - bounds.left) / bounds.width
+        ).toBeCloseTo(0.42)
+        expect(
+          within(panel).getByRole('button', {
+            name: i18n.t('onboarding-handoff:retryLabel'),
+          })
+        ).toBeVisible()
         expectNoHorizontalOverflow(panel)
 
         // Everything landed: the chosen model is ready.

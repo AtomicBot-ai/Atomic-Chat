@@ -33,9 +33,7 @@ type ModelSourcesState = {
   fetchSources: () => Promise<void>
 }
 
-const adaptCatalog = (
-  catalog: ReadonlyArray<CatalogModel>
-): CatalogModel[] => {
+const adaptCatalog = (catalog: ReadonlyArray<CatalogModel>): CatalogModel[] => {
   const out: CatalogModel[] = []
   for (const entry of catalog) {
     const is_mlx = entry.is_mlx ?? entry.library_name === 'mlx'
@@ -61,17 +59,21 @@ const adaptCatalog = (
 }
 
 export const useModelSources = create<ModelSourcesState>()((set) => {
+  const initial = useModelCatalogStore.getState()
+  let catalog = initial.catalog
+  let adapted = adaptCatalog(catalog)
   const apply = (): void => {
     const state = useModelCatalogStore.getState()
+    if (state.catalog !== catalog) {
+      catalog = state.catalog
+      adapted = adaptCatalog(catalog)
+    }
     set({
-      sources: adaptCatalog(state.catalog),
+      sources: adapted,
       loading: state.status === 'loading',
       error: state.error ? new Error(state.error) : null,
     })
   }
-
-  // Seed from whatever the catalog store has right now (cache or baseline).
-  const initial = useModelCatalogStore.getState()
 
   // Subscribe once at module-eval time and forward every change.
   useModelCatalogStore.subscribe((next, prev) => {
@@ -85,7 +87,7 @@ export const useModelSources = create<ModelSourcesState>()((set) => {
   })
 
   return {
-    sources: adaptCatalog(initial.catalog),
+    sources: adapted,
     loading: initial.status === 'loading',
     error: initial.error ? new Error(initial.error) : null,
     fetchSources: async () => {

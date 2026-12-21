@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { FileText, Trash2, UploadIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -363,6 +363,7 @@ export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
           duplicates.push(att.name)
           return false
         }
+        existingPaths.add(att.path)
         return true
       })
 
@@ -414,11 +415,10 @@ export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
     [files, maxFileSizeMB, projectId, serviceHub, t]
   )
 
+  const pickerOpen = useRef(false)
   const handleUpload = async () => {
-    // Only the Upload button used to be gated by `uploading`; the two dropzone
-    // click targets below were not, so a second click during an ingest started
-    // a concurrent one (#289).
-    if (uploading) return
+    // The toolbar and dropzone share a picker and an ingest lock (#289).
+    if (uploading || pickerOpen.current) return
 
     if (!attachmentsEnabled) {
       toast.info(
@@ -428,6 +428,7 @@ export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
       return
     }
 
+    pickerOpen.current = true
     try {
       const selection = await serviceHub.dialog().open({
         multiple: true,
@@ -454,18 +455,24 @@ export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
           description: formatAttachmentError(error),
         }
       )
+    } finally {
+      pickerOpen.current = false
     }
   }
 
   const handleDragOver = (e: React.DragEvent) => {
+    if (!e.dataTransfer.types.includes('Files')) return
     e.preventDefault()
     e.stopPropagation()
-    setIsDragging(true)
+    if (!uploading) setIsDragging(true)
   }
 
   const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
+    if (
+      e.relatedTarget instanceof Node &&
+      e.currentTarget.contains(e.relatedTarget)
+    )
+      return
     setIsDragging(false)
   }
 
@@ -512,6 +519,8 @@ export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
 
     if (paths.length > 0) {
       await processFilePaths(paths)
+    } else if (e.dataTransfer.files.length > 0) {
+      toast.info(t('common:projects.dropUsePicker'))
     }
   }
 
@@ -561,11 +570,12 @@ export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
       : ''
 
   return (
-    <div className="p-4">
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-medium">{t('common:projects.files')}</h3>
+    <section className="min-w-0 rounded-2xl bg-card p-4">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-sm font-medium">{t('common:projects.files')}</h2>
         <Button
-          variant="outline"
+          variant="ghost"
+          className="shrink-0 bg-foreground/5 hover:bg-foreground/10"
           size="sm"
           onClick={handleUpload}
           disabled={uploading}
@@ -578,7 +588,11 @@ export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
           {/* The first upload in a fresh install also downloads the embedding
               model, which is by far the longest part; a bare spinner labelled
               "Upload" gave no hint that anything was happening (#289). */}
-          <span>{uploading ? t('common:projects.uploading') : 'Upload'}</span>
+          <span>
+            {uploading
+              ? t('common:projects.uploading')
+              : t('common:projects.upload')}
+          </span>
         </Button>
       </div>
 
@@ -607,36 +621,11 @@ export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
             {t('common:retry')}
           </Button>
         </div>
-      ) : isEmpty ? (
-        <div
-          className={cn(
-            'flex flex-col items-center justify-center py-8 px-4 rounded-lg border border-dashed transition-colors',
-            uploading
-              ? 'cursor-default opacity-60 bg-secondary/30 border-border'
-              : 'cursor-pointer',
-            !uploading &&
-              (isDragging
-                ? 'bg-primary/10 border-primary'
-                : 'bg-secondary/30 border-border hover:bg-secondary/50')
-          )}
-          aria-disabled={uploading}
-          onClick={handleUpload}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-        >
-          <FileText className="size-8 text-muted-foreground/50 mb-3" />
-          <p className="text-sm text-muted-foreground text-center">
-            {uploading
-              ? t('common:projects.uploadingHint')
-              : t('common:projects.filesDescription')}
-          </p>
-        </div>
       ) : (
         <div
           className={cn(
-            'space-y-2 rounded-lg p-1 -m-1 transition-colors',
-            isDragging && 'bg-primary/10 ring-2 ring-primary ring-dashed'
+            'space-y-1.5 rounded-xl transition-colors',
+            isDragging && 'bg-primary/10'
           )}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -647,8 +636,8 @@ export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
               key={file.id}
               className={cn(
                 'flex items-center gap-2 p-2 rounded-lg',
-                'bg-secondary/30 border border-border/50',
-                'group hover:bg-secondary/50 transition-colors'
+                'bg-foreground/5',
+                'group hover:bg-foreground/8 transition-colors'
               )}
             >
               <div className="shrink-0">
@@ -657,16 +646,24 @@ export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
               <div className="flex-1 min-w-0">
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <p className="text-sm font-medium truncate">{file.name}</p>
+                    <p className="text-sm font-medium truncate">
+                      {displayNameOf(file)}
+                    </p>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p className="text-xs">{file.name}</p>
+                    <p className="text-xs">{displayNameOf(file)}</p>
                   </TooltipContent>
                 </Tooltip>
                 <p className="text-xs text-muted-foreground">
-                  {file.size ? formatBytes(file.size) : ''}
-                  {file.chunk_count > 0 &&
-                    ` · ${t('common:files.chunksCount', { count: file.chunk_count })}`}
+                  {[
+                    formatBytes(file.size),
+                    file.chunk_count > 0 &&
+                      t('common:files.chunksCount', {
+                        count: file.chunk_count,
+                      }),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </p>
               </div>
               <Tooltip>
@@ -675,7 +672,7 @@ export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
                     variant="ghost"
                     size="icon-xs"
                     // Shown on hover, and whenever it has keyboard focus.
-                    className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+                    className="transition-opacity pointer-fine:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                     aria-label={t('common:files.removeFromProject', {
                       fileName: displayNameOf(file),
                     })}
@@ -695,28 +692,27 @@ export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
             </div>
           ))}
 
-          <div
+          <button
+            type="button"
             className={cn(
-              'flex mt-2 flex-col items-center justify-center py-8 px-4 rounded-lg border border-dashed transition-colors',
+              'flex w-full flex-col items-center justify-center gap-2 rounded-lg px-4 py-4 text-center text-sm text-muted-foreground transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+              isEmpty && 'min-h-28',
+              isDragging && 'bg-primary/10 text-foreground',
               uploading
-                ? 'cursor-default opacity-60 bg-secondary/30 border-border'
-                : 'cursor-pointer',
-              !uploading &&
-                (isDragging
-                  ? 'bg-primary/10 border-primary'
-                  : 'bg-secondary/30 border-border hover:bg-secondary/50')
+                ? 'cursor-default opacity-60'
+                : 'cursor-pointer hover:bg-foreground/8'
             )}
             aria-disabled={uploading}
+            disabled={uploading}
             onClick={handleUpload}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
           >
-            <FileText className="size-8 text-muted-foreground/50 mb-3" />
-            <p className="text-sm text-muted-foreground text-center">
-              {t('common:projects.filesDescription')}
-            </p>
-          </div>
+            <FileText className="size-6" aria-hidden />
+            <span>
+              {uploading
+                ? t('common:projects.uploadingHint')
+                : t('common:projects.filesDescription')}
+            </span>
+          </button>
         </div>
       )}
 
@@ -731,6 +727,6 @@ export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
           if (file) void handleDeleteFile(file)
         }}
       />
-    </div>
+    </section>
   )
 }

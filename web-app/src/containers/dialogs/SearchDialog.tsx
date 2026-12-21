@@ -1,21 +1,34 @@
-import { startNewChat, threadRoute } from '@/lib/pi/navigation'
-import { useEffect, useState, useMemo, useRef } from 'react'
+import { useEffect, useState, useMemo, useRef, useId } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { startNewChat, threadRoute } from '@/lib/pi/navigation'
+import { TEMPORARY_CHAT_ID } from '@/constants/chat'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import {
-  IconSearch,
-  IconMessage,
-  IconHistory,
-  IconCirclePlus,
-  IconFolder,
-} from '@tabler/icons-react'
+import { IconSearch, IconMessage, IconCirclePlus } from '@tabler/icons-react'
+import { XIcon } from 'lucide-react'
 import { useThreads } from '@/hooks/useThreads'
 import { localStorageKey } from '@/constants/localStorage'
+import { shortcutKeys } from '@/lib/shortcuts/display'
+import { ShortcutAction } from '@/lib/shortcuts/types'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { cn } from '@/lib/utils'
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden'
+import './SearchDialog.css'
 
-const MAX_RECENT_SEARCHES = 5
+const MAX_RECENT_SEARCHES = 6
+
+function readRecentIds(): string[] {
+  try {
+    const value: unknown = JSON.parse(
+      localStorage.getItem(localStorageKey.recentSearches) ?? '[]'
+    )
+    if (!Array.isArray(value)) return []
+    const ids = value.filter(
+      (id): id is string => typeof id === 'string' && id !== TEMPORARY_CHAT_ID
+    )
+    return [...new Set(ids)].slice(0, MAX_RECENT_SEARCHES)
+  } catch {
+    return []
+  }
+}
 
 interface SearchDialogProps {
   open: boolean
@@ -23,351 +36,258 @@ interface SearchDialogProps {
 }
 
 export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
-  const navigate = useNavigate()
-  const { t } = useTranslation()
-  const [searchQuery, setSearchQuery] = useState('')
-  const [selectedIndex, setSelectedIndex] = useState(0)
-  const [recentVersion, setRecentVersion] = useState(0)
+  const returnFocus = useRef<HTMLElement | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const listRef = useRef<HTMLDivElement>(null)
-
-  const threads = useThreads((state) => state.threads)
-  const getFilteredThreads = useThreads((state) => state.getFilteredThreads)
-
-  // Focus input when dialog opens
-  useEffect(() => {
-    if (open) {
-      setSearchQuery('')
-      setSelectedIndex(0)
-      setTimeout(() => {
-        inputRef.current?.focus()
-      }, 0)
-    }
-  }, [open])
-
-  // Load recent searches from localStorage
-  const recentSearches = useMemo(() => {
-    if (!open) return []
-
-    const stored = localStorage.getItem(localStorageKey.recentSearches)
-    if (!stored) return []
-
-    try {
-      const threadIds = JSON.parse(stored) as string[]
-      return threadIds
-        .map((id) => threads[id])
-        .filter((thread): thread is Thread => thread !== undefined)
-        .slice(0, MAX_RECENT_SEARCHES)
-    } catch {
-      return []
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, threads, recentVersion])
-
-  const handleClearRecent = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    localStorage.removeItem(localStorageKey.recentSearches)
-    setRecentVersion((v) => v + 1)
-  }
-
-  const handleClose = () => {
-    setSearchQuery('')
-    onOpenChange(false)
-  }
-
-  const handleSelectThread = (threadId: string) => {
-    // Save to recent searches
-    const stored = localStorage.getItem(localStorageKey.recentSearches)
-    let threadIds: string[] = []
-
-    if (stored) {
-      try {
-        threadIds = JSON.parse(stored) as string[]
-      } catch {
-        threadIds = []
-      }
-    }
-
-    // Remove if already exists and add to front
-    threadIds = threadIds.filter((id) => id !== threadId)
-    threadIds.unshift(threadId)
-
-    // Keep only MAX_RECENT_SEARCHES
-    threadIds = threadIds.slice(0, MAX_RECENT_SEARCHES)
-
-    localStorage.setItem(
-      localStorageKey.recentSearches,
-      JSON.stringify(threadIds)
-    )
-
-    handleClose()
-    navigate({ to: threadRoute(threads[threadId]), params: { threadId } })
-  }
-
-  // Filter and group threads based on search query
-  const searchResults = useMemo(() => {
-    if (!searchQuery) return { withProject: [], withoutProject: [] }
-
-    const filteredThreads = getFilteredThreads(searchQuery)
-    const withProject: Array<{
-      thread: Thread
-      projectName: string
-    }> = []
-    const withoutProject: Thread[] = []
-
-    filteredThreads.forEach((thread) => {
-      const projectName = thread.metadata?.project?.name
-      if (projectName) {
-        withProject.push({ thread, projectName })
-      } else {
-        withoutProject.push(thread)
-      }
-    })
-
-    return { withProject, withoutProject }
-  }, [getFilteredThreads, searchQuery])
-
-  // Calculate all selectable items for keyboard navigation
-  const allItems = useMemo(() => {
-    const items: Array<{ type: 'new' | 'recent' | 'result'; id: string }> = []
-
-    if (!searchQuery) {
-      // Start new chat option
-      items.push({ type: 'new', id: 'new-chat' })
-      // Recent searches
-      recentSearches.forEach((thread) => {
-        items.push({ type: 'recent', id: thread.id })
-      })
-    } else {
-      // Search results with project
-      searchResults.withProject.forEach(({ thread }) => {
-        items.push({ type: 'result', id: thread.id })
-      })
-      // Search results without project
-      searchResults.withoutProject.forEach((thread) => {
-        items.push({ type: 'result', id: thread.id })
-      })
-    }
-
-    return items
-  }, [searchQuery, recentSearches, searchResults])
-
-  // Reset selected index when items change
-  useEffect(() => {
-    setSelectedIndex(0)
-  }, [allItems.length])
-
-  // Scroll selected item into view
-  useEffect(() => {
-    if (listRef.current) {
-      const selectedElement = listRef.current.querySelector(
-        `[data-index="${selectedIndex}"]`
-      )
-      selectedElement?.scrollIntoView({ block: 'nearest' })
-    }
-  }, [selectedIndex])
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      setSelectedIndex((prev) => Math.min(prev + 1, allItems.length - 1))
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      setSelectedIndex((prev) => Math.max(prev - 1, 0))
-    } else if (e.key === 'Enter') {
-      e.preventDefault()
-      const selectedItem = allItems[selectedIndex]
-      if (selectedItem) {
-        if (selectedItem.type === 'new') {
-          handleStartNewChat()
-        } else {
-          handleSelectThread(selectedItem.id)
-        }
-      }
-    }
-  }
-
-  const handleStartNewChat = () => {
-    handleClose()
-    navigate({ to: startNewChat() })
-  }
-
-  const showStartNewChat = !searchQuery
-  const hasResults =
-    searchResults.withProject.length > 0 ||
-    searchResults.withoutProject.length > 0
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="sm:max-w-xl lg:max-w-xl xl:max-w-xl p-0 gap-0 overflow-hidden"
+        onEscapeKeyDown={(event) => {
+          if (event.isComposing) event.preventDefault()
+        }}
+        className="atomic-quick-open"
+        overlayClassName="atomic-quick-open-overlay"
         showCloseButton={false}
         aria-describedby={undefined}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          returnFocus.current =
+            document.activeElement instanceof HTMLElement
+              ? document.activeElement
+              : null
+          inputRef.current?.focus({ preventScroll: true })
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          const target = returnFocus.current
+          returnFocus.current = null
+          if (target?.isConnected && document.activeElement === document.body) {
+            target.focus({ preventScroll: true })
+          }
+        }}
       >
-        <VisuallyHidden>
-          <DialogTitle>{t('common:searchChats')}</DialogTitle>
-        </VisuallyHidden>
-
-        {/* Search Input */}
-        <div className="flex items-center border-b  px-3">
-          <IconSearch className="size-4 text-muted-foreground shrink-0" />
-          <input
-            ref={inputRef}
-            type="text"
-            placeholder={t('common:searchChats')}
-            className="flex-1 h-12 px-3 bg-transparent placeholder:text-muted-foreground focus:outline-none"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyDown={handleKeyDown}
-          />
-        </div>
-
-        {/* Results */}
-        <div ref={listRef} className="max-h-80 overflow-y-auto px-1 py-2">
-          {/* Empty state when searching */}
-          {searchQuery && !hasResults && (
-            <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-              <IconSearch className="size-6 text-muted-foreground mb-2" />
-              <h3 className="text-base font-medium mb-1">
-                {t('common:noResultsFound')}
-              </h3>
-              <p className="text-xs leading-relaxed text-muted-foreground w-1/2 mx-auto">
-                {t('common:noResultsFoundDesc')}
-              </p>
-            </div>
-          )}
-
-          {/* Start new chat - shown when no search query */}
-          {showStartNewChat && (
-            <div className="p-1">
-              <button
-                data-index={0}
-                onClick={handleStartNewChat}
-                className={cn(
-                  'w-full flex items-center gap-2 px-3 py-2 rounded-md text-left hover:bg-secondary/60 transition-colors cursor-pointer',
-                  selectedIndex === 0 && 'bg-secondary/50'
-                )}
-              >
-                <IconCirclePlus className="size-4 text-muted-foreground" />
-                <span className="text-sm">{t('common:newChat')}</span>
-              </button>
-            </div>
-          )}
-
-          {/* Recent searches - shown when search is empty */}
-          {!searchQuery && recentSearches.length > 0 && (
-            <div className="p-1">
-              <div className="px-3 pt-1.5 flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-muted-foreground">
-                  {t('common:recents')}
-                </span>
-                <button
-                  onClick={handleClearRecent}
-                  className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                >
-                  {t('common:clearRecent')}
-                </button>
-              </div>
-              {recentSearches.map((thread, index) => {
-                const itemIndex = 1 + index // +1 for new chat option
-                return (
-                  <button
-                    key={thread.id}
-                    data-index={itemIndex}
-                    onClick={() => handleSelectThread(thread.id)}
-                    className={cn(
-                      'w-full flex items-center gap-2 px-3 py-2 rounded-md text-left hover:bg-secondary/60 transition-colors cursor-pointer',
-                      selectedIndex === itemIndex && 'bg-secondary/50'
-                    )}
-                  >
-                    <IconHistory className="size-4 text-muted-foreground shrink-0" />
-                    <span className="text-sm truncate">{thread.title}</span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-
-          {/* Search results with project name */}
-          {searchQuery && searchResults.withProject.length > 0 && (
-            <div className="p-1">
-              {searchResults.withProject.map(
-                ({ thread, projectName }, index) => {
-                  const itemIndex = index
-                  return (
-                    <button
-                      key={thread.id}
-                      data-index={itemIndex}
-                      onClick={() => handleSelectThread(thread.id)}
-                      className={cn(
-                        'w-full flex items-center gap-2 px-3 py-2 rounded-md text-left hover:bg-secondary/60 transition-colors cursor-pointer',
-                        selectedIndex === itemIndex && 'bg-secondary/50'
-                      )}
-                    >
-                      <IconMessage className="size-4 text-muted-foreground shrink-0" />
-                      <div className="flex items-center min-w-0">
-                        <span className="text-xs text-muted-foreground flex items-center gap-1">
-                          <IconFolder className="size-3" />
-                          {projectName} -&nbsp;
-                        </span>
-                        <span className="text-sm truncate">{thread.title}</span>
-                      </div>
-                    </button>
-                  )
-                }
-              )}
-            </div>
-          )}
-
-          {/* Search results without project name */}
-          {searchQuery && searchResults.withoutProject.length > 0 && (
-            <div className="p-1">
-              {searchResults.withoutProject.map((thread, index) => {
-                const itemIndex = searchResults.withProject.length + index
-                return (
-                  <button
-                    key={thread.id}
-                    data-index={itemIndex}
-                    onClick={() => handleSelectThread(thread.id)}
-                    className={cn(
-                      'w-full flex items-center gap-2 px-3 py-2 rounded-md text-left hover:bg-secondary/60 transition-colors cursor-pointer',
-                      selectedIndex === itemIndex && 'bg-secondary/50'
-                    )}
-                  >
-                    <IconMessage className="size-4 text-muted-foreground shrink-0" />
-                    <span className="text-sm truncate">{thread.title}</span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Footer with keyboard hints */}
-        <div className="flex items-center justify-between border-t  px-3 py-2 text-xs text-muted-foreground">
-          <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 bg-secondary/10 rounded text-[10px]">
-                ↑↓
-              </kbd>
-              {t('common:toNavigate')}
-            </span>
-            <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 bg-secondary/10 rounded text-[10px]">
-                ↵
-              </kbd>
-              {t('common:toSelect')}
-            </span>
-          </div>
-          <span className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 bg-secondary/10 rounded text-[10px]">
-              esc
-            </kbd>
-            {t('common:toClose')}
-          </span>
-        </div>
+        <SearchContent
+          open={open}
+          inputRef={inputRef}
+          close={() => onOpenChange(false)}
+          onNavigate={() => {
+            returnFocus.current = null
+            onOpenChange(false)
+          }}
+        />
       </DialogContent>
     </Dialog>
+  )
+}
+
+// Radix keeps the results mounted through the exit animation. A new search
+// starts fresh on mount and the closed dialog never sorts the thread store.
+function SearchContent({
+  open,
+  inputRef,
+  close,
+  onNavigate,
+}: {
+  open: boolean
+  inputRef: React.RefObject<HTMLInputElement | null>
+  close: () => void
+  onNavigate: () => void
+}) {
+  const navigate = useNavigate()
+  const { t } = useTranslation()
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedIndex, setSelectedIndex] = useState(0)
+  const listRef = useRef<HTMLDivElement>(null)
+  const listId = useId()
+  const threads = useThreads((state) => state.threads)
+  const getFilteredThreads = useThreads((state) => state.getFilteredThreads)
+  const query = searchQuery.trim()
+
+  const [recentIds] = useState(readRecentIds)
+  const results = useMemo(() => {
+    if (query) return getFilteredThreads(query)
+    const recent = recentIds
+      .filter((id) => Object.hasOwn(threads, id))
+      .map((id) => threads[id])
+    if (recent.length === MAX_RECENT_SEARCHES) return recent
+    const rest = Object.values(threads)
+      .filter(
+        (thread) =>
+          thread.id !== TEMPORARY_CHAT_ID && !recentIds.includes(thread.id)
+      )
+      .sort((a, b) => b.updated - a.updated)
+    return [...recent, ...rest].slice(0, MAX_RECENT_SEARCHES)
+  }, [recentIds, query, threads, getFilteredThreads])
+  const hasNewChat = !query
+  const count = results.length + Number(hasNewChat)
+  const listHeight =
+    query && !results.length
+      ? 160
+      : Math.min(
+          360,
+          8 +
+            results.length * 54 +
+            (hasNewChat ? 46 : 0) +
+            (hasNewChat && results.length ? 28 : 0)
+        )
+  const activeIndex = Math.max(0, Math.min(selectedIndex, count - 1))
+  const optionId = (index: number) => `${listId}-option-${index}`
+
+  useEffect(() => {
+    listRef.current
+      ?.querySelector(`[data-index="${activeIndex}"]`)
+      ?.scrollIntoView({ block: 'nearest' })
+  }, [activeIndex, query])
+
+  const newChat = () => {
+    onNavigate()
+    navigate({ to: startNewChat() })
+  }
+  const selectThread = (threadId: string) => {
+    try {
+      localStorage.setItem(
+        localStorageKey.recentSearches,
+        JSON.stringify(
+          [threadId, ...recentIds.filter((id) => id !== threadId)].slice(
+            0,
+            MAX_RECENT_SEARCHES
+          )
+        )
+      )
+    } catch {
+      // Navigation still works if storage is unavailable.
+    }
+    onNavigate()
+    navigate({ to: threadRoute(threads[threadId]), params: { threadId } })
+  }
+  const activate = () => {
+    if (!count) return
+    if (hasNewChat && activeIndex === 0) newChat()
+    else {
+      const thread = results[activeIndex - Number(hasNewChat)]
+      if (thread) selectThread(thread.id)
+    }
+  }
+
+  return (
+    <>
+      <VisuallyHidden asChild>
+        <DialogTitle>{t('common:searchChats')}</DialogTitle>
+      </VisuallyHidden>
+      <div className="atomic-quick-open-field">
+        <IconSearch
+          aria-hidden="true"
+          className="atomic-quick-open-search-icon"
+        />
+        <input
+          ref={inputRef}
+          role="combobox"
+          aria-label={t('common:searchChats')}
+          aria-autocomplete="list"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-activedescendant={count ? optionId(activeIndex) : undefined}
+          placeholder={t('common:searchChats')}
+          autoComplete="off"
+          spellCheck={false}
+          value={searchQuery}
+          onChange={(event) => {
+            setSearchQuery(event.target.value)
+            setSelectedIndex(0)
+          }}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) return
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              event.preventDefault()
+              const step = event.key === 'ArrowDown' ? 1 : -1
+              setSelectedIndex(
+                Math.max(0, Math.min(activeIndex + step, count - 1))
+              )
+            } else if (event.key === 'Enter') {
+              event.preventDefault()
+              activate()
+            }
+          }}
+        />
+        <button
+          type="button"
+          className="atomic-quick-open-close"
+          aria-label={t('common:close')}
+          onClick={close}
+        >
+          <XIcon aria-hidden="true" />
+        </button>
+      </div>
+      <div
+        ref={listRef}
+        id={listId}
+        role="listbox"
+        aria-label={t('common:searchChats')}
+        className="atomic-quick-open-list"
+        style={{ height: listHeight }}
+      >
+        {hasNewChat && (
+          <div
+            role="option"
+            id={optionId(0)}
+            aria-selected={activeIndex === 0}
+            data-index={0}
+            className="atomic-quick-open-row atomic-quick-open-new"
+            onMouseMove={() => setSelectedIndex(0)}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={newChat}
+          >
+            <IconCirclePlus
+              aria-hidden="true"
+              className="atomic-quick-open-row-icon"
+            />
+            <span className="atomic-quick-open-title">
+              {t('common:newChat')}
+            </span>
+            <kbd>{shortcutKeys(ShortcutAction.NEW_CHAT).join(' ')}</kbd>
+          </div>
+        )}
+        {!query && results.length > 0 && (
+          <div role="presentation" className="atomic-quick-open-label">
+            {t('common:recents')}
+          </div>
+        )}
+        {results.map((thread, index) => {
+          const itemIndex = index + Number(hasNewChat)
+          return (
+            <div
+              role="option"
+              key={thread.id}
+              id={optionId(itemIndex)}
+              aria-selected={activeIndex === itemIndex}
+              data-index={itemIndex}
+              className="atomic-quick-open-row"
+              onMouseMove={() => setSelectedIndex(itemIndex)}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => selectThread(thread.id)}
+            >
+              <span aria-hidden="true" className="atomic-quick-open-document">
+                <IconMessage />
+              </span>
+              <span className="atomic-quick-open-copy">
+                <span className="atomic-quick-open-title">
+                  {thread.title || t('common:newChat')}
+                </span>
+                <span className="atomic-quick-open-subtitle">
+                  {thread.metadata?.project?.name ||
+                    t('common:navigation.workspace')}
+                </span>
+              </span>
+            </div>
+          )
+        })}
+        {query && results.length === 0 && (
+          <div role="status" className="atomic-quick-open-empty">
+            <span>{t('common:noResultsFound')}</span>
+            <p>{t('common:noResultsFoundDesc')}</p>
+          </div>
+        )}
+      </div>
+    </>
   )
 }

@@ -3,13 +3,14 @@ import { forwardRef, useImperativeHandle, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { seedServiceHub } from '@/test/service-hub'
 import { PlanCard } from './PlanCard'
+import { AssistantSettingsButton } from './chatInput/AssistantSettingsButton'
 import { AgentWorkspaceLayout } from './AgentWorkspaceLayout'
 import { useArtifactStore } from '@/stores/artifact-store'
 import { useWorkspacePreviewStore } from '@/stores/workspace-preview-store'
 import { useHeaderOverlay } from '@/stores/header-overlay-store'
 import { useRunSettingsPanel } from '@/stores/run-settings-panel-store'
 
-const media = vi.hoisted(() => ({ desktop: true }))
+const media = vi.hoisted(() => ({ desktop: true, native: false }))
 const panelLayouts = vi.hoisted(() => ({ values: [] as number[][] }))
 const agentWorkspace = {
   primaryRoot: {
@@ -21,6 +22,16 @@ const agentWorkspace = {
   externalRoots: [],
 }
 const onAddExternal = vi.fn()
+
+vi.mock('@/constants/integrations', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/constants/integrations')>()),
+  currentDesktopPlatform: () => (media.native ? 'linux' : null),
+}))
+
+vi.mock('@/lib/platform/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/platform/utils')>()),
+  isPlatformTauri: () => media.native,
+}))
 
 vi.mock('@/hooks/useMediaQuery', () => ({
   useDesktopScreen: () => media.desktop,
@@ -114,12 +125,49 @@ describe('AgentWorkspaceLayout', () => {
   beforeEach(() => {
     seedServiceHub()
     media.desktop = true
+    media.native = false
     panelLayouts.values = []
     useArtifactStore.getState().close()
     useWorkspacePreviewStore.getState().reset()
     useHeaderOverlay.getState().setRightOverlayButtons(0)
     useRunSettingsPanel.getState().close()
   })
+
+  it.each([true, false])(
+    'opens the project browser without agent controls (docked: %s)',
+    async (desktop) => {
+      media.desktop = desktop
+      media.native = true
+      const project = (filesEnabled: boolean) => (
+        <AgentWorkspaceLayout
+          threadId="project:alpha"
+          projectId="alpha"
+          workspace={{ externalRoots: [] }}
+          refreshKey={0}
+          filesEnabled={filesEnabled}
+        >
+          Project
+        </AgentWorkspaceLayout>
+      )
+      const view = render(project(false))
+      const open = { name: 'chat:agentWorkspace.openFiles' }
+      expect(screen.queryByRole('button', open)).toBeNull()
+      view.rerender(project(true))
+      fireEvent.click(screen.getByRole('button', open))
+      expect(
+        await screen.findByRole('button', {
+          name: 'chat:agentWorkspace.chooseLocalFolder',
+        })
+      ).toBeVisible()
+      expect(screen.queryByText('Close files sidebar')).toBeNull()
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'chat:agentWorkspace.closeFiles',
+        })
+      )
+      expect(await screen.findByRole('button', open)).toBeVisible()
+    }
+  )
 
   it.each([true, false])(
     'returns a plan to its card when its preview closes (docked: %s)',
@@ -146,9 +194,9 @@ describe('AgentWorkspaceLayout', () => {
       expect(
         heading.closest('section[aria-label="chat:pi.planMode"]')
       ).toBeNull()
-      const close = desktop
-        ? screen.getAllByRole('button', { name: 'chat:pi.returnPlan' }).at(-1)!
-        : screen.getByRole('button', { name: 'Close' })
+      const close = screen
+        .getAllByRole('button', { name: 'chat:pi.returnPlan' })
+        .at(-1)!
       fireEvent.click(close)
       await waitFor(() =>
         expect(useWorkspacePreviewStore.getState().activeTabId).toBeNull()
@@ -159,6 +207,41 @@ describe('AgentWorkspaceLayout', () => {
       expect(
         screen.getByRole('region', { name: 'chat:pi.planMode' })
       ).toHaveTextContent('Inspect parser')
+    }
+  )
+
+  it.each([true, false])(
+    'moves settings to the composer and restores focus on close (docked: %s)',
+    async (desktop) => {
+      media.desktop = desktop
+      render(
+        <AgentWorkspaceLayout
+          threadId="chat"
+          workspace={agentWorkspace}
+          onAddExternal={onAddExternal}
+          refreshKey={0}
+        >
+          <AssistantSettingsButton />
+        </AgentWorkspaceLayout>
+      )
+      const button = screen.getByRole('button', {
+        name: 'chat:runSettings.title',
+      })
+      expect(
+        screen.queryByRole('button', { name: 'chat:runSettings.open' })
+      ).toBeNull()
+      expect(useHeaderOverlay.getState().rightOverlayButtons).toBe(0)
+      fireEvent.click(button)
+      expect(button).toHaveAttribute('aria-expanded', 'true')
+      expect(
+        screen.getByRole('dialog', { name: 'chat:runSettings.title' })
+      ).toBeVisible()
+      expect(useRunSettingsPanel.getState().isOpen).toBe(false)
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Close run settings' })
+      )
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+      await waitFor(() => expect(button).toHaveFocus())
     }
   )
 
@@ -207,7 +290,7 @@ describe('AgentWorkspaceLayout', () => {
       screen.getByRole('button', { name: 'chat:runSettings.open' })
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Open files sidebar' })
+      screen.queryByRole('button', { name: 'chat:agentWorkspace.openFiles' })
     ).not.toBeInTheDocument()
     await waitFor(() => {
       expect(useHeaderOverlay.getState().rightOverlayButtons).toBe(1)
@@ -232,7 +315,9 @@ describe('AgentWorkspaceLayout', () => {
       expect(useHeaderOverlay.getState().rightOverlayButtons).toBe(2)
     })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open files sidebar' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat:agentWorkspace.openFiles' })
+    )
     expect(await screen.findByText('Files')).toBeInTheDocument()
     await waitFor(() => {
       expect(useHeaderOverlay.getState().rightOverlayButtons).toBe(0)
@@ -268,7 +353,9 @@ describe('AgentWorkspaceLayout', () => {
         <div>Agent chat</div>
       </AgentWorkspaceLayout>
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Open files sidebar' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat:agentWorkspace.openFiles' })
+    )
     expect(await screen.findByText('Files')).toBeInTheDocument()
     expect(screen.getByTestId('panel-agent-preview')).toBeInTheDocument()
     expect(screen.queryByText('Artifact panel')).not.toBeInTheDocument()
@@ -292,7 +379,9 @@ describe('AgentWorkspaceLayout', () => {
     )
     expect(screen.queryByText('Files')).not.toBeInTheDocument()
     expect(screen.getByText('Artifact panel')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Open files sidebar' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat:agentWorkspace.openFiles' })
+    )
     expect(await screen.findByText('Files')).toBeVisible()
     act(() => {
       useWorkspacePreviewStore.getState().openFile({
@@ -406,7 +495,9 @@ describe('AgentWorkspaceLayout', () => {
 
     expect(screen.queryByText('Files')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open files sidebar' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat:agentWorkspace.openFiles' })
+    )
     expect(await screen.findByText('Files')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Close files sidebar' }))
@@ -428,7 +519,9 @@ describe('AgentWorkspaceLayout', () => {
       </AgentWorkspaceLayout>
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open files sidebar' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat:agentWorkspace.openFiles' })
+    )
     expect(await screen.findByText('Files')).toBeInTheDocument()
     expect(screen.getByTestId('panel-agent-sidebar')).toHaveAttribute(
       'data-min-size',
@@ -441,7 +534,7 @@ describe('AgentWorkspaceLayout', () => {
 
     await waitFor(() => expect(screen.queryByText('Files')).toBeNull())
     expect(
-      screen.getByRole('button', { name: 'Open files sidebar' })
+      screen.getByRole('button', { name: 'chat:agentWorkspace.openFiles' })
     ).toBeInTheDocument()
   })
 
@@ -461,7 +554,7 @@ describe('AgentWorkspaceLayout', () => {
     await waitFor(() => {
       expect(screen.queryByText('Files')).not.toBeInTheDocument()
       expect(
-        screen.queryByRole('button', { name: 'Open files sidebar' })
+        screen.queryByRole('button', { name: 'chat:agentWorkspace.openFiles' })
       ).toBeInTheDocument()
     })
 
@@ -478,7 +571,9 @@ describe('AgentWorkspaceLayout', () => {
     )
 
     expect(
-      await screen.findByRole('button', { name: 'Open files sidebar' })
+      await screen.findByRole('button', {
+        name: 'chat:agentWorkspace.openFiles',
+      })
     ).toBeInTheDocument()
     expect(screen.queryByText('Files')).not.toBeInTheDocument()
   })
@@ -532,7 +627,9 @@ describe('AgentWorkspaceLayout', () => {
     )
 
     expect(
-      await screen.findByRole('button', { name: 'Open files sidebar' })
+      await screen.findByRole('button', {
+        name: 'chat:agentWorkspace.openFiles',
+      })
     ).toBeInTheDocument()
     expect(screen.queryByText('Files')).not.toBeInTheDocument()
   })
@@ -597,7 +694,9 @@ describe('AgentWorkspaceLayout', () => {
       </AgentWorkspaceLayout>
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open files sidebar' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat:agentWorkspace.openFiles' })
+    )
     expect(await screen.findByText('Files')).toBeInTheDocument()
 
     act(() => {
@@ -609,8 +708,24 @@ describe('AgentWorkspaceLayout', () => {
     })
 
     await waitFor(() => {
-      expect(panelLayouts.values.at(-1)).toEqual([52, 24, 24])
+      expect(panelLayouts.values.at(-1)).toEqual([44.08, 31.92, 24])
     })
+    const layouts = panelLayouts.values.length
+    act(() => {
+      useWorkspacePreviewStore.getState().openPlan({
+        id: 'plan:task',
+        kind: 'plan',
+        name: 'Plan',
+        markdown: '# Review',
+      })
+    })
+    expect(panelLayouts.values).toHaveLength(layouts)
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Collapse agent-preview' })
+    )
+    expect(useWorkspacePreviewStore.getState().tabs).toHaveLength(0)
+    expect(panelLayouts.values.at(-1)).toEqual([76, 0, 24])
+    expect(screen.getByText('Files')).toBeVisible()
   })
 
   it('offers only the run settings toggle when files are disabled', async () => {
@@ -631,7 +746,7 @@ describe('AgentWorkspaceLayout', () => {
       screen.getByRole('button', { name: 'chat:runSettings.open' })
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Open files sidebar' })
+      screen.queryByRole('button', { name: 'chat:agentWorkspace.openFiles' })
     ).not.toBeInTheDocument()
     await waitFor(() => {
       expect(useHeaderOverlay.getState().rightOverlayButtons).toBe(1)
@@ -661,7 +776,7 @@ describe('AgentWorkspaceLayout', () => {
       screen.queryByRole('button', { name: 'chat:runSettings.open' })
     ).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Open files sidebar' })
+      screen.queryByRole('button', { name: 'chat:agentWorkspace.openFiles' })
     ).not.toBeInTheDocument()
     await waitFor(() => {
       expect(panelLayouts.values.at(-1)).toEqual([76, 0, 24])
@@ -726,7 +841,9 @@ describe('AgentWorkspaceLayout', () => {
     // there is the only route to the files panel, and it takes the column.
     fireEvent.click(screen.getByRole('button', { name: 'Close run settings' }))
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Open files sidebar' })
+      await screen.findByRole('button', {
+        name: 'chat:agentWorkspace.openFiles',
+      })
     )
     expect(await screen.findByText('Files')).toBeInTheDocument()
     // The settings panel may still be sliding out; it must end up gone.
@@ -771,7 +888,9 @@ describe('AgentWorkspaceLayout', () => {
     // back to the settings that were left open.
     fireEvent.click(screen.getByRole('button', { name: 'Close run settings' }))
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Open files sidebar' })
+      await screen.findByRole('button', {
+        name: 'chat:agentWorkspace.openFiles',
+      })
     )
     expect(await screen.findByText('Files')).toBeInTheDocument()
     rerender(
@@ -791,5 +910,91 @@ describe('AgentWorkspaceLayout', () => {
     expect(
       screen.getByRole('button', { name: 'chat:runSettings.open' })
     ).toBeInTheDocument()
+  })
+})
+
+describe('conversation results in the workspace', () => {
+  const resources = {
+    results: [
+      {
+        id: 'output',
+        name: 'hello.py',
+        kind: 'code' as const,
+        code: 'print(42)',
+      },
+    ],
+    inputs: [
+      {
+        id: 'input',
+        name: 'draft.txt',
+        kind: 'file' as const,
+        inlineContent: 'Draft text',
+      },
+    ],
+  }
+  const open = () => screen.getByRole('button', { name: 'chat:results.open' })
+  const layout = (threadId: string, empty = false) => (
+    <AgentWorkspaceLayout
+      threadId={threadId}
+      workspace={{ externalRoots: [] }}
+      refreshKey={0}
+      resources={empty ? { results: [], inputs: [] } : resources}
+    >
+      <AssistantSettingsButton />
+    </AgentWorkspaceLayout>
+  )
+
+  beforeEach(() => {
+    seedServiceHub()
+    panelLayouts.values = []
+    useWorkspacePreviewStore.getState().reset()
+    useRunSettingsPanel.getState().close()
+    media.desktop = true
+    media.native = false
+  })
+
+  it.each([true, false])(
+    'opens only for chats with resources and restores focus on Escape (docked: %s)',
+    async (desktop) => {
+      media.desktop = desktop
+      const { rerender } = render(layout('a', true))
+      expect(
+        screen.queryByRole('button', { name: 'chat:results.open' })
+      ).toBeNull()
+      rerender(layout('a'))
+      expect(useHeaderOverlay.getState().rightOverlayButtons).toBe(1)
+      fireEvent.click(open())
+      expect(await screen.findByText('print(42)')).toBeVisible()
+      if (desktop) expect(panelLayouts.values.at(-1)).toEqual([68, 0, 32])
+      else
+        expect(
+          screen.getByRole('dialog', { name: 'chat:results.title' })
+        ).toBeVisible()
+      fireEvent.click(screen.getByRole('button', { name: /draft.txt/ }))
+      expect(await screen.findByText('Draft text')).toBeVisible()
+      fireEvent.click(
+        screen.getByRole('button', { name: 'chat:results.expand' })
+      )
+      const viewer = await screen.findByRole('dialog', { name: 'draft.txt' })
+      fireEvent.keyDown(viewer, { key: 'Escape' })
+      await waitFor(() => expect(viewer).not.toBeInTheDocument())
+      fireEvent.keyDown(
+        screen.getByRole('button', { name: 'chat:results.close' }),
+        { key: 'Escape' }
+      )
+      await waitFor(() => expect(open()).toHaveFocus())
+    }
+  )
+
+  it('resets the panel on thread change and when the last result disappears', async () => {
+    const { rerender } = render(layout('a'))
+    fireEvent.click(open())
+    rerender(layout('b'))
+    await waitFor(() => expect(screen.queryByText('print(42)')).toBeNull())
+    fireEvent.click(open())
+    rerender(layout('b', true))
+    await waitFor(() => expect(screen.queryByText('print(42)')).toBeNull())
+    rerender(layout('b'))
+    expect(open()).toBeVisible()
   })
 })

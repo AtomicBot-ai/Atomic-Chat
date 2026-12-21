@@ -1,6 +1,7 @@
-import { IconAlertTriangle, IconCheck } from '@tabler/icons-react'
+import { IconAlertTriangle, IconCheck, IconRefresh } from '@tabler/icons-react'
 import { useState } from 'react'
 
+import { StatusDot } from '@/containers/api/ApiStatusIndicators'
 import { useAppState } from '@/hooks/useAppState'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
 import { useModelProvider } from '@/hooks/useModelProvider'
@@ -23,6 +24,8 @@ export type ExampleLanguage = 'curl' | 'python'
 
 /** Stands in for the model id until the server has one to name. */
 export const MODEL_PLACEHOLDER = 'MODEL_ID'
+const START_TO_TEST = 'api:connections.startToTest'
+const TEST_NEEDS_MODEL = 'api:connections.testNeedsModel'
 
 /** A loaded id as the provider store lists it, or just the id when none does. */
 function describeModel(
@@ -81,14 +84,15 @@ export function chatCompletionExample(
  * language, and a test that sends that same request to the running server
  * (with a small `max_tokens`) and says how it went.
  */
-export function TryRequest() {
+export function TryRequest({ compact = false }: { compact?: boolean } = {}) {
   const { t } = useTranslation()
   const url = useLocalApiServerUrl()
   const apiKey = useLocalApiServer((state) => state.apiKey)
   const defaultModel = useLocalApiServer(
     (state) => state.defaultModelLocalApiServer
   )
-  const running = useAppState((state) => state.serverStatus === 'running')
+  const serverStatus = useAppState((state) => state.serverStatus)
+  const running = serverStatus === 'running'
   const activeModels = useAppState((state) => state.activeModels)
   const providers = useModelProvider((state) => state.providers)
   // The first loaded model that can chat: project indexing loads an embedding
@@ -103,13 +107,20 @@ export function TryRequest() {
   const model = loadedModel ?? defaultModel?.model ?? MODEL_PLACEHOLDER
   // Without a model to name there is no request to send.
   const hasModel = model !== MODEL_PLACEHOLDER
-  const example = chatCompletionExample(
-    language,
-    url,
-    model,
-    apiKey.trim() !== ''
+  const example = !compact
+    ? chatCompletionExample(language, url, model, apiKey.trim() !== '')
+    : ''
+  const exampleLanguage = (
+    <ServerSelect
+      label={t('api:connections.language')}
+      value={language}
+      options={[
+        { value: 'curl', label: 'cURL' },
+        { value: 'python', label: 'Python' },
+      ]}
+      onChange={(value) => setLanguage(value as ExampleLanguage)}
+    />
   )
-
   const sendTest = async () => {
     setTesting(true)
     setResult(null)
@@ -120,19 +131,102 @@ export function TryRequest() {
     }
   }
 
+  const testButton = (
+    <ServerButton
+      primary={running && hasModel}
+      aria-busy={testing}
+      disabled={!running || !hasModel || testing}
+      onClick={() => void sendTest()}
+    >
+      {testing && (
+        <IconRefresh
+          size={14}
+          className="motion-safe:animate-spin"
+          aria-hidden
+        />
+      )}
+      {t('api:connections.sendTest')}
+    </ServerButton>
+  )
+
+  const hint =
+    serverStatus === 'stopped'
+      ? START_TO_TEST
+      : running && !hasModel
+        ? TEST_NEEDS_MODEL
+        : null
+  const feedback =
+    result &&
+    running &&
+    result.model === model &&
+    (result.ok ? (
+      <div role="status" className="sp-note sp-positive">
+        <IconCheck size={16} />
+        {t('api:connections.testOk', {
+          ms: result.latencyMs,
+          model: result.model,
+        })}
+      </div>
+    ) : (
+      <div role="alert" className="sp-note sp-negative">
+        <IconAlertTriangle size={16} />
+        <span className="min-w-0 break-words">
+          {testFailureText(result, loadedModel !== undefined, t)}
+        </span>
+      </div>
+    ))
+
+  if (compact) {
+    const status = serverStatus === 'pending' ? 'starting' : serverStatus
+    return (
+      <section
+        className="sp-overview-status"
+        aria-label={t('api:overview.localServer')}
+      >
+        <div className="sp-overview-status-heading">
+          <h2>{t('api:overview.localServer')}</h2>
+          <span className="sp-status" role="status">
+            <StatusDot
+              className="server-status-dot"
+              tone={
+                running ? 'ready' : status === 'starting' ? 'pending' : 'idle'
+              }
+            />
+            {t(`api:status.${status}`)}
+          </span>
+        </div>
+        <div className="sp-overview-endpoint">
+          <code>{url}</code>
+          <div className="sp-actions">
+            <ServerCopyButton
+              value={url}
+              label={t('api:connections.copyUrl')}
+            />
+            {testButton}
+          </div>
+        </div>
+        {[START_TO_TEST, TEST_NEEDS_MODEL].map((key) => (
+          <div
+            key={key}
+            className="sp-overview-hint"
+            data-open={hint === key}
+            aria-hidden={hint !== key}
+          >
+            <div className="sp-overview-hint-clip">
+              <p>{t(key)}</p>
+            </div>
+          </div>
+        ))}
+        {feedback}
+      </section>
+    )
+  }
+
   return (
     <section className="sp-panel">
       <div className="sp-row">
         <h2>{t('api:connections.tryTitle')}</h2>
-        <ServerSelect
-          label={t('api:connections.language')}
-          value={language}
-          options={[
-            { value: 'curl', label: 'cURL' },
-            { value: 'python', label: 'Python' },
-          ]}
-          onChange={(next) => setLanguage(next as ExampleLanguage)}
-        />
+        {exampleLanguage}
       </div>
       <pre>{example}</pre>
       <div className="sp-actions">
@@ -140,36 +234,10 @@ export function TryRequest() {
           value={example}
           label={t('api:connections.copyExample')}
         />
-        <ServerButton
-          primary
-          disabled={!running || !hasModel || testing}
-          onClick={() => void sendTest()}
-        >
-          {t('api:connections.sendTest')}
-        </ServerButton>
+        {testButton}
       </div>
-      {!running ? (
-        <p>{t('api:connections.startToTest')}</p>
-      ) : (
-        !hasModel && <p>{t('api:connections.testNeedsModel')}</p>
-      )}
-      {result &&
-        (result.ok ? (
-          <div role="status" className="sp-note sp-positive">
-            <IconCheck size={16} />
-            {t('api:connections.testOk', {
-              ms: result.latencyMs,
-              model: result.model,
-            })}
-          </div>
-        ) : (
-          <div role="alert" className="sp-note sp-negative">
-            <IconAlertTriangle size={16} />
-            <span className="min-w-0 break-words">
-              {testFailureText(result, loadedModel !== undefined, t)}
-            </span>
-          </div>
-        ))}
+      {hint && <p>{t(hint)}</p>}
+      {feedback}
     </section>
   )
 }

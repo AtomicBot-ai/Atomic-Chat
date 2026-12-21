@@ -7,11 +7,10 @@ export type NavigationSection =
   | 'chat'
   | 'server'
   | 'models'
-  | 'account'
   | 'settings'
 
 /** The icon rail's width, in CSS px. */
-export const NAVIGATION_RAIL_WIDTH = 60
+export const NAVIGATION_RAIL_WIDTH = 52
 /** The title bar row above the rail and the sidebar, in CSS px. */
 export const WINDOW_TITLEBAR_HEIGHT = 42
 /**
@@ -43,12 +42,17 @@ const matchesPath = (pathname: string, path: string) =>
   pathname === path || pathname.startsWith(path + '/')
 
 /** Which rail section owns a route; the contextual sidebar follows it. */
-export function navigationSection(pathname: string): NavigationSection {
+export function navigationSection(pathname: string, search = ''): NavigationSection {
+  if (
+    (pathname === '/system-monitor' ||
+      (matchesPath(pathname, '/settings') && !matchesPath(pathname, '/settings/providers'))) &&
+    new URLSearchParams(search).get('section') === 'settings'
+  ) return 'settings'
   if (MODELS_PATHS.some((path) => matchesPath(pathname, path))) return 'models'
   if (SERVER_PATHS.some((path) => matchesPath(pathname, path))) return 'server'
-  if (matchesPath(pathname, '/account')) return 'account'
   if (
     matchesPath(pathname, '/settings') ||
+    matchesPath(pathname, '/account') ||
     matchesPath(pathname, '/connectors') ||
     matchesPath(pathname, '/skills')
   )

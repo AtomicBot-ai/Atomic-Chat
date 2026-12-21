@@ -224,7 +224,7 @@ const providerNames = () =>
 async function renderPage() {
   const view = render(
     withTranslations(
-      <div className="flex h-[800px] w-full overflow-hidden">
+      <div className="app-shell flex w-full [--window-titlebar-height:42px]">
         <aside className="w-[316px] shrink-0">Sidebar</aside>
         <main data-testid="page" className="min-w-0 flex-1">
           <CloudPage />
@@ -401,6 +401,18 @@ describe('Cloud providers page geometry', () => {
       ]
       expect(choices.length).toBe(9)
       expectSameHeight(choices)
+      const choice = choices[0]
+      expect(getComputedStyle(choice).borderRadius).toBe('14px')
+      expect(getComputedStyle(choice).borderWidth).toBe('0px')
+      fireEvent.click(choice)
+      await act(async () => {
+        await settle(root)
+      })
+      const key = guide.querySelector<HTMLInputElement>(
+        'input[type="password"]'
+      )!
+      expect(key.getBoundingClientRect().width).toBeGreaterThan(300)
+      expectNoHorizontalOverflow(root)
     }
   )
 })

@@ -115,6 +115,14 @@
     "goToSettingsDesc": "Ouvrir les paramètres."
   },
   "interface": {
+    "reduceMotion": "Réduire les animations",
+    "reduceMotionDesc": "Limiter les mouvements des transitions et des commandes.",
+    "reduceTransparency": "Réduire la transparence",
+    "reduceTransparencyDesc": "Utiliser des arrière-plans opaques à la place des effets de verre.",
+    "composerLayout": "Saisie des messages",
+    "composerCompact": "Compact",
+    "composerStandard": "Standard",
+    "layoutTitle": "Disposition",
     "title": "Interface",
     "theme": "Thème",
     "themeDesc": "Choisissez clair, sombre ou identique au système d'exploitation.",
@@ -360,6 +368,7 @@
     "promise5": "Nous sommes transparents sur ce que nous collectons et pourquoi"
   },
   "general": {
+    "startupTitle": "Démarrage",
     "showInFinder": "Afficher dans le Finder",
     "showInFileExplorer": "Afficher dans l'explorateur de fichiers",
     "openContainingFolder": "Ouvrir le dossier contenant",

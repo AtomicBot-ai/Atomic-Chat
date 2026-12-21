@@ -6,12 +6,13 @@ import {
   IconFile,
   IconFolder,
   IconFolderOpen,
+  IconFolderPlus,
   IconPencil,
   IconPlus,
   IconRefresh,
   IconTrash,
 } from '@tabler/icons-react'
-import { PanelRight } from 'lucide-react'
+import { ChevronRight, PanelRight } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   listAgentWorkspace,
@@ -23,6 +24,7 @@ import { useWorkspacePreviewStore } from '@/stores/workspace-preview-store'
 import type { AgentWorkspaceEntry } from '@/types/agent'
 import type { AgentWorkspace, AgentWorkspaceRoot } from '@/hooks/useAgentMode'
 import { useTranslation } from '@/i18n/react-i18next-compat'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import {
@@ -95,7 +97,7 @@ function FileRowSkeleton({ depth }: { depth: number }) {
     <div
       aria-hidden="true"
       className="flex h-8 items-center gap-2 pr-2"
-      style={{ paddingLeft: 8 + depth * 16 }}
+      style={{ paddingInlineStart: 26 + Math.min(depth, 5) * 19 }}
     >
       <Skeleton className="size-4 shrink-0 motion-reduce:animate-none" />
       <Skeleton className="h-3 w-24 max-w-full motion-reduce:animate-none" />
@@ -115,10 +117,11 @@ function WorkspaceSection({
   action,
   children,
 }: WorkspaceSectionProps) {
+  const { t } = useTranslation('chat')
   return (
-    <section className="mt-2">
-      <div className="flex h-8 items-center justify-between pl-2 text-xs font-medium uppercase tracking-wide text-sidebar-foreground/60">
-        <span>{title}</span>
+    <section className="mt-3">
+      <div className="flex min-h-8 items-center justify-between gap-2 pl-2 text-xs font-medium text-muted-foreground">
+        <h3>{title}</h3>
         {action}
       </div>
       {roots.length === 0 && children}
@@ -130,26 +133,40 @@ function WorkspaceSection({
             <div className="flex min-w-0 items-center">
               <button
                 type="button"
-                className="flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 overflow-hidden rounded-md px-2 text-left text-sm font-medium text-sidebar-foreground outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-accent-foreground focus-visible:ring-2"
-                aria-label={`${rootExpanded ? 'Collapse' : 'Expand'} ${root.name}`}
+                className="workspace-tree-row flex-1 font-medium"
+                aria-label={t(
+                  rootExpanded
+                    ? 'agentWorkspace.collapseFolder'
+                    : 'agentWorkspace.expandFolder',
+                  { name: root.name }
+                )}
+                aria-description={
+                  permissionLabels &&
+                  (root.canEdit
+                    ? permissionLabels.canEdit
+                    : permissionLabels.viewOnly)
+                }
+                aria-expanded={rootExpanded}
                 title={root.path}
                 onClick={() => void onToggle(root, '')}
               >
+                <ChevronRight className="workspace-tree-chevron" />
                 {rootExpanded ? (
                   <IconFolderOpen className="size-4 shrink-0 text-sidebar-foreground/70" />
                 ) : (
                   <IconFolder className="size-4 shrink-0 text-sidebar-foreground/70" />
                 )}
-                <span className="min-w-0 flex-1 truncate">{root.name}</span>
-                {permissionLabels && (
-                  <span className="shrink-0 px-1.5 text-[10px] font-semibold text-sidebar-foreground/50">
-                    {root.canEdit
-                      ? permissionLabels.canEdit
-                      : permissionLabels.viewOnly}
-                  </span>
-                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{root.name}</span>
+                  {permissionLabels && (
+                    <span className="block truncate text-[11px] font-normal text-muted-foreground">
+                      {root.canEdit
+                        ? permissionLabels.canEdit
+                        : permissionLabels.viewOnly}
+                    </span>
+                  )}
+                </span>
               </button>
-              {children}
               {rootActions && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -210,6 +227,9 @@ export function AgentWorkspaceFiles({
   const { t } = useTranslation('chat')
   const serviceHub = useServiceHub()
   const openFile = useWorkspacePreviewStore((state) => state.openFile)
+  const activeFile = useWorkspacePreviewStore((state) =>
+    state.tabs.find((tab) => tab.id === state.activeTabId)
+  )
   const setExternalRootPermission = useAgentMode(
     (state) => state.setExternalRootPermission
   )
@@ -340,10 +360,10 @@ export function AgentWorkspaceFiles({
       return (
         <div
           className="py-2 pr-3 text-xs text-destructive"
-          style={{ paddingLeft: `${54 + depth * 16}px` }}
+          style={{ paddingInlineStart: 26 + Math.min(depth, 5) * 19 }}
           title={state.error}
         >
-          Could not load this directory.
+          {t('agentWorkspace.directoryUnavailable')}
         </div>
       )
     }
@@ -361,10 +381,18 @@ export function AgentWorkspaceFiles({
             <button
               type="button"
               className={cn(
-                'flex h-8 w-full cursor-pointer items-center gap-2 overflow-hidden rounded-md pr-2 text-left text-sm text-sidebar-foreground outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-accent-foreground focus-visible:ring-2',
+                'workspace-tree-row w-full',
                 entry.kind === 'unknown' && 'text-sidebar-foreground/70'
               )}
-              style={{ paddingLeft: `${8 + depth * 16}px` }}
+              style={{ paddingInlineStart: 8 + Math.min(depth, 5) * 19 }}
+              aria-expanded={isDirectory ? isExpanded : undefined}
+              aria-current={
+                activeFile?.kind === 'file' &&
+                activeFile.rootId === root.rootId &&
+                activeFile.relativePath === entry.path
+                  ? 'true'
+                  : undefined
+              }
               onClick={(event) => {
                 if (event.detail > 1) return
                 if (isDirectory) void toggleDirectory(root, entry.path)
@@ -378,6 +406,11 @@ export function AgentWorkspaceFiles({
               onDoubleClick={() => void revealEntry(root, entry.path)}
               title={entry.path}
             >
+              {isDirectory ? (
+                <ChevronRight className="workspace-tree-chevron" />
+              ) : (
+                <span className="workspace-tree-chevron" aria-hidden />
+              )}
               {isDirectory ? (
                 isExpanded ? (
                   <IconFolderOpen className="size-4 shrink-0 text-sidebar-foreground/70" />
@@ -398,58 +431,63 @@ export function AgentWorkspaceFiles({
 
   return (
     <div className="h-full p-2 pl-0">
-      <aside className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-sidebar-border bg-clip-padding bg-linear-to-b from-sidebar to-background text-sidebar-foreground shadow dark:from-sidebar/70">
-        <div
-          className="min-h-0 flex-1 overflow-auto p-2"
-          aria-busy={isRefreshing}
-        >
-          <div
-            className={cn(
-              'flex h-8 items-center',
-              IS_WINDOWS ? 'justify-start' : 'justify-between'
-            )}
-          >
+      <aside className="agent-files-pane flex h-full min-w-0 flex-col overflow-hidden rounded-[18px] border border-foreground/10 bg-[#fafafa] text-foreground shadow-sm dark:bg-[#29292d]">
+        <header className="flex min-h-8 shrink-0 items-center gap-1 px-2 pt-2">
+          <h2 className="min-w-0 flex-1 wrap-anywhere pl-2 text-sm font-semibold">
+            {t('agentWorkspace.projectFiles')}
+          </h2>
+          {roots.length > 0 && (
             <button
               type="button"
               className={cn(
-                'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground/70 outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-foreground focus-visible:ring-2 disabled:cursor-default disabled:opacity-50',
+                'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-sidebar-foreground/70 outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-foreground focus-visible:ring-2 disabled:cursor-default disabled:opacity-50',
                 IS_WINDOWS && 'order-2'
               )}
               aria-label={t('common:refresh')}
               title={t('common:refresh')}
-              disabled={isRefreshing || roots.length === 0}
+              disabled={isRefreshing}
               onClick={() => {
                 setIsRefreshing(true)
                 setRefreshRevision((revision) => revision + 1)
               }}
             >
               <IconRefresh
-                className={cn('size-4', isRefreshing && 'animate-spin')}
+                className={cn(
+                  'size-4',
+                  isRefreshing && 'motion-safe:animate-spin'
+                )}
               />
             </button>
-            <button
-              type="button"
-              className={cn(
-                'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground/70 outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-foreground focus-visible:ring-2',
-                IS_WINDOWS && 'order-1'
-              )}
-              aria-label="Close files sidebar"
-              title="Close files sidebar"
-              onClick={onClose}
-            >
-              <PanelRight className="size-4" />
-            </button>
-          </div>
+          )}
+
+          <button
+            type="button"
+            className={cn(
+              'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-sidebar-foreground/70 outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-foreground focus-visible:ring-2',
+              IS_WINDOWS && 'order-1'
+            )}
+            aria-label={t('agentWorkspace.closeFiles')}
+            title={t('agentWorkspace.closeFiles')}
+            onClick={onClose}
+          >
+            <PanelRight className="size-4" />
+          </button>
+        </header>
+        <div
+          className="min-h-0 flex-1 overflow-auto overscroll-contain px-2 pb-2"
+          aria-busy={isRefreshing}
+        >
           {(workspace.primaryRoot || workspacePicker) && (
             <WorkspaceSection
-              title={t('agentWorkspace.projectFiles')}
+              title={t('agentWorkspace.workingDirectory')}
               roots={workspace.primaryRoot ? [workspace.primaryRoot] : []}
               expanded={expanded}
               entryKey={entryKey}
               onToggle={toggleDirectory}
               renderEntries={renderEntries}
+              action={workspace.primaryRoot ? workspacePicker : undefined}
             >
-              {workspacePicker}
+              <div className="px-2 pt-1">{workspacePicker}</div>
             </WorkspaceSection>
           )}
           <WorkspaceSection
@@ -474,17 +512,32 @@ export function AgentWorkspaceFiles({
               menuLabel: t('agentWorkspace.folderOptions'),
             }}
             action={
-              <button
-                type="button"
-                className="flex size-8 items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-foreground/8"
-                onClick={onAddExternal}
-                aria-label={t('agentWorkspace.addFolder')}
-                title={t('agentWorkspace.addFolder')}
-              >
-                <IconPlus className="size-4" />
-              </button>
+              workspace.externalRoots.length > 0 && (
+                <button
+                  type="button"
+                  className="flex size-8 items-center justify-center rounded-full text-sidebar-foreground/70 outline-none hover:bg-sidebar-foreground/8 focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={onAddExternal}
+                  aria-label={t('agentWorkspace.addFolder')}
+                  title={t('agentWorkspace.addFolder')}
+                >
+                  <IconPlus className="size-4" />
+                </button>
+              )
             }
-          />
+          >
+            <div className="px-2 pt-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-auto min-h-8 max-w-full whitespace-normal text-start"
+                onClick={onAddExternal}
+              >
+                <IconFolderPlus className="size-4" aria-hidden />
+                {t('agentWorkspace.addFolder')}
+              </Button>
+            </div>
+          </WorkspaceSection>
         </div>
       </aside>
     </div>

@@ -91,7 +91,7 @@ export function ImportLora({
     <>
       <Button
         size="sm"
-        variant="import"
+        variant="default"
         aria-label={label}
         title={label}
         disabled={busy}
@@ -106,7 +106,7 @@ export function ImportLora({
           if (!open && !busy) setPicked(undefined)
         }}
       >
-        <DialogContent showCloseButton={!busy}>
+        <DialogContent className="border-0 rounded-2xl" showCloseButton={!busy}>
           <DialogHeader>
             <DialogTitle>{t('hub:loras.import')}</DialogTitle>
           </DialogHeader>

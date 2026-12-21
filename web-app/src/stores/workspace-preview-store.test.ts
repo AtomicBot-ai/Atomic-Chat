@@ -6,7 +6,7 @@ describe('useWorkspacePreviewStore', () => {
     useWorkspacePreviewStore.getState().reset()
   })
 
-  it('replaces the current file tab when another file opens', () => {
+  it('keeps both files and selects the latest one', () => {
     const store = useWorkspacePreviewStore.getState()
     store.openFile({
       rootId: 'project',
@@ -20,6 +20,7 @@ describe('useWorkspacePreviewStore', () => {
     })
 
     expect(useWorkspacePreviewStore.getState().tabs).toEqual([
+      expect.objectContaining({ id: 'file:project:src/index.ts' }),
       {
         id: 'file:project:README.md',
         kind: 'file',
@@ -34,7 +35,7 @@ describe('useWorkspacePreviewStore', () => {
     )
   })
 
-  it('keeps the artifact tab when replacing a file tab', () => {
+  it('keeps the artifact alongside files from multiple roots', () => {
     const store = useWorkspacePreviewStore.getState()
     store.openArtifact('Artifact')
     store.openFile({
@@ -50,6 +51,7 @@ describe('useWorkspacePreviewStore', () => {
 
     expect(useWorkspacePreviewStore.getState().tabs).toEqual([
       { id: 'artifact', kind: 'artifact', name: 'Artifact' },
+      expect.objectContaining({ id: 'file:project:one.txt' }),
       {
         id: 'file:external:two.txt',
         kind: 'file',
@@ -62,6 +64,26 @@ describe('useWorkspacePreviewStore', () => {
     expect(useWorkspacePreviewStore.getState().activeTabId).toBe(
       'file:external:two.txt'
     )
+  })
+
+  it('reselects existing files in place and closes to the nearest neighbor', () => {
+    const store = useWorkspacePreviewStore.getState()
+    const active = () => useWorkspacePreviewStore.getState().activeTabId
+    for (const relativePath of ['a', 'b', 'c', 'b']) {
+      store.openFile({ rootId: 'root', rootPath: '/workspace', relativePath })
+    }
+    expect(
+      useWorkspacePreviewStore.getState().tabs.map((tab) => tab.name)
+    ).toEqual(['a', 'b', 'c'])
+    expect(active()).toBe('file:root:b')
+    store.selectTab('missing')
+    expect(active()).toBe('file:root:b')
+    store.closeTab('file:root:b')
+    expect(active()).toBe('file:root:c')
+    store.closeTab('file:root:c')
+    expect(active()).toBe('file:root:a')
+    store.closeTab('file:root:a')
+    expect(active()).toBeNull()
   })
 
   it('keeps a single artifact tab and updates its label', () => {

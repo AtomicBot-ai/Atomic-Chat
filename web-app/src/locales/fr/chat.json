@@ -1,4 +1,26 @@
 {
+  "quote": {
+    "ask": "Poser une question sur ce passage",
+    "remove": "Retirer la citation"
+  },
+  "find": {
+    "title": "Rechercher dans la discussion",
+    "placeholder": "Rechercher dans la discussion",
+    "previous": "Résultat précédent",
+    "next": "Résultat suivant",
+    "close": "Fermer la recherche"
+  },
+  "tabs": {
+    "label": "Discussions ouvertes",
+    "moveEarlier": "Déplacer l’onglet vers le début",
+    "moveLater": "Déplacer l’onglet vers la fin",
+    "closeSingle": "Fermer l’onglet",
+    "close": "Fermer l’onglet « {{title}} »",
+    "closePane": "Fermer le volet",
+    "dropLeft": "Ouvrir à gauche",
+    "dropRight": "Ouvrir à droite",
+    "historyUnavailable": "Impossible de charger cette conversation."
+  },
   "scheduled": {
     "title": "Tâches planifiées",
     "task": "Tâche",
@@ -175,6 +197,9 @@
     "retry": "Réessayer"
   },
   "welcome": "Bonjour, comment allez-vous ?",
+  "moreMessageActions": "Autres actions sur le message",
+  "confirmMessageDeletion": "Supprimer ce message ? Cette action est irréversible.",
+  "homeHeading": "Que pouvons-nous résoudre ensemble ?",
   "description": "Comment puis-je vous aider aujourd'hui ?",
   "temporaryChat": "Discussion temporaire",
   "temporaryChatDescription": "Commencez une conversation temporaire qui ne sera pas sauvegardée dans votre historique de discussion.",
@@ -377,6 +402,7 @@
     }
   },
   "workspacePreview": {
+    "code": "Code",
     "generating": "L'aperçu sera disponible à la fin de la génération."
   },
   "agentMode": {
@@ -435,6 +461,11 @@
     "resolveFailed": "Impossible d'envoyer la décision d'accès au dossier."
   },
   "agentWorkspace": {
+    "chooseLocalFolder": "Choisir un dossier local",
+    "changeLocalFolder": "Changer de dossier",
+    "folderUnavailable": "Impossible d’ouvrir ce dossier. Sélectionnez-le à nouveau ou choisissez-en un autre.",
+    "emptyFolder": "Dossier vide",
+    "browseLocalFiles": "Parcourez vos fichiers locaux ici. Ils ne sont ni ajoutés aux documents du projet ni partagés avec l’agent.",
     "workingDirectory": "Dossier de travail",
     "clearSelection": "Retirer le dossier sélectionné",
     "choose": "Choisir un dossier",
@@ -449,13 +480,19 @@
     "folderOptions": "Options du dossier",
     "allowEditing": "Modifiable",
     "makeViewOnly": "Lecture seule",
-    "removeFolder": "Retirer de l'agent"
+    "removeFolder": "Retirer de l'agent",
+    "openFiles": "Ouvrir le panneau des fichiers",
+    "closeFiles": "Fermer le panneau des fichiers",
+    "expandFolder": "Développer {{name}}",
+    "collapseFolder": "Réduire {{name}}",
+    "directoryUnavailable": "Impossible de charger ce dossier. Actualisez la liste et réessayez."
   },
   "runSettings": {
+    "openInModels": "Ouvrir dans Modèles",
     "temperature": "Température",
-    "title": "Paramètres d'exécution",
-    "open": "Ouvrir les paramètres d'exécution",
-    "close": "Fermer les paramètres d'exécution",
+    "title": "Paramètres de l’assistant",
+    "open": "Ouvrir les paramètres de l’assistant",
+    "close": "Fermer les paramètres de l’assistant",
     "model": "Modèle",
     "advancedSettings": "Paramètres avancés",
     "advancedSettingsHint": "Options appliquées au chargement. Les modifier redémarre le modèle s'il est en cours d'exécution.",
@@ -463,7 +500,10 @@
     "resetSampling": "Rétablir les valeurs par défaut",
     "resetSuccess": "Paramètres du modèle réinitialisés",
     "resetSuccessDescription": "Les paramètres d'échantillonnage ont été rétablis à leurs valeurs par défaut.",
-    "resetModel": "Rétablir les paramètres par défaut du modèle"
+    "resetModel": "Rétablir les paramètres par défaut du modèle",
+    "assistant": "Assistant",
+    "assistantScope": "Les instructions et les paramètres d’échantillonnage sont enregistrés pour cet assistant.",
+    "modelScope": "Les changements s’appliquent au modèle local sélectionné."
   },
   "agentErrors": {
     "audioUnsupported": "Le mode agent ne prend pas en charge les pièces jointes audio.",
@@ -499,9 +539,32 @@
     "agent": "Discussion Agent"
   },
   "composer": {
+    "add": "Ajouter",
+    "file": "Fichier",
+    "webSearch": "Rechercher sur le Web",
+    "disableWebSearch": "Désactiver la recherche Web",
+    "disableReasoning": "Désactiver le raisonnement",
+    "reasoningRequired": "Ce modèle utilise toujours le raisonnement",
+    "searchNotConfigured": "Connectez un moteur de recherche dans les paramètres",
+    "searchUnsupported": "Choisissez un modèle compatible avec les outils",
     "attachFiles": "Joindre des fichiers",
     "supportedFiles": "Fichiers pris en charge",
     "attachFailed": "Impossible de joindre les fichiers"
+  },
+  "results": {
+    "title": "Résultats",
+    "open": "Ouvrir les résultats",
+    "close": "Fermer les résultats",
+    "outputs": "Créés dans cette conversation",
+    "inputs": "Utilisés dans cette conversation",
+    "code": "Extrait de code",
+    "file": "Fichier",
+    "image": "Image",
+    "download": "Télécharger",
+    "expand": "Ouvrir l’aperçu",
+    "downloadFailed": "Impossible de télécharger le fichier",
+    "openLink": "Ouvrir le lien",
+    "linkFailed": "Impossible d’ouvrir le lien"
   },
   "attachmentPreview": {
     "open": "Ouvrir",

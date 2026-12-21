@@ -1,4 +1,37 @@
 {
+  "runSettings": {
+    "openInModels": "在模型中打开",
+    "title": "助手设置",
+    "open": "打开助手设置",
+    "close": "关闭助手设置",
+    "assistant": "助手",
+    "assistantScope": "指令和采样设置将保存到此助手。",
+    "modelScope": "更改将应用于所选的本地模型。"
+  },
+  "workspacePreview": {
+    "code": "代码"
+  },
+  "tabs": {
+    "label": "已打开的聊天",
+    "moveEarlier": "向前移动标签页",
+    "moveLater": "向后移动标签页",
+    "closeSingle": "关闭标签页",
+    "close": "关闭“{{title}}”标签页",
+    "closePane": "关闭窗格",
+    "dropLeft": "在左侧打开",
+    "dropRight": "在右侧打开",
+    "historyUnavailable": "无法加载此对话。"
+  },
+  "composer": {
+    "add": "添加",
+    "file": "文件",
+    "webSearch": "搜索网页",
+    "disableWebSearch": "关闭网页搜索",
+    "disableReasoning": "关闭推理",
+    "reasoningRequired": "此模型始终使用推理",
+    "searchNotConfigured": "请在设置中连接搜索服务提供商",
+    "searchUnsupported": "请选择支持工具的模型"
+  },
   "githubStar": {
     "title": "喜欢 Atomic Chat 吗？",
     "description": "点一颗星，让更多人发现这个项目。",
@@ -26,9 +59,18 @@
   },
   "agentWorkspace": {
     "workingDirectory": "工作目录",
-    "choose": "选择文件夹"
+    "choose": "选择文件夹",
+    "projectFiles": "项目文件",
+    "openFiles": "打开文件侧栏",
+    "closeFiles": "关闭文件侧栏",
+    "expandFolder": "展开 {{name}}",
+    "collapseFolder": "折叠 {{name}}",
+    "directoryUnavailable": "无法加载此文件夹。请刷新后重试。"
   },
   "welcome": "嗨，你好吗？",
+  "moreMessageActions": "更多消息操作",
+  "confirmMessageDeletion": "删除这条消息？此操作无法撤销。",
+  "homeHeading": "我们一起解决什么问题？",
   "description": "今天我能为您做些什么？",
   "status": {
     "empty": "未找到聊天"

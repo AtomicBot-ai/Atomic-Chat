@@ -1,5 +1,6 @@
 import {
   ChevronRight,
+  Folder,
   FolderEditIcon,
   FolderOpenIcon,
   GripVertical,
@@ -24,6 +25,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import {
   SidebarGroup,
+  SidebarGroupContent,
   SidebarGroupAction,
   SidebarGroupLabel,
   SidebarMenu,
@@ -54,18 +56,19 @@ import {
   useSortable,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useId, useMemo, useState } from 'react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import type { ThreadFolder } from '@/services/projects/types'
 import AddProjectDialog from '@/containers/dialogs/AddProjectDialog'
 import { DeleteProjectDialog } from '@/containers/dialogs/DeleteProjectDialog'
 import ThreadList from '@/containers/ThreadList'
-import { projectDestination, startProjectChat, useChatMode } from '@/lib/pi/navigation'
-import { cn } from '@/lib/utils'
 import {
-  FoldersIcon,
-  type FoldersIconHandle,
-} from '@/components/animated-icon/folders'
+  projectDestination,
+  startProjectChat,
+  useChatMode,
+  type ChatMode,
+} from '@/lib/pi/navigation'
+import { cn } from '@/lib/utils'
 import { collidingRowIds } from '@/lib/sidebar-row-names'
 import { NavRowActivity, NavRowTooltip } from './NavRowName'
 
@@ -77,6 +80,7 @@ const projectActionClass =
 
 const ProjectItem = memo(function ProjectItem({
   item,
+  mode,
   isMobile,
   threads,
   isOpen,
@@ -87,6 +91,7 @@ const ProjectItem = memo(function ProjectItem({
   onDelete,
 }: {
   item: ThreadFolder
+  mode: ChatMode
   isMobile: boolean
   threads: Thread[]
   isOpen: boolean
@@ -100,8 +105,10 @@ const ProjectItem = memo(function ProjectItem({
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const mode = useChatMode((s) => s.mode)
-  const folderIconRef = useRef<FoldersIconHandle>(null)
+  const ProjectIcon = isOpen && threads.length ? FolderOpenIcon : Folder
+  const folderIcon = <ProjectIcon size={20} className="text-muted-foreground" />
+  const iconClass =
+    'sidebar-project-icon absolute left-0 z-10 flex h-full w-9 items-center justify-center rounded-[10px]'
   const {
     attributes,
     listeners,
@@ -130,39 +137,31 @@ const ProjectItem = memo(function ProjectItem({
         className="group/collapsible"
       >
         <SidebarMenuItem>
-          <div className="group/project-row relative flex w-full items-center">
+          <div className="sidebar-project-row group/project-row relative flex w-full items-center">
             <button
               type="button"
               {...attributes}
               {...listeners}
               aria-label={t('common:projects.dragToReorder')}
-              className="text-muted-foreground/50 flex h-6 w-4 shrink-0 cursor-grab touch-none items-center justify-center opacity-0 transition-opacity group-hover/project-row:opacity-100 active:cursor-grabbing"
+              className="absolute right-14 z-10 flex h-6 w-5 cursor-grab touch-none items-center justify-center text-muted-foreground transition-opacity md:pointer-fine:opacity-0 group-hover/project-row:opacity-100 group-focus-within/project-row:opacity-100 active:cursor-grabbing"
             >
               <GripVertical className="size-3.5" />
             </button>
-            {/* A project without chats has nothing to unfold; the spacer
-                keeps its name in line with the others. */}
             {threads.length > 0 ? (
-              <CollapsibleTrigger asChild>
-                <button
-                  type="button"
-                  className="hover:bg-sidebar-foreground/8 flex size-6 shrink-0 items-center justify-center rounded-md transition-colors"
-                  aria-label={
-                    isOpen
-                      ? t('common:projects.collapseProject')
-                      : t('common:projects.expandProject')
-                  }
-                >
-                  <ChevronRight
-                    className={cn(
-                      'text-muted-foreground size-4 shrink-0 transition-transform',
-                      isOpen && 'rotate-90'
-                    )}
-                  />
-                </button>
+              <CollapsibleTrigger
+                className={cn(iconClass, 'hover:bg-sidebar-foreground/8')}
+                aria-label={t(
+                  isOpen
+                    ? 'common:projects.collapseProject'
+                    : 'common:projects.expandProject'
+                )}
+              >
+                {folderIcon}
               </CollapsibleTrigger>
             ) : (
-              <span className="size-6 shrink-0" aria-hidden="true" />
+              <span className={cn(iconClass, 'pointer-events-none')}>
+                {folderIcon}
+              </span>
             )}
             <NavRowTooltip
               name={item.name}
@@ -173,16 +172,9 @@ const ProjectItem = memo(function ProjectItem({
                 asChild
                 isActive={isActive}
                 // The same highlight as an open chat row (ThreadList).
-                className="min-w-0 flex-1 group-has-data-[sidebar=menu-action]/menu-item:pr-14 data-[active=true]:bg-sidebar-foreground/15"
-                onMouseEnter={() => folderIconRef.current?.startAnimation()}
-                onMouseLeave={() => folderIconRef.current?.stopAnimation()}
+                className="min-w-0 flex-1 data-[active=true]:bg-sidebar-foreground/15"
               >
                 <Link {...projectDestination(item.id, mode)}>
-                  <FoldersIcon
-                    ref={folderIconRef}
-                    className="text-foreground/70"
-                    size={16}
-                  />
                   <span data-row-name className="min-w-0 flex-1 truncate">
                     {item.name}
                   </span>
@@ -255,9 +247,17 @@ const ProjectItem = memo(function ProjectItem({
  * "Projects": a collapsible group whose "+" is the way to start a project, so
  * the group shows even before the first one exists.
  */
-export function NavProjects({ onCreate }: { onCreate: () => void }) {
+export function NavProjects({
+  onCreate,
+  mode: sectionMode,
+}: {
+  onCreate: () => void
+  mode?: ChatMode
+}) {
+  const mode = useChatMode((state) => sectionMode ?? state.mode)
   const { t } = useTranslation()
   const collapsed = useSidebarLists((state) => state.collapsed.projects)
+  const listId = useId()
   const toggleGroup = useSidebarLists((state) => state.toggleGroup)
   const { isMobile } = useSidebar()
   const { folders, updateFolder, reorderFolders } = useThreadManagement()
@@ -288,7 +288,10 @@ export function NavProjects({ onCreate }: { onCreate: () => void }) {
     const out: Record<string, Thread[]> = {}
     for (const thread of Object.values(threads)) {
       const projectId = thread.metadata?.project?.id
-      if (projectId) {
+      if (
+        projectId &&
+        (thread.metadata?.kind === 'agent') === (mode === 'agent')
+      ) {
         if (!out[projectId]) {
           out[projectId] = []
         }
@@ -296,7 +299,7 @@ export function NavProjects({ onCreate }: { onCreate: () => void }) {
       }
     }
     return out
-  }, [threads])
+  }, [threads, mode])
 
   // Stable handlers keep the memoized rows from re-rendering on every parent
   // render (threads and selection change constantly).
@@ -363,12 +366,13 @@ export function NavProjects({ onCreate }: { onCreate: () => void }) {
             <button
               type="button"
               aria-expanded={!collapsed}
+              aria-controls={listId}
               onClick={() => toggleGroup('projects')}
             >
               <ChevronRight
                 size={12}
                 className={cn(
-                  'mr-1 transition-transform',
+                  'mr-1 motion-safe:transition-transform',
                   !collapsed && 'rotate-90'
                 )}
               />
@@ -386,38 +390,46 @@ export function NavProjects({ onCreate }: { onCreate: () => void }) {
         >
           <Plus className="text-muted-foreground" />
         </SidebarGroupAction>
-        <SidebarMenu className={cn(collapsed && 'hidden')}>
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            modifiers={[restrictToVerticalAxis]}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext
-              items={sortableProjectIds}
-              strategy={verticalListSortingStrategy}
+        <SidebarGroupContent
+          id={listId}
+          className="sidebar-list-disclosure"
+          data-open={!collapsed || undefined}
+          inert={collapsed}
+        >
+          <SidebarMenu>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              modifiers={[restrictToVerticalAxis]}
+              onDragEnd={handleDragEnd}
             >
-              {folders.map((item) => {
-                const projectThreads = threadsByProject[item.id] ?? NO_THREADS
-                const open = isProjectOpen(item.id, projectThreads)
-                return (
-                  <ProjectItem
-                    key={item.id}
-                    item={item}
-                    isMobile={isMobile}
-                    threads={projectThreads}
-                    isOpen={open}
-                    isActive={item.id === activeProjectId}
-                    nameCollides={collidingProjectIds.has(item.id)}
-                    onOpenChange={handleOpenChange}
-                    onEdit={handleEdit}
-                    onDelete={handleDelete}
-                  />
-                )
-              })}
-            </SortableContext>
-          </DndContext>
-        </SidebarMenu>
+              <SortableContext
+                items={sortableProjectIds}
+                strategy={verticalListSortingStrategy}
+              >
+                {folders.map((item) => {
+                  const projectThreads = threadsByProject[item.id] ?? NO_THREADS
+                  const open = isProjectOpen(item.id, projectThreads)
+                  return (
+                    <ProjectItem
+                      key={item.id}
+                      item={item}
+                      mode={mode}
+                      isMobile={isMobile}
+                      threads={projectThreads}
+                      isOpen={open}
+                      isActive={item.id === activeProjectId}
+                      nameCollides={collidingProjectIds.has(item.id)}
+                      onOpenChange={handleOpenChange}
+                      onEdit={handleEdit}
+                      onDelete={handleDelete}
+                    />
+                  )
+                })}
+              </SortableContext>
+            </DndContext>
+          </SidebarMenu>
+        </SidebarGroupContent>
       </SidebarGroup>
 
       <AddProjectDialog

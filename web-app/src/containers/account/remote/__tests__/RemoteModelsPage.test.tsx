@@ -496,6 +496,13 @@ describe('RemoteModelsPage', () => {
     await renderPage(signedIn, EMPTY_REMOTE_STATUS)
     const user = userEvent.setup()
 
+    await user.click(screen.getByRole('button', { name: 'Pair' }))
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter the code shown on the other computer.'
+    )
+    expect(screen.getByRole('textbox', { name: 'Pairing code' })).toHaveFocus()
+    expect(account.remotePair).not.toHaveBeenCalled()
+
     await user.type(screen.getByTestId('pair-code-input'), '  bcdf-ghjk ')
     await user.click(screen.getByRole('button', { name: 'Pair' }))
     expect(account.remotePair).toHaveBeenCalledWith('bcdf-ghjk')

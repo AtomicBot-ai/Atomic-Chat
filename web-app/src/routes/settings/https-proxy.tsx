@@ -1,3 +1,4 @@
+import { settingsSectionSearch } from '@/lib/settings-navigation'
 import { createFileRoute } from '@tanstack/react-router'
 import { route } from '@/constants/routes'
 import {
@@ -33,6 +34,7 @@ type ProxyTestResult = {
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const Route = createFileRoute(route.settings.https_proxy as any)({
+  validateSearch: settingsSectionSearch,
   component: HTTPSProxyContent,
 })
 

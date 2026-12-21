@@ -1,9 +1,12 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { page } from '@vitest/browser/context'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CSSProperties } from 'react'
 
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { useChatMode } from '@/lib/pi/navigation'
+import { useDownloadStore } from '@/hooks/useDownloadStore'
+import { useModelProvider } from '@/hooks/useModelProvider'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
 import {
   MIN_PAGE_WIDTH,
@@ -11,6 +14,7 @@ import {
   WINDOW_TITLEBAR_HEIGHT,
 } from '@/lib/navigation'
 import {
+  DEFAULT_FONT_SIZE,
   XL_FONT_SIZE,
   expectNoHorizontalOverflow,
   expectOneLine,
@@ -20,6 +24,13 @@ import {
   withTranslations,
 } from '@/test/layout'
 import { LeftSidebar } from '.'
+
+const platform = vi.hoisted(() => ({ name: 'linux' }))
+
+vi.mock('@/constants/integrations', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/constants/integrations')>()),
+  currentDesktopPlatform: () => platform.name,
+}))
 
 const location = vi.hoisted(() => ({
   pathname: '/',
@@ -46,13 +57,44 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
   useLocation: () => location,
+  useRouterState: () => location,
   useNavigate: () => vi.fn(),
   useParams: () => ({}),
 }))
 
+const resourceHub = vi.hoisted(() => {
+  const modelId = 'AtomicChat/' + 'LongModelName'.repeat(7) + '-Q4_K_M'
+  const hardware = {
+    getSystemUsage: async () => ({
+      used_memory: 96358,
+      total_memory: 131072,
+      cpu: 100,
+    }),
+    getModelProcessMemory: async () => [
+      { modelId, providerName: 'mlx', bytes: 13.5 * 1024 ** 3, shared: true },
+    ],
+  }
+  const models = { getActiveModels: vi.fn(async () => [modelId, 'second']) }
+  return {
+    modelId,
+    models,
+    hub: {
+      opener: () => ({ open: vi.fn() }),
+      hardware: () => hardware,
+      models: () => models,
+    },
+  }
+})
+
 vi.mock('@/hooks/useServiceHub', () => ({
-  useServiceHub: () => ({ opener: () => ({ open: vi.fn() }) }),
-  getServiceHub: () => ({}),
+  useServiceHub: () => resourceHub.hub,
+  getServiceHub: () => ({
+    projects: () => ({ getProjects: async () => [] }),
+    account: () => ({
+      status: async () => ({ signedIn: false, user: null }),
+      onChanged: async () => () => {},
+    }),
+  }),
 }))
 
 vi.mock('@/hooks/useLocalApiServerControl', () => ({
@@ -70,7 +112,9 @@ vi.mock('@/lib/integration-agent-detection', () => ({
   detectIntegrationAgentsOnce: () => {},
 }))
 
-vi.mock('@/containers/dialogs/AddProjectDialog', () => ({ default: () => null }))
+vi.mock('@/containers/dialogs/AddProjectDialog', () => ({
+  default: () => null,
+}))
 vi.mock('@/containers/dialogs/SearchDialog', () => ({
   SearchDialog: () => null,
 }))
@@ -87,8 +131,8 @@ vi.mock('@/lib/platform/const', async (importOriginal) => {
 
 const TITLEBAR = WINDOW_TITLEBAR_HEIGHT
 const RAIL = NAVIGATION_RAIL_WIDTH
-/** The sidebar's minimum width (14rem). */
-const MIN_SIDEBAR = 224
+/** The sidebar's minimum width (14.5rem). */
+const MIN_SIDEBAR = 232
 
 function Shell() {
   return withTranslations(
@@ -119,6 +163,7 @@ const SECTIONS = [
 ]
 
 beforeEach(() => {
+  platform.name = 'linux'
   location.search = {}
   // The worst-case model id the Server panel has to fit.
   useLocalApiServer.setState({
@@ -129,96 +174,323 @@ beforeEach(() => {
   })
 })
 
-describe.each(['light', 'dark'] as const)('navigation shell in %s theme', (theme) => {
-  it.each(
-    SECTIONS.flatMap((section) =>
-      [1024, 1280].flatMap((width) =>
-        ['16px', XL_FONT_SIZE].map((fontSize) => ({
-          ...section,
-          width,
-          fontSize,
-        }))
-      )
-    )
-  )(
-    '$name fits at $width px / $fontSize',
-    async ({ pathname, width, fontSize }) => {
-      await page.viewport(width, 800)
-      setTheme(theme)
-      setFontSize(fontSize)
-      location.pathname = pathname
-      render(<Shell />)
-      await settle()
-      // At 1024 px there is no room to dock the sidebar beside the page, so
-      // it starts folded and the toggle opens it over the page.
-      const overlay = width < RAIL + MIN_SIDEBAR + MIN_PAGE_WIDTH
-      if (overlay) {
-        fireEvent.click(screen.getByRole('button', { name: 'Toggle sidebar' }))
-        await settle()
-      }
+it('leaves the macOS traffic lights and window drag region clear', async () => {
+  platform.name = 'macos'
+  location.pathname = '/'
+  await page.viewport(1280, 800)
+  render(<Shell />)
+  await settle()
 
-      // The title bar spans the window above both navigation layers.
-      const titlebar = screen
-        .getByRole('button', { name: 'Toggle sidebar' })
-        .closest('.fixed') as HTMLElement
-      expect(titlebar.getBoundingClientRect()).toMatchObject({
-        top: 0,
-        left: 0,
-        height: TITLEBAR,
-        width,
-      })
-
-      // The rail sits under it, at the window's left edge.
-      const rail = screen.getByRole('navigation', {
-        name: 'Primary navigation',
-      })
-      const railBox = rail.getBoundingClientRect()
-      expect(railBox.top).toBe(TITLEBAR)
-      expect(railBox.width).toBe(RAIL)
-      expect(railBox.bottom).toBe(800)
-
-      // The floating panel starts after the rail, under the title bar.
-      const panel = document.querySelector(
-        '[data-sidebar="sidebar"]'
-      ) as HTMLElement
-      const container = panel.parentElement!.getBoundingClientRect()
-      expect(container.left).toBe(RAIL)
-      expect(container.top).toBe(TITLEBAR)
-      expect(Math.round(container.bottom)).toBe(800)
-
-      // The page fills the rest, its h-svh mapped below the title bar; under
-      // the overlay it keeps the whole window beside the rail.
-      const pageBox = screen.getByTestId('page').getBoundingClientRect()
-      expect(pageBox.top).toBe(TITLEBAR)
-      expect(Math.round(pageBox.left)).toBe(
-        overlay ? RAIL : Math.round(container.right)
-      )
-      expect(Math.round(pageBox.right)).toBe(width)
-      expect(pageBox.bottom).toBe(800)
-      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
-
-      // dnd-kit's screen-reader live region is a 1 px box pulled to -1 px by
-      // design; it is never painted, so it is not part of the layout.
-      for (const live of panel.querySelectorAll<HTMLElement>(
-        '[role="status"][aria-live]'
-      )) {
-        live.style.display = 'none'
-      }
-      // The resize handle straddles the panel's edge on purpose, so the
-      // panel's own regions are what must not spill.
-      for (const region of panel.querySelectorAll<HTMLElement>(
-        '[data-sidebar="header"], [data-sidebar="content"]'
-      )) {
-        expectNoHorizontalOverflow(region)
-      }
-      // Each row's label stays on one line; long ones truncate.
-      const labels = panel.querySelectorAll<HTMLElement>(
-        '[data-sidebar="menu-button"] span.truncate'
-      )
-      expect(labels.length).toBeGreaterThan(0)
-      for (const label of labels) {
-        expectOneLine(label)
-      }
-    }
+  const toggle = screen.getByRole('button', { name: 'Toggle sidebar' })
+  const titlebar = toggle.closest('[data-window-titlebar]')!
+  expect(titlebar).toHaveAttribute('data-tauri-drag-region')
+  expect(titlebar.getBoundingClientRect()).toMatchObject({
+    left: 0,
+    top: 0,
+    width: 1280,
+    height: TITLEBAR,
+  })
+  expect(toggle.getBoundingClientRect().left).toBeGreaterThanOrEqual(80)
+  expect(screen.getByTestId('rail-chat').getBoundingClientRect().top).toBe(
+    TITLEBAR + 6
   )
 })
+
+describe.each(['light', 'dark'] as const)(
+  'navigation shell in %s theme',
+  (theme) => {
+    it.each(
+      SECTIONS.flatMap((section) =>
+        [1024, 1280].flatMap((width) =>
+          [DEFAULT_FONT_SIZE, XL_FONT_SIZE].map((fontSize) => ({
+            ...section,
+            width,
+            fontSize,
+          }))
+        )
+      )
+    )(
+      '$name fits at $width px / $fontSize',
+      async ({ pathname, width, fontSize }) => {
+        await page.viewport(width, 800)
+        setTheme(theme)
+        setFontSize(fontSize)
+        location.pathname = pathname
+        render(<Shell />)
+        await settle()
+        // At 1024 px there is no room to dock the sidebar beside the page, so
+        // it starts folded and the toggle opens it over the page.
+        const overlay = width < RAIL + MIN_SIDEBAR + MIN_PAGE_WIDTH
+        if (overlay) {
+          fireEvent.click(
+            screen.getByRole('button', { name: 'Toggle sidebar' })
+          )
+          await settle()
+        }
+
+        // The rail starts beside the title bar on platforms without traffic lights.
+        const titlebar = screen
+          .getByRole('button', { name: 'Toggle sidebar' })
+          .closest('.fixed') as HTMLElement
+        expect(titlebar.getBoundingClientRect()).toMatchObject({
+          top: 0,
+          left: RAIL,
+          height: TITLEBAR,
+          width: width - RAIL,
+        })
+
+        const rail = screen.getByRole('navigation', {
+          name: 'Primary navigation',
+        })
+        const railBox = rail.getBoundingClientRect()
+        expect(railBox.top).toBe(0)
+        expect(railBox.width).toBe(RAIL)
+        expect(railBox.bottom).toBe(800)
+
+        for (const [index, section] of [
+          'chat',
+          'agent',
+          'server',
+          'models',
+        ].entries()) {
+          const link = screen.getByTestId(`rail-${section}`)
+          expect(
+            link.querySelector('svg')!.getBoundingClientRect()
+          ).toMatchObject({
+            width: 20,
+            height: 20,
+          })
+          expect(link.getBoundingClientRect()).toMatchObject({
+            left: 8,
+            top: 6 + 40 * index,
+            width: 36,
+            height: 36,
+          })
+        }
+        if (pathname === '/') {
+          const controls = titlebar.querySelectorAll('button')
+          expect(controls).toHaveLength(2)
+          expect(controls[0].getBoundingClientRect()).toMatchObject({
+            left: RAIL + 10,
+            width: 32,
+            height: 32,
+          })
+          expect(controls[1].getBoundingClientRect()).toMatchObject({
+            left: RAIL + 48,
+            width: 32,
+            height: 32,
+          })
+          const row = document.querySelector('[data-sidebar="menu-button"]')!
+          expect(row.getBoundingClientRect()).toMatchObject({
+            top: TITLEBAR + 50,
+            height: 34,
+          })
+        }
+
+        // The floating panel starts after the rail, under the title bar.
+        const panel = document.querySelector(
+          '[data-sidebar="sidebar"]'
+        ) as HTMLElement
+        const container = panel.parentElement!.getBoundingClientRect()
+        expect(container.left).toBe(RAIL)
+        expect(container.top).toBe(TITLEBAR)
+        expect(Math.round(container.bottom)).toBe(800)
+
+        // The page fills the rest, its h-svh mapped below the title bar; under
+        // the overlay it keeps the whole window beside the rail.
+        const pageBox = screen.getByTestId('page').getBoundingClientRect()
+        expect(pageBox.top).toBe(TITLEBAR)
+        expect(Math.round(pageBox.left)).toBe(
+          overlay ? RAIL : Math.round(container.right)
+        )
+        expect(Math.round(pageBox.right)).toBe(width)
+        expect(pageBox.bottom).toBe(800)
+        expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
+
+        // dnd-kit's screen-reader live region is a 1 px box pulled to -1 px by
+        // design; it is never painted, so it is not part of the layout.
+        for (const live of panel.querySelectorAll<HTMLElement>(
+          '[role="status"][aria-live]'
+        )) {
+          live.style.display = 'none'
+        }
+        // The resize handle straddles the panel's edge on purpose, so the
+        // panel's own regions are what must not spill.
+        for (const region of panel.querySelectorAll<HTMLElement>(
+          '[data-sidebar="header"], [data-sidebar="content"]'
+        )) {
+          expectNoHorizontalOverflow(region)
+        }
+        // Each row's label stays on one line; long ones truncate.
+        const labels = panel.querySelectorAll<HTMLElement>(
+          '[data-sidebar="menu-button"] span.truncate, .settings-nav-row span.truncate'
+        )
+        expect(labels.length).toBeGreaterThan(0)
+        for (const label of labels) {
+          expectOneLine(label)
+        }
+      }
+    )
+  }
+)
+
+it('previews Agent from Chat and keeps the mode and route unchanged', async () => {
+  location.pathname = '/'
+  useChatMode.setState({ mode: 'chat' })
+  await page.viewport(1024, 800)
+  render(<Shell />)
+  const agent = screen.getByTestId('rail-agent')
+  const mouse = { pointerType: 'mouse', buttons: 0 }
+  fireEvent.pointerOver(agent, mouse)
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 180))
+  })
+  await settle()
+  expect(screen.getByText('New Task')).toBeVisible()
+  expect(useChatMode.getState().mode).toBe('chat')
+  expect(screen.getByTestId('rail-chat')).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  expect(agent).not.toHaveAttribute('aria-current')
+  fireEvent.pointerOver(screen.getByTestId('rail-chat'), mouse)
+  expect(screen.getByText('New Chat')).toBeVisible()
+  fireEvent.pointerDown(screen.getByTestId('page'))
+  await settle()
+  expect(document.querySelector('[data-sidebar-peek]')).toBeNull()
+})
+
+it('pins transfer status next to Settings and moves both to the folded rail', async () => {
+  location.pathname = '/'
+  await page.viewport(1280, 800)
+  setFontSize(XL_FONT_SIZE)
+  const store = useDownloadStore.getState()
+  store.updateProgress('sample', 1, 'sample', 100, 100)
+  try {
+    render(<Shell />)
+    await settle()
+    const gear = screen.getByTestId('rail-settings')
+    const status = screen.getByTestId('sidebar-transfer-status')
+    expect(status).toHaveTextContent('100%')
+    const ram = screen.getByTestId('sidebar-memory-status')
+    expect(ram.querySelector('.resource-memory-short')).toBeVisible()
+    expect(ram.getBoundingClientRect().right).toBeLessThan(
+      status.getBoundingClientRect().left
+    )
+    expect(status.getBoundingClientRect().right).toBeLessThan(
+      gear.getBoundingClientRect().left
+    )
+    expect(status.getBoundingClientRect().top).toBe(
+      gear.getBoundingClientRect().top
+    )
+    expectNoHorizontalOverflow(status.closest('[data-sidebar="footer"]')!)
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle sidebar' }))
+    await settle()
+    expect(gear.getBoundingClientRect().right).toBeLessThan(RAIL)
+    const ring = screen.getByTestId('sidebar-memory-status')
+    expect(ring.getBoundingClientRect().right).toBeLessThan(RAIL)
+    expect(ring).toHaveAttribute('data-memory-tone', 'normal')
+    expect(ring).toHaveAttribute('aria-description', '94.1 / 128 GB')
+    expect(
+      screen.getByTestId('sidebar-transfer-status').getBoundingClientRect()
+        .right
+    ).toBeLessThan(RAIL)
+  } finally {
+    act(() => store.removeDownload('sample'))
+  }
+})
+
+it('slides the selection behind the current section without moving its links', async () => {
+  await page.viewport(1280, 800)
+  location.pathname = '/'
+  useChatMode.setState({ mode: 'chat' })
+  const { rerender } = render(<Shell />)
+  await settle()
+  const indicator = document.querySelector<HTMLElement>(
+    '.sidebar-section-indicator'
+  )!
+  const chat = screen.getByTestId('rail-chat')
+  const models = screen.getByTestId('rail-models')
+  const top = models.getBoundingClientRect().top
+  expect(indicator.getBoundingClientRect().top).toBe(
+    chat.getBoundingClientRect().top
+  )
+  location.pathname = '/hub/'
+  rerender(<Shell />)
+  expect(indicator.getAnimations().length).toBeGreaterThan(0)
+  await settle()
+  expect(indicator.getBoundingClientRect().top).toBe(top)
+  expect(models.getBoundingClientRect().top).toBe(top)
+})
+
+describe.each(['light', 'dark'] as const)(
+  'system resources in %s theme',
+  (theme) => {
+    it.each([DEFAULT_FONT_SIZE, XL_FONT_SIZE])(
+      'fits the panel and folded rail at %s',
+      async (size) => {
+        location.pathname = '/'
+        setFontSize(size)
+        setTheme(theme)
+        const previous = useModelProvider.getState().providers
+        useModelProvider.setState({
+          providers: [
+            {
+              provider: 'mlx',
+              models: [{ id: resourceHub.modelId }, { id: 'second' }],
+            } as ModelProvider,
+          ],
+        })
+        try {
+          for (const width of [1280, 1024]) {
+            await page.viewport(width, 620)
+            const tree = render(<Shell />)
+            await settle()
+            const trigger = screen.getByTestId('sidebar-memory-status')
+            if (width === 1280) {
+              expect(
+                trigger.querySelector('.resource-memory-full')
+              ).toBeVisible()
+              expectOneLine(
+                trigger.querySelector<HTMLElement>('.resource-memory-full')!
+              )
+            }
+            fireEvent.click(trigger)
+            const panel = await screen.findByRole('dialog', {
+              name: 'System resources',
+            })
+            await screen.findByText('Shared 13.5 GB')
+            await settle()
+            // The pointer extends 11 px outside the shell toward the rail.
+            expectNoHorizontalOverflow(panel.firstElementChild as HTMLElement)
+            expect(panel.getBoundingClientRect().right).toBeLessThanOrEqual(
+              width
+            )
+            expect(
+              panel
+                .querySelector('.composer-menu-pointer')!
+                .getBoundingClientRect().left
+            ).toBeGreaterThanOrEqual(0)
+            expect(panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+              620
+            )
+            expect(panel.querySelector('.composer-menu-pointer')).toBeVisible()
+            expect(panel).toHaveTextContent('100%')
+            expect(
+              panel.querySelector('[data-model-memory="mlx::second"]')
+            ).toHaveTextContent('—')
+            const actions = panel.querySelectorAll('.resource-model-unload')
+            expect(actions).toHaveLength(2)
+            expect(actions[0].getBoundingClientRect().width).toBe(28)
+            expect(actions[0].getBoundingClientRect().right).toBe(
+              actions[1].getBoundingClientRect().right
+            )
+            tree.unmount()
+          }
+        } finally {
+          act(() => useModelProvider.setState({ providers: previous }))
+        }
+      }
+    )
+  }
+)

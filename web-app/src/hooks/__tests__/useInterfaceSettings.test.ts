@@ -96,8 +96,15 @@ describe('useInterfaceSettings', () => {
     // Change some values first
     act(() => {
       result.current.setFontSize('20px')
+      result.current.setComposerLayout('compact')
+      result.current.setReduceMotion(true)
+      result.current.setReduceTransparency(true)
       result.current.setAccentColor('primary')
     })
+
+    expect(result.current.composerLayout).toBe('compact')
+    expect(result.current.reduceMotion).toBe(true)
+    expect(result.current.reduceTransparency).toBe(true)
 
     // Reset
     await act(async () => {
@@ -106,6 +113,9 @@ describe('useInterfaceSettings', () => {
 
     expect(result.current.fontSize).toBe('13px')
     expect(result.current.accentColor).toBe('primary')
+    expect(result.current.composerLayout).toBe('standard')
+    expect(result.current.reduceMotion).toBe(false)
+    expect(result.current.reduceTransparency).toBe(false)
   })
 
   describe('Reset interface functionality', () => {

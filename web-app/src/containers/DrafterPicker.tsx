@@ -19,7 +19,13 @@ import {
   drafterError,
   type DrafterChoices,
 } from '@/services/drafters'
-export function DrafterPicker({ model }: { model: string }) {
+export function DrafterPicker({
+  model,
+  inPopover = false,
+}: {
+  model: string
+  inPopover?: boolean
+}) {
   const pickerId = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const [attempt, retry] = useState(0)
@@ -75,7 +81,7 @@ export function DrafterPicker({ model }: { model: string }) {
     : t(state || error ? 'hub:drafters.without' : 'common:loading')
 
   return (
-    <div className="min-w-0 space-y-2">
+    <div className={inPopover ? 'grid min-w-0 gap-2' : 'min-w-0 space-y-2'}>
       <div className="flex flex-wrap items-center justify-between gap-x-2">
         <label
           id={`${pickerId}-label`}
@@ -88,7 +94,18 @@ export function DrafterPicker({ model }: { model: string }) {
           <Button
             variant="link"
             size="sm"
-            className="h-auto px-0 text-xs"
+            className={
+              inPopover
+                ? 'min-h-8 px-0 text-xs text-foreground'
+                : 'h-auto px-0 text-xs'
+            }
+            aria-label={
+              inPopover
+                ? t('chat:runSettings.openInModels') +
+                  ' · ' +
+                  t('hub:drafters.drafter')
+                : undefined
+            }
             disabled={busy}
             onClick={() =>
               void navigate({
@@ -97,7 +114,11 @@ export function DrafterPicker({ model }: { model: string }) {
               })
             }
           >
-            {t(source || target ? 'hub:drafters.find' : 'hub:drafters.browse')}
+            {inPopover
+              ? t('chat:runSettings.openInModels')
+              : t(
+                  source || target ? 'hub:drafters.find' : 'hub:drafters.browse'
+                )}
           </Button>
         )}
       </div>
@@ -119,7 +140,7 @@ export function DrafterPicker({ model }: { model: string }) {
             aria-describedby={`${pickerId}-hint`}
             variant="ghost"
             size="sm"
-            className="w-full min-w-0 scroll-mb-[calc(min(14rem,30dvh)+0.5rem)] justify-between rounded-md border border-input bg-transparent font-normal"
+            className="assistant-settings-field w-full min-w-0 scroll-mb-[calc(min(14rem,30dvh)+0.5rem)] justify-between rounded-md border border-input bg-transparent font-normal"
             disabled={!state?.files.length || generating || busy}
           >
             <span

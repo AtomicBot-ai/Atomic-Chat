@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { getServiceHub } from '@/hooks/useServiceHub'
 import { useAgentMode } from '@/hooks/useAgentMode'
-import { taskDraftKey } from '@/lib/pi/navigation'
+import { projectBrowserKey, taskDraftKey } from '@/lib/pi/navigation'
 import { useThreads } from '@/hooks/useThreads'
 import type { ThreadFolder } from '@/services/projects/types'
 import { useEffect } from 'react'
@@ -86,6 +86,7 @@ export const useThreadManagementStore = create<ThreadManagementState>()((set, ge
     const projectsService = getServiceHub().projects()
     await projectsService.deleteProject(id)
     useAgentMode.getState().removeThread(taskDraftKey(id))
+    useAgentMode.getState().removeThread(projectBrowserKey(id))
     await forgetSecureEnvironment(id)
     const updatedProjects = await projectsService.getProjects()
     set({ folders: updatedProjects })
@@ -113,6 +114,7 @@ export const useThreadManagementStore = create<ThreadManagementState>()((set, ge
     const projectsService = serviceHub.projects()
     await projectsService.deleteProject(id)
     useAgentMode.getState().removeThread(taskDraftKey(id))
+    useAgentMode.getState().removeThread(projectBrowserKey(id))
     await forgetSecureEnvironment(id)
 
     const updatedProjects = await projectsService.getProjects()

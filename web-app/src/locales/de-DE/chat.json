@@ -1,4 +1,37 @@
 {
+  "runSettings": {
+    "openInModels": "In Modellen öffnen",
+    "title": "Assistenteneinstellungen",
+    "open": "Assistenteneinstellungen öffnen",
+    "close": "Assistenteneinstellungen schließen",
+    "assistant": "Assistent",
+    "assistantScope": "Anweisungen und Sampling-Einstellungen werden für diesen Assistenten gespeichert.",
+    "modelScope": "Änderungen gelten für das ausgewählte lokale Modell."
+  },
+  "workspacePreview": {
+    "code": "Code"
+  },
+  "tabs": {
+    "label": "Offene Chats",
+    "moveEarlier": "Tab nach vorne verschieben",
+    "moveLater": "Tab nach hinten verschieben",
+    "closeSingle": "Tab schließen",
+    "close": "Tab „{{title}}“ schließen",
+    "closePane": "Bereich schließen",
+    "dropLeft": "Links öffnen",
+    "dropRight": "Rechts öffnen",
+    "historyUnavailable": "Dieser Chat konnte nicht geladen werden."
+  },
+  "composer": {
+    "add": "Hinzufügen",
+    "file": "Datei",
+    "webSearch": "Im Web suchen",
+    "disableWebSearch": "Websuche ausschalten",
+    "disableReasoning": "Schlussfolgern ausschalten",
+    "reasoningRequired": "Dieses Modell nutzt immer Schlussfolgern",
+    "searchNotConfigured": "Verbinde einen Suchanbieter in den Einstellungen",
+    "searchUnsupported": "Wähle ein Modell mit Werkzeugunterstützung"
+  },
   "githubStar": {
     "title": "Gefällt dir Atomic Chat?",
     "description": "Mit deinem Stern hilfst du anderen, das Projekt zu entdecken.",
@@ -26,9 +59,18 @@
   },
   "agentWorkspace": {
     "workingDirectory": "Arbeitsverzeichnis",
-    "choose": "Ordner auswählen"
+    "choose": "Ordner auswählen",
+    "projectFiles": "Projektdateien",
+    "openFiles": "Dateileiste öffnen",
+    "closeFiles": "Dateileiste schließen",
+    "expandFolder": "{{name}} aufklappen",
+    "collapseFolder": "{{name}} zuklappen",
+    "directoryUnavailable": "Ordner konnte nicht geladen werden. Liste aktualisieren und erneut versuchen."
   },
   "welcome": "Hi, wie geht es Dir?",
+  "moreMessageActions": "Weitere Nachrichtenaktionen",
+  "confirmMessageDeletion": "Diese Nachricht löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+  "homeHeading": "Was können wir gemeinsam lösen?",
   "description": "Wie kann ich Dir heute helfen?",
   "temporaryChat": "Temporärer Chat",
   "temporaryChatDescription": "Starte ein temporäres Gespräch, das nicht in deinem Chatverlauf gespeichert wird.",

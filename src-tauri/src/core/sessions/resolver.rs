@@ -76,6 +76,11 @@ impl SessionResolver {
         Self { core }
     }
 
+    #[cfg(desktop)]
+    pub(super) fn local_sessions(&self) -> Vec<CoreSession> {
+        self.core.list()
+    }
+
     /// Where a model is served, searching every provider in the established order.
     pub async fn find(&self, model_id: &str) -> Option<ResolvedSession> {
         for provider in PROVIDER_SEARCH_ORDER {

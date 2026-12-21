@@ -15,10 +15,19 @@ import { page, userEvent } from '@vitest/browser/context'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ChatInput from './ChatInput'
+import { AgentWorkspaceLayout } from './AgentWorkspaceLayout'
+import { useConversationLayout } from '@/stores/conversation-layout-store'
+import { useMessages } from '@/hooks/useMessages'
+import { convertUIMessageToThreadMessage } from '@/lib/messages'
+import { ChatThreadLayout } from '@/components/ChatThreadLayout'
+import { MessageItem } from './MessageItem'
+import { useGeneralSetting } from '@/hooks/useGeneralSetting'
+import { ChatStart } from '@/components/ConversationHome'
 import { Route as AgentTaskRoute } from '@/routes/agent/$threadId'
 import { historyFromEntries, reducePiEvent } from '@/lib/pi/protocol'
 import { emptyView, usePiStore } from '@/stores/pi-agent-store'
 import { attachPi, callPi } from '@/services/pi-agent/tauri'
+import { useAgentMode } from '@/hooks/useAgentMode'
 import { useAppState } from '@/hooks/useAppState'
 import { useMCPServers } from '@/hooks/useMCPServers'
 import { useModelProvider } from '@/hooks/useModelProvider'
@@ -32,6 +41,7 @@ import {
   DEFAULT_FONT_SIZE,
   expectNoHorizontalOverflow,
   setFontSize,
+  setTheme,
   settle,
   withTranslations,
   XL_FONT_SIZE,
@@ -57,7 +67,11 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 vi.mock('@/hooks/useTools', () => ({ useTools: vi.fn() }))
 vi.mock('@/services/agent/tauri', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/agent/tauri')>()),
-  resolveAgentWorkspaceRoot: async () => ({ path: '/workspace', name: 'workspace', rootId: 'root' }),
+  resolveAgentWorkspaceRoot: async () => ({
+    path: '/workspace',
+    name: 'workspace',
+    rootId: 'root',
+  }),
   listAgentWorkspace: async () => [],
 }))
 vi.mock('@/services/pi-agent/tauri', async (importOriginal) => ({
@@ -372,7 +386,9 @@ describe('Composer actions (Chromium)', () => {
       metadata: { kind: 'agent', agent: { cwd: '/workspace' } },
     }
     useThreads.setState({ threads: { [id]: thread } })
-    usePiStore.setState({ threads: { [id]: { ...emptyView, historyLoaded: true } } })
+    usePiStore.setState({
+      threads: { [id]: { ...emptyView, historyLoaded: true } },
+    })
     vi.spyOn(AgentTaskRoute, 'useParams').mockReturnValue({ threadId: id })
     const Task = AgentTaskRoute.options.component!
     render(
@@ -386,6 +402,56 @@ describe('Composer actions (Chromium)', () => {
     await act(settle)
     return thread
   }
+
+  it.each([360, 540, 1024, 1280])(
+    'keeps the Agent draft clear of delivery options and Stop at %i px',
+    async (width) => {
+      await page.viewport(width, 720)
+      await i18n.changeLanguage('ru')
+      setFontSize(XL_FONT_SIZE)
+      const id = 'agent-layout-' + width
+      await renderAgentTask(id)
+      const input = screen.getByTestId('chat-input')
+      const field = input.closest<HTMLElement>('.home-field')!
+      expect(field.getBoundingClientRect().height).toBe(48)
+      await act(async () => {
+        useAgentMode.getState().setPlanMode(id, true)
+        usePiStore.setState({
+          threads: {
+            [id]: {
+              ...emptyView,
+              historyLoaded: true,
+              streaming: true,
+              context: { tokens: 2048, contextWindow: 8192 },
+            },
+          },
+        })
+        await settle()
+      })
+      await userEvent.fill(input, 'Next step?')
+      await act(settle)
+      const options = screen.getByRole('button', {
+        name: i18n.t('chat:pi.sendOptions'),
+      })
+      const stop = screen.getByRole('button', { name: i18n.t('common:stop') })
+      const bounds = (el: Element) => el.getBoundingClientRect()
+      expect(bounds(input).right).toBeLessThanOrEqual(bounds(options).left)
+      expect(bounds(options).right).toBeLessThanOrEqual(bounds(stop).left)
+      expect(bounds(stop).right).toBeLessThanOrEqual(bounds(field).right)
+      expectInViewport(stop)
+      expectInViewport(toolbar())
+      expectNoHorizontalOverflow(toolbar())
+      expect(toolbar().querySelector('.composer-chip:disabled')).toBeVisible()
+      await userEvent.click(options)
+      await act(settle)
+      const menu = screen.getByRole('menu')
+      expectInViewport(menu)
+      expect(menu).toHaveTextContent(i18n.t('chat:pi.steer'))
+      expect(menu).toHaveTextContent(i18n.t('chat:pi.follow_up'))
+      await userEvent.keyboard('{Escape}')
+      expect(input).toHaveValue('Next step?')
+    }
+  )
 
   it('keeps the streamed reply mounted when Pi saves the transcript', async () => {
     const id = 'settled-task'
@@ -431,7 +497,12 @@ describe('Composer actions (Chromium)', () => {
     expect(
       screen.queryByRole('group', { name: i18n.t('chat:pi.mode') })
     ).toBeNull()
-    expect(screen.queryByText(thread.title)).toBeNull()
+    // On desktop the task title belongs to the active tab only.
+    expect(screen.getByRole('button', { name: thread.title })).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
+    expect(screen.queryByRole('heading', { name: thread.title })).toBeNull()
     const history = screen.getByRole('log')
     const idleHeight = history.getBoundingClientRect().height
     const editor = screen.getByRole('textbox') as HTMLTextAreaElement
@@ -463,7 +534,9 @@ describe('Composer actions (Chromium)', () => {
           [id]: {
             ...emptyView,
             streaming: true,
-            messages: [{ id: 'first-token-pending', role: 'assistant', parts: [] }],
+            messages: [
+              { id: 'first-token-pending', role: 'assistant', parts: [] },
+            ],
           },
         },
       })
@@ -686,7 +759,9 @@ describe('Composer actions (Chromium)', () => {
     expect(tools).toHaveTextContent(/^$/)
     const buttonBox = tools.getBoundingClientRect()
     expect(buttonBox.width).toBeCloseTo(buttonBox.height, 0)
-    expect(screen.queryByRole('button', { name: /choose workspace/i })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: /choose workspace/i })
+    ).toBeNull()
     expect(input.getBoundingClientRect().width).toBeGreaterThan(150)
     await userEvent.click(tools)
     expect(await screen.findByRole('menu')).toBeVisible()
@@ -740,4 +815,795 @@ describe('Composer actions (Chromium)', () => {
     expect(box.height).toBeCloseTo(28, 0)
     expectInViewport(send)
   })
+})
+
+describe('New chat prompt box', () => {
+  const cases = [1280, 1024, 360].flatMap((width) =>
+    [DEFAULT_FONT_SIZE, XL_FONT_SIZE].flatMap((fontSize) =>
+      (['light', 'dark'] as const).map((theme) => ({ width, fontSize, theme }))
+    )
+  )
+
+  it.each([360, 1024, 1280])(
+    'keeps the agent actions menu in the field at %i px',
+    async (width) => {
+      await page.viewport(width, 800)
+      setFontSize(XL_FONT_SIZE)
+      render(
+        withTranslations(
+          <main className="app-shell chat-home flex flex-col">
+            <ChatStart>
+              <ChatInput standardLayout mode="agent" composerKey="new-task" />
+            </ChatStart>
+          </main>
+        )
+      )
+      await act(async () => settle())
+      const actions = screen.getByRole('button', { name: 'Composer actions' })
+      const field = screen.getByTestId('chat-input').closest('.home-field')!
+      expect(field).toContainElement(actions)
+      expect(field.getBoundingClientRect().height).toBe(48)
+      expectNoHorizontalOverflow(screen.getByRole('main'))
+      fireEvent.keyDown(actions, { key: 'Enter' })
+      const plan = await screen.findByRole('menuitemcheckbox', { name: 'Plan' })
+      expect(plan).toBeVisible()
+      expect(
+        screen.getByRole('menuitem', { name: 'Attach files' })
+      ).toBeVisible()
+      expect(
+        screen.getByRole('menuitemcheckbox', { name: 'Search the web' })
+      ).toBeVisible()
+      await userEvent.click(plan)
+      const exit = await screen.findByRole('button', { name: 'Exit Plan' })
+      expect(toolbar()).toContainElement(exit)
+      await userEvent.click(exit)
+      expect(actions).toHaveFocus()
+      expect(screen.queryByRole('button', { name: 'Exit Plan' })).toBeNull()
+    }
+  )
+
+  it.each(cases)(
+    'aligns the greeting and keeps actions clear at $width / $fontSize / $theme',
+    async ({ width, fontSize, theme }) => {
+      await page.viewport(width, 800)
+      setFontSize(fontSize)
+      setTheme(theme)
+      if (fontSize === XL_FONT_SIZE) await i18n.changeLanguage('ru')
+      useMCPServers.setState({
+        mcpServers: { exa: { command: '', args: [], env: {}, active: true } },
+      })
+      useAppState.setState({
+        tools: [
+          { name: 'search', server: 'exa', description: '', inputSchema: {} },
+        ],
+      })
+      render(
+        withTranslations(
+          <div className="app-shell flex">
+            {width >= 1024 && <aside className="w-76 shrink-0" />}
+            <main className="chat-home flex min-w-0 flex-1 flex-col">
+              <div className="h-12 shrink-0" />
+              <ChatStart>
+                <ChatInput standardLayout initialMessage />
+              </ChatStart>
+            </main>
+          </div>
+        )
+      )
+      await act(async () => settle())
+      const input = screen.getByTestId('chat-input')
+      const field = input.closest<HTMLElement>('.home-field')!
+      const attach = screen.getByTestId('composer-attach')
+      const heading = screen.getByRole('heading', { level: 1 })
+      const box = (el: Element) => el.getBoundingClientRect()
+      const change = async (value: string) => {
+        await act(async () => {
+          fireEvent.change(input, { target: { value } })
+        })
+        await act(async () => settle())
+      }
+      expect(box(field).height).toBe(48)
+      expect(box(heading).left).toBeCloseTo(box(field).left, 0)
+      expect(box(attach).width).toBe(32)
+      expect(box(attach).left - box(field).left).toBeCloseTo(8, 0)
+      expect(box(input).left - box(attach).right).toBeCloseTo(10, 0)
+      expect(box(toolbar()).top).toBeGreaterThan(box(field).bottom)
+      expect(toolbar()).toContainElement(pillShell())
+      expectNoHorizontalOverflow(screen.getByRole('main'))
+      await change('   ')
+      expect(screen.queryByTestId('send-control')).toBeNull()
+      await change('Hello')
+      expect(box(field).right - box(sendButton()).right).toBeCloseTo(8, 0)
+      expect(box(sendButton()).width).toBe(32)
+      expect(box(field).height).toBe(48)
+      await change('Line one\nLine two')
+      expect(box(input).bottom).toBeLessThan(box(attach).top)
+      await change('Long wrapped message '.repeat(60))
+      expect(box(input).bottom).toBeLessThan(box(attach).top)
+      expect(box(input).height).toBeGreaterThan(100)
+      expect(box(input).height).toBeLessThanOrEqual(200)
+      expect(input.scrollHeight).toBeGreaterThan(input.clientHeight)
+      expectNoHorizontalOverflow(screen.getByRole('main'))
+      await change('')
+      expect(box(field).height).toBe(48)
+    }
+  )
+})
+
+describe('Open chat and Add menu', () => {
+  it('keeps the Effort switch, slider and dismissible Reasoning chip in sync', async () => {
+    await page.viewport(1024, 720)
+    useModelProvider.setState({
+      selectedModel: {
+        ...cloudModel,
+        reasoning: { supportsThinking: true, canDisable: true },
+      },
+    })
+    useGeneralSetting.setState({
+      disableReasoning: true,
+      reasoningBudget: 'high',
+    })
+    render(
+      withTranslations(
+        <div className="chat-thread">
+          <ChatInput standardLayout initialMessage />
+        </div>
+      )
+    )
+    await act(async () => settle())
+    const effort = screen.getByTestId('composer-effort-trigger')
+    const chip = () =>
+      toolbar().querySelector('[aria-label="Turn off reasoning"]')
+    expect(chip()).toBeNull()
+    fireEvent.click(effort)
+    const toggle = await screen.findByRole('switch', { name: 'Reasoning' })
+    const slider = screen.getByRole('slider')
+    expect(toggle).not.toBeChecked()
+    fireEvent.click(toggle)
+    expect(toggle).toBeChecked()
+    expect(slider).toHaveAttribute('aria-valuetext', 'High')
+    expect(chip()).toHaveTextContent('Reasoning')
+    fireEvent.keyDown(slider, { key: 'Home' })
+    expect(toggle).not.toBeChecked()
+    expect(chip()).toBeNull()
+    fireEvent.keyDown(slider, { key: 'End' })
+    expect(toggle).toBeChecked()
+    const level = useGeneralSetting.getState().reasoningBudget
+    fireEvent.click(toggle)
+    expect(slider).toHaveAttribute('aria-valuetext', 'Off')
+    expect(chip()).toBeNull()
+    fireEvent.click(toggle)
+    fireEvent.keyDown(toggle, { key: 'Escape' })
+    await act(async () => settle())
+    fireEvent.click(chip()!)
+    expect(chip()).toBeNull()
+    expect(useGeneralSetting.getState()).toMatchObject({
+      disableReasoning: true,
+      reasoningBudget: level,
+    })
+    expect(screen.getByTestId('composer-attach')).toHaveFocus()
+    expectNoHorizontalOverflow(toolbar())
+  })
+
+  it('turns off unconditional LFM thinking from the chip and restores Low', async () => {
+    await page.viewport(1024, 720)
+    const model = {
+      ...cloudModel,
+      id: 'LiquidAI/LFM2.5-2.6B-Q4_K_M',
+      displayName: 'LFM2.5 2.6B',
+      reasoning: { supportsThinking: true, canDisable: false },
+    }
+    const local = {
+      ...cloudProvider,
+      provider: 'llamacpp-upstream',
+      models: [model],
+      settings: [],
+    }
+    useModelProvider.setState({
+      providers: [local],
+      selectedProvider: local.provider,
+      selectedModel: model,
+    })
+    useGeneralSetting.setState({ disableReasoning: false, reasoningBudget: 'low' })
+    render(withTranslations(<ChatInput standardLayout initialMessage />))
+    await act(async () => settle())
+    const effort = screen.getByTestId('composer-effort-trigger')
+    const chip = () => screen.queryByRole('button', { name: 'Turn off reasoning' })
+    expect(effort).toHaveTextContent('Low')
+    expect(chip()).toBeVisible()
+    fireEvent.click(chip()!.querySelector('svg:last-child')!)
+    expect(chip()).toBeNull()
+    expect(useGeneralSetting.getState().disableReasoning).toBe(true)
+    expect(effort).toHaveAccessibleName(/Off/)
+    fireEvent.click(effort)
+    fireEvent.click(await screen.findByRole('switch', { name: 'Reasoning' }))
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', 'Low')
+    expect(chip()).toBeVisible()
+    expectNoHorizontalOverflow(toolbar())
+  })
+
+  it('shows required reasoning without a dismiss action and clears it on a non-thinking model', async () => {
+    await page.viewport(1024, 720)
+    useModelProvider.setState({
+      selectedModel: {
+        ...cloudModel,
+        reasoning: { supportsThinking: true, canDisable: false },
+      },
+    })
+    useGeneralSetting.setState({ disableReasoning: true })
+    render(withTranslations(<ChatInput standardLayout initialMessage />))
+    await act(async () => settle())
+    expect(
+      screen.getByTitle('This model always uses reasoning')
+    ).toHaveTextContent('Reasoning')
+    expect(
+      screen.queryByRole('button', { name: 'Turn off reasoning' })
+    ).toBeNull()
+    fireEvent.click(screen.getByTestId('composer-effort-trigger'))
+    await screen.findByRole('slider')
+    expect(screen.queryByRole('switch', { name: 'Reasoning' })).toBeNull()
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'Escape' })
+    await act(async () => {
+      useModelProvider.setState({
+        selectedModel: {
+          ...cloudModel,
+          reasoning: { supportsThinking: false },
+        },
+      })
+      await settle()
+    })
+    expect(toolbar().querySelector('.composer-chip')).toBeNull()
+    expect(screen.queryByTestId('composer-effort-trigger')).toBeNull()
+    expect(useGeneralSetting.getState().disableReasoning).toBe(true)
+  })
+
+  it.each([280, 310, 460, 638, 720])(
+    'keeps the standard controls aligned with both chips at %i px',
+    async (width) => {
+      await page.viewport(1024, 720)
+      setFontSize(width < 400 ? XL_FONT_SIZE : DEFAULT_FONT_SIZE)
+      useMCPServers.setState({
+        mcpServers: { exa: { command: '', args: [], env: {}, active: true } },
+      })
+      useAppState.setState({
+        tools: [
+          { name: 'search', server: 'exa', description: '', inputSchema: {} },
+        ],
+      })
+      useModelProvider.setState({
+        selectedModel: {
+          ...cloudModel,
+          displayName: 'Qwen3.5 4B',
+          reasoning: { supportsThinking: true, canDisable: true },
+        },
+      })
+      useGeneralSetting.setState({
+        disableReasoning: false,
+        reasoningBudget: 'medium',
+      })
+      render(
+        withTranslations(
+          <AgentWorkspaceLayout
+            threadId="sample"
+            workspace={{ externalRoots: [] }}
+            onAddExternal={vi.fn()}
+            refreshKey={0}
+          >
+            <div className="chat-thread" style={{ width }}>
+              <ChatInput standardLayout initialMessage />
+            </div>
+          </AgentWorkspaceLayout>
+        )
+      )
+      await act(async () => settle())
+      const field = screen
+        .getByTestId('composer-attach')
+        .closest('.home-field')!
+        .getBoundingClientRect()
+      const mode = screen.getByRole('button', { name: /^(Manual|Auto)$/ })
+      const settings = screen.getByRole('button', {
+        name: 'Assistant settings',
+      })
+      const chips = toolbar().querySelectorAll('.composer-chip')
+      expect(chips).toHaveLength(2)
+      const first = mode.getBoundingClientRect()
+      const last = settings.getBoundingClientRect()
+      expect(first.top - field.bottom).toBeCloseTo(8, 0)
+      expect(first.left - field.left).toBeCloseTo(6, 0)
+      expect(field.right - last.right).toBeCloseTo(6, 0)
+      expect(getComputedStyle(mode).color).toBe(
+        getComputedStyle(settings).color
+      )
+      for (const control of [
+        mode,
+        settings,
+        ...chips,
+        pillShell(),
+        toolbar().querySelector('.composer-connectors')!,
+      ]) {
+        expect(control.getBoundingClientRect().height).toBe(28)
+      }
+      const end = chips[1].getBoundingClientRect()
+      const pill = pillShell().getBoundingClientRect()
+      expect(pill.top >= end.bottom + 3 || pill.left >= end.right + 7).toBe(
+        true
+      )
+      if (width === 720) expect(last.top).toBeCloseTo(first.top, 0)
+      expectNoHorizontalOverflow(toolbar())
+    }
+  )
+
+  afterEach(() => {
+    useGeneralSetting.setState({
+      disableReasoning: true,
+      reasoningBudget: 'medium',
+    })
+  })
+
+  it.each([360, 540, 1024])(
+    'keeps the context meter, model and settings clear at %i px',
+    async (width) => {
+      await page.viewport(width, 720)
+      await i18n.changeLanguage('ru')
+      setFontSize(XL_FONT_SIZE)
+      useThreads.setState({ currentThreadId: 'sample' })
+      useMessages.getState().setMessages('sample', [
+        {
+          ...convertUIMessageToThreadMessage(
+            {
+              id: 'usage',
+              role: 'assistant',
+              parts: [{ type: 'text', text: 'Hello' }],
+            },
+            'sample'
+          ),
+          metadata: { usage: { totalTokens: 2048 } },
+        },
+      ])
+      render(
+        withTranslations(
+          <AgentWorkspaceLayout
+            threadId="sample"
+            workspace={{ externalRoots: [] }}
+            onAddExternal={vi.fn()}
+            refreshKey={0}
+          >
+            <div className="chat-thread w-full px-3">
+              <ChatInput standardLayout showContext threadId="sample" />
+            </div>
+          </AgentWorkspaceLayout>
+        )
+      )
+      await act(async () => settle())
+      const meter = screen.getByRole('button', { name: /Context usage/ })
+      const settings = screen.getByRole('button', {
+        name: i18n.t('chat:runSettings.title'),
+      })
+      const pill = pillShell().getBoundingClientRect()
+      expect(meter.getBoundingClientRect().right).toBeLessThanOrEqual(
+        pill.left + 1
+      )
+      expect(pill.right).toBeLessThanOrEqual(
+        settings.getBoundingClientRect().left + 1
+      )
+      expectInViewport(settings)
+      expectNoHorizontalOverflow(toolbar())
+      // A required Reasoning chip is not a button. Include it when checking
+      // the entire leading group, which can wrap above the meter.
+      const gauge = meter.getBoundingClientRect()
+      const controls = toolbar().querySelectorAll(
+        '[data-approval-mode], .composer-connectors, .composer-chip'
+      )
+      expect(controls.length).toBeGreaterThan(0)
+      for (const control of controls) {
+        const box = control.getBoundingClientRect()
+        expect(
+          box.right <= gauge.left + 1 || box.bottom + 3 <= gauge.top,
+          name(control)
+        ).toBe(true)
+      }
+    }
+  )
+
+  const cases = [360, 1024, 1280].flatMap((width) =>
+    [DEFAULT_FONT_SIZE, XL_FONT_SIZE].flatMap((fontSize) =>
+      (['light', 'dark'] as const).map((theme) => ({ width, fontSize, theme }))
+    )
+  )
+
+  it.each(cases)(
+    'aligns the open chat at $width / $fontSize / $theme',
+    async ({ width, fontSize, theme }) => {
+      await page.viewport(width, 800)
+      setFontSize(fontSize)
+      setTheme(theme)
+      if (fontSize === XL_FONT_SIZE) await i18n.changeLanguage('ru')
+      useMCPServers.setState({
+        mcpServers: { exa: { command: '', args: [], env: {}, active: true } },
+      })
+      useAppState.setState({
+        tools: [
+          { name: 'search', server: 'exa', description: '', inputSchema: {} },
+        ],
+      })
+      useModelProvider.setState({
+        selectedModel: {
+          ...cloudModel,
+          reasoning: {
+            supportsThinking: true,
+            canDisable: true,
+            effortValues: [],
+          },
+        },
+      })
+      useGeneralSetting.setState({
+        disableReasoning: true,
+        reasoningBudget: 'off',
+      })
+      const title = 'Getting started with Atomic Chat'
+      render(
+        withTranslations(
+          <main className="app-shell flex">
+            {width >= 1024 && <aside className="w-[292px] shrink-0" />}
+            <ChatThreadLayout
+              threadId="sample"
+              title={fontSize === XL_FONT_SIZE ? title.repeat(10) : title}
+              composer={<ChatInput standardLayout threadId="sample" />}
+            >
+              <MessageItem
+                message={{
+                  id: 'question',
+                  role: 'user',
+                  parts: [
+                    {
+                      type: 'text',
+                      text: 'Let’s explore the Atomic Chat interface.',
+                    },
+                  ],
+                }}
+                isFirstMessage
+                isLastMessage={false}
+                status="ready"
+                onEdit={vi.fn()}
+              />
+              <MessageItem
+                message={{
+                  id: 'answer',
+                  role: 'assistant',
+                  parts: [
+                    {
+                      type: 'text',
+                      text: 'Use the sidebar to browse models, images, video, cloud providers, the local server and settings.',
+                    },
+                  ],
+                }}
+                isFirstMessage={false}
+                isLastMessage
+                status="ready"
+                onRegenerate={vi.fn()}
+              />
+            </ChatThreadLayout>
+          </main>
+        )
+      )
+      await act(async () => settle())
+      const attach = screen.getByTestId('composer-attach')
+      const field = attach.closest('.home-field')!.getBoundingClientRect()
+      const bubble = document.querySelector('.chat-user-bubble')!
+      const answer = document.querySelector('.thread-messages .markdown')!
+      expect(field.height).toBe(48)
+      expect(getComputedStyle(bubble).borderRadius).toBe('16px')
+      expect(bubble.getBoundingClientRect().right).toBeCloseTo(
+        field.right - 8,
+        0
+      )
+      expect(answer.getBoundingClientRect().left).toBeCloseTo(field.left + 8, 0)
+      expectInViewport(toolbar())
+      expectNoHorizontalOverflow(toolbar())
+      const open = async () => {
+        fireEvent.keyDown(attach, { key: 'Enter' })
+        const menu = await screen.findByRole('menu')
+        await act(async () => settle())
+        return menu
+      }
+      const menu = await open()
+      expectInViewport(menu)
+      expect(menu.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        field.top + 1
+      )
+      const [web, reasoning] = screen.getAllByRole('menuitemcheckbox')
+      expect(web).toHaveAttribute('aria-checked', 'true')
+      expect(reasoning).toHaveAttribute('aria-checked', 'false')
+      fireEvent.click(reasoning)
+      await act(async () => settle())
+      expect(reasoning).toHaveAttribute('aria-checked', 'true')
+      expect(useGeneralSetting.getState().reasoningBudget).toBe('medium')
+      fireEvent.keyDown(menu, { key: 'Escape' })
+      await act(async () => settle())
+      expectNoHorizontalOverflow(toolbar())
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: i18n.t('chat:composer.disableReasoning'),
+        })
+      )
+      expect(attach).toHaveFocus()
+      expect(useGeneralSetting.getState().disableReasoning).toBe(true)
+    }
+  )
+})
+
+describe('chat tabs and split panes', () => {
+  afterEach(() => {
+    useConversationLayout.setState({
+      ids: [],
+      split: null,
+      focusedSide: 'left',
+    })
+    useThreads.setState({ threads: {} })
+    useMessages.setState({ messages: {} })
+    usePrompt.getState().clearDraft('second')
+  })
+
+  it('reorders tabs by pointer and drops the active chat to the right while keeping the mode labels', async () => {
+    await page.viewport(1280, 800)
+    setFontSize(DEFAULT_FONT_SIZE)
+    const tabs = useConversationLayout.getState()
+    useThreads
+      .getState()
+      .setThreads(
+        ['first', 'second'].map((id) => ({ id, title: id }) as Thread)
+      )
+    tabs.open('first')
+    tabs.open('second')
+    useMessages.getState().setMessages('second', [])
+    render(
+      withTranslations(
+        <main className="app-shell flex h-screen">
+          <ChatThreadLayout
+            threadId="first"
+            title="First chat"
+            composer={<ChatInput standardLayout threadId="first" />}
+          >
+            <p>Active pane</p>
+          </ChatThreadLayout>
+        </main>
+      )
+    )
+    await act(async () => settle())
+    const first = screen.getByRole('button', { name: 'first' })
+    const second = screen.getByRole('button', { name: 'second' })
+    await userEvent.dragAndDrop(second, first, {
+      targetPosition: { x: 4, y: 12 },
+    })
+    expect(useConversationLayout.getState().ids).toEqual(['second', 'first'])
+    const content = screen.getByText('Active pane')
+    await userEvent.dragAndDrop(first, content, {
+      targetPosition: { x: content.clientWidth - 4, y: 6 },
+    })
+    await act(async () => settle())
+    expect(useConversationLayout.getState().split).toEqual({
+      left: 'second',
+      right: 'first',
+    })
+    const mode = screen.getByRole('button', { name: /^(Manual|Auto)$/ })
+    fireEvent.keyDown(mode, { key: 'Enter' })
+    expect(
+      await screen.findByRole('menuitem', { name: /^Manual / })
+    ).toBeVisible()
+    expect(screen.getByRole('menuitem', { name: /^Auto / })).toBeVisible()
+    await act(async () => settle())
+    expectNoHorizontalOverflow(screen.getByRole('menu'))
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    await act(async () => settle())
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Close tab for second' })
+    )
+    expect(useConversationLayout.getState().split).toBeNull()
+    expect(useConversationLayout.getState().ids).toEqual(['first'])
+    expect(useThreads.getState().threads.second).toBeDefined()
+  })
+
+  it.each([1024, 1280])(
+    'opens both panes from the tab menu at %s px and folds on narrow windows',
+    async (width) => {
+      await page.viewport(width, 800)
+      setFontSize(width === 1024 ? XL_FONT_SIZE : DEFAULT_FONT_SIZE)
+      setTheme(width === 1024 ? 'dark' : 'light')
+      const lay = useConversationLayout.getState()
+      const ids = ['first', 'second', 'third', 'fourth', 'agent']
+      useThreads.getState().setThreads(
+        ids.map(
+          (id) =>
+            ({
+              id,
+              title: id.repeat(10),
+              metadata: id === 'agent' ? { kind: 'agent' } : {},
+            }) as Thread
+        )
+      )
+      for (const id of ids) lay.open(id, id === 'agent')
+      usePrompt.getState().setDraft('second', 'A parked draft')
+      useMessages.getState().setMessages('second', [
+        convertUIMessageToThreadMessage(
+          {
+            id: 'answer',
+            role: 'assistant',
+            parts: [{ type: 'text', text: 'From the other chat' }],
+          },
+          'second'
+        ),
+      ])
+      render(
+        withTranslations(
+          <main className="app-shell flex h-screen">
+            <aside className="w-[292px] shrink-0" />
+            <ChatThreadLayout
+              threadId="first"
+              title="First chat"
+              composer={<ChatInput standardLayout threadId="first" />}
+            >
+              <p>Active pane</p>
+            </ChatThreadLayout>
+          </main>
+        )
+      )
+      await act(async () => settle())
+      const nav = screen.getByRole('navigation', { name: 'Open chats' })
+      expect(nav.querySelectorAll('[data-chat-tab-id]')).toHaveLength(4)
+      expectInViewport(screen.getByRole('button', { name: 'New Chat' }))
+      const tab = screen.getByRole('button', { name: 'second'.repeat(10) })
+      fireEvent.keyDown(tab, { key: 'F10', shiftKey: true })
+      fireEvent.click(
+        await screen.findByRole('menuitem', { name: 'Open on the right' })
+      )
+      await act(async () => settle())
+      expect(screen.getByText('From the other chat')).toBeVisible()
+      const other = screen.getByRole('button', { name: 'A parked draft' })
+      const active = document.querySelector<HTMLElement>('.split-active-pane')!
+      expect(other.getBoundingClientRect().left).toBeGreaterThan(
+        active.getBoundingClientRect().right
+      )
+      expectNoHorizontalOverflow(active)
+      expectNoHorizontalOverflow(toolbar())
+      expectNoHorizontalOverflow(document.body)
+      expect(screen.getAllByRole('textbox')).toHaveLength(1)
+      await page.viewport(800, 800)
+      await act(async () => settle())
+      expect(screen.queryByText('From the other chat')).toBeNull()
+      await page.viewport(width, 800)
+      await act(async () => settle())
+      fireEvent.click(screen.getAllByRole('button', { name: 'Close pane' })[1])
+      expect(screen.queryByText('From the other chat')).toBeNull()
+      expect(useConversationLayout.getState().ids).toEqual(ids)
+      expect(usePrompt.getState().getDraft('second')).toBe('A parked draft')
+    }
+  )
+})
+
+describe('reading tools in the active chat', () => {
+  it.each([
+    { width: 1024, font: XL_FONT_SIZE, theme: 'dark' as const },
+    { width: 1280, font: DEFAULT_FONT_SIZE, theme: 'light' as const },
+  ])(
+    'finds and quotes rendered text at $width px',
+    async ({ width, font, theme }) => {
+      await page.viewport(width, 800)
+      setFontSize(font)
+      setTheme(theme)
+      const onQuote = vi.fn()
+      const clear = vi.fn()
+      const passage = 'Long selection '.repeat(60)
+      const { container } = render(
+        withTranslations(
+          <main className="app-shell flex h-screen">
+            <aside className="w-[292px] shrink-0" data-message-id="other">
+              <p data-chat-selectable>Review notes</p>
+            </aside>
+            <ChatThreadLayout
+              threadId="reading"
+              title="Reading"
+              onQuote={onQuote}
+              composer={
+                <ChatInput
+                  standardLayout
+                  threadId="reading"
+                  quotedReply={{ text: passage, messageId: 'earlier' }}
+                  onClearQuote={clear}
+                />
+              }
+            >
+              <MessageItem
+                message={{
+                  id: 'question',
+                  role: 'user',
+                  metadata: {
+                    quoted_reply: {
+                      text: 'Review notes',
+                      messageId: 'earlier',
+                    },
+                  },
+                  parts: [
+                    { type: 'text', text: '> Review notes\n\nWhat next?' },
+                  ],
+                }}
+                isFirstMessage
+                isLastMessage={false}
+                status="ready"
+              />
+              <MessageItem
+                message={{
+                  id: 'answer',
+                  role: 'assistant',
+                  parts: [
+                    {
+                      type: 'text',
+                      text: 'A **review** example.\n\n- [ ] Review notes\n- [x] Done',
+                    },
+                  ],
+                }}
+                chatThreadId="reading"
+                isFirstMessage={false}
+                isLastMessage
+                status="ready"
+                isAnimating={false}
+              />
+            </ChatThreadLayout>
+          </main>
+        )
+      )
+      await act(async () => settle())
+      expect(container.querySelector('.chat-user-quote')).toHaveTextContent(
+        'Review notes'
+      )
+      expect(screen.getByText('What next?')).toBeVisible()
+      expect(
+        container.querySelector('[data-composer-quote] p')!.clientHeight
+      ).toBeLessThanOrEqual(40)
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Remove quoted text' })
+      )
+      expect(clear).toHaveBeenCalledOnce()
+      const task = screen.getByRole('checkbox', { name: 'Review notes' })
+      fireEvent.click(task)
+      expect(task).toBeChecked()
+      fireEvent.click(task)
+      const field = screen.getByTestId('chat-input')
+      field.focus()
+      fireEvent.keyDown(document, { key: 'f', ctrlKey: true, shiftKey: true })
+      expect(container.querySelector('[data-chat-find-input]')).toBeNull()
+      fireEvent.keyDown(document, { key: 'f', metaKey: true })
+      const find = screen.getByRole('textbox', { name: 'Find in conversation' })
+      expect(find).toHaveFocus()
+      fireEvent.change(find, { target: { value: 'review notes' } })
+      await act(async () => settle())
+      expect(screen.getByText('1/2')).toBeVisible()
+      expectNoHorizontalOverflow(screen.getByRole('search'))
+      expectNoHorizontalOverflow(
+        container.querySelector<HTMLElement>('.split-active-pane')!
+      )
+      await userEvent.keyboard('{Enter}')
+      expect(screen.getByText('2/2')).toBeVisible()
+      await userEvent.keyboard('{Shift>}{Enter}{/Shift}')
+      expect(screen.getByText('1/2')).toBeVisible()
+      fireEvent.click(screen.getByRole('button', { name: 'Previous match' }))
+      expect(screen.getByText('2/2')).toBeVisible()
+      fireEvent.keyDown(find, { key: 'Escape' })
+      expect(find.isConnected).toBe(false)
+      expect(field).toHaveFocus()
+      await act(async () => settle())
+      const range = document.createRange()
+      range.selectNodeContents(screen.getByText('review'))
+      window.getSelection()!.removeAllRanges()
+      window.getSelection()!.addRange(range)
+      fireEvent(document, new Event('selectionchange'))
+      const ask = await screen.findByRole('button', { name: 'Ask about this' })
+      expectInViewport(ask)
+      fireEvent.click(ask)
+      expect(onQuote).toHaveBeenCalledWith({
+        text: 'review',
+        messageId: 'answer',
+      })
+      expect(field).toHaveFocus()
+    }
+  )
 })

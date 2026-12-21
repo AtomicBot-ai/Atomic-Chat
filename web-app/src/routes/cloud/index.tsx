@@ -5,8 +5,7 @@ import {
   useNavigate,
   useSearch,
 } from '@tanstack/react-router'
-import { IconRefresh } from '@tabler/icons-react'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Refresh } from '@/components/icons/providers'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { route } from '@/constants/routes'
@@ -332,17 +331,15 @@ export function CloudPage() {
   const selectedConnected = selected ? isProviderConnected(selected) : false
 
   return (
-    <div className="flex h-svh w-full flex-col">
+    <div className="management-page provider-page remote-providers flex h-svh w-full min-w-0 flex-col">
       <HeaderPage>
         <div
           className={cn(
-            'flex items-center justify-between w-full mr-2 pr-3',
+            'flex w-full min-w-0 items-center justify-between gap-3',
             !IS_MACOS && 'pr-30'
           )}
         >
-          <span className="font-medium text-base font-studio">
-            {t('cloud:title')}
-          </span>
+          <h1 className="management-title">{t('cloud:title')}</h1>
           <div className="relative z-50 flex shrink-0 items-center gap-2">
             <Button
               variant="outline"
@@ -364,7 +361,7 @@ export function CloudPage() {
                   : t('providers:registry.neverUpdated')
               }
             >
-              <IconRefresh
+              <Refresh
                 size={16}
                 className={cn(registryLoading && 'animate-spin')}
               />
@@ -401,10 +398,11 @@ export function CloudPage() {
               selected={selected?.provider}
               onSelect={openProvider}
               catalogRef={catalogRef}
-              className={cn(
-                '@max-[58em]/cloud:border-r-0',
-                pane === 'configuration' && '@max-[58em]/cloud:hidden'
-              )}
+              className={
+                pane === 'configuration'
+                  ? '@max-[58em]/cloud:hidden'
+                  : undefined
+              }
             />
             <div
               className={cn(
@@ -432,10 +430,7 @@ export function CloudPage() {
               >
                 <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
                   {selectedModelName && selected && (
-                    <div
-                      role="status"
-                      className="rounded-lg border border-border bg-secondary/30 px-4 py-3"
-                    >
+                    <div role="status" className="management-panel px-4 py-3">
                       <p className="truncate text-sm font-medium">
                         {selectedModelName}
                       </p>

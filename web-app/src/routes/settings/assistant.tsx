@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { route } from '@/constants/routes'
 import { useState } from 'react'
 
+import { ChatPreferences } from '@/containers/ChatPreferences'
 import { useAssistant } from '@/hooks/useAssistant'
 
 import HeaderPage from '@/containers/HeaderPage'
@@ -85,6 +86,7 @@ function AssistantContent() {
       <div className="flex h-[calc(100%-var(--page-header-height))]">
         <div className="flex size-full">
           <div className="flex flex-col gap-4 p-4 pt-4 w-full overflow-y-auto">
+            <ChatPreferences />
             {/* Default Assistant */}
             <Card>
               <CardItem

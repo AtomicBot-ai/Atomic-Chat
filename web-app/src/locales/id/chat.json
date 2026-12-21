@@ -1,4 +1,37 @@
 {
+  "runSettings": {
+    "openInModels": "Buka di Model",
+    "title": "Pengaturan asisten",
+    "open": "Buka pengaturan asisten",
+    "close": "Tutup pengaturan asisten",
+    "assistant": "Asisten",
+    "assistantScope": "Instruksi dan pengaturan sampling disimpan untuk asisten ini.",
+    "modelScope": "Perubahan berlaku untuk model lokal yang dipilih."
+  },
+  "workspacePreview": {
+    "code": "Kode"
+  },
+  "tabs": {
+    "label": "Obrolan terbuka",
+    "moveEarlier": "Geser tab ke awal",
+    "moveLater": "Geser tab ke akhir",
+    "closeSingle": "Tutup tab",
+    "close": "Tutup tab “{{title}}”",
+    "closePane": "Tutup panel",
+    "dropLeft": "Buka di kiri",
+    "dropRight": "Buka di kanan",
+    "historyUnavailable": "Percakapan ini tidak dapat dimuat."
+  },
+  "composer": {
+    "add": "Tambahkan",
+    "file": "File",
+    "webSearch": "Cari di web",
+    "disableWebSearch": "Nonaktifkan pencarian web",
+    "disableReasoning": "Nonaktifkan penalaran",
+    "reasoningRequired": "Model ini selalu menggunakan penalaran",
+    "searchNotConfigured": "Hubungkan penyedia pencarian di Pengaturan",
+    "searchUnsupported": "Pilih model yang mendukung alat"
+  },
   "githubStar": {
     "title": "Suka Atomic Chat?",
     "description": "Bintang Anda membantu orang lain menemukan proyek ini.",
@@ -26,9 +59,18 @@
   },
   "agentWorkspace": {
     "workingDirectory": "Direktori kerja",
-    "choose": "Pilih folder"
+    "choose": "Pilih folder",
+    "projectFiles": "File proyek",
+    "openFiles": "Buka panel file",
+    "closeFiles": "Tutup panel file",
+    "expandFolder": "Perluas {{name}}",
+    "collapseFolder": "Ciutkan {{name}}",
+    "directoryUnavailable": "Folder tidak dapat dimuat. Segarkan daftar dan coba lagi."
   },
   "welcome": "Hai, apa kabar?",
+  "moreMessageActions": "Tindakan pesan lainnya",
+  "confirmMessageDeletion": "Hapus pesan ini? Tindakan ini tidak dapat dibatalkan.",
+  "homeHeading": "Apa yang bisa kita selesaikan bersama?",
   "description": "Ada yang bisa saya bantu hari ini?",
   "temporaryChat": "Obrolan Sementara",
   "temporaryChatDescription": "Mulai percakapan sementara yang tidak akan disimpan ke riwayat obrolan Anda.",

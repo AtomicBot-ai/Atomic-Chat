@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { fs } from '@janhq/core'
 import {
+  IconCode,
+  IconEye,
   IconExternalLink,
   IconFileOff,
   IconFolderOpen,
@@ -105,7 +107,9 @@ async function previewPath(source: AttachmentPreviewSource) {
 function OpenPreviewButton({
   source,
   variant = 'outline',
+  compact = false,
 }: {
+  compact?: boolean
   source: AttachmentPreviewSource
   variant?: 'outline' | 'ghost'
 }) {
@@ -121,9 +125,15 @@ function OpenPreviewButton({
     }
   }
   return (
-    <Button variant={variant} size="sm" onClick={open}>
+    <Button
+      variant={variant}
+      size={compact ? 'icon-sm' : 'sm'}
+      onClick={open}
+      aria-label={t('attachmentPreview.open')}
+      title={t('attachmentPreview.open')}
+    >
       <IconExternalLink className="size-4" />
-      {t('attachmentPreview.open')}
+      {!compact && t('attachmentPreview.open')}
     </Button>
   )
 }
@@ -285,7 +295,7 @@ export function AttachmentPreviewBody({
         <video
           src={src}
           controls
-          autoPlay={!source.workspace}
+          autoPlay={!docked && !source.workspace}
           playsInline
           preload="metadata"
           className={cn(
@@ -343,24 +353,40 @@ export function AttachmentPreviewBody({
           <HtmlArtifact code={text} fill className="min-h-0 flex-1" />
         ) : (
           <>
-            <div className="flex shrink-0 items-center gap-1 border-b bg-muted/50 px-2 py-1">
+            <div className="@container/preview flex shrink-0 items-center gap-1 border-b bg-muted/50 px-2 py-1">
               {kind === 'markdown' && (
                 <>
                   <Button
                     size="sm"
                     variant={showSource ? 'ghost' : 'secondary'}
+                    title={t('common:preview')}
+                    aria-label={t('common:preview')}
                     aria-pressed={!showSource}
                     onClick={() => setShowSource(false)}
                   >
-                    {t('common:preview')}
+                    <IconEye
+                      className="size-4 @sm/preview:hidden"
+                      aria-hidden
+                    />
+                    <span className="hidden @sm/preview:inline">
+                      {t('common:preview')}
+                    </span>
                   </Button>
                   <Button
                     size="sm"
                     variant={showSource ? 'secondary' : 'ghost'}
+                    title={t('workspacePreview.code')}
+                    aria-label={t('workspacePreview.code')}
                     aria-pressed={showSource}
                     onClick={() => setShowSource(true)}
                   >
-                    Code
+                    <IconCode
+                      className="size-4 @sm/preview:hidden"
+                      aria-hidden
+                    />
+                    <span className="hidden @sm/preview:inline">
+                      {t('workspacePreview.code')}
+                    </span>
                   </Button>
                 </>
               )}
@@ -375,7 +401,14 @@ export function AttachmentPreviewBody({
                 <RenderMarkdown content={text} />
               </div>
             ) : (
-              <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words bg-muted/10 p-5 font-mono text-xs leading-relaxed select-text">
+              <pre
+                className={cn(
+                  'min-h-0 flex-1 overflow-auto whitespace-pre-wrap font-mono leading-relaxed select-text',
+                  docked
+                    ? 'wrap-anywhere px-4 py-3.5 text-[13px]'
+                    : 'break-words bg-muted/10 p-5 text-xs'
+                )}
+              >
                 {text}
               </pre>
             )}
@@ -385,6 +418,40 @@ export function AttachmentPreviewBody({
     )
   }
   return <Notice action={openAction}>{t('attachmentPreview.failed')}</Notice>
+}
+
+export function AttachmentPreviewActions({
+  source,
+  compact,
+}: {
+  compact?: boolean
+  source: AttachmentPreviewSource
+}) {
+  const { t } = useTranslation('chat')
+  const serviceHub = useServiceHub()
+  if (!(source.path || source.workspace) || !isPlatformTauri()) return null
+  const revealFile = async () => {
+    try {
+      const resolved = await previewPath(source)
+      if (resolved) await serviceHub.opener().revealItemInDir(resolved)
+    } catch (error) {
+      console.error('Failed to reveal attachment:', error)
+    }
+  }
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        onClick={revealFile}
+        aria-label={t('attachmentPreview.showInFolder')}
+        title={t('attachmentPreview.showInFolder')}
+      >
+        <IconFolderOpen className="size-4" />
+      </Button>
+      <OpenPreviewButton source={source} variant="ghost" compact={compact} />
+    </div>
+  )
 }
 
 type AttachmentPreviewDialogProps = {
@@ -400,8 +467,6 @@ export function AttachmentPreviewDialog({
   source,
   onClose,
 }: AttachmentPreviewDialogProps) {
-  const { t } = useTranslation('chat')
-  const serviceHub = useServiceHub()
   const kind = useMemo(
     () =>
       source
@@ -414,17 +479,6 @@ export function AttachmentPreviewDialog({
     [source]
   )
 
-  const path = source?.path
-  const canOpen = Boolean(path || source?.workspace) && isPlatformTauri()
-  const revealFile = async () => {
-    if (!source) return
-    try {
-      const resolved = await previewPath(source)
-      if (resolved) await serviceHub.opener().revealItemInDir(resolved)
-    } catch (error) {
-      console.error('Failed to reveal attachment:', error)
-    }
-  }
   const ext = source
     ? attachmentPreviewExtension(source.name, source.fileType).toUpperCase()
     : ''
@@ -449,20 +503,7 @@ export function AttachmentPreviewDialog({
               </DialogDescription>
             )}
           </div>
-          {canOpen && (
-            <div className="flex shrink-0 items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={revealFile}
-                aria-label={t('attachmentPreview.showInFolder')}
-                title={t('attachmentPreview.showInFolder')}
-              >
-                <IconFolderOpen className="size-4" />
-              </Button>
-              {source && <OpenPreviewButton source={source} variant="ghost" />}
-            </div>
-          )}
+          {source && <AttachmentPreviewActions source={source} />}
         </div>
         <div className="min-h-0 flex-1">
           {source && (

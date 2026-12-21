@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { route } from '@/constants/routes'
 
 import { useEffect, useMemo, useState, useRef } from 'react'
-import { IconDownload } from '@tabler/icons-react'
+import { Download } from '@/components/icons/setup'
 import { Button } from '@/components/ui/button'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useExportLogs } from '@/hooks/useExportLogs'
@@ -108,7 +108,7 @@ function LogsViewer() {
           disabled={exporting}
           onClick={() => void exportLogs()}
         >
-          <IconDownload className="text-muted-foreground" />
+          <Download size={16} className="text-muted-foreground" />
           {t('logs:export')}
         </Button>
       </div>

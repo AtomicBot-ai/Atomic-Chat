@@ -2,7 +2,17 @@
 @import 'tw-animate-css';
 @import 'katex/dist/katex.min.css';
 @import '@/styles/font.css';
+@import '@/styles/chat-home.css';
+@import '@/styles/navigation.css';
+@import '@/styles/settings.css';
+@import '@/styles/account.css';
+@import '@/styles/management.css';
+@import '@/styles/providers.css';
 @import '@/styles/markdown.css';
+@import '@/styles/chat-thread.css';
+@import '@/styles/chat-reading.css';
+@import '@/styles/workspace-preview.css';
+@import '@/styles/chat-tabs.css';
 @source '../node_modules/streamdown/dist/**/*.js';
 
 @custom-variant dark (&:is(.dark *));
@@ -379,6 +389,10 @@
   overflow: hidden;
   --app-content-height: calc(100svh - var(--window-titlebar-height));
 }
+.app-shell[data-onboarding='true'] {
+  padding: 0;
+  --app-content-height: 100svh;
+}
 .app-shell .h-svh {
   height: var(--app-content-height);
 }
@@ -446,12 +460,4 @@
   .sidebar-thread-row:is(:hover, :focus-within, [data-menu-open]) [data-input-badge] {
     @apply sr-only;
   }
-}
-
-/* The title bar row is 42px; its sidebar toggle matches the 28px new-chat
- * control beside it. */
-.app-shell [data-window-titlebar] [data-sidebar='trigger'][data-size] {
-  width: 1.75rem;
-  height: 1.75rem;
-  min-height: 1.75rem;
 }

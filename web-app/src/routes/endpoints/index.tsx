@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
 import cloneDeep from 'lodash/cloneDeep'
-import { Network, Plus } from 'lucide-react'
+import { Network, Plus } from '@/components/icons/providers'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -325,17 +325,15 @@ export function EndpointsPage() {
   }
 
   return (
-    <div className="flex h-svh w-full flex-col">
+    <div className="management-page provider-page remote-providers flex h-svh w-full min-w-0 flex-col">
       <HeaderPage>
         <div
           className={cn(
-            'flex items-center justify-between w-full mr-2 pr-3',
+            'flex w-full min-w-0 items-center justify-between gap-3',
             !IS_MACOS && 'pr-30'
           )}
         >
-          <h1 className="font-medium text-base font-studio">
-            {t('endpoints:title')}
-          </h1>
+          <h1 className="management-title">{t('endpoints:title')}</h1>
           {endpoints.length > 0 && (
             <Button
               size="sm"
@@ -422,7 +420,7 @@ export function EndpointsPage() {
           if (!open) setRemoving(null)
         }}
       >
-        <DialogContent>
+        <DialogContent className="provider-dialog">
           <DialogHeader>
             <DialogTitle>
               {t('endpoints:remove.title', {

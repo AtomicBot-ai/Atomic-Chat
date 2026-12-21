@@ -1,3 +1,4 @@
+import { settingsSectionSearch } from '@/lib/settings-navigation'
 import { createFileRoute } from '@tanstack/react-router'
 
 import { route } from '@/constants/routes'
@@ -8,6 +9,7 @@ import { cn } from '@/lib/utils'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const Route = createFileRoute(route.settings.media as any)({
+  validateSearch: settingsSectionSearch,
   component: MediaSettingsContent,
 })
 

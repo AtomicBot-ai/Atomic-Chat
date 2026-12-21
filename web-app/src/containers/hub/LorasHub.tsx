@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { Button } from '@/components/ui/button'
-import { formatBytes } from '@/lib/downloadFormat'
+import { IconPuzzle, IconX } from '@tabler/icons-react'
+import { HubNoResults } from './HubSearch'
+import { HubAddonRow } from './HubAddonRow'
 import {
   loras,
   loraError,
@@ -9,7 +11,6 @@ import {
   type Lora,
   type LoraInventory,
 } from '@/services/loras'
-import { HuggingFaceRepoLink } from './HuggingFaceRepoLink'
 import { ImportLora } from './ImportLora'
 import { HubSearchToolbar } from './HubSearchToolbar'
 export function LorasHub({
@@ -149,15 +150,15 @@ export function LorasHub({
       {modelFilter && (
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           className="max-w-full"
           aria-label={t('hub:drafters.clear')}
           onClick={onClear}
         >
           <span className="truncate" title={modelFilter}>
             {t('hub:drafters.for', { model: modelFilter })}
-          </span>{' '}
-          ×
+          </span>
+          <IconX aria-hidden="true" />
         </Button>
       )}
       {(error || partial) && (
@@ -169,7 +170,7 @@ export function LorasHub({
         </p>
       )}
       {!!rows.length && (
-        <ul className="divide-y divide-border rounded-lg border border-border">
+        <ul className="hub-addon-list">
           {rows.map((row) => {
             const installed = inventory.files.some(
               (f) => f.sha256 === row.sha256
@@ -179,30 +180,24 @@ export function LorasHub({
             )
             const action = job ? 'cancel' : installed ? 'remove' : 'install'
             return (
-              <li
+              <HubAddonRow
                 key={row.sha256}
-                className="flex flex-wrap items-center gap-3 p-3"
+                icon={<IconPuzzle size={16} />}
+                name={row.repo ?? row.file}
+                repo={row.repo}
+                size={row.size}
+                details={
+                  <>
+                    <span className="hub-addon-filename" title={row.file}>
+                      {row.source === 'local' ? t('hub:loras.local') : row.file}
+                    </span>
+                    <span>
+                      {t('hub:loras.' + row.mode)} ·{' '}
+                      {t('hub:drafters.for', { model: row.target })}
+                    </span>
+                  </>
+                }
               >
-                <div className="min-w-0 flex-[1_1_12rem]">
-                  <div
-                    className="truncate text-sm font-medium"
-                    title={row.repo ?? row.file}
-                  >
-                    {row.repo ?? row.file}
-                  </div>
-                  <div
-                    className="truncate text-xs text-muted-foreground"
-                    title={row.source === 'local' ? undefined : row.file}
-                  >
-                    {row.source === 'local' ? t('hub:loras.local') : row.file}
-                  </div>
-                  <div className="break-words text-xs text-muted-foreground">
-                    {t('hub:loras.' + row.mode)} ·{' '}
-                    {t('hub:drafters.for', { model: row.target })} ·{' '}
-                    {formatBytes(row.size)}
-                  </div>
-                </div>
-                {row.repo && <HuggingFaceRepoLink repo={row.repo} />}
                 {job && (
                   <span className="text-xs tabular-nums">
                     {Math.round(job.percent)}%
@@ -210,7 +205,7 @@ export function LorasHub({
                 )}
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant={installed && !job ? 'ghost' : 'secondary'}
                   disabled={pending[row.sha256] && !job}
                   onClick={() => void act(row.sha256, action)}
                 >
@@ -222,13 +217,16 @@ export function LorasHub({
                         : 'hub:drafters.download'
                   )}
                 </Button>
-              </li>
+              </HubAddonRow>
             )
           })}
         </ul>
       )}
       {!rows.length && !searching && !error && (
-        <p className="py-8 text-center text-sm">{t('hub:loras.empty')}</p>
+        <HubNoResults
+          message={t('hub:loras.empty')}
+          onClearSearch={q && onQuery ? () => onQuery('') : undefined}
+        />
       )}
     </>
   )
@@ -257,7 +255,7 @@ export function LorasHub({
         showImport={false}
         busy={searching}
       />
-      <div className="min-w-0 space-y-3 overflow-y-auto p-4">{content}</div>
+      <div className="hub-addon-results">{content}</div>
     </div>
   )
 }

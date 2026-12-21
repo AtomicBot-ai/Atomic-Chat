@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { Button } from '@/components/ui/button'
@@ -15,10 +16,12 @@ export function LoraPicker({
   model,
   mode,
   disabled = false,
+  inPopover = false,
 }: {
   model: string
   mode: LoraMode
   disabled?: boolean
+  inPopover?: boolean
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -56,7 +59,7 @@ export function LoraPicker({
     }
   }, [mode, model, version, attempt])
   async function select(value: string) {
-    if (!choices || busy) return
+    if (!choices || disabled || busy || (choices.adapterId ?? '') === value) return
     setBusy(true)
     setError('')
     try {
@@ -69,15 +72,24 @@ export function LoraPicker({
     }
   }
   return (
-    <div className="min-w-0 space-y-1">
+    <div className={inPopover ? 'grid min-w-0 gap-2' : 'min-w-0 space-y-1'}>
       <div className="flex flex-wrap items-center justify-between gap-x-2">
         <label htmlFor={id} className="text-sm text-muted-foreground">
           LoRA
         </label>
         <Button
           variant="link"
+          aria-label={
+            inPopover
+              ? t('chat:runSettings.openInModels') + ' · LoRA'
+              : undefined
+          }
           size="sm"
-          className="h-auto px-0 text-xs"
+          className={
+            inPopover
+              ? 'min-h-8 px-0 text-xs text-foreground'
+              : 'h-auto px-0 text-xs'
+          }
           onClick={() =>
             void navigate({
               to: route.hub.index,
@@ -90,25 +102,33 @@ export function LoraPicker({
             })
           }
         >
-          {t('hub:loras.find')}
+          {t(inPopover ? 'chat:runSettings.openInModels' : 'hub:loras.find')}
         </Button>
       </div>
-      <select
-        id={id}
-        className="h-8 w-full min-w-0 truncate rounded-md border border-input bg-background px-2 text-sm"
-        disabled={disabled || busy || !choices?.files.length}
-        value={choices?.adapterId ?? ''}
-        onChange={(e) => void select(e.target.value)}
-      >
-        <option value="">
-          {t(choices || error ? 'hub:loras.none' : 'common:loading')}
-        </option>
-        {choices?.files.map((row) => (
-          <option key={row.sha256} value={row.sha256}>
-            {row.repo ?? t('hub:loras.local')} · {row.file}
+      <div className="relative">
+        <select
+          id={id}
+          className="assistant-settings-field h-8 w-full min-w-0 truncate rounded-md border border-input bg-background px-2 text-sm"
+          disabled={disabled || busy || !choices?.files.length}
+          value={choices?.adapterId ?? ''}
+          onChange={(e) => void select(e.target.value)}
+        >
+          <option value="">
+            {t(choices || error ? 'hub:loras.none' : 'common:loading')}
           </option>
-        ))}
-      </select>
+          {choices?.files.map((row) => (
+            <option key={row.sha256} value={row.sha256}>
+              {row.repo ?? t('hub:loras.local')} · {row.file}
+            </option>
+          ))}
+        </select>
+        {(inPopover || mode !== 'chat') && (
+          <ChevronDown
+            aria-hidden
+            className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+          />
+        )}
+      </div>
       {busy && (
         <p role="status" className="text-xs">
           {t('hub:drafters.applying')}

@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { page } from '@vitest/browser/context'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -80,8 +80,8 @@ function Shell() {
 /** The search field, the list it heads, and the region holding both panes. */
 function panes(container: HTMLElement) {
   const search = container.querySelector('input') as HTMLInputElement
-  const list = search.closest('.rounded-lg.border') as HTMLElement
-  const region = list.closest('.gap-3') as HTMLElement
+  const list = search.closest('.management-panel') as HTMLElement
+  const region = list.closest('[data-layout]') as HTMLElement
   return { search, list, region }
 }
 
@@ -113,23 +113,51 @@ beforeEach(() => {
   useApiServerLog.getState().hydrate([])
 })
 
+it('fades in the pane on opening and settles immediately when switching requests', async () => {
+  await page.viewport(1280, 740)
+  const { container } = render(<Shell />)
+  act(() => {
+    useApiServerLog.getState().applyBatch([
+      { t: 'start', entry: request('b', 'embeddings') },
+      { t: 'start', entry: request('a', 'chat/completions') },
+    ])
+  })
+  await act(() => settle(container))
+  const { region } = panes(container)
+
+  fireEvent.click(screen.getByText('/chat/completions'))
+  const details = region.children[1] as HTMLElement
+  const [entrance] = details.getAnimations()
+  expect(entrance?.effect?.getTiming().duration).toBe(140)
+  entrance.pause()
+  entrance.currentTime = 35
+  expect(Number(getComputedStyle(details).opacity)).toBeLessThan(1)
+
+  fireEvent.click(screen.getByText('/embeddings'))
+  expect(region.children[1]).toBe(details)
+  expect(details).toHaveTextContent('/embeddings')
+  expect(getComputedStyle(details).opacity).toBe('1')
+  expect(details.getAnimations()).toHaveLength(0)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Close request details' }))
+  expect(region.children).toHaveLength(1)
+  fireEvent.click(screen.getByText('/chat/completions'))
+  expect(
+    region.children[1].getAnimations()[0]?.effect?.getTiming().duration
+  ).toBe(140)
+})
+
 describe.each(['light', 'dark'] as const)(
   'Server → Activity, %s theme',
   (theme) => {
-    // 1024 px with the sidebar open is the app's minimum window. The list and
-    // the details sit side by side only where both have room: 1280 px at
-    // Medium; Extra Large stacks there too.
-    const cases = [1024, 1280].flatMap((width) =>
-      [DEFAULT_FONT_SIZE, XL_FONT_SIZE].map((fontSize) => ({
-        width,
-        fontSize,
-        stacked: width === 1024 || fontSize === XL_FONT_SIZE,
-      }))
+    // Measure the actual page column with the sidebar open.
+    const cases = [1024, 1280, 1440].flatMap((width) =>
+      [DEFAULT_FONT_SIZE, XL_FONT_SIZE].map((fontSize) => ({ width, fontSize }))
     )
 
     it.each(cases)(
       'keeps the search legible and holds no empty details column at $width px / $fontSize',
-      async ({ width, fontSize, stacked }) => {
+      async ({ width, fontSize }) => {
         await page.viewport(width, 740)
         setTheme(theme)
         setFontSize(fontSize)
@@ -142,21 +170,14 @@ describe.each(['light', 'dark'] as const)(
         expectPlaceholderLegible(search)
         expectNoHorizontalOverflow(region)
 
-        if (stacked) {
-          // No request, so nothing to inspect: the list has the whole width.
-          expect(box(list).width).toBeCloseTo(box(region).width, 0)
-          expect(region.textContent).not.toContain('Select a request')
-        } else {
-          expect(box(list).width).toBeLessThanOrEqual(380.5)
-          const details = region.children[1] as HTMLElement
-          expect(box(details).left).toBeGreaterThan(box(list).right)
-        }
+        expect(box(list).width).toBeCloseTo(box(region).width, 0)
+        expect(region.children).toHaveLength(1)
       }
     )
 
     it.each(cases)(
       'shows a selected request under or beside the list at $width px / $fontSize',
-      async ({ width, fontSize, stacked }) => {
+      async ({ width, fontSize }) => {
         await page.viewport(width, 740)
         setTheme(theme)
         setFontSize(fontSize)
@@ -174,13 +195,30 @@ describe.each(['light', 'dark'] as const)(
         const { search, list, region } = panes(container)
         expectPlaceholderLegible(search)
         expectNoHorizontalOverflow(region)
-        // The first request is selected on arrival; its details are shown.
+        expect(region.children).toHaveLength(1)
+        const chart = screen.getByRole('img', {
+          name: /Requests per 15 seconds/,
+        })
+        expectFits(chart, region.parentElement!)
+        expectNoHorizontalOverflow(chart)
+        expect(box(chart.lastElementChild!).height).toBeCloseTo(
+          box(chart).height,
+          0
+        )
+        expect(box(chart.firstElementChild!).height).toBe(0)
+        fireEvent.click(screen.getByText('/chat/completions'))
         const details = region.children[1] as HTMLElement
         expect(details.textContent).toContain('/chat/completions')
         expectFits(details, region)
         expect(box(details).height).toBeCloseTo(box(list).height, 0)
 
-        if (stacked) {
+        const layout = region.dataset.layout
+        const textSize = parseFloat(getComputedStyle(region).fontSize)
+        const roomForDetails = region.getBoundingClientRect().width - 392 - 34
+        expect(layout).toBe(
+          roomForDetails < 30 * textSize ? 'stacked' : 'split'
+        )
+        if (layout === 'stacked') {
           expect(box(details).top).toBeGreaterThan(box(list).bottom)
           expect(box(list).width).toBeCloseTo(box(region).width, 0)
           expect(box(details).width).toBeCloseTo(box(region).width, 0)

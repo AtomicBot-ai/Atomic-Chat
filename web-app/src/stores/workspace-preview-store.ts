@@ -38,6 +38,7 @@ type WorkspacePreviewState = {
   }) => void
   openPlan: (tab: WorkspacePlanPreviewTab) => void
   openArtifact: (name?: string) => void
+  selectTab: (id: string) => void
   closeTab: (id: string) => void
   removeArtifact: () => void
   reset: () => void
@@ -88,7 +89,7 @@ export const useWorkspacePreviewStore = create<WorkspacePreviewState>()(
           relativePath,
           name: fileName(relativePath),
         }
-        const fileIndex = state.tabs.findIndex((tab) => tab.kind === 'file')
+        const fileIndex = state.tabs.findIndex((tab) => tab.id === id)
 
         return {
           tabs:
@@ -123,6 +124,10 @@ export const useWorkspacePreviewStore = create<WorkspacePreviewState>()(
         }
       })
     },
+    selectTab: (id) =>
+      set((state) =>
+        state.tabs.some((tab) => tab.id === id) ? { activeTabId: id } : state
+      ),
     closeTab: (id) => {
       set((state) => withoutTab(state.tabs, id, state.activeTabId))
     },

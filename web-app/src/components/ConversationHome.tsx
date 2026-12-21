@@ -1,6 +1,6 @@
 import type { ThreadFolder } from '@/services/projects/types'
 import type { ReactNode } from 'react'
-import { LazyAtomicLogo } from '@/components/LazyAtomicLogo'
+import { ConversationTabs } from '@/containers/ConversationTabs'
 import ConversationHeader from '@/components/ConversationHeader'
 import { TaskWorkspacePicker } from '@/containers/TaskWorkspacePicker'
 import { AgentWorkspaceLayout } from '@/containers/AgentWorkspaceLayout'
@@ -22,12 +22,12 @@ export function ConversationHome({
   secureProject?: boolean
   children: ReactNode
 }) {
-  const { t } = useTranslation()
   const hub = useServiceHub()
   const workspace = useAgentMode((state) => state.workspaces[workspaceKey])
   return (
     <AgentWorkspaceLayout
       threadId={workspaceKey}
+      projectId={project?.id}
       workspace={workspace ?? { externalRoots: [] }}
       piAgent={piAgent}
       workspacePicker={
@@ -36,33 +36,57 @@ export function ConversationHome({
       filesEnabled={
         !secureProject &&
         Boolean(
-          piAgent || workspace?.primaryRoot || workspace?.externalRoots.length
+          project ||
+            piAgent ||
+            workspace?.primaryRoot ||
+            workspace?.externalRoots.length
         )
       }
       onAddExternal={() => void addExternalAgentFolder(hub, workspaceKey)}
       refreshKey={0}
     >
-      <div className="flex h-full w-full min-w-0 flex-col">
+      <div className="chat-home flex h-full w-full min-w-0 flex-col">
         <ConversationHeader
           mode={piAgent ? 'agent' : 'chat'}
-          showModeSwitch
+          showModeSwitch={Boolean(project)}
           projectId={project?.id}
-        />
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-20">
-          <div className="mx-auto my-auto w-full py-4 md:w-4/5 xl:w-4/6">
-            <div className="mb-4 text-center">
-              <LazyAtomicLogo />
-              <h1
-                className="mt-2 truncate font-studio text-2xl font-medium"
-                title={project?.name}
-              >
-                {project?.name ?? t('chat:description')}
-              </h1>
-            </div>
-            {children}
-          </div>
-        </div>
+        >
+          {!project && <ConversationTabs mode={piAgent ? 'agent' : 'chat'} />}
+        </ConversationHeader>
+        <ChatStart projectName={project?.name}>{children}</ChatStart>
       </div>
     </AgentWorkspaceLayout>
+  )
+}
+
+export function ChatStart({
+  children,
+  projectName,
+}: {
+  children: ReactNode
+  projectName?: string
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="chat-start flex min-h-0 flex-1 flex-col overflow-y-auto px-3">
+      <div className="mx-auto w-full max-w-3xl shrink-0 md:w-4/5 xl:w-4/6">
+        <div className="chat-introduction">
+          <img
+            className="ml-px mb-[14px] dark:invert"
+            src="/images/chat-logo.svg"
+            width={36}
+            height={36}
+            alt="Atomic Chat"
+          />
+          <h1
+            className={projectName ? 'truncate' : undefined}
+            title={projectName}
+          >
+            {projectName ?? t('chat:homeHeading')}
+          </h1>
+        </div>
+        {children}
+      </div>
+    </div>
   )
 }

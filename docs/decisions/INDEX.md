@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-612 records, 2026-05-19 → 2026-12-17.
+622 records, 2026-05-19 → 2026-12-21.
 
 ---
 
@@ -345,7 +345,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-04** — [Recover from unsupported multimodal projector (`gemma4a`) by falling back to text-only instead of crashing the load (issue #44)](2026-06-04-recover-from-unsupported-multimodal-projector-gemma4a-by.md)
 - **2026-05-27** — [Replace `janhq/model-catalog` + Fuse.js with curated `AtomicBot-ai/atomic-chat-model-catalog` and a pre-built MiniSearch index](2026-05-27-replace-janhq-model-catalog-fuse-js-with-curated-atomicbot-ai.md)
 
-## Local API server & OpenAI compatibility (24)
+## Local API server & OpenAI compatibility (25)
+
+- **2026-12-21** — [Keep Server Activity details under user control](2026-12-21-server-activity-selection.md)
 
 - **2026-12-16** — [Replace ChatGPT request adaptation in both clients](2026-12-16-replace-chatgpt-request-adaptation.md)
 
@@ -453,8 +455,17 @@ decision is reversed, add a new one that says which record it supersedes.
 ## UI / UX (2)
 - **2026-10-20** — [Show hosted providers on Cloud and the user's own servers on Custom Endpoint](2026-10-20-show-hosted-providers-on-cloud-and-own-servers-on-custom-endpoint.md)
 - **2026-10-20** — [List everything downloaded on a Downloads page](2026-10-20-list-everything-downloaded-on-a-downloads-page.md)
-## UI / UX (136)
+## UI / UX (143)
 
+- **2026-12-21** — [Keep project browsing separate from agent access](2026-12-21-project-folder-browser.md)
+- **2026-12-21** — [Keep chat reading tools scoped to their conversation](2026-12-21-chat-reading-tools.md)
+- **2026-12-21** — [Derive chat results from the active conversation](2026-12-21-chat-results.md)
+- **2026-12-21** — [Measure local model processes from the desktop session mirror](2026-12-21-sidebar-resources.md)
+- **2026-12-21** — [Virtualize the Models Hub table and defer search indexing](2026-12-21-hub-catalog-rendering.md)
+- **2026-12-21** — [Share settings forms across navigation sections](2026-12-21-settings-navigation.md)
+- **2026-12-18** — [Use the llama.cpp sampler to turn off unconditional thinking](2026-12-18-llama-thinking-off.md)
+- **2026-12-21** — [Preview a sidebar section without changing the route](2026-12-21-sidebar-hover-preview.md)
+- **2026-12-18** — [Keep one active composer across split chats](2026-12-18-chat-tabs.md)
 - **2026-12-14** — [List unavailable engines separately in Models Hub](2026-12-14-list-unavailable-engines.md)
 - **2026-12-11** — [Recommend hardware-specific models on first run](2026-12-11-recommend-hardware-models-on-first-run.md)
 - **2026-12-10** — [Choose a model and engine on first run](2026-12-10-choose-model-and-engine-on-first-run.md)

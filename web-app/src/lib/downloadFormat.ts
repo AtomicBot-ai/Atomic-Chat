@@ -290,3 +290,33 @@ export function advanceSpeedSample(
 
   return { bytesPerSecond, atBytes: bytes, atTime: now }
 }
+
+/** Bytes done over bytes known, across the rows that know their size. */
+export function overallProgress(items: ReadonlyArray<{
+  current: number
+  total: number
+  stage?: { kind: string }
+  sharedDraft?: { key: string; current: number; total: number }
+}>): number | null {
+  let current = 0
+  let total = 0
+  const drafts = new Map<string, { current: number; total: number }>()
+  for (const item of items) {
+    if (item.total <= 0 || isStrataPreparation(item.stage)) continue
+    const shared = item.sharedDraft
+    current += Math.max(0, Math.min(item.current, item.total) - (shared?.current ?? 0))
+    total += Math.max(0, item.total - (shared?.total ?? 0))
+    if (shared) {
+      const prior = drafts.get(shared.key)
+      drafts.set(shared.key, {
+        current: Math.max(prior?.current ?? 0, Math.min(shared.current, shared.total)),
+        total: Math.max(prior?.total ?? 0, shared.total),
+      })
+    }
+  }
+  for (const draft of drafts.values()) {
+    current += draft.current
+    total += draft.total
+  }
+  return total > 0 ? current / total : null
+}

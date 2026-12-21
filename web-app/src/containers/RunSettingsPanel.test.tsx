@@ -178,6 +178,9 @@ describe('RunSettingsPanel', () => {
     await user.click(
       await screen.findByRole('menuitem', { name: /assistants:none/ })
     )
+    fireEvent.click(
+      screen.getByRole('button', { name: 'assistants:instructions' })
+    )
     expect(screen.getByLabelText('assistants:instructions')).toBeDisabled()
     expect(useAssistant.getState().pendingAssistant).toBeNull()
     await user.click(screen.getByRole('button', { name: /assistants:none/ }))
@@ -233,6 +236,10 @@ describe('RunSettingsPanel', () => {
     seedModel('llamacpp')
     render(<RunSettingsPanel onClose={onClose} />)
 
+    expect(screen.queryByLabelText('assistants:instructions')).toBeNull()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'assistants:instructions' })
+    )
     const field = screen.getByLabelText('assistants:instructions')
     expect(field).toHaveValue('Be terse.')
 
@@ -253,6 +260,19 @@ describe('RunSettingsPanel', () => {
         })
       )
     )
+  })
+
+  it('omits the advanced switch when only the context controls apply', () => {
+    seedModel('mlx')
+    render(<RunSettingsPanel presentation="popover" onClose={onClose} />)
+    expect(
+      screen.getByRole('slider', { name: 'assistants:contextSize' })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('switch', {
+        name: 'chat:runSettings.advancedSettings',
+      })
+    ).toBeNull()
   })
 
   it('reveals the model load options behind the advanced switch', () => {
@@ -324,6 +344,9 @@ describe('RunSettingsPanel', () => {
       render(<RunSettingsPanel onClose={onClose} />)
 
       expect(screen.getByText('Writer')).toBeInTheDocument()
+      fireEvent.click(
+        screen.getByRole('button', { name: 'assistants:instructions' })
+      )
       expect(
         screen.getByLabelText('assistants:instructions')
       ).toBeInTheDocument()

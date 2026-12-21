@@ -83,18 +83,18 @@ export function AccountProfile({
   }
 
   return (
-    <Card title={t('account:profile.title')}>
+    <Card grouped title={t('account:profile.title')}>
       {/* Name and email are shown once, here; the name edits in place. */}
-      <div className="mb-3 flex min-w-0 items-center gap-3 border-b border-border/40 pb-3">
+      <div className="account-device-row account-profile-row">
         <AccountAvatar
           user={user}
-          className="size-12"
+          className="size-10"
           fallbackClassName="text-base"
         />
         <div className="min-w-0 flex-1">
           {editing ? (
             <form className="flex flex-col gap-1.5" onSubmit={save} noValidate>
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="account-inline-form account-name-form">
                 <Input
                   aria-label={t('account:profile.displayName')}
                   value={draft}
@@ -135,20 +135,18 @@ export function AccountProfile({
                   {nameError}
                 </p>
               ) : (
-                <div className="truncate text-muted-foreground">
-                  {user.email}
-                </div>
+                <div className="account-device-detail">{user.email}</div>
               )}
             </form>
           ) : (
             <>
               <div
-                className="truncate font-medium text-foreground"
+                className="account-device-label font-medium text-foreground"
                 data-testid="account-name"
               >
                 {accountLabel(user)}
               </div>
-              <div className="truncate text-muted-foreground">
+              <div className="account-device-detail">
                 {user.displayName?.trim()
                   ? user.email
                   : t('account:profile.displayNameEmpty')}
@@ -160,7 +158,7 @@ export function AccountProfile({
           <Button
             variant="secondary"
             size="sm"
-            className="shrink-0"
+            className="account-device-actions shrink-0"
             onClick={startEditing}
             aria-label={t('account:profile.editName')}
           >

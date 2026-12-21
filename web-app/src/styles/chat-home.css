@@ -1,0 +1,488 @@
+:is(.chat-home, .chat-thread, .project-page, .media-studio) {
+  --home-canvas: #f8f8f8;
+  --field-tint: 4%;
+  --action-tint: 5%;
+  background: var(--home-canvas);
+}
+
+.dark :is(.chat-home, .chat-thread, .project-page, .media-studio) {
+  --home-canvas: #1c1c1e;
+  --field-tint: 8%;
+  --action-tint: 7%;
+}
+
+.chat-start,
+.project-page,
+.chat-thread {
+  /* Medium is 13px in the app and 16px in the prototype. Keep the
+     prototype scale local to chat, respecting the larger presets. */
+  --home-type: min(20px, calc(var(--font-size-base) + 3px));
+  font-family: -apple-system, system-ui, 'Segoe UI', AtomicEmoji, sans-serif;
+}
+
+.chat-start {
+  --intro-size: calc(var(--home-type) * 2.75);
+  --descender: calc(var(--intro-size) * 0.12);
+  --intro-gap: calc(24px - var(--descender));
+}
+
+.chat-start::before,
+.chat-start::after {
+  content: '';
+  flex: 1 1 0;
+  min-height: 12px;
+}
+
+/* Center the writing line, accounting for the header, mark, title and footer. */
+.chat-start::after {
+  flex-basis: calc(
+    var(--page-header-height) + 50px + var(--intro-size) * 1.16 +
+      var(--intro-gap) - 36px
+  );
+}
+
+.chat-introduction {
+  padding-inline: 2px;
+  margin-bottom: var(--intro-gap);
+}
+
+.chat-introduction h1 {
+  font:
+    400 var(--intro-size) / 1.16 -apple-system,
+    system-ui,
+    'Segoe UI',
+    AtomicEmoji,
+    sans-serif;
+  letter-spacing: -0.038em;
+  overflow-wrap: anywhere;
+}
+
+.chat-introduction h1:not(.truncate) {
+  text-wrap: balance;
+}
+
+@media (max-width: 700px) {
+  .chat-start {
+    font-family: -apple-system, system-ui, 'Segoe UI', AtomicEmoji, sans-serif;
+  }
+
+  .chat-start {
+    --intro-size: calc(var(--home-type) * 2.125);
+  }
+}
+
+.home-field {
+  padding-block: 8px;
+  border-radius: 16px;
+  background: color-mix(
+    in srgb,
+    var(--foreground) var(--field-tint),
+    var(--home-canvas)
+  );
+  transition: background-color 160ms ease-out;
+}
+
+.home-field:hover {
+  background: color-mix(
+    in srgb,
+    var(--foreground) calc(var(--field-tint) + 2%),
+    var(--home-canvas)
+  );
+}
+
+.home-field:active {
+  background: color-mix(
+    in srgb,
+    var(--foreground) calc(var(--field-tint) + 4%),
+    var(--home-canvas)
+  );
+  transition-duration: 75ms;
+}
+
+.home-field[data-dragging] {
+  background: color-mix(in srgb, var(--ring) 15%, var(--home-canvas));
+}
+
+.home-prompt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding-inline: 50px;
+}
+
+.home-field:not([data-multiline]):has(.home-send) .home-prompt {
+  padding-inline-end: 90px;
+}
+
+.home-prompt textarea {
+  max-height: 25dvh;
+  font-size: calc(var(--home-type) * 0.9375);
+  line-height: calc(var(--home-type) * 1.375);
+}
+
+.home-actions {
+  --control-height: 32px;
+  position: absolute;
+  inset: auto 4px 8px 8px;
+  padding-right: 4px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.home-actions > * {
+  pointer-events: auto;
+}
+
+.home-actions button[data-variant='ghost']:not([aria-pressed='true']) {
+  background-color: color-mix(
+    in srgb,
+    var(--foreground) var(--action-tint),
+    transparent
+  );
+}
+
+.home-actions button[data-variant='ghost']:hover {
+  --action-tint: 10%;
+}
+
+.home-actions button[data-variant='default'] {
+  background-color: var(--foreground);
+  color: var(--background);
+}
+
+.home-actions button[data-variant='default'] svg {
+  color: inherit;
+}
+
+.home-model {
+  max-width: min(208px, 100%);
+}
+
+.home-model > div {
+  margin-left: auto;
+  width: fit-content;
+  max-width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: inherit;
+}
+
+.home-model:is(:hover, :has([aria-expanded='true'])) > div,
+.home-controls
+  :is([data-approval-mode], .composer-connectors, .composer-setting-control):is(
+    :hover,
+    [data-state='open']
+  ) {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: var(--foreground);
+}
+
+.home-model [data-test-id='model-picker-trigger'] {
+  padding-inline: 8px;
+  justify-content: flex-start;
+  font-weight: 400;
+}
+
+.home-model [data-test-id='model-picker-trigger'] > span {
+  font-weight: inherit;
+}
+
+.home-model .composer-model-status {
+  margin-inline-start: 8px;
+}
+.home-model .composer-model-status + button {
+  padding-inline-start: 2px;
+}
+.home-model[data-compact='true'] .composer-model-status {
+  margin-inline-start: 4px;
+}
+
+.home-model [data-testid='composer-effort-trigger'] {
+  gap: 6px;
+  white-space: nowrap;
+  max-width: 55%;
+}
+
+.home-field[data-multiline] {
+  padding-block: 12px 48px;
+}
+
+.home-field[data-multiline] .home-prompt {
+  min-height: 0;
+  padding-inline: 12px;
+}
+
+.home-prompt textarea:placeholder-shown {
+  max-height: 1lh;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-controls {
+  --compact-model-width: 84px;
+  font-size: calc(var(--home-type) * 0.75);
+  line-height: 1.3333;
+  padding-inline: 6px;
+}
+
+.home-controls > div {
+  flex-wrap: wrap;
+  /* The left group reserves another 4px for the Connectors hit area. */
+  gap: 4px;
+}
+
+.home-controls :is([data-approval-mode], .composer-connectors) {
+  height: 28px;
+  min-width: 28px;
+  width: auto;
+  border-radius: 999px;
+  padding: 0 7px;
+  gap: 6px;
+  font-weight: 400;
+}
+
+.home-controls [data-approval-mode] span {
+  margin-left: 0;
+}
+
+.home-controls
+  :is([data-approval-mode], .composer-connectors, .composer-setting-control)
+  > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: inherit;
+}
+
+.home-controls .composer-connectors,
+.home-controls .composer-connectors > span {
+  color: var(--muted-foreground);
+}
+.home-controls .composer-connectors > span:not([data-testid]) {
+  color: inherit;
+}
+
+.home-controls .composer-setting-control {
+  margin-inline-start: 8px;
+}
+
+.home-controls button.text-sm {
+  font-size: inherit;
+}
+
+.home-model .tabler-icon-chevron-down {
+  display: none;
+}
+
+.home-actions button:active {
+  scale: 0.94;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-field,
+  .home-actions button {
+    transition: none;
+  }
+  .home-actions button:active {
+    scale: 1;
+  }
+}
+
+:is(.assistant-settings-pane, .agent-files-pane) {
+  font-family: -apple-system, system-ui, 'Segoe UI', AtomicEmoji, sans-serif;
+}
+
+:is(.assistant-settings-pane, .agent-files-pane) :is(.text-sm, .text-base) {
+  font-size: min(18px, calc(var(--font-size-base) + 1px));
+}
+
+:is(.assistant-settings-pane, .agent-files-pane) .text-xs {
+  font-size: min(16px, var(--font-size-base));
+}
+
+.composer-setting-control {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.composer-setting-control:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.composer-setting-control:is(:hover, [aria-expanded='true']) {
+  color: var(--foreground);
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.composer-menu {
+  --composer-menu-surface: #fafafa;
+  --composer-menu-edge: rgb(0 0 0 / 16%);
+  --composer-menu-shadow: rgb(0 0 0 / 16%);
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  background: var(--composer-menu-surface);
+  border-color: var(--composer-menu-edge);
+  border-radius: 20px;
+  box-shadow: 0 7px 26px var(--composer-menu-shadow);
+  font-family: -apple-system, system-ui, 'Segoe UI', AtomicEmoji, sans-serif;
+  font-size: min(17px, calc(var(--font-size-base) + 1px));
+}
+.composer-menu .text-sm {
+  font-size: inherit;
+}
+.composer-plugins-menu [role='menuitem'] {
+  border-radius: 10px;
+}
+.assistant-settings-popover {
+  width: min(448px, calc(100dvw - 24px));
+  max-height: min(576px, var(--radix-popover-content-available-height));
+  --assistant-field: color-mix(
+    in srgb,
+    var(--foreground) 8%,
+    var(--composer-menu-surface)
+  );
+  --assistant-field-hover: color-mix(
+    in srgb,
+    var(--foreground) 13%,
+    var(--composer-menu-surface)
+  );
+}
+.assistant-settings-popover .assistant-settings-pane {
+  border-radius: 20px;
+}
+.assistant-settings-popover h2.text-base {
+  font-size: min(20px, calc(var(--font-size-base) + 3px));
+}
+.assistant-settings-popover .text-xs {
+  font-size: min(16px, calc(var(--font-size-base) - 1px));
+}
+.assistant-settings-scroll {
+  margin-bottom: 6px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--foreground) 40%, transparent)
+    transparent;
+  scroll-padding-block: 6px 20px;
+  mask-image: linear-gradient(to bottom, black calc(100% - 14px), transparent);
+}
+.assistant-settings-popover .assistant-settings-field {
+  border: 0;
+  border-radius: 10px;
+  background: var(--assistant-field);
+  color: var(--foreground);
+  box-shadow: none;
+  padding-inline: 12px;
+  font-size: min(17px, var(--font-size-base));
+}
+.assistant-settings-popover :is(button, select).assistant-settings-field {
+  height: max(36px, 2em);
+}
+.assistant-settings-popover select.assistant-settings-field {
+  appearance: none;
+  padding-inline-end: 36px;
+}
+.assistant-settings-popover
+  .assistant-settings-field:enabled:is(:hover, [data-state='open']) {
+  background: var(--assistant-field-hover);
+}
+.assistant-settings-popover .assistant-settings-field:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.assistant-settings-popover [data-slot='switch'][data-state='unchecked'] {
+  background: color-mix(in srgb, var(--foreground) 24%, transparent);
+}
+.assistant-settings-popover .assistant-settings-field:disabled {
+  opacity: 1;
+  cursor: default;
+  -webkit-text-fill-color: currentColor;
+}
+.composer-model-menu .model-provider-group,
+.composer-model-menu [role='radio'] {
+  background: transparent;
+}
+.composer-model-menu [role='radio'] {
+  margin-bottom: 0;
+  border-radius: 9px;
+}
+.composer-model-menu [role='radio']:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+.composer-model-menu [role='radio'] > [data-testid^='model-selection-'] {
+  width: 16px;
+  height: 16px;
+  border-color: color-mix(in srgb, var(--foreground) 25%, transparent);
+}
+.composer-model-menu
+  [role='radio'][aria-checked='true']
+  > [data-testid^='model-selection-'] {
+  background: var(--foreground);
+  border-color: var(--foreground);
+}
+.composer-model-menu [role='radio'] [data-testid^='model-selection-'] > span {
+  width: 6px;
+  height: 6px;
+  background: var(--background);
+}
+
+.dark .composer-menu {
+  --composer-menu-surface: #29292d;
+  --composer-menu-edge: rgb(255 255 255 / 16%);
+  --composer-menu-shadow: rgb(0 0 0 / 39%);
+}
+.composer-model-menu > div {
+  border-radius: inherit;
+  overflow: hidden;
+}
+.composer-model-menu > .model-effort-panel {
+  overflow-y: auto;
+}
+.composer-menu-pointer {
+  overflow: visible;
+  fill: var(--composer-menu-surface);
+  stroke: var(--composer-menu-edge);
+}
+.composer-model-menu [data-testid='model-picker-hugging-face-action'] {
+  border-radius: 12px;
+}
+
+.composer-approval-options {
+  max-height: calc(var(--radix-dropdown-menu-content-available-height) - 10px);
+  overflow-y: auto;
+  border-radius: 15px;
+}
+.composer-approval-options .text-xs {
+  font-size: calc(min(20px, var(--font-size-base) + 3px) * 0.75);
+  line-height: 1.3333;
+}
+.composer-approval-options [role='menuitem'] {
+  border-radius: 12px;
+  gap: 8px;
+  padding: 5px 8px;
+}
+.composer-approval-menu [data-selected='true'],
+.composer-approval-menu [data-selected='true'] :is(svg, .text-xs) {
+  color: var(--color-blue-600);
+}
+.dark .composer-approval-menu [data-selected='true'],
+.dark .composer-approval-menu [data-selected='true'] :is(svg, .text-xs) {
+  color: var(--color-blue-400);
+}
+
+.composer-approval-menu
+  [data-approval-mode='manual'][data-selected]
+  > svg:first-child {
+  fill: currentColor;
+}

@@ -95,8 +95,8 @@ export function AccountDevices() {
       .join(' · ')
 
   return (
-    <Card title={t('account:devices.title')}>
-      <p className="-mt-1.5 mb-3 text-muted-foreground">
+    <Card grouped title={t('account:devices.title')}>
+      <p className="account-section-description">
         {t('account:devices.description')}
       </p>
 
@@ -104,21 +104,17 @@ export function AccountDevices() {
         // One row shaped like a device row (this device is always listed),
         // with the same type, so the card keeps its height when it loads.
         <div
-          className="flex min-w-0 items-center gap-3"
+          className="account-device-row"
           data-testid="account-devices-loading"
           aria-hidden
         >
-          <span className="size-8 shrink-0 animate-pulse rounded-lg bg-foreground/8" />
+          <span className="account-device-icon animate-pulse" />
           <div className="min-w-0 flex-1">
-            <div className="font-medium">
-              <span className="inline-block w-40 animate-pulse rounded bg-foreground/8 leading-none">
-                &nbsp;
-              </span>
+            <div className="account-device-name flex items-center">
+              <span className="h-2.5 w-40 max-w-full animate-pulse rounded bg-foreground/8" />
             </div>
-            <div>
-              <span className="inline-block w-56 animate-pulse rounded bg-foreground/8 leading-none">
-                &nbsp;
-              </span>
+            <div className="account-device-detail flex items-center">
+              <span className="h-2.5 w-56 max-w-full animate-pulse rounded bg-foreground/8" />
             </div>
           </div>
         </div>
@@ -153,29 +149,29 @@ export function AccountDevices() {
             return (
               <li
                 key={session.id}
-                className="flex min-w-0 items-center gap-3 border-b border-border/40 py-2.5 first:pt-0 last:border-none last:pb-0"
+                className="account-device-row"
                 data-testid="account-device"
               >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground/8 text-foreground">
+                <span className="account-device-icon">
                   <Icon size={16} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate font-medium text-foreground">
+                  <div className="account-device-name flex min-w-0 items-center gap-2">
+                    <span className="account-device-label font-medium text-foreground">
                       {deviceName(session)}
                     </span>
                     {session.current && (
-                      <span className="shrink-0 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-medium leading-none text-emerald-700 dark:text-emerald-300">
+                      <span className="shrink-0 rounded-full bg-foreground/6 px-1.5 py-0.5 text-[10px] font-medium leading-none text-muted-foreground">
                         {t('account:devices.thisDevice')}
                       </span>
                     )}
                   </div>
-                  <div className="truncate text-muted-foreground">
+                  <div className="account-device-detail">
                     {details(session)}
                   </div>
                 </div>
                 {/* One action column: rows keep their width either way. */}
-                <div className="flex w-24 shrink-0 justify-end">
+                <div className="account-device-actions flex w-24 shrink-0 justify-end">
                   {!session.current && (
                     <Button
                       variant="secondary"

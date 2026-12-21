@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Loader2 } from 'lucide-react'
+import { RefreshCircle } from '@/components/icons/providers'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -153,7 +153,7 @@ export function EndpointDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="provider-dialog">
         <DialogHeader>
           <DialogTitle>
             {provider
@@ -250,7 +250,7 @@ export function EndpointDialog({
               disabled={saving || !draft.name.trim() || !draft.baseUrl.trim()}
             >
               {saving && (
-                <Loader2 size={14} className="animate-spin" aria-hidden />
+                <RefreshCircle size={14} className="animate-spin" aria-hidden />
               )}
               {saving
                 ? t('endpoints:dialog.checking')

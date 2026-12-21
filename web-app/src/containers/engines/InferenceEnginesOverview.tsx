@@ -1,4 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import {
@@ -7,12 +14,11 @@ import {
   Clapperboard,
   Cpu,
   Download,
-  LoaderCircle,
+  RefreshCircle,
   Mic,
-  MonitorOff,
-  RefreshCw,
-  Rocket,
-} from 'lucide-react'
+  Refresh,
+} from '@/components/icons/providers'
+import { MonitorOff, Rocket } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -87,7 +93,9 @@ function excludedOnPlatform(id: string): boolean {
 }
 
 function isListedEngine(provider: ModelProvider): boolean {
-  return isLocalEngineProvider(provider) && !excludedOnPlatform(provider.provider)
+  return (
+    isLocalEngineProvider(provider) && !excludedOnPlatform(provider.provider)
+  )
 }
 
 /** "N models · Build b10840", the build only when the core named one. */
@@ -158,7 +166,11 @@ function Group({
   )
 }
 
-function UnavailableEngines({ engines }: { engines: { provider: EngineId }[] }) {
+function UnavailableEngines({
+  engines,
+}: {
+  engines: { provider: EngineId }[]
+}) {
   const { t } = useTranslation()
   const title = t('providers:overview.unavailable')
   const [open, setOpen] = useState(false)
@@ -195,7 +207,7 @@ function UnavailableEngines({ engines }: { engines: { provider: EngineId }[] }) 
             {engines.map((engine) => (
               <li
                 key={engine.provider}
-                className="flex min-h-16 items-center gap-3 rounded-xl border border-border bg-card p-4"
+                className="management-panel flex min-h-16 items-center gap-3 p-4"
               >
                 <div
                   aria-hidden
@@ -238,7 +250,7 @@ function FindOptimalBackendButton({ providerName }: { providerName: string }) {
       onClick={() => void optimal.find()}
     >
       {optimal.busy ? (
-        <LoaderCircle size={14} className="animate-spin" />
+        <RefreshCircle size={14} className="animate-spin" />
       ) : (
         <Rocket size={14} />
       )}
@@ -311,11 +323,7 @@ function EngineRow({
   }, [reveal])
 
   return (
-    <li
-      ref={rowRef}
-      data-testid={testId}
-      className="rounded-xl border border-border bg-card"
-    >
+    <li ref={rowRef} data-testid={testId} className="management-panel">
       <div className="flex flex-wrap items-center gap-3 p-4">
         <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
           {icon}
@@ -325,7 +333,7 @@ function EngineRow({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen(!open)}
-          className="min-w-24 flex-1 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="min-h-(--control-height) min-w-24 flex-1 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           <span className="block truncate text-sm font-medium">{name}</span>
           <span className="mt-1 block truncate text-xs text-muted-foreground">
@@ -342,7 +350,7 @@ function EngineRow({
             onClick={onUpdate}
           >
             {updating ? (
-              <LoaderCircle size={14} className="animate-spin" />
+              <RefreshCircle size={14} className="animate-spin" />
             ) : (
               <Download size={14} />
             )}
@@ -365,7 +373,10 @@ function EngineRow({
         >
           <ChevronDown
             size={16}
-            className={cn('transition-transform', open && 'rotate-180')}
+            className={cn(
+              'motion-safe:transition-transform',
+              open && 'rotate-180'
+            )}
           />
         </Button>
       </div>
@@ -374,7 +385,7 @@ function EngineRow({
           id={panelId}
           role="region"
           aria-label={t('providers:overview.settingsOf', { name })}
-          className="border-t border-border p-4"
+          className="px-4 pb-4 pt-1"
         >
           {children}
         </div>
@@ -420,13 +431,13 @@ export function InferenceEnginesOverview({
   // Ask gated engines again each time this page opens: a TensorRT-LLM descriptor published since
   // the app started shows the provider here without an update (spec `tensorrt-llm-desktop`).
   useEffect(() => {
-    void refreshAppManagedProviders(() =>
-      serviceHub.providers().getProviders()
-    )
+    void refreshAppManagedProviders(() => serviceHub.providers().getProviders())
       .then((checked) => {
         if (checked) setCheckedVisibility(true)
       })
-      .catch((error) => console.warn('Could not refresh gated providers:', error))
+      .catch((error) =>
+        console.warn('Could not refresh gated providers:', error)
+      )
   }, [serviceHub])
 
   const engines = useMemo(
@@ -486,7 +497,8 @@ export function InferenceEnginesOverview({
   const hasHostSnapshot = Object.keys(versions).length > 0
   const unavailable = sortProvidersForSettings(
     ENGINE_IDS.filter((id) => {
-      if (id === MEDIA_ENGINE || id === AUDIO_ENGINE || listed.has(id)) return false
+      if (id === MEDIA_ENGINE || id === AUDIO_ENGINE || listed.has(id))
+        return false
       return (
         excludedOnPlatform(id) ||
         isEngineUnsupported(id, {
@@ -528,10 +540,10 @@ export function InferenceEnginesOverview({
   )
 
   return (
-    <div className="flex h-svh w-full flex-col">
+    <div className="management-page provider-page flex h-svh w-full min-w-0 flex-col">
       <HeaderPage>
         <div className="flex w-full min-w-0 items-center justify-between gap-3">
-          <h1 className="font-studio truncate text-lg font-semibold">
+          <h1 className="management-title">
             {t('common:navigation.inferenceEngines')}
           </h1>
           <Button
@@ -541,9 +553,9 @@ export function InferenceEnginesOverview({
             onClick={() => void checkForUpdates()}
           >
             {checking ? (
-              <LoaderCircle size={14} className="animate-spin" />
+              <RefreshCircle size={14} className="animate-spin" />
             ) : (
-              <RefreshCw size={14} />
+              <Refresh size={14} />
             )}
             <span>{t('providers:overview.checkForUpdates')}</span>
           </Button>
@@ -662,9 +674,7 @@ export function InferenceEnginesOverview({
             </EngineRow>
           </Group>
         )}
-        {unavailable.length > 0 && (
-          <UnavailableEngines engines={unavailable} />
-        )}
+        {unavailable.length > 0 && <UnavailableEngines engines={unavailable} />}
       </div>
     </div>
   )

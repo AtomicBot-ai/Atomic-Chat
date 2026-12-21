@@ -219,7 +219,7 @@ function GatedNotice({ repo }: { repo: string }) {
       <a className="break-all underline" href={url} target="_blank" rel="noreferrer">
         {repo}
       </a>
-      <Button size="sm" variant="outline" onClick={() => navigate({ to: route.settings.general })}>
+      <Button size="sm" variant="outline" onClick={() => navigate({ to: route.settings.storage })}>
         {t('hub:liteRtLm.setToken')}
       </Button>
     </div>

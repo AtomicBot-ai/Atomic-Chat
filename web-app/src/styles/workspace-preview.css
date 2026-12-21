@@ -1,0 +1,193 @@
+.workspace-preview-panel {
+  position: relative;
+  z-index: 1;
+  overflow: visible !important;
+}
+.workspace-preview-slot {
+  --preview-outer-radius: 14px;
+  --preview-shadow-width: 6px;
+  --preview-edge-width: max(
+    var(--preview-outer-radius),
+    var(--preview-shadow-width)
+  );
+  --docked-preview-background: color-mix(
+    in srgb,
+    var(--foreground) 3.5%,
+    var(--sidebar)
+  );
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: calc(100% + var(--preview-edge-width));
+  padding-inline-start: var(--preview-edge-width);
+  overflow: hidden;
+  pointer-events: none;
+}
+:root:not(.dark) .workspace-preview-slot {
+  --docked-preview-background: color-mix(in srgb, var(--foreground) 5%, #fff);
+}
+.workspace-preview-slot::before,
+.workspace-preview-slot::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(
+    var(--preview-edge-width) - var(--preview-outer-radius)
+  );
+  width: var(--preview-outer-radius);
+  height: var(--preview-outer-radius);
+  pointer-events: none;
+}
+.workspace-preview-slot::before {
+  inset-block-start: 0;
+  background: radial-gradient(
+    circle at left bottom,
+    transparent calc(var(--preview-outer-radius) - 0.5px),
+    var(--docked-preview-background) var(--preview-outer-radius)
+  );
+}
+.workspace-preview-slot::after {
+  inset-block-end: 0;
+  background: radial-gradient(
+    circle at left top,
+    transparent calc(var(--preview-outer-radius) - 0.5px),
+    var(--docked-preview-background) var(--preview-outer-radius)
+  );
+}
+.workspace-preview-slot[data-exiting] {
+  width: calc(
+    var(--workspace-preview-exit-width, 0px) + var(--preview-edge-width)
+  );
+}
+.workspace-preview-slot:not([data-exiting]) .workspace-preview {
+  pointer-events: auto;
+}
+.workspace-preview-shadow {
+  position: absolute;
+  inset-block: var(--preview-outer-radius);
+  inset-inline-start: calc(
+    var(--preview-edge-width) - var(--preview-shadow-width)
+  );
+  width: var(--preview-shadow-width);
+  pointer-events: none;
+  background: linear-gradient(to right, transparent, rgb(0 0 0 / 4%));
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 16px,
+    #000 calc(100% - 16px),
+    transparent
+  );
+}
+.workspace-preview {
+  --preview-panel-background: var(--sidebar);
+  --preview-document-background: var(--background);
+  --preview-inactive-tab: var(--muted-foreground);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--preview-panel-background);
+  color: var(--foreground);
+}
+:root:not(.dark) .workspace-preview {
+  --preview-panel-background: color-mix(
+    in srgb,
+    var(--foreground) 6%,
+    var(--background)
+  );
+  --preview-document-background: color-mix(
+    in srgb,
+    var(--foreground) 3%,
+    var(--background)
+  );
+  --preview-inactive-tab: color-mix(
+    in srgb,
+    var(--foreground) 30%,
+    var(--muted-foreground)
+  );
+}
+.workspace-preview-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+}
+.workspace-preview-tabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.workspace-preview-tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 30px;
+  max-width: min(100%, 180px);
+  padding-inline-end: 4px;
+  border-radius: 8px;
+  color: var(--preview-inactive-tab);
+}
+.workspace-preview-tab:hover {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  color: var(--foreground);
+}
+.workspace-preview-tab[data-active] {
+  background: var(--background);
+  color: var(--foreground);
+}
+.workspace-preview-tab-trigger,
+.workspace-preview-tab-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.workspace-preview-tab-trigger {
+  border-radius: 6px;
+  min-width: 0;
+  gap: 5px;
+  height: 100%;
+  padding-inline: 8px 3px;
+  font-size: 13px;
+}
+.workspace-preview-tab-close {
+  border-radius: 6px;
+  flex: none;
+  width: 21px;
+  height: 21px;
+}
+.workspace-preview-tab-close:hover {
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+}
+:is(
+  .workspace-preview-tab-trigger,
+  .workspace-preview-tab-close,
+  .workspace-preview-body
+):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.workspace-preview-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  margin: 0 6px 6px;
+  border-radius: 10px;
+  background: var(--preview-document-background);
+}
+.workspace-preview-slot .workspace-preview {
+  border-radius: 0;
+  background: var(--docked-preview-background);
+}
+:root:not(.dark) .workspace-preview-slot .workspace-preview {
+  --preview-document-background: #fff;
+}
+:root:not(.dark) .workspace-preview-slot .workspace-preview-tab[data-active] {
+  background: white;
+}

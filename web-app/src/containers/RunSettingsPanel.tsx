@@ -1,7 +1,7 @@
 import { activeSparkProfile } from '@/lib/active-spark'
 import { SparkSettings } from './SparkSettings'
-import { useState, type ReactNode } from 'react'
-import { ChevronDown, PanelRight, RotateCcw } from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
+import { ChevronDown, RotateCcw, X } from 'lucide-react'
 import { IconChevronDown, IconCirclePlus } from '@tabler/icons-react'
 
 import { Button } from '@/components/ui/button'
@@ -25,9 +25,10 @@ import { LoraPicker } from '@/containers/LoraPicker'
 import { useChatSessions } from '@/stores/chat-session-store'
 import { DrafterPicker } from '@/containers/DrafterPicker'
 import { ModelSettingsList } from '@/containers/ModelSetting'
+import { getModelSettingEntries } from '@/lib/model-setting-entries'
 import { ParametersSection } from '@/containers/ParametersSection'
 import AddEditAssistant from '@/containers/dialogs/AddEditAssistant'
-import { useAssistant } from '@/hooks/useAssistant'
+import { useAssistant, defaultAssistant } from '@/hooks/useAssistant'
 import { useEffectiveAssistant } from '@/hooks/useEffectiveAssistant'
 import {
   formatContextSize,
@@ -43,9 +44,28 @@ import { isLocalEngineProvider } from '@/lib/cloud-providers'
 import { toast } from 'sonner'
 
 type RunSettingsPanelProps = {
+  presentation?: 'panel' | 'popover'
   isGenerating?: boolean
   onClose: () => void
 }
+
+function SettingsAvatar({ assistant }: { assistant: Assistant }) {
+  const useLogo =
+    assistant.id === defaultAssistant.id &&
+    assistant.avatar === defaultAssistant.avatar
+  return (
+    <span aria-hidden className="grid shrink-0 place-items-center">
+      <AvatarEmoji
+        avatar={useLogo ? '/images/chat-logo.svg' : assistant.avatar}
+        name={assistant.name}
+        imageClassName={cn('size-4 object-contain', useLogo && 'dark:invert')}
+        textClassName="text-sm"
+      />
+    </span>
+  )
+}
+
+const INLINE_MODEL_SETTING_KEYS = ['ctx_len', 'auto_increase_ctx_len'] as const
 
 const HEADER_ICON_BUTTON =
   'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground/70 outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-foreground focus-visible:ring-2'
@@ -57,46 +77,41 @@ function Section({
   defaultOpen = true,
 }: {
   title: string
-  /** Shown at the right of the header, next to the chevron. */
   action?: ReactNode
   children: ReactNode
   defaultOpen?: boolean
 }) {
   return (
-    <Collapsible
-      defaultOpen={defaultOpen}
-      className="border-t border-sidebar-border/60 pt-3"
-    >
-      {/* The action sits over the trigger row rather than inside it: the
-          trigger is a button, and a button cannot hold another. */}
-      <div className="relative">
-        <CollapsibleTrigger className="group flex w-full items-center justify-between rounded-md text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground/70 hover:text-foreground">
+    <Collapsible defaultOpen={defaultOpen}>
+      <div className="flex flex-wrap items-center gap-x-2">
+        <CollapsibleTrigger className="group flex min-h-8 flex-1 items-center gap-1.5 rounded-md text-left text-sm font-medium hover:text-muted-foreground">
           <span>{title}</span>
-          <ChevronDown className="size-3.5 transition-transform group-data-[state=closed]:-rotate-90" />
+          <ChevronDown
+            aria-hidden
+            className="size-3.5 shrink-0 motion-safe:transition-transform group-data-[state=closed]:-rotate-90"
+          />
         </CollapsibleTrigger>
-        {action && (
-          <div className="absolute right-5 top-1/2 -translate-y-1/2">
-            {action}
-          </div>
-        )}
+        {action}
       </div>
-      <CollapsibleContent className="pt-3">{children}</CollapsibleContent>
+      <CollapsibleContent className="pt-2">{children}</CollapsibleContent>
     </Collapsible>
   )
 }
 
 /**
- * The right-hand "Run settings" panel: which assistant answers, how much
+ * Shared by the composer popover and the fallback sidebar: which assistant answers, how much
  * context the local model loads with (plus its other load-time options), and
  * the assistant's sampling. Sampling and the assistant persist through the
  * assistant store; model settings through the provider store, restarting a
  * loaded model when needed.
  */
 export function RunSettingsPanel({
+  presentation = 'panel',
   onClose,
   isGenerating = false,
 }: RunSettingsPanelProps) {
   const { t } = useTranslation()
+  const inPopover = presentation === 'popover'
   const {
     assistants,
     activeAssistant,
@@ -115,7 +130,16 @@ export function RunSettingsPanel({
   )
   const showDrafter =
     !IS_IOS && !IS_ANDROID && context.provider?.provider === 'llamacpp-upstream'
+  const advancedId = useId()
   const [advancedOpen, setAdvancedOpen] = useState(false)
+  const hasAdvancedSettings =
+    context.selectedModel &&
+    context.provider &&
+    getModelSettingEntries(
+      context.selectedModel,
+      context.provider.provider,
+      INLINE_MODEL_SETTING_KEYS
+    ).length > 0
   const [createAssistantOpen, setCreateAssistantOpen] = useState(false)
   const spark = activeSparkProfile(
     context.provider?.provider ?? '',
@@ -123,7 +147,8 @@ export function RunSettingsPanel({
   )
 
   const exposesLocalSampling =
-    !spark && Boolean(context.provider && isLocalEngineProvider(context.provider))
+    !spark &&
+    Boolean(context.provider && isLocalEngineProvider(context.provider))
 
   // A new assistant made from here is meant for the chat at hand, so it
   // becomes the active one straight away instead of only landing in Settings.
@@ -148,158 +173,243 @@ export function RunSettingsPanel({
     })
   }
 
+  const modelScope = (
+    <p
+      className={cn(
+        'text-xs leading-snug text-muted-foreground',
+        inPopover ? 'mb-4' : 'mb-3'
+      )}
+    >
+      {t('chat:runSettings.modelScope')}
+    </p>
+  )
+  const contextControls = showContext && (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm text-muted-foreground">
+          {t('assistants:contextSize')}
+        </span>
+        <span className="font-mono text-xs tabular-nums">
+          {formatContextSize(context.draft)}
+        </span>
+      </div>
+      {context.fitAvailable && (
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-muted-foreground">
+            {t('assistants:contextSizeFit')}
+          </span>
+          <Switch
+            aria-label={t('assistants:contextSizeFit')}
+            checked={context.fitEnabled}
+            onCheckedChange={context.setFit}
+          />
+        </div>
+      )}
+      <Slider
+        aria-label={t('assistants:contextSize')}
+        className="w-full"
+        disabled={context.fitEnabled}
+        value={[
+          Math.min(
+            Math.max(context.draft, context.sliderMin),
+            context.sliderMax
+          ),
+        ]}
+        min={context.sliderMin}
+        max={context.sliderMax}
+        step={context.sliderStep}
+        onValueChange={([value]) => context.setDraft(value)}
+        onValueCommit={([value]) => context.commit(value)}
+      />
+      {context.deviceLimit && (
+        <p
+          className="text-xs leading-normal text-muted-foreground"
+          data-testid="run-settings-device-max"
+        >
+          {context.deviceLimit.trainedCtx
+            ? t('assistants:contextSizeDeviceMaxBelowTrained', {
+                size: formatContextSize(context.deviceLimit.maxCtx),
+                trained: formatContextSize(context.deviceLimit.trainedCtx),
+              })
+            : t('assistants:contextSizeDeviceMax', {
+                size: formatContextSize(context.deviceLimit.maxCtx),
+              })}
+        </p>
+      )}
+      <p className="text-xs leading-normal text-muted-foreground">
+        {context.fitEnabled
+          ? t('assistants:contextSizeFitOn')
+          : t('assistants:contextSizeHint')}
+      </p>
+    </div>
+  )
   const closeLabel = t('chat:runSettings.close')
 
+  const resetSampling = exposesLocalSampling && (
+    <Button
+      variant={inPopover ? 'ghost' : 'outline'}
+      size={inPopover ? 'xs' : 'sm'}
+      className={
+        inPopover
+          ? 'text-muted-foreground'
+          : 'h-8 w-full justify-center gap-1.5 text-xs'
+      }
+      disabled={!activeAssistant}
+      onClick={handleResetSampling}
+    >
+      <RotateCcw className="size-3.5" />
+      {t('chat:runSettings.resetSampling')}
+    </Button>
+  )
+
   return (
-    <div className="h-full p-2 pl-0">
-      <aside className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-sidebar-border bg-clip-padding bg-linear-to-b from-sidebar to-background text-sidebar-foreground shadow dark:from-sidebar/70">
-        {/* The header stays put while the settings scroll, so the panel can
-            be closed or reset from anywhere in it. It reserves the same
-            scrollbar gutter as the list, so its edges line up with it. */}
-        <div className="shrink-0 overflow-hidden p-3 [scrollbar-gutter:stable]">
-          <div className="space-y-2">
-            <div className="flex h-8 items-center justify-between gap-2">
-              <h2 className="min-w-0 truncate text-sm font-medium">
-                {t('chat:runSettings.title')}
-              </h2>
-              <button
-                type="button"
-                className={HEADER_ICON_BUTTON}
-                aria-label={closeLabel}
-                title={closeLabel}
-                onClick={onClose}
-              >
-                <PanelRight className="size-4" />
-              </button>
-            </div>
-            {/* In words, and on its own row: a circular-arrow icon here read
-                as "refresh", and the label does not fit beside the title. */}
-            {exposesLocalSampling && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 w-full justify-center gap-1.5 text-xs"
-                disabled={!activeAssistant}
-                onClick={handleResetSampling}
-              >
-                <RotateCcw className="size-3.5" />
-                {t('chat:runSettings.resetSampling')}
-              </Button>
-            )}
+    <div className={inPopover ? 'flex min-h-0 flex-col' : 'h-full p-2 pl-0'}>
+      <aside
+        className={cn(
+          'assistant-settings-pane flex min-h-0 min-w-0 flex-col overflow-hidden text-foreground',
+          !inPopover &&
+            'h-full rounded-[18px] border border-foreground/10 bg-[#fafafa] shadow-sm dark:bg-[#29292d]'
+        )}
+      >
+        <div
+          className={cn(
+            'shrink-0 space-y-2 overflow-hidden [scrollbar-gutter:stable]',
+            inPopover ? 'px-4 py-3' : 'p-3'
+          )}
+        >
+          <div className="flex min-h-8 items-center justify-between gap-2">
+            <h2 className="min-w-0 wrap-anywhere text-base font-medium leading-tight">
+              {t('chat:runSettings.title')}
+            </h2>
+            <button
+              type="button"
+              className={HEADER_ICON_BUTTON}
+              aria-label={closeLabel}
+              title={closeLabel}
+              onClick={onClose}
+            >
+              <X className="size-4" />
+            </button>
           </div>
+          {!inPopover && resetSampling}
         </div>
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-auto p-3 pt-0 [scrollbar-gutter:stable]">
-          {/* Assistant: whose persona and sampling this chat uses. */}
-          <div className="space-y-1.5">
-            <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground/70">
-              {t('assistants:title')}
-            </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 w-full justify-between gap-2 border-secondary bg-secondary/30"
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    {activeAssistant ? (
-                      <AvatarEmoji
-                        avatar={activeAssistant.avatar}
-                        name={activeAssistant.name}
-                        imageClassName="size-4 object-contain"
-                        textClassName="text-sm"
-                      />
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                    <span className="truncate">
-                      {activeAssistant?.name ?? t('assistants:none')}
-                    </span>
-                  </span>
-                  <IconChevronDown
-                    size={14}
-                    className="text-muted-foreground"
-                  />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                className="w-(--radix-dropdown-menu-trigger-width) max-h-64 overflow-y-auto"
-              >
-                <DropdownMenuItem
-                  className={!activeAssistant ? 'bg-accent' : ''}
-                  onClick={() => selectAssistant(undefined)}
-                >
-                  <span className="text-muted-foreground">—</span>
-                  <span>{t('assistants:none')}</span>
-                </DropdownMenuItem>
-                {assistants.length > 0 ? (
-                  assistants.map((assistant) => (
-                    <DropdownMenuItem
-                      key={assistant.id}
-                      className={
-                        activeAssistant?.id === assistant.id ? 'bg-accent' : ''
-                      }
-                      onClick={() => selectAssistant(assistant)}
-                    >
-                      <AvatarEmoji
-                        avatar={assistant.avatar}
-                        name={assistant.name}
-                        imageClassName="size-4 object-contain"
-                        textClassName="text-sm"
-                      />
+        <div
+          className={cn(
+            'min-h-0 flex-1 overflow-auto [scrollbar-gutter:stable]',
+            inPopover
+              ? 'assistant-settings-scroll space-y-5 px-4 pt-1 pb-5'
+              : 'space-y-3 p-3 pt-0'
+          )}
+        >
+          <section className="space-y-3">
+            {/* Assistant: whose persona and sampling this chat uses. */}
+            <div className="space-y-1.5">
+              <div className="text-sm font-medium">
+                {t('chat:runSettings.assistant')}
+              </div>
+              <p className="text-xs leading-normal text-muted-foreground">
+                {t('chat:runSettings.assistantScope')}
+              </p>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="assistant-settings-field h-9 w-full justify-between gap-2 rounded-xl border-transparent bg-foreground/5 shadow-none"
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      {activeAssistant ? (
+                        <SettingsAvatar assistant={activeAssistant} />
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
                       <span className="truncate">
-                        {assistant.name || t('assistants:none')}
+                        {activeAssistant?.name ?? t('assistants:none')}
+                      </span>
+                    </span>
+                    <IconChevronDown
+                      size={14}
+                      className="text-muted-foreground"
+                    />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="start"
+                  className="w-(--radix-dropdown-menu-trigger-width) max-h-64 overflow-y-auto"
+                >
+                  <DropdownMenuItem
+                    className={!activeAssistant ? 'bg-accent' : ''}
+                    onClick={() => selectAssistant(undefined)}
+                  >
+                    <span className="text-muted-foreground">—</span>
+                    <span>{t('assistants:none')}</span>
+                  </DropdownMenuItem>
+                  {assistants.length > 0 ? (
+                    assistants.map((assistant) => (
+                      <DropdownMenuItem
+                        key={assistant.id}
+                        className={
+                          activeAssistant?.id === assistant.id
+                            ? 'bg-accent'
+                            : ''
+                        }
+                        onClick={() => selectAssistant(assistant)}
+                      >
+                        <SettingsAvatar assistant={assistant} />
+                        <span className="truncate">
+                          {assistant.name || t('assistants:none')}
+                        </span>
+                      </DropdownMenuItem>
+                    ))
+                  ) : (
+                    <DropdownMenuItem disabled>
+                      <span className="text-muted-foreground">
+                        {t('assistants:noAssistants')}
                       </span>
                     </DropdownMenuItem>
-                  ))
-                ) : (
-                  <DropdownMenuItem disabled>
-                    <span className="text-muted-foreground">
-                      {t('assistants:noAssistants')}
-                    </span>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => setCreateAssistantOpen(true)}
+                  >
+                    <IconCirclePlus
+                      size={14}
+                      className="text-muted-foreground"
+                    />
+                    <span>{t('assistants:addAssistant')}</span>
                   </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setCreateAssistantOpen(true)}>
-                  <IconCirclePlus size={14} className="text-muted-foreground" />
-                  <span>{t('assistants:addAssistant')}</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <AddEditAssistant
-              open={createAssistantOpen}
-              onOpenChange={setCreateAssistantOpen}
-              editingKey={null}
-              onSave={handleCreateAssistant}
-            />
-          </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <AddEditAssistant
+                open={createAssistantOpen}
+                onOpenChange={setCreateAssistantOpen}
+                editingKey={null}
+                onSave={handleCreateAssistant}
+              />
+            </div>
 
-          {/* System prompt of the active assistant; the next message sends it. */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="run-settings-system-prompt"
-              className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground/70"
-            >
-              {t('assistants:instructions')}
-            </label>
-            <Textarea
-              id="run-settings-system-prompt"
-              value={activeAssistant?.instructions ?? ''}
-              onChange={(event) => updateInstructions(event.target.value)}
-              placeholder={t('assistants:enterInstructions')}
-              disabled={!activeAssistant}
-              className="max-h-48 min-h-20 resize-none border-secondary bg-secondary/30 px-2.5 py-1.5 text-xs md:text-xs"
-            />
-            <p className="text-xs leading-normal text-muted-foreground">
-              {t('assistants:instructionsDateHint')}
-            </p>
-          </div>
+            {/* System prompt of the active assistant; the next message sends it. */}
+            <Section title={t('assistants:instructions')} defaultOpen={false}>
+              <Textarea
+                aria-label={t('assistants:instructions')}
+                id="run-settings-system-prompt"
+                value={activeAssistant?.instructions ?? ''}
+                onChange={(event) => updateInstructions(event.target.value)}
+                placeholder={t('assistants:enterInstructions')}
+                disabled={!activeAssistant}
+                className="assistant-settings-field max-h-48 min-h-20 resize-none border-secondary bg-secondary/30 px-2.5 py-1.5 text-xs md:text-xs"
+              />
+              <p className="text-xs leading-normal text-muted-foreground">
+                {t('assistants:instructionsDateHint')}
+              </p>
+            </Section>
+          </section>
 
           {/* Model: only local engines expose a context knob and load options. */}
           {spark && context.selectedModel && (
             <Section title={t('chat:runSettings.model')}>
+              {modelScope}
               <SparkSettings
                 key={context.selectedModel.id}
                 model={context.selectedModel}
@@ -313,80 +423,18 @@ export function RunSettingsPanel({
             context.provider &&
             context.selectedModel && (
               <Section title={t('chat:runSettings.model')}>
+                {modelScope}
                 <div className="space-y-4">
-                  {showContext && (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-sm text-muted-foreground">
-                          {t('assistants:contextSize')}
-                        </span>
-                        <span className="font-mono text-xs tabular-nums">
-                          {formatContextSize(context.draft)}
-                        </span>
-                      </div>
-                      {context.fitAvailable && (
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-xs text-muted-foreground">
-                            {t('assistants:contextSizeFit')}
-                          </span>
-                          <Switch
-                            aria-label={t('assistants:contextSizeFit')}
-                            checked={context.fitEnabled}
-                            onCheckedChange={context.setFit}
-                          />
-                        </div>
-                      )}
-                      <Slider
-                        aria-label={t('assistants:contextSize')}
-                        className="w-full"
-                        disabled={context.fitEnabled}
-                        value={[
-                          Math.min(
-                            Math.max(context.draft, context.sliderMin),
-                            context.sliderMax
-                          ),
-                        ]}
-                        min={context.sliderMin}
-                        max={context.sliderMax}
-                        step={context.sliderStep}
-                        onValueChange={([value]) => context.setDraft(value)}
-                        onValueCommit={([value]) => context.commit(value)}
-                      />
-                      {context.deviceLimit && (
-                        <p
-                          className="text-xs leading-normal text-muted-foreground"
-                          data-testid="run-settings-device-max"
-                        >
-                          {context.deviceLimit.trainedCtx
-                            ? t('assistants:contextSizeDeviceMaxBelowTrained', {
-                                size: formatContextSize(
-                                  context.deviceLimit.maxCtx
-                                ),
-                                trained: formatContextSize(
-                                  context.deviceLimit.trainedCtx
-                                ),
-                              })
-                            : t('assistants:contextSizeDeviceMax', {
-                                size: formatContextSize(
-                                  context.deviceLimit.maxCtx
-                                ),
-                              })}
-                        </p>
-                      )}
-                      <p className="text-xs leading-normal text-muted-foreground">
-                        {context.fitEnabled
-                          ? t('assistants:contextSizeFitOn')
-                          : t('assistants:contextSizeHint')}
-                      </p>
-                    </div>
-                  )}
+                  {!inPopover && contextControls}
                   {showDrafter && (
                     <>
                       <DrafterPicker
+                        inPopover={inPopover}
                         key={context.selectedModel.id}
                         model={context.selectedModel.id}
                       />
                       <LoraPicker
+                        inPopover={inPopover}
                         key={'lora:' + context.selectedModel.id}
                         mode="chat"
                         model={context.selectedModel.id}
@@ -394,29 +442,37 @@ export function RunSettingsPanel({
                       />
                     </>
                   )}
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-sm text-muted-foreground">
-                        {t('chat:runSettings.advancedSettings')}
+                  {hasAdvancedSettings && (
+                    <div>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-sm text-muted-foreground">
+                            {t('chat:runSettings.advancedSettings')}
+                          </div>
+                          <p className="text-xs leading-normal text-muted-foreground/70">
+                            {t('chat:runSettings.advancedSettingsHint')}
+                          </p>
+                        </div>
+                        <Switch
+                          aria-label={t('chat:runSettings.advancedSettings')}
+                          aria-controls={advancedId}
+                          checked={advancedOpen}
+                          onCheckedChange={setAdvancedOpen}
+                        />
                       </div>
-                      <p className="text-xs leading-normal text-muted-foreground/70">
-                        {t('chat:runSettings.advancedSettingsHint')}
-                      </p>
+                      <div id={advancedId} hidden={!advancedOpen}>
+                        {advancedOpen && (
+                          <ModelSettingsList
+                            model={context.selectedModel}
+                            provider={context.provider}
+                            excludeKeys={INLINE_MODEL_SETTING_KEYS}
+                            className="space-y-5 pt-4 text-sm"
+                          />
+                        )}
+                      </div>
                     </div>
-                    <Switch
-                      aria-label={t('chat:runSettings.advancedSettings')}
-                      checked={advancedOpen}
-                      onCheckedChange={setAdvancedOpen}
-                    />
-                  </div>
-                  {advancedOpen && (
-                    <ModelSettingsList
-                      model={context.selectedModel}
-                      provider={context.provider}
-                      excludeKeys={['ctx_len', 'auto_increase_ctx_len']}
-                      className="space-y-5 text-sm"
-                    />
                   )}
+                  {inPopover && contextControls}
                 </div>
               </Section>
             )}
@@ -425,7 +481,10 @@ export function RunSettingsPanel({
               own or ignore these values, so showing sliders there promised a
               request contract the provider never received. */}
           {exposesLocalSampling && (
-            <Section title={t('assistants:paramCategory.sampling')}>
+            <Section
+              title={t('assistants:paramCategory.sampling')}
+              action={inPopover && resetSampling}
+            >
               <ParametersSection
                 parameters={activeAssistant?.parameters ?? {}}
                 onChange={updateParam}

@@ -3,6 +3,9 @@ import { useNavigate } from '@tanstack/react-router'
 import { IconSearch, IconLoader2, IconSettings } from '@tabler/icons-react'
 import { toast } from 'sonner'
 import { ChevronRight } from 'lucide-react'
+import { Arrow as DropdownArrow } from '@radix-ui/react-dropdown-menu'
+import { ComposerMenuPointer } from '@/components/ComposerMenuPointer'
+import { useIsMobile } from '@/hooks/use-mobile'
 
 import {
   Collapsible,
@@ -169,6 +172,7 @@ export default memo(function DropdownPlugins({
   skillsLoading = false,
   onToggleSkill,
 }: DropdownPluginsProps) {
+  const isMobile = useIsMobile()
   const [isOpen, setIsOpen] = useState(false)
   const [packagesOpen, setPackagesOpen] = useState(false)
   // Connectors open on arrival — that is the row people came for. Skills stay
@@ -506,7 +510,11 @@ export default memo(function DropdownPlugins({
         <DropDrawerContent
           side="top"
           align="start"
-          className="w-72 min-w-72 overflow-hidden!"
+          className={cn(
+            'w-72 min-w-72',
+            isMobile ? 'overflow-hidden!' : 'composer-menu composer-plugins-menu p-2'
+          )}
+          {...(!isMobile && { arrowPadding: 14, collisionPadding: 8 })}
           onClick={(e) => e.stopPropagation()}
           // Closing to open the tools dialog must not hand focus back to the
           // trigger: its tooltip opens on focus and would sit over the dialog.
@@ -515,10 +523,19 @@ export default memo(function DropdownPlugins({
             openingToolsDialog.current = false
           }}
         >
-          <DropDrawerLabel className="flex items-center gap-2 sticky -top-1 z-10 px-4 pl-2 py-1">
-            {t('common:pluginsMenu.title')}
-          </DropDrawerLabel>
-          <DropDrawerSeparator />
+          {!isMobile && (
+            <DropdownArrow asChild width={28} height={11}>
+              <ComposerMenuPointer />
+            </DropdownArrow>
+          )}
+          {(isMobile || agent) && (
+            <>
+              <DropDrawerLabel className="px-2 py-1">
+                {t('common:pluginsMenu.title')}
+              </DropDrawerLabel>
+              <DropDrawerSeparator />
+            </>
+          )}
           {/* Vertical only: WebKit lets a scrollable list be dragged sideways
             on a horizontal swipe even with nothing to scroll to. */}
           <div className="max-h-72 overflow-y-auto overflow-x-hidden overscroll-x-none [scrollbar-gutter:stable]">

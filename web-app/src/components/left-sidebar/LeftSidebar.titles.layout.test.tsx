@@ -59,6 +59,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
   useLocation: () => ({ pathname: '/', search: {} }),
+  useRouterState: () => ({ pathname: '/', search: {} }),
   useNavigate: () => vi.fn(),
   useParams: () => ({}),
 }))
@@ -253,9 +254,15 @@ describe.each(['light', 'dark'] as const)(
           const [menu, compose] = project.parentElement!.querySelectorAll(
             '[data-sidebar="menu-action"]'
           )
+          await act(async () => project.focus())
+          await settle()
+          const grip = project.parentElement!.querySelector('button')!
           expect(
             contextOf(project)!.getBoundingClientRect().right
-          ).toBeLessThanOrEqual(menu.getBoundingClientRect().left)
+          ).toBeLessThanOrEqual(grip.getBoundingClientRect().left)
+          expect(grip.getBoundingClientRect().right).toBeLessThanOrEqual(
+            menu.getBoundingClientRect().left
+          )
           expect(menu.getBoundingClientRect().right).toBeLessThanOrEqual(
             compose.getBoundingClientRect().left
           )
@@ -449,3 +456,29 @@ it('keeps Clone task and Rename in place from the first frame of the task menu',
     act(() => useChatMode.setState({ mode: 'chat' }))
   }
 })
+
+it.each(['Projects', 'Recents'])(
+  'folds %s without leaving hidden links focusable',
+  async (name) => {
+    await page.viewport(1280, 800)
+    render(<Shell />)
+    await settle()
+    const trigger = screen.getByRole('button', { name })
+    const list = document.getElementById(
+      trigger.getAttribute('aria-controls')!
+    )!
+    const height = list.getBoundingClientRect().height
+    expect(height).toBeGreaterThan(0)
+    trigger.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(list.inert).toBe(true)
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(list.getAnimations().length).toBeGreaterThan(0)
+    await settle()
+    expect(list.getBoundingClientRect().height).toBe(0)
+    fireEvent.click(trigger)
+    await settle()
+    expect(list.inert).toBe(false)
+    expect(list.getBoundingClientRect().height).toBe(height)
+  }
+)

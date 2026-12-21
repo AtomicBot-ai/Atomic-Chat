@@ -108,49 +108,61 @@ export function ProjectWorkingDirectory({ projectId }: { projectId: string }) {
   return (
     <section
       aria-label={title}
-      className="mb-4 rounded-xl border border-border bg-card p-4"
+      className="project-working-directory flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-card px-4 py-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-medium">{title}</h3>
-        <div className="flex shrink-0 items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={folder.select}
-          >
-            <Icon className="size-3.5" />
+      <div className="flex min-w-0 flex-[1_1_12rem] items-center gap-3">
+        <span
+          className="grid size-8 shrink-0 place-items-center rounded-lg bg-foreground/5 text-muted-foreground"
+          aria-hidden="true"
+        >
+          <FolderOpen className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-sm font-medium">{title}</h2>
+          {folder.path ? (
+            <div className="flex min-w-0 items-baseline gap-2">
+              <span
+                className="min-w-0 max-w-[48%] truncate text-xs font-medium"
+                title={folder.name}
+              >
+                {folder.name}
+              </span>
+              <p
+                dir="auto"
+                className="min-w-0 flex-1 truncate text-xs text-muted-foreground"
+                title={folder.path}
+              >
+                {folder.path}
+              </p>
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              {t('agentWorkspace.defaultDescription')}
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="ml-auto flex max-w-full items-center gap-1">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="min-w-0 shrink bg-foreground/5 hover:bg-foreground/10"
+          onClick={folder.select}
+        >
+          <Icon className="size-3.5" />
+          <span className="truncate">
             {folder.secure
               ? t('attachmentPreview.open')
               : folder.path
                 ? t('common:edit')
                 : t('agentWorkspace.choose')}
-          </Button>
-          {folder.clear && (
-            <ClearFolderButton variant="outline" onClick={folder.clear} />
-          )}
-        </div>
+          </span>
+        </Button>
+        {folder.clear && (
+          <ClearFolderButton onClick={folder.clear} variant="outline" />
+        )}
       </div>
-      {folder.path ? (
-        <div className="mt-3 flex min-w-0 items-center gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-            <FolderOpen className="size-5" />
-          </div>
-          <div className="min-w-0" title={folder.path}>
-            <p className="truncate text-sm font-medium">{folder.name}</p>
-            <p
-              dir="auto"
-              className="select-text truncate text-xs text-muted-foreground"
-            >
-              {folder.path}
-            </p>
-          </div>
-        </div>
-      ) : (
-        <p className="mt-2 text-sm text-muted-foreground">
-          {t('agentWorkspace.defaultDescription')}
-        </p>
-      )}
     </section>
   )
 }

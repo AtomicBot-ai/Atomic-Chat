@@ -102,9 +102,9 @@ describe('home route onboarding gate', () => {
     localStorage.setItem(localStorageKey.setupCompleted, 'true')
     render(<Index />)
 
-    const logo = screen.getByTestId('lazy-atomic-logo')
+    const logo = screen.getByRole('img', { name: 'Atomic Chat' })
     const question = screen.getByRole('heading', { level: 1 })
-    expect(question).toHaveTextContent('chat:description')
+    expect(question).toHaveTextContent('chat:homeHeading')
     expect(
       logo.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()

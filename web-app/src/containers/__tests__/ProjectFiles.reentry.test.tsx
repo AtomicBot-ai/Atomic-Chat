@@ -74,6 +74,29 @@ describe('ProjectFiles re-entry while an upload is in flight', () => {
     ingest.mockReturnValue(new Promise(() => {}))
   })
 
+  it('shares one open picker between the keyboard dropzone and Upload', async () => {
+    const user = userEvent.setup()
+    let choose!: (paths: string[]) => void
+    openDialog.mockImplementationOnce(
+      () => new Promise((resolve) => { choose = resolve })
+    )
+    render(<ProjectFiles projectId="p1" lng="en" />)
+
+    const zone = await screen.findByRole('button', {
+      name: 'common:projects.filesDescription',
+    })
+    zone.focus()
+    await user.keyboard('{Enter}')
+    await user.click(screen.getByRole('button', { name: 'common:projects.upload' }))
+    expect(openDialog).toHaveBeenCalledTimes(1)
+    expect(ingest).not.toHaveBeenCalled()
+    choose(['/tmp/notes.md'])
+    expect(
+      await screen.findByRole('button', { name: 'common:projects.uploading' })
+    ).toBeDisabled()
+    expect(zone).toBeDisabled()
+  })
+
   it('ignores a second dropzone click while the first ingest is running', async () => {
     const user = userEvent.setup()
     render(<ProjectFiles projectId="p1" lng="en" />)

@@ -183,7 +183,7 @@ export function FastFlowLmDownloadOptions({
                 ))}
               <Button
                 variant="outline"
-                onClick={() => void navigate({ to: route.settings.general })}
+                onClick={() => void navigate({ to: route.settings.storage })}
               >
                 {t('hub:fastflowlm.setToken')}
               </Button>

@@ -11,7 +11,6 @@ import {
   ConversationScrollButton,
 } from '@/components/ai-elements/conversation'
 import { AgentContextSizeControl } from '@/containers/ContextSizeControl'
-import { HeaderContextSlot } from '@/containers/HeaderContextSize'
 import ChatInput from '@/containers/ChatInput'
 import { MessageItem } from '@/containers/MessageItem'
 import { PiQuestionCard, PiAnswerSummary } from '@/containers/PiQuestionCard'
@@ -21,7 +20,9 @@ import {
   validQuestions,
 } from '@/lib/pi/questions'
 import { PiInteractionDialog } from '@/containers/dialogs/PiInteractionDialog'
+import { collectChatResources } from '@/lib/chat-results'
 import { AgentWorkspaceLayout } from '@/containers/AgentWorkspaceLayout'
+import { ConversationTabs } from '@/containers/ConversationTabs'
 import ConversationHeader from '@/components/ConversationHeader'
 import { useReasoningAutoScroll } from '@/hooks/useReasoningAutoScroll'
 import { useTools } from '@/hooks/useTools'
@@ -140,6 +141,16 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
     Boolean(pending || view.starting || view.streaming) &&
     (latest?.role !== 'assistant' || emptyReply)
   const workspace = useAgentMode((s) => s.workspaces[id])
+  // The display groups are rebuilt on every delta. Keep unchanged messages
+  // intact so that their files and completed code blocks stay cached.
+  const resources = useMemo(
+    () =>
+      collectChatResources(
+        pending ? [...view.messages, messages.at(-1)!] : view.messages,
+        workspace
+      ),
+    [messages, pending, view.messages, workspace]
+  )
   const prompt = usePrompt(selectDraft(id))
   const environment = useComposerSecureEnvironment(
     true,
@@ -262,6 +273,7 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
   }
   return (
     <AgentWorkspaceLayout
+      resources={resources}
       threadId={id}
       piAgent
       workspace={workspace ?? { externalRoots: [] }}
@@ -269,28 +281,15 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
       refreshKey={view.fileRevision}
       isGenerating={view.streaming}
     >
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="chat-thread flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <ConversationHeader mode="agent" threadId={id}>
-          <div className="flex w-full min-w-0 items-center justify-end">
-            {view.context && view.context.contextWindow > 0 && (
-              <HeaderContextSlot>
-                <AgentContextSizeControl
-                  tokens={view.context.tokens}
-                  capacity={view.context.contextWindow}
-                  busy={
-                    view.streaming ||
-                    view.starting ||
-                    view.status === 'compaction_start'
-                  }
-                  onCompact={() => void compactAgent(id, t)}
-                />
-              </HeaderContextSlot>
-            )}
+          <div className="flex min-w-0 items-center gap-2">
+            <ConversationTabs mode="agent" threadId={id} title={thread?.title} />
           </div>
         </ConversationHeader>
         <div className="relative min-h-0 flex-1">
           <Conversation className="absolute inset-0 text-start">
-            <ConversationContent className="mx-auto w-full max-w-3xl md:w-4/5 xl:w-4/6">
+            <ConversationContent className="thread-messages mx-auto py-6">
               {messages.map((message, i) => {
                 if (waiting && emptyReply && message === latest) return null
                 const planPreviewId = proposedPlan(message)
@@ -403,7 +402,7 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
             <ConversationScrollButton />
           </Conversation>
         </div>
-        <div className="mx-auto w-full min-w-0 py-4 md:w-4/5 xl:w-4/6">
+        <div className="thread-composer mx-auto min-w-0 shrink-0 pt-4 pb-2">
           {!followUpQuestion &&
             !questions &&
             prompt.startsWith('/') &&
@@ -411,7 +410,7 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
             view.commands.some((c) => c.startsWith(prompt.slice(1))) && (
               <div
                 aria-label={t('chat:pi.commands')}
-                className="flex flex-wrap gap-2"
+                className="mb-2 flex max-h-[20dvh] flex-wrap gap-1 overflow-y-auto p-0.5"
               >
                 {view.commands
                   .filter((c) => c.startsWith(prompt.slice(1)))
@@ -419,6 +418,9 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
                   .map((c) => (
                     <button
                       key={c}
+                      type="button"
+                      className="max-w-full truncate rounded-full bg-foreground/5 px-2.5 py-1 text-xs hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring"
+                      title={`/${c}`}
                       onClick={() =>
                         usePrompt.getState().setDraft(id, '/' + c + ' ')
                       }
@@ -468,6 +470,21 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
           )}
           {!followUpQuestion && !questions && (
             <ChatInput
+              standardLayout
+              agentContextControl={
+                view.context && view.context.contextWindow > 0 && (
+                  <AgentContextSizeControl
+                    tokens={view.context.tokens}
+                    capacity={view.context.contextWindow}
+                    busy={
+                      view.streaming ||
+                      view.starting ||
+                      view.status === 'compaction_start'
+                    }
+                    onCompact={() => void compactAgent(id, t)}
+                  />
+                )
+              }
               mode="agent"
               planModeLocked={planLocked}
               planDecision={

@@ -11,7 +11,9 @@ import {
   drafterModelRepo,
   useInstalledDrafterModels,
 } from './installedDrafterModel'
-import { HuggingFaceRepoLink } from './HuggingFaceRepoLink'
+import { IconArrowsSplit, IconX } from '@tabler/icons-react'
+import { HubAddonRow } from './HubAddonRow'
+import { HubNoResults } from './HubSearch'
 import { HubSearchToolbar } from './HubSearchToolbar'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,11 +23,6 @@ import {
   type DrafterInventory,
   type DrafterSearch,
 } from '@/services/drafters'
-
-const size = (bytes: number) =>
-  bytes >= 1e9
-    ? (bytes / 1e9).toFixed(1) + ' GB'
-    : Math.round(bytes / 1e6) + ' MB'
 
 function DrafterRows({
   rows,
@@ -106,7 +103,7 @@ function DrafterRows({
   }
   return (
     <>
-      <ul className="divide-y divide-border rounded-lg border border-border">
+      <ul className="hub-addon-list">
         {rows.map((row) => {
           const id = row.sha256
           const installed = installedIds.has(id)
@@ -118,17 +115,19 @@ function DrafterRows({
             (d) => d.taskId === 'dspark:' + id
           )
           return (
-            <li key={id} className="flex flex-wrap items-center gap-3 p-3">
-              <div className="min-w-0 flex-[1_1_12rem]">
-                <div className="truncate text-sm font-medium" title={row.file}>
-                  {row.file}
-                </div>
-                <div className="break-words text-xs text-muted-foreground">
+            <HubAddonRow
+              key={id}
+              icon={<IconArrowsSplit size={16} />}
+              name={row.file}
+              repo={row.repo}
+              size={row.size}
+              details={
+                <span>
                   {t('hub:drafters.for', { model: row.target })} ·{' '}
-                  {row.repo.split('/')[0]} · {row.quant} · {size(row.size)}
-                </div>
-              </div>
-              <HuggingFaceRepoLink repo={row.repo} />
+                  {row.repo.split('/')[0]} · {row.quant}
+                </span>
+              }
+            >
               {progress ? (
                 <Button
                   variant="outline"
@@ -138,10 +137,11 @@ function DrafterRows({
                   {Math.round(progress.percent)}% · {t('hub:drafters.cancel')}
                 </Button>
               ) : installed ? (
-                <div className="flex shrink-0 items-center gap-2">
+                <>
                   <Button
                     size="sm"
                     variant="destructive"
+                    className="bg-transparent text-destructive hover:bg-accent dark:bg-transparent dark:hover:bg-accent"
                     disabled={!!starting || pending.has(id)}
                     onClick={() => void action(id, () => drafters.remove(id))}
                   >
@@ -173,7 +173,7 @@ function DrafterRows({
                         ? t('hub:newChat')
                         : t('hub:drafters.viewModel')}
                   </Button>
-                </div>
+                </>
               ) : (
                 <Button
                   variant="outline"
@@ -184,7 +184,7 @@ function DrafterRows({
                   {t('hub:drafters.download')}
                 </Button>
               )}
-            </li>
+            </HubAddonRow>
           )
         })}
       </ul>
@@ -331,17 +331,21 @@ export function DraftersHub({
         modelType={tabs}
         showImport={false}
       />
-      <div className="min-w-0 space-y-3 overflow-y-auto p-4">
+      <div className="hub-addon-results">
         {label && (
           <Button
             size="sm"
             variant="outline"
+            className="max-w-full"
             onClick={() => {
               onClear()
             }}
             aria-label={t('hub:drafters.clear')}
           >
-            {t('hub:drafters.for', { model: label })} ×
+            <span className="min-w-0 truncate" title={label}>
+              {t('hub:drafters.for', { model: label })}
+            </span>
+            <IconX aria-hidden="true" />
           </Button>
         )}
         {(error || result.partial || inv.error) && (
@@ -365,23 +369,21 @@ export function DraftersHub({
           />
         ) : (
           !busy && (
-            <div className="py-8 text-center text-sm">
-              <p>
-                {label
+            <HubNoResults
+              message={
+                label
                   ? t('hub:drafters.emptyFor', { model: label })
-                  : t('hub:drafters.empty')}
-              </p>
-              {label && (
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    onClear()
-                  }}
-                >
-                  {t('hub:drafters.browse')}
-                </Button>
-              )}
-            </div>
+                  : t('hub:drafters.empty')
+              }
+              onClearSearch={q ? () => onQuery('') : undefined}
+              action={
+                label && (
+                  <Button variant="secondary" size="sm" onClick={onClear}>
+                    {t('hub:drafters.browse')}
+                  </Button>
+                )
+              }
+            />
           )
         )}
         {!modelScoped && result.hasMore && !busy && (

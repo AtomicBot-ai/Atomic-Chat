@@ -1,20 +1,28 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from '@tanstack/react-router'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { spring } from 'motion'
+import { Link, useLocation } from '@tanstack/react-router'
 import {
-  Blocks,
+  Bot,
   CircleHelp,
-  CircleUserRound,
   Github,
+  House,
+  LayoutGrid,
   Mail,
   MessageCircle,
-  RadioTower,
+  Monitor,
   Settings,
 } from 'lucide-react'
 import { IconBrandDiscord } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 import type { NavigationSection } from '@/lib/navigation'
 import { useThreads } from '@/hooks/useThreads'
-import { homeFor, threadRoute, useChatMode } from '@/lib/pi/navigation'
+import {
+  homeFor,
+  threadRoute,
+  useChatMode,
+  type ChatMode,
+} from '@/lib/pi/navigation'
+import { currentDesktopPlatform } from '@/constants/integrations'
 import { route } from '@/constants/routes'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useServiceHub } from '@/hooks/useServiceHub'
@@ -31,9 +39,9 @@ import {
 } from '@/components/ui/popover'
 import { SupportChatSheet } from '@/containers/support/SupportChatSheet'
 import { useSupportChatStore } from '@/stores/support-chat-store'
-import { AccountAvatar } from '@/containers/account/AccountAvatar'
-import { useAccountStore } from '@/stores/account-store'
-import { accountLabel } from '@/lib/account'
+import type { PeekSection } from './use-sidebar-peek'
+import { ResourceStatus } from './ResourceStatus'
+import { SidebarAccount, DownloadStatus } from './SidebarUtilities'
 import { PlatformFeatures } from '@/lib/platform/const'
 import { PlatformFeature } from '@/lib/platform/types'
 
@@ -42,26 +50,115 @@ const NEW_ISSUE_URL = 'https://github.com/AtomicBot-ai/Atomic-Chat/issues/new'
 const SUPPORT_EMAIL = 'mailto:support@atomic.chat'
 
 const railButton =
-  'relative flex size-10 items-center justify-center rounded-xl text-sidebar-foreground/60 transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  'relative flex size-9 items-center justify-center rounded-[10px] text-muted-foreground transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
-const railButtonActive =
-  'bg-sidebar-foreground/15 text-sidebar-foreground shadow-xs'
+const railButtonActive = 'bg-black/10 text-sidebar-foreground dark:bg-white/12'
 
 const helpItem =
   'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm hover:bg-foreground/8 focus-visible:bg-foreground/8 focus-visible:outline-none [&>svg]:shrink-0 [&>svg]:opacity-70'
 
-export function NavigationRail({ section }: { section: NavigationSection }) {
-  const { t } = useTranslation()
-  const mode = useChatMode((state) => state.mode)
-  const threadId = useChatMode((state) => state.threadId)
+const slideDuration = 320
+const slide = globalThis.CSS?.supports?.(
+  'transition-timing-function',
+  'linear(0, 1)'
+)
+  ? String(spring(slideDuration / 1000, 0.04))
+  : `${slideDuration}ms cubic-bezier(0.2, 0, 0, 1)`
+
+/** Follow the selected link independently of the temporary hover highlight. */
+function SectionIndicator({ index }: { index: number }) {
+  const shape = useRef<HTMLSpanElement>(null)
+  const previous = useRef(index)
+  const morph = useRef<Animation | null>(null)
+  useLayoutEffect(() => {
+    const from = previous.current
+    previous.current = index
+    const node = shape.current
+    if (!node?.animate) return
+    const scale = getComputedStyle(node).scale
+    morph.current?.cancel()
+    if (
+      from < 0 ||
+      index < 0 ||
+      from === index ||
+      document.documentElement.hasAttribute('data-reduce-motion') ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return
+    const stretch = 1 + Math.min(Math.abs(index - from), 2) * 0.18
+    morph.current = node.animate(
+      [
+        { scale, easing: 'ease-out' },
+        {
+          scale: `0.97 ${stretch}`,
+          offset: 0.29,
+          easing: 'cubic-bezier(0.2, 0, 0, 1)',
+        },
+        { scale: '1' },
+      ],
+      slideDuration
+    )
+  }, [index])
+  return (
+    <span
+      aria-hidden
+      className="sidebar-section-indicator"
+      style={{
+        opacity: index < 0 ? 0 : 1,
+        transform: `translateY(calc(${Math.max(0, index)} * (100% + 4px)))`,
+        transition: `transform ${slide}, opacity 120ms`,
+      }}
+    >
+      <span
+        ref={shape}
+        className="block size-full rounded-[10px] bg-black/8 dark:bg-white/13"
+      />
+    </span>
+  )
+}
+
+function useModeDestination(mode: ChatMode) {
+  const threadId = useChatMode((state) =>
+    state.mode === mode ? state.threadId : state.otherThreadId
+  )
   const thread = useThreads((state) => threadId && state.threads[threadId])
-  const workspace = thread
+  return thread
     ? { to: threadRoute(thread), params: { threadId: thread.id } }
     : { to: homeFor(mode) }
+}
+
+export function NavigationRail({
+  section,
+  peekedSection,
+  onSectionHover,
+  onLeave,
+}: {
+  section: NavigationSection
+  peekedSection?: PeekSection
+  onSectionHover?: (id: PeekSection) => void
+  onLeave?: (relatedTarget: EventTarget | null) => void
+}) {
+  const { t } = useTranslation()
+  const mode = useChatMode((state) => state.mode)
+  const desktop = currentDesktopPlatform()
+  const chat = useModeDestination('chat')
+  const agent = useModeDestination('agent')
+  const selected = section === 'chat' && desktop ? mode : section
+  const sections = desktop
+    ? ['chat', 'agent', 'server', 'models']
+    : ['chat', 'server', 'models']
+  const { pathname, search } = useLocation()
+  // Switching tabs inside a project keeps both the project and its current view.
+  const project = pathname.startsWith('/project/')
+  const projectView =
+    project && search.view === 'new' ? { view: 'new' as const } : {}
   const serviceHub = useServiceHub()
   const [helpOpen, setHelpOpen] = useState(false)
   const setSupportOpen = useSupportChatStore((state) => state.setSheetOpen)
-  const { setOpen, setOpenMobile, isMobile } = useSidebar()
+  const { setOpen, setOpenMobile, isMobile, open, openMobile, compact } =
+    useSidebar()
+  const docked = open && !compact && !isMobile
+  const [rotation, setRotation] = useState(0)
   const accountsEnabled = PlatformFeatures[PlatformFeature.ACCOUNTS]
   // Picking a section always shows its sidebar, even if it was collapsed.
   const reveal = () => (isMobile ? setOpenMobile(true) : setOpen(true))
@@ -77,28 +174,41 @@ export function NavigationRail({ section }: { section: NavigationSection }) {
   }
 
   const item = (
-    id: NavigationSection,
+    id: PeekSection,
     label: string,
-    destination: { to: string; params?: { threadId: string } },
-    icon: ReactNode,
-    active = section === id
+    destination: {
+      to: string
+      params?: { threadId: string }
+      search?: { mode?: 'agent'; view?: 'new' }
+    },
+    icon: ReactNode
   ) => (
     <Tooltip key={id}>
       <TooltipTrigger asChild>
         <Link
           {...destination}
           aria-label={label}
-          aria-current={active ? 'page' : undefined}
+          aria-current={selected === id ? 'page' : undefined}
           data-testid={`rail-${id}`}
+          onPointerEnter={(event) => {
+            if (event.pointerType === 'mouse' && event.buttons === 0)
+              onSectionHover?.(id)
+          }}
+          data-peeked={peekedSection === id || undefined}
           onClick={reveal}
-          className={cn(railButton, active && railButtonActive)}
+          className={cn(
+            railButton,
+            selected === id && 'text-sidebar-foreground hover:bg-transparent'
+          )}
         >
           {icon}
         </Link>
       </TooltipTrigger>
-      <TooltipContent side="right" sideOffset={12}>
-        {label}
-      </TooltipContent>
+      {!onSectionHover && (
+        <TooltipContent side="right" sideOffset={12}>
+          {label}
+        </TooltipContent>
+      )}
     </Tooltip>
   )
 
@@ -110,42 +220,55 @@ export function NavigationRail({ section }: { section: NavigationSection }) {
   return (
     <nav
       aria-label={t('common:navigation.primary')}
-      className="sticky top-0 z-40 flex h-svh w-(--navigation-rail-width) shrink-0 flex-col items-center border-r border-sidebar-border/60 bg-background py-3"
+      className={cn(
+        'navigation-rail relative z-40 flex w-(--navigation-rail-width) shrink-0 flex-col items-center gap-1 overflow-y-auto pt-1.5 pb-2',
+        desktop !== 'macos' && '-mt-(--window-titlebar-height)'
+      )}
     >
       <div
-        className="mb-5 flex size-10 shrink-0 items-center justify-center"
-        title="Atomic Chat"
+        className="relative flex flex-col gap-1"
+        data-sidebar-section-switcher
+        onPointerLeave={(event) => {
+          if (event.pointerType === 'mouse') onLeave?.(event.relatedTarget)
+        }}
       >
-        <img
-          src="/images/transparent-logo.png"
-          alt="Atomic Chat"
-          draggable={false}
-          className="pointer-events-none size-8 select-none object-contain brightness-0 dark:invert"
-        />
-      </div>
-      <div className="flex flex-col gap-3">
+        <SectionIndicator index={sections.indexOf(selected)} />
         {item(
           'chat',
-          t('common:navigation.workspace'),
-          workspace,
-          <MessageCircle size={20} strokeWidth={1.7} />
+          t('chat:pi.chat'),
+          project ? { to: pathname, search: projectView } : chat,
+          <House size={20} strokeWidth={1.7} />
         )}
+        {desktop &&
+          item(
+            'agent',
+            t('chat:pi.agent'),
+            project
+              ? { to: pathname, search: { ...projectView, mode: 'agent' } }
+              : agent,
+            <Bot size={20} strokeWidth={1.7} />
+          )}
         {item(
           'server',
           t('common:navigation.server'),
           { to: route.api.index },
-          <RadioTower size={20} strokeWidth={1.7} />
+          <Monitor size={20} strokeWidth={1.7} />
         )}
         {item(
           'models',
           t('common:navigation.modelsHub'),
           { to: route.hub.index },
-          <Blocks size={20} strokeWidth={1.7} />
+          <LayoutGrid size={20} strokeWidth={1.7} />
         )}
       </div>
-      <div className="mt-auto flex flex-col gap-2">
-        {accountsEnabled && (
-          <AccountRailItem active={section === 'account'} onOpen={reveal} />
+      <div className="mt-auto flex flex-col gap-1 [&>a]:size-8 [&>button]:size-8">
+        {(isMobile ? !openMobile : !open) && (
+          <>
+            <DownloadStatus iconOnly />
+            {PlatformFeatures[PlatformFeature.HARDWARE_MONITORING] && (
+              <ResourceStatus iconOnly />
+            )}
+          </>
         )}
         <Popover open={helpOpen} onOpenChange={setHelpOpen}>
           <Tooltip>
@@ -218,73 +341,40 @@ export function NavigationRail({ section }: { section: NavigationSection }) {
             </button>
           </PopoverContent>
         </Popover>
-        {item(
-          'settings',
-          t('common:settings'),
-          { to: route.settings.general },
-          <Settings size={20} strokeWidth={1.7} />
-        )}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Link
+              to={route.settings.general}
+              data-testid="rail-settings"
+              data-docked={docked || undefined}
+              aria-label={t('common:settings')}
+              aria-current={section === 'settings' ? 'page' : undefined}
+              className={cn(
+                railButton,
+                'sidebar-gear',
+                section === 'settings' && railButtonActive
+              )}
+              onPointerEnter={(event) => {
+                if (event.pointerType === 'mouse')
+                  setRotation((value) => value + 60)
+              }}
+              onClick={reveal}
+            >
+              <Settings
+                size={18}
+                strokeWidth={1.7}
+                style={{ rotate: rotation + 'deg' }}
+              />
+            </Link>
+          </TooltipTrigger>
+          <TooltipContent side={docked ? 'top' : 'right'} sideOffset={8}>
+            {t('common:settings')}
+          </TooltipContent>
+        </Tooltip>
+        {accountsEnabled && <SidebarAccount onOpen={reveal} />}
       </div>
       {/* Portalled to the body; mounted here with the menu that opens it. */}
       <SupportChatSheet />
     </nav>
-  )
-}
-
-/**
- * The account entry at the top of the rail's bottom group: the avatar once
- * signed in, a "Sign in" person icon before. It opens the Account section
- * and, like the other rail items, shows that section's sidebar.
- * It is always mounted, so it is what reads the account status and starts
- * following its changes.
- */
-function AccountRailItem({
-  active,
-  onOpen,
-}: {
-  active: boolean
-  onOpen: () => void
-}) {
-  const { t } = useTranslation()
-  const status = useAccountStore((state) => state.status)
-  const hydrate = useAccountStore((state) => state.hydrate)
-
-  useEffect(() => {
-    void hydrate()
-  }, [hydrate])
-
-  const user = status.signedIn ? status.user : null
-  const tooltip = user ? accountLabel(user) : t('common:navigation.signIn')
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Link
-          to={route.account.index}
-          aria-label={
-            user
-              ? t('common:navigation.account')
-              : t('common:navigation.signIn')
-          }
-          aria-current={active ? 'page' : undefined}
-          data-testid="rail-account"
-          onClick={onOpen}
-          className={cn(railButton, active && railButtonActive)}
-        >
-          {user ? (
-            <AccountAvatar
-              user={user}
-              className="size-7"
-              fallbackClassName="text-xs"
-            />
-          ) : (
-            <CircleUserRound size={20} strokeWidth={1.7} />
-          )}
-        </Link>
-      </TooltipTrigger>
-      <TooltipContent side="right" sideOffset={12}>
-        {tooltip}
-      </TooltipContent>
-    </Tooltip>
   )
 }

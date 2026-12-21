@@ -175,7 +175,7 @@ describe('GeniexDownloadOptions — a GGUF model', () => {
       'https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf'
     )
     await user.click(screen.getByRole('button', { name: 'hub:geniex.setToken' }))
-    expect(navigate).toHaveBeenCalledWith({ to: '/settings/general' })
+    expect(navigate).toHaveBeenCalledWith({ to: '/settings/storage' })
     await waitFor(() => expect(option('hub:geniex.device.npu')).toHaveAttribute('aria-checked', 'true'))
     expect(screen.getByRole('button', { name: 'hub:download' })).toBeDisabled()
   })

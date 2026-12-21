@@ -66,6 +66,31 @@ describe('DownloadProgressRow status while no bytes have moved', () => {
     expect(screen.getByText('common:downloadPanel.preparing')).toBeTruthy()
   })
 
+  it('switches from activity to measured progress when the size arrives', () => {
+    const transfer = {
+      id: 'AtomicChat/model',
+      progress: 0,
+      current: 0,
+      total: 0,
+    }
+    const { rerender } = render(<DownloadProgressRow {...transfer} />)
+    const bar = screen.getByRole('progressbar')
+    expect(bar).not.toHaveAttribute('aria-valuenow')
+    expect(bar).toHaveAttribute(
+      'aria-valuetext',
+      'common:downloadPanel.preparing'
+    )
+    expect(bar.querySelector('.dl-progress-sweep')).toBeInTheDocument()
+
+    rerender(<DownloadProgressRow {...transfer} paused />)
+    expect(bar.querySelector('.dl-progress-sweep')).toBeNull()
+    expect(bar).toHaveAttribute('aria-valuetext', 'common:downloadPanel.paused')
+
+    rerender(<DownloadProgressRow {...transfer} total={1000} />)
+    expect(bar).toHaveAttribute('aria-valuenow', '0')
+    expect(bar.querySelector('.dl-progress-sweep')).toBeNull()
+  })
+
   it('shows the percentage once the size is known, stage or not', () => {
     render(
       <DownloadProgressRow

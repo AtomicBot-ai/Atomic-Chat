@@ -95,7 +95,10 @@ export function DeleteAccountDialog({ user }: { user: AccountUser }) {
       >
         {t('account:danger.delete')}
       </Button>
-      <DialogContent showCloseButton={!deleting}>
+      <DialogContent
+        className="account-dialog border-0"
+        showCloseButton={!deleting}
+      >
         {step === 'confirm' ? (
           <>
             <DialogHeader>

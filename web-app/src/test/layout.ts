@@ -138,6 +138,12 @@ export function expectNoHorizontalOverflow(
     }
 
     if (el === root) continue
+    // Progress translates its fill through a clipped track. The track itself
+    // must fit, but the hidden portion of the fill can extend beyond it.
+    if (
+      el.matches('[data-slot="progress"] > [data-slot="progress-indicator"]') &&
+      getComputedStyle(el.parentElement!).overflowX === 'hidden'
+    ) continue
     const box = rect(el)
     if (box.width === 0 && box.height === 0) continue
     if (box.right > bounds.right + tolerance) {

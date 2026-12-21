@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { page } from '@vitest/browser/context'
 
 import type {
@@ -20,10 +20,11 @@ import {
   withTranslations,
 } from '@/test/layout'
 import { AccountDevices } from './AccountDevices'
+import { AccountSettingsFixture } from '@/test/AccountSettingsFixture'
 import { AccountPage } from './AccountPage'
 
-// The account section's sidebar (Overview, Remote models) docks beside the rail.
-const RAIL = 60
+// Reserve the desktop rail and the open Settings sidebar.
+const RAIL = 52
 const SIDEBAR = 240
 
 // Worst-case copy: a long name, a long address and a long device name.
@@ -80,6 +81,57 @@ afterEach(async () => {
   await page.viewport(1280, 800)
 })
 
+it('gives a device name room to wrap above its action at 320px', async () => {
+  await page.viewport(320, 800)
+  setFontSize(DEFAULT_FONT_SIZE)
+  setTheme('light')
+  seed({ signedIn: true, user })
+  render(
+    withTranslations(
+      <AccountSettingsFixture title="Account">
+        <AccountPage />
+      </AccountSettingsFixture>
+    )
+  )
+  const [, otherDevice] = await screen.findAllByTestId('account-device')
+  await settle()
+
+  const label = otherDevice.querySelector<HTMLElement>('.account-device-label')!
+  const actions = otherDevice.querySelector<HTMLElement>(
+    '.account-device-actions'
+  )!
+  expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1)
+  expect(actions.getBoundingClientRect().top).toBeGreaterThan(
+    label.getBoundingClientRect().bottom
+  )
+  expectNoHorizontalOverflow(otherDevice)
+})
+
+it.each([false, true])(
+  'fits the account form at 320px with extra large type (signed in: %s)',
+  async (signedIn) => {
+    await page.viewport(320, 800)
+    setFontSize(XL_FONT_SIZE)
+    setTheme('dark')
+    seed({ signedIn, user: signedIn ? user : null })
+    render(
+      withTranslations(
+        <AccountSettingsFixture title="Account">
+          <AccountPage />
+        </AccountSettingsFixture>
+      )
+    )
+    if (signedIn) {
+      fireEvent.click(await screen.findByRole('button', { name: /edit/i }))
+      await screen.findByRole('button', { name: 'Save' })
+    } else {
+      await screen.findByRole('button', { name: 'Continue with Google' })
+    }
+    await settle()
+    expectNoHorizontalOverflow(screen.getByRole('region', { name: 'Account' }))
+  }
+)
+
 for (const width of [1024, 1280]) {
   for (const font of [DEFAULT_FONT_SIZE, XL_FONT_SIZE]) {
     for (const theme of ['light', 'dark'] as const) {
@@ -91,20 +143,44 @@ for (const width of [1024, 1280]) {
           seed({ signedIn: true, user })
           render(
             withTranslations(
-              <main
-                style={{ width: width - RAIL - SIDEBAR }}
-                className="flex flex-col gap-3 p-4"
+              <div
+                style={{ width: width - RAIL - SIDEBAR, height: 850 }}
                 data-testid="page"
               >
-                <AccountPage />
-              </main>
+                <AccountSettingsFixture title="Account">
+                  <AccountPage />
+                </AccountSettingsFixture>
+              </div>
             )
           )
           const rows = await screen.findAllByTestId('account-device')
           await screen.findByTestId('account-name')
           await settle()
 
-          expectNoHorizontalOverflow(screen.getByTestId('page'))
+          const workspace = screen.getByTestId('page')
+          expectNoHorizontalOverflow(workspace)
+          const groups = workspace.querySelectorAll('[data-card-body]')
+          expect(groups).toHaveLength(3)
+          for (const card of groups) {
+            const style = getComputedStyle(card)
+            expect(style.borderTopWidth).toBe('0px')
+            expect(style.borderRadius).toBe('16px')
+          }
+          const edit = screen.getByRole('button', { name: /edit/i })
+          const signOuts = screen.getAllByRole('button', { name: /^Sign out/ })
+          expect(signOuts).toHaveLength(3)
+          for (const action of [edit, ...signOuts]) {
+            expect(
+              parseFloat(getComputedStyle(action).borderTopLeftRadius)
+            ).toBeGreaterThanOrEqual(action.getBoundingClientRect().height / 2)
+          }
+          const critical = getComputedStyle(
+            screen.getByTestId('account-delete')
+          )
+          expect(critical.backgroundColor).toBe(
+            getComputedStyle(edit).backgroundColor
+          )
+          expect(critical.color).not.toBe(getComputedStyle(edit).color)
           // One stable action column, whether a row has Sign out or not.
           expectSameWidth(rows.map((row) => row.lastElementChild!))
           expect(rows).toHaveLength(3)
@@ -117,13 +193,14 @@ for (const width of [1024, 1280]) {
           seed({ signedIn: false, user: null })
           render(
             withTranslations(
-              <main
-                style={{ width: width - RAIL - SIDEBAR }}
-                className="flex flex-col gap-3 p-4"
+              <div
+                style={{ width: width - RAIL - SIDEBAR, height: 850 }}
                 data-testid="page"
               >
-                <AccountPage />
-              </main>
+                <AccountSettingsFixture title="Account">
+                  <AccountPage />
+                </AccountSettingsFixture>
+              </div>
             )
           )
           await screen.findByRole('button', { name: 'Continue with Google' })
@@ -153,7 +230,9 @@ for (const width of [1024, 1280]) {
                 style={{ width: width - RAIL - SIDEBAR }}
                 data-testid="devices"
               >
-                <AccountDevices />
+                <AccountSettingsFixture title="Account">
+                  <AccountDevices />
+                </AccountSettingsFixture>
               </div>
             )
           )

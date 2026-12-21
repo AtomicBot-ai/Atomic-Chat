@@ -14,13 +14,20 @@ import {
 } from 'react-resizable-panels'
 import { AnimatePresence, motion } from 'motion/react'
 import { PanelRight, SlidersHorizontal } from 'lucide-react'
+import { currentDesktopPlatform } from '@/constants/integrations'
+import { useSecureEnvironments } from '@/hooks/useSecureEnvironments'
+import { ProjectFolderPanel } from './ProjectFolderPanel'
+import { RoundedMultiplePages } from '@/components/icons/composer'
+import type { ChatResources } from '@/lib/chat-results'
+import { ChatResultsPanel } from './ChatResultsPanel'
 import { AgentWorkspaceFiles } from './AgentWorkspaceFiles'
 import {
   AgentWorkspacePreview,
-  WorkspaceFilePreview,
-  WorkspacePlanPreview,
+  DockedAgentWorkspacePreview,
 } from './AgentWorkspacePreview'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { ArtifactPanel } from './ArtifactPanel'
+import { WorkspaceSettingsProvider } from './chatInput/AssistantSettingsButton'
 import { RunSettingsPanel } from './RunSettingsPanel'
 import { useLeftPanel } from '@/hooks/useLeftPanel'
 import { useDesktopScreen } from '@/hooks/useMediaQuery'
@@ -29,18 +36,24 @@ import { useArtifactStore } from '@/stores/artifact-store'
 import { useWorkspacePreviewStore } from '@/stores/workspace-preview-store'
 import { useHeaderOverlay } from '@/stores/header-overlay-store'
 import { useRunSettingsPanel } from '@/stores/run-settings-panel-store'
-import { isPlatformAndroid, isPlatformIOS } from '@/lib/platform/utils'
+import {
+  isPlatformAndroid,
+  isPlatformIOS,
+  isPlatformTauri,
+} from '@/lib/platform/utils'
 import type { AgentWorkspace } from '@/hooks/useAgentMode'
 
 type AgentWorkspaceLayoutProps = {
   children: ReactNode
   threadId: string
   workspace: AgentWorkspace
-  onAddExternal: () => void
+  projectId?: string
+  onAddExternal?: () => void
   refreshKey: number
   isGenerating?: boolean
   workspacePicker?: ReactNode
   piAgent?: boolean
+  resources?: ChatResources
   filesEnabled?: boolean
 }
 
@@ -80,6 +93,15 @@ const RIGHT_PANEL_TRANSITION = {
   ease: [0.23, 1, 0.32, 1] as [number, number, number, number],
 }
 
+function previewSizeFor(visible: boolean, sidebarSize: number) {
+  return visible ? ((100 - sidebarSize) * 42) / 100 : 0
+}
+
+function closePreview() {
+  useWorkspacePreviewStore.getState().reset()
+  useArtifactStore.getState().close()
+}
+
 function cssLengthToPixels(value: string): number | undefined {
   const match = value.trim().match(/^([\d.]+)(px|rem)$/)
   if (!match) return undefined
@@ -97,10 +119,12 @@ function cssLengthToPixels(value: string): number | undefined {
 export function AgentWorkspaceLayout({
   children,
   threadId,
+  projectId,
   workspace,
   onAddExternal,
   refreshKey,
   isGenerating = false,
+  resources,
   filesEnabled = true,
   workspacePicker,
   piAgent = false,
@@ -113,8 +137,29 @@ export function AgentWorkspaceLayout({
   )
   const artifactOpen = useArtifactStore((state) => state.isOpen)
   const artifactTitle = useArtifactStore((state) => state.title)
-  const [filesOpen, setFilesOpen] = useState(false)
-  const filesAvailable = filesEnabled && piAgent
+  const [localPanel, setLocalPanel] = useState<'files' | 'results' | null>(null)
+  const resultsTrigger = useRef<HTMLButtonElement>(null)
+  const resultsAvailable = Boolean(
+    resources && (resources.results.length || resources.inputs.length)
+  )
+  useEffect(() => {
+    if (!resultsAvailable && localPanel === 'results') setLocalPanel(null)
+  }, [localPanel, resultsAvailable])
+  const secureProject = useSecureEnvironments((state) =>
+    Boolean(projectId && state.environments[projectId])
+  )
+  const browserProject =
+    projectId &&
+    !piAgent &&
+    filesEnabled &&
+    !secureProject &&
+    currentDesktopPlatform() &&
+    isPlatformTauri()
+      ? projectId
+      : undefined
+  const filesAvailable = Boolean(
+    browserProject || (filesEnabled && piAgent && onAddExternal)
+  )
   const settingsOpen = useRunSettingsPanel((state) => state.isOpen)
   const openSettings = useRunSettingsPanel((state) => state.open)
   const closeSettings = useRunSettingsPanel((state) => state.close)
@@ -137,10 +182,11 @@ export function AgentWorkspaceLayout({
     }
   }, [artifactOpen, artifactTitle, isDesktop])
 
-  useEffect(() => {
-    useWorkspacePreviewStore.getState().reset()
-    useArtifactStore.getState().close()
-  }, [threadId, workspace.primaryRoot?.rootId])
+  useEffect(closePreview, [
+    threadId,
+    browserProject,
+    workspace.primaryRoot?.rootId,
+  ])
 
   // The files sidebar stays closed until it is asked for: a chat opens at full
   // width and keeps it, even once the agent has written files into the
@@ -154,50 +200,46 @@ export function AgentWorkspaceLayout({
     if (previousThreadId.current !== threadId) {
       previousThreadId.current = threadId
       externalRootCountRef.current = externalCount
-      setFilesOpen(false)
+      setLocalPanel(null)
       return
     }
     if (externalCount > externalRootCountRef.current) {
       externalRootCountRef.current = externalCount
       closeSettings()
-      setFilesOpen(true)
+      setLocalPanel('files')
       return
     }
     externalRootCountRef.current = externalCount
   }, [threadId, workspace.externalRoots, closeSettings])
 
-  useEffect(
-    () => () => {
-      useWorkspacePreviewStore.getState().reset()
-      useArtifactStore.getState().close()
-    },
-    []
-  )
+  useEffect(() => closePreview, [])
 
   const hasPreview = tabs.length > 0
-  // Files and run settings share one right column: opening one closes the
-  // other. Files win the slot while open (a thread switch, or turning agent
-  // mode off, drops them, which then reveals run settings again if those were
-  // left open).
-  const filesVisible = filesAvailable && filesOpen
-  const rightPanel: 'files' | 'settings' | null = filesVisible
+  // The thread's files and results share the right column with run settings.
+  const filesVisible = filesAvailable && localPanel === 'files'
+  const rightPanel = filesVisible
     ? 'files'
-    : settingsOpen
-      ? 'settings'
-      : null
-  const showFiles = () => {
+    : resultsAvailable && localPanel === 'results'
+      ? 'results'
+      : settingsOpen
+        ? 'settings'
+        : null
+  const showPanel = (panel: 'files' | 'results') => {
     closeSettings()
-    setFilesOpen(true)
+    setLocalPanel(panel)
   }
   const showSettings = () => {
-    setFilesOpen(false)
+    setLocalPanel(null)
     openSettings()
   }
   const collapseRightPanel = () => {
-    if (filesVisible) setFilesOpen(false)
+    if (rightPanel === 'results') {
+      requestAnimationFrame(() => resultsTrigger.current?.focus())
+    }
+    setLocalPanel(null)
     if (settingsOpen) closeSettings()
   }
-  const rightPanelMinSize = rightPanel === 'settings' ? 20 : 16
+  const rightPanelMinSize = rightPanel === 'files' ? 16 : 20
   const snapRightPanelClosed = (dragging: boolean) => {
     if (dragging || rightPanel === null) return
     const size = panelGroupRef.current?.getLayout()[2]
@@ -206,16 +248,53 @@ export function AgentWorkspaceLayout({
     }
   }
 
-  // The corner buttons below float against the window's right edge instead of
-  // living in the header, so the header's own right-aligned controls have to be
-  // told when they land on top of it. That is only while the chat column runs
-  // the full width — with a preview panel open the buttons hang over that
-  // panel, not over the header.
+  // The preview header hosts the shortcuts while it is docked.
   const docked = shouldUseAgentWorkspaceLayout(isDesktop)
+  // Keep the header shortcut available while a question replaces the composer.
+  const [settingsTrigger, setSettingsTrigger] =
+    useState<HTMLButtonElement | null>(null)
+  const content = (
+    <WorkspaceSettingsProvider
+      value={
+        docked || offersRunSettingsWhenNarrow()
+          ? {
+              threadId,
+              isGenerating,
+              closeSidebar: closeSettings,
+              register: setSettingsTrigger,
+            }
+          : null
+      }
+    >
+      {children}
+    </WorkspaceSettingsProvider>
+  )
+  const settingsPanel = (
+    <RunSettingsPanel
+      onClose={() => {
+        closeSettings()
+        settingsTrigger?.focus()
+      }}
+      isGenerating={isGenerating}
+    />
+  )
+  const showWorkspaceControls = docked || offersRunSettingsWhenNarrow()
+  const resultsPanel = resources && (
+    <ChatResultsPanel
+      key={threadId}
+      resources={resources}
+      onClose={collapseRightPanel}
+    />
+  )
   const showCornerButtons =
     rightPanel === null &&
-    (docked ? !hasPreview : offersRunSettingsWhenNarrow())
-  const cornerButtonCount = showCornerButtons ? (filesAvailable ? 2 : 1) : 0
+    (docked ? !hasPreview : showWorkspaceControls || resultsAvailable)
+  const cornerButtonCount = showCornerButtons
+    ? Number(resultsAvailable) +
+      (showWorkspaceControls
+        ? Number(filesAvailable) + Number(!settingsTrigger)
+        : 0)
+    : 0
   const setRightOverlayButtons = useHeaderOverlay(
     (state) => state.setRightOverlayButtons
   )
@@ -223,9 +302,8 @@ export function AgentWorkspaceLayout({
     setRightOverlayButtons(cornerButtonCount)
     return () => setRightOverlayButtons(0)
   }, [cornerButtonCount, setRightOverlayButtons])
-  const initialPreviewSize =
-    activeTab?.kind === 'plan' ? 45 : hasPreview ? 24 : 0
-  const initialSidebarSize = rightPanel ? 24 : 0
+  const initialSidebarSize = rightPanel === 'results' ? 32 : rightPanel ? 24 : 0
+  const initialPreviewSize = previewSizeFor(hasPreview, initialSidebarSize)
   const initialChatSize = 100 - initialPreviewSize - initialSidebarSize
 
   useLayoutEffect(() => {
@@ -235,106 +313,146 @@ export function AgentWorkspaceLayout({
       sidebarPanelRef.current?.collapse()
     }
 
-    const previewSize = initialPreviewSize
     const workspaceWidth = workspaceRef.current?.getBoundingClientRect().width
     const sidebarWidthPx = cssLengthToPixels(sidebarWidth.current)
     const matchingSidebarSize =
       workspaceWidth && sidebarWidthPx
         ? (sidebarWidthPx / workspaceWidth) * 100
         : 24
-    // Files follow the left sidebar's width; run settings need room for
-    // their sliders, so they never go below a fifth of the workspace.
+    // Give assistant labels and sliders room even with a collapsed left sidebar.
+    const settingsSize = workspaceWidth ? (320 / workspaceWidth) * 100 : 24
     const sidebarSize =
       rightPanel === 'files'
         ? Math.min(40, Math.max(8, matchingSidebarSize))
         : rightPanel === 'settings'
-          ? Math.min(40, Math.max(20, matchingSidebarSize))
-          : 0
+          ? Math.min(40, Math.max(20, settingsSize))
+          : rightPanel === 'results'
+            ? 32
+            : 0
+    const previewSize = previewSizeFor(hasPreview, sidebarSize)
     panelGroupRef.current?.setLayout([
       100 - previewSize - sidebarSize,
       previewSize,
       sidebarSize,
     ])
-  }, [rightPanel, initialPreviewSize, isDesktop])
+  }, [rightPanel, hasPreview, isDesktop])
 
-  const cornerButtons = (
-    <div className="absolute top-[calc((var(--page-header-height)-2rem)/2)] right-3 z-30 flex items-center gap-2">
-      <button
-        type="button"
-        className={CORNER_BUTTON_CLASS}
-        aria-label={t('chat:runSettings.open')}
-        title={t('chat:runSettings.open')}
-        onClick={showSettings}
-      >
-        <SlidersHorizontal className="size-4" />
-      </button>
-      {filesAvailable && (
+  const cornerButtons = (resultsAvailable ||
+    (showWorkspaceControls && (filesAvailable || !settingsTrigger))) && (
+    <div
+      className={
+        docked && hasPreview
+          ? 'flex shrink-0 items-center'
+          : 'absolute top-[calc((var(--page-header-height)-2rem)/2)] right-3 z-30 flex items-center gap-2'
+      }
+    >
+      {resultsAvailable && (
+        <button
+          ref={resultsTrigger}
+          type="button"
+          className={CORNER_BUTTON_CLASS}
+          aria-label={t('chat:results.open')}
+          title={t('chat:results.open')}
+          onClick={() => showPanel('results')}
+        >
+          <RoundedMultiplePages className="size-4" />
+        </button>
+      )}
+      {showWorkspaceControls && !settingsTrigger && (
         <button
           type="button"
           className={CORNER_BUTTON_CLASS}
-          aria-label="Open files sidebar"
-          title="Open files sidebar"
-          onClick={showFiles}
+          aria-label={t('chat:runSettings.open')}
+          title={t('chat:runSettings.open')}
+          onClick={showSettings}
+        >
+          <SlidersHorizontal className="size-4" />
+        </button>
+      )}
+      {showWorkspaceControls && filesAvailable && (
+        <button
+          type="button"
+          className={CORNER_BUTTON_CLASS}
+          aria-label={t('chat:agentWorkspace.openFiles')}
+          title={t('chat:agentWorkspace.openFiles')}
+          onClick={() => showPanel('files')}
         >
           <PanelRight className="size-4" />
         </button>
       )}
     </div>
   )
-  const filesPanel = (
-    <AgentWorkspaceFiles
-      threadId={threadId}
-      workspace={workspace}
-      refreshKey={refreshKey}
-      isGenerating={Boolean(isGenerating)}
-      onClose={() => setFilesOpen(false)}
-      onAddExternal={onAddExternal}
-      workspacePicker={workspacePicker}
+  const filesPanel = browserProject ? (
+    <ProjectFolderPanel
+      key={browserProject}
+      projectId={browserProject}
+      onClose={() => setLocalPanel(null)}
     />
+  ) : (
+    onAddExternal && (
+      <AgentWorkspaceFiles
+        threadId={threadId}
+        workspace={workspace}
+        refreshKey={refreshKey}
+        isGenerating={Boolean(isGenerating)}
+        onClose={() => setLocalPanel(null)}
+        onAddExternal={onAddExternal}
+        workspacePicker={workspacePicker}
+      />
+    )
   )
 
   if (!docked) {
-    const file =
-      activeTab?.kind === 'plan'
-        ? undefined
-        : tabs.find((tab) => tab.kind === 'file')
     return (
       <main className="relative flex h-full w-full min-w-0 overflow-hidden">
-        {children}
+        {content}
         <ArtifactPanel />
-        {activeTab?.kind === 'plan' && (
-          <WorkspacePlanPreview
-            key={activeTab.id}
-            tab={activeTab}
-            onClose={() =>
-              useWorkspacePreviewStore.getState().closeTab(activeTab.id)
-            }
-          />
+        {activeTab && activeTab.kind !== 'artifact' && (
+          <Dialog
+            open
+            onOpenChange={(open) => {
+              if (!open) useWorkspacePreviewStore.getState().reset()
+            }}
+          >
+            <DialogContent
+              showCloseButton={false}
+              className="flex h-[85dvh] w-[calc(100%-24px)] flex-col overflow-hidden border-0 p-0 sm:max-w-2xl lg:max-w-2xl"
+            >
+              <DialogTitle className="sr-only">{activeTab.name}</DialogTitle>
+              <AgentWorkspacePreview
+                modal
+                isGenerating={isGenerating}
+                onClose={useWorkspacePreviewStore.getState().reset}
+              />
+            </DialogContent>
+          </Dialog>
         )}
-        {file && !isGenerating && (
-          <WorkspaceFilePreview
-            key={file.id}
-            tab={file}
-            onClose={() =>
-              useWorkspacePreviewStore.getState().closeTab(file.id)
-            }
-          />
-        )}
-        {offersRunSettingsWhenNarrow() &&
-          (rightPanel === null ? (
-            cornerButtons
-          ) : (
+        {showCornerButtons && cornerButtons}
+        {rightPanel === 'results' ? (
+          <Dialog
+            open
+            onOpenChange={(open) => {
+              if (!open) collapseRightPanel()
+            }}
+          >
+            <DialogContent
+              showCloseButton={false}
+              className="flex h-[85dvh] flex-col gap-0 overflow-hidden border-0 p-0 sm:max-w-lg"
+            >
+              <DialogTitle className="sr-only">
+                {t('chat:results.title')}
+              </DialogTitle>
+              {resultsPanel}
+            </DialogContent>
+          </Dialog>
+        ) : (
+          showWorkspaceControls &&
+          rightPanel && (
             <div className="absolute inset-y-0 right-0 z-40 w-full max-w-sm bg-neutral-50 pl-2 dark:bg-background">
-              {filesVisible ? (
-                filesPanel
-              ) : (
-                <RunSettingsPanel
-                  onClose={closeSettings}
-                  isGenerating={isGenerating}
-                />
-              )}
+              {filesVisible ? filesPanel : settingsPanel}
             </div>
-          ))}
+          )
+        )}
       </main>
     )
   }
@@ -344,7 +462,7 @@ export function AgentWorkspaceLayout({
       ref={workspaceRef}
       className="relative flex h-full w-full min-w-0 overflow-hidden"
     >
-      {rightPanel === null && cornerButtons}
+      {showCornerButtons && cornerButtons}
       <PanelGroup
         ref={panelGroupRef}
         direction="horizontal"
@@ -357,7 +475,7 @@ export function AgentWorkspaceLayout({
           minSize={32}
           className="min-w-0"
         >
-          <div className="flex h-full min-w-0">{children}</div>
+          <div className="flex h-full min-w-0">{content}</div>
         </Panel>
         <ResizeHandle hidden={!hasPreview} />
         <Panel
@@ -367,24 +485,17 @@ export function AgentWorkspaceLayout({
           minSize={24}
           collapsedSize={0}
           collapsible
-          onCollapse={() => {
-            if (activeTab?.kind === 'plan')
-              useWorkspacePreviewStore.getState().closeTab(activeTab.id)
-          }}
-          className="overflow-hidden"
+          onCollapse={hasPreview ? closePreview : undefined}
+          className="workspace-preview-panel"
         >
           <AnimatePresence initial={false}>
             {hasPreview && (
-              <motion.div
+              <DockedAgentWorkspacePreview
                 key="agent-preview"
-                className="h-full"
-                initial={{ x: '100%' }}
-                animate={{ x: 0 }}
-                exit={{ x: '100%' }}
-                transition={RIGHT_PANEL_TRANSITION}
-              >
-                <AgentWorkspacePreview isGenerating={isGenerating} />
-              </motion.div>
+                isGenerating={isGenerating}
+                onClose={closePreview}
+                tools={rightPanel === null ? cornerButtons : null}
+              />
             )}
           </AnimatePresence>
         </Panel>
@@ -405,31 +516,20 @@ export function AgentWorkspaceLayout({
           className="min-w-0 overflow-hidden"
         >
           <AnimatePresence initial={false}>
-            {rightPanel === 'files' && (
+            {rightPanel && (
               <motion.div
-                key="agent-files"
+                key={rightPanel}
                 className="h-full"
                 initial={{ x: '100%' }}
                 animate={{ x: 0 }}
                 exit={{ x: '100%' }}
                 transition={RIGHT_PANEL_TRANSITION}
               >
-                {filesPanel}
-              </motion.div>
-            )}
-            {rightPanel === 'settings' && (
-              <motion.div
-                key="run-settings"
-                className="h-full"
-                initial={{ x: '100%' }}
-                animate={{ x: 0 }}
-                exit={{ x: '100%' }}
-                transition={RIGHT_PANEL_TRANSITION}
-              >
-                <RunSettingsPanel
-                  onClose={closeSettings}
-                  isGenerating={isGenerating}
-                />
+                {rightPanel === 'files'
+                  ? filesPanel
+                  : rightPanel === 'results'
+                    ? resultsPanel
+                    : settingsPanel}
               </motion.div>
             )}
           </AnimatePresence>

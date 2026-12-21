@@ -80,7 +80,9 @@ describe('AgentWorkspacePreview', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'common:copy' }))
     expect(writeText).toHaveBeenCalledWith(content)
-    fireEvent.click(screen.getByRole('button', { name: 'Code' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat:workspacePreview.code' })
+    )
     expect(document.querySelector('pre')?.textContent).toBe(content)
     fireEvent.click(screen.getByRole('button', { name: 'common:preview' }))
     expect(

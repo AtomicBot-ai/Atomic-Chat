@@ -29,7 +29,15 @@ const applyAccentColorToDOM = (colorValue: string, isDark: boolean) => {
   root.style.setProperty('--sidebar', sidebarColor)
 }
 
+type ComposerLayout = 'standard' | 'compact'
+
 interface InterfaceSettingsState {
+  composerLayout: ComposerLayout
+  reduceMotion: boolean
+  reduceTransparency: boolean
+  setComposerLayout: (layout: ComposerLayout) => void
+  setReduceMotion: (enabled: boolean) => void
+  setReduceTransparency: (enabled: boolean) => void
   fontSize: FontSize
   accentColor: AccentColorValue
   setFontSize: (size: FontSize) => void
@@ -39,7 +47,12 @@ interface InterfaceSettingsState {
 
 type InterfaceSettingsPersistedSlice = Omit<
   InterfaceSettingsState,
-  'resetInterface' | 'setFontSize' | 'setAccentColor'
+  | 'resetInterface'
+  | 'setFontSize'
+  | 'setAccentColor'
+  | 'setComposerLayout'
+  | 'setReduceMotion'
+  | 'setReduceTransparency'
 >
 
 export const fontSizeOptions = [
@@ -76,13 +89,16 @@ export function migrateFontSize(saved: unknown, version: number): FontSize {
 
 const createDefaultInterfaceValues = (): InterfaceSettingsPersistedSlice => {
   return {
+    composerLayout: 'standard',
+    reduceMotion: false,
+    reduceTransparency: false,
     fontSize: defaultFontSize,
     accentColor: DEFAULT_ACCENT_COLOR,
   }
 }
 
-const interfaceStorage = createJSONStorage<InterfaceSettingsState>(() =>
-  localStorage
+const interfaceStorage = createJSONStorage<InterfaceSettingsState>(
+  () => localStorage
 )
 
 export const useInterfaceSettings = create<InterfaceSettingsState>()(
@@ -91,6 +107,10 @@ export const useInterfaceSettings = create<InterfaceSettingsState>()(
       const defaultState = createDefaultInterfaceValues()
       return {
         ...defaultState,
+        setComposerLayout: (composerLayout) => set({ composerLayout }),
+        setReduceMotion: (reduceMotion) => set({ reduceMotion }),
+        setReduceTransparency: (reduceTransparency) =>
+          set({ reduceTransparency }),
         resetInterface: async () => {
           await useTheme.getState().setTheme('auto')
           const { isDark } = useTheme.getState()
@@ -105,10 +125,7 @@ export const useInterfaceSettings = create<InterfaceSettingsState>()(
           applyAccentColorToDOM(DEFAULT_ACCENT_COLOR, isDark)
 
           // Update state
-          set({
-            fontSize: defaultFontSize,
-            accentColor: DEFAULT_ACCENT_COLOR,
-          })
+          set(defaultState)
         },
 
         setAccentColor: (color: AccentColorValue) => {
@@ -146,7 +163,9 @@ export const useInterfaceSettings = create<InterfaceSettingsState>()(
           state.fontSize = migrateFontSize(state.fontSize, 1)
 
           // Migrate accent: if the saved preset no longer exists — apply the only one
-          const colorExists = ACCENT_COLORS.some((c) => c.value === state.accentColor)
+          const colorExists = ACCENT_COLORS.some(
+            (c) => c.value === state.accentColor
+          )
           if (!colorExists) {
             state.accentColor = DEFAULT_ACCENT_COLOR
           }

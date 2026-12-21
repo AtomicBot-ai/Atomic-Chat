@@ -121,14 +121,14 @@ describe('Control scale inside the app shell (real browser)', () => {
     expect(box(get('icon-lg'))).toEqual({ width: 32, height: 32 })
   })
 
-  it('leaves the title bar sidebar toggle at 28px, like the control beside it', async () => {
+  it('allows the title bar toggle to use the large icon size', async () => {
     const { container } = render(
       <div className="app-shell">
         <div data-window-titlebar>
           <Button
             data-sidebar="trigger"
-            size="icon"
-            className="size-7"
+            size="icon-lg"
+            className="size-8"
             aria-label="Toggle sidebar"
           />
         </div>
@@ -136,8 +136,8 @@ describe('Control scale inside the app shell (real browser)', () => {
     )
     await settle(container)
     expect(box(container.querySelector('[data-sidebar="trigger"]')!)).toEqual({
-      width: 28,
-      height: 28,
+      width: 32,
+      height: 32,
     })
   })
 })

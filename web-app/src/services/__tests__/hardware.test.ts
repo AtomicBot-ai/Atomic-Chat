@@ -138,7 +138,37 @@ describe('TauriHardwareService', () => {
     })
   })
 
+  it('only requests process measurements from the session mirror', async () => {
+    const sample = {
+      providerName: 'mlx',
+      modelId: 'writer',
+      bytes: 42,
+      shared: false,
+      residentBytes: null,
+    }
+    ipcHandler.mockResolvedValue([sample])
+    expect(await hardwareService.getModelProcessMemory()).toEqual([sample])
+    expect(ipcHandler).toHaveBeenCalledWith('model_process_memory', {})
+  })
+
   describe('getSystemUsage', () => {
+    it('coalesces overlapping reads and releases the pending read on timeout', async () => {
+      vi.useFakeTimers()
+      try {
+        ipcHandler.mockImplementationOnce(() => new Promise(() => {}))
+        const first = hardwareService.getSystemUsage()
+        expect(hardwareService.getSystemUsage()).toBe(first)
+        const timedOut = expect(first).rejects.toThrow('System usage timed out')
+        await vi.advanceTimersByTimeAsync(4000)
+        await timedOut
+        ipcHandler.mockResolvedValue({ cpu: 42 })
+        expect(await hardwareService.getSystemUsage()).toEqual({ cpu: 42 })
+        expect(ipcHandler).toHaveBeenCalledTimes(2)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     it('should call invoke with correct command and return system usage data', async () => {
       const mockSystemUsage: SystemUsage = {
         cpu: 45.5,

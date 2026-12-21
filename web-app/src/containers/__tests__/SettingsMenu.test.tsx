@@ -9,12 +9,24 @@ Object.defineProperty(global, 'IS_IOS', { value: false, writable: true })
 Object.defineProperty(global, 'IS_ANDROID', { value: false, writable: true })
 Object.defineProperty(global, 'IS_WEB_APP', { value: false, writable: true })
 
+vi.mock('@/lib/platform/const', () => ({
+  PlatformFeatures: {
+    voiceInput: true,
+    mediaGeneration: true,
+    hardwareMonitoring: true,
+    localApiServer: true,
+    httpsProxy: true,
+    remoteAccess: true,
+  },
+}))
+
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     children,
     to,
     params,
     className,
+    ...props
   }: {
     children: React.ReactNode
     to: string
@@ -27,39 +39,17 @@ vi.mock('@tanstack/react-router', () => ({
         to
       )}
       className={className}
+      {...props}
     >
       {children}
     </a>
   ),
   useLocation: vi.fn(),
+  useNavigate: () => vi.fn(),
 }))
 
-// Plain stand-ins for the sidebar primitives: rows keep their active flag so
-// highlighting can be asserted without a SidebarProvider.
 vi.mock('@/components/ui/sidebar', () => ({
-  SidebarMenu: ({ children }: { children: React.ReactNode }) => (
-    <ul>{children}</ul>
-  ),
-  SidebarMenuItem: ({ children }: { children: React.ReactNode }) => (
-    <li>{children}</li>
-  ),
-  SidebarMenuButton: ({
-    children,
-    asChild,
-    isActive,
-    ...props
-  }: {
-    children: React.ReactElement
-    asChild?: boolean
-    isActive?: boolean
-  } & React.ButtonHTMLAttributes<HTMLButtonElement>) =>
-    asChild ? (
-      <span data-active={isActive ? 'true' : 'false'}>{children}</span>
-    ) : (
-      <button data-active={isActive ? 'true' : 'false'} {...props}>
-        {children}
-      </button>
-    ),
+  useSidebar: () => ({ open: true }),
 }))
 
 vi.mock('@/i18n/react-i18next-compat', () => ({
@@ -95,8 +85,15 @@ describe('SettingsNavigation', () => {
       'common:interface',
       'common:keyboardShortcuts',
       'common:hardware',
-      'common:navigation.workspace',
-      'common:assistants',
+      'common:settingsWindow.modelsGroup',
+      'common:settingsWindow.chat',
+      'common:settingsWindow.storage',
+      'common:settingsWindow.about',
+      'common:settingsWindow.connections',
+      'common:settingsWindow.privacy',
+      'common:settingsWindow.media',
+      'common:voice',
+      'system-monitor:title',
       'common:navigation.mcpConnectors',
       'common:skills',
     ]) {
@@ -104,32 +101,27 @@ describe('SettingsNavigation', () => {
     }
   })
 
-  it('leaves engine, server and model pages to their own sections', () => {
+  it('highlights Connections when a server form is opened from Settings', () => {
+    setLocation('/settings/https-proxy')
     render(<SettingsNavigation />)
-
-    // Voice and Media live under Models Hub's inference engines, HTTPS Proxy
-    // under Server.
-    expect(screen.queryByText('common:voice')).not.toBeInTheDocument()
-    expect(screen.queryByText('common:media')).not.toBeInTheDocument()
-    expect(screen.queryByText('common:https_proxy')).not.toBeInTheDocument()
-    expect(screen.queryByText('common:modelProviders')).not.toBeInTheDocument()
-    expect(screen.queryByText('common:privacy')).not.toBeInTheDocument()
-    // The account has its own rail section.
     expect(
-      screen.queryByText('common:navigation.account')
-    ).not.toBeInTheDocument()
+      screen.getByText('common:settingsWindow.connections').closest('a')
+    ).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByText('common:https_proxy')).toBeNull()
+    expect(screen.queryByText('common:modelProviders')).toBeNull()
   })
 
   it('highlights the open page', () => {
     setLocation('/settings/hardware')
     render(<SettingsNavigation />)
 
-    expect(
-      screen.getByText('common:hardware').closest('[data-active]')
-    ).toHaveAttribute('data-active', 'true')
-    expect(
-      screen.getByText('common:general').closest('[data-active]')
-    ).toHaveAttribute('data-active', 'false')
+    expect(screen.getByText('common:hardware').closest('a')).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
+    expect(screen.getByText('common:general').closest('a')).not.toHaveAttribute(
+      'aria-current'
+    )
   })
 
   it('keeps the connectors "New" badge until the page is seen', () => {

@@ -1,3 +1,6 @@
+import { Route as StorageRoute } from '../storage'
+import { Route as AboutRoute } from '../about'
+import { ChatPreferences } from '@/containers/ChatPreferences'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { Route as GeneralRoute } from '../general'
@@ -346,7 +349,8 @@ describe('General Settings Route', () => {
     i18n.language = 'fr'
     const Component = GeneralRoute.component as React.ComponentType
     await act(async () => {
-      render(<Component />)
+      const About = AboutRoute.component as React.ComponentType
+      render(<><Component /><ChatPreferences /><About /></>)
     })
     for (const text of [
       'Précharger le dernier modèle utilisé au démarrage',
@@ -374,7 +378,7 @@ describe('General Settings Route', () => {
     'keeps General thinking effort in sync when changing $shown to $next',
     async ({ disabled, shown, next }) => {
       thinking.disableReasoning = disabled
-      const Component = GeneralRoute.component as React.ComponentType
+      const Component = ChatPreferences
       await act(async () => {
         render(<Component />)
       })
@@ -406,12 +410,13 @@ describe('General Settings Route', () => {
       render(<Component />)
     })
 
-    expect(screen.getByTestId('header-page')).toBeInTheDocument()
-    expect(screen.getByText('common:settings')).toBeInTheDocument()
+    expect(screen.getByText('common:language')).toBeInTheDocument()
+    expect(screen.queryByText('settings:general.appVersion')).toBeNull()
+    expect(screen.queryByTestId('input')).toBeNull()
   })
 
   it('should render app version', async () => {
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = AboutRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
@@ -420,7 +425,7 @@ describe('General Settings Route', () => {
   })
 
   it('renders the core and Pi versions directly after the app version', async () => {
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = AboutRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
@@ -438,7 +443,7 @@ describe('General Settings Route', () => {
 
   it('leaves the core version out when the app cannot tell it', async () => {
     mockGetCoreVersion.mockResolvedValue(undefined)
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = AboutRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
@@ -463,7 +468,7 @@ describe('General Settings Route', () => {
   // })
 
   it('should render huggingface token input', async () => {
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = StorageRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
@@ -474,7 +479,7 @@ describe('General Settings Route', () => {
   })
 
   it('should handle spell check toggle', async () => {
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = ChatPreferences
     await act(async () => {
       render(<Component />)
     })
@@ -504,11 +509,11 @@ describe('General Settings Route', () => {
       )
     expect(item).toBeDefined()
 
-    // It belongs to the General card, alongside "Launch at startup" — not to
+    // It belongs to the Startup card, alongside "Launch at startup" — not to
     // the "Others" card it used to live in.
     expect(item?.closest('[data-testid="card"]')).toHaveAttribute(
       'data-title',
-      'common:general'
+      'settings:general.startupTitle'
     )
 
     const toggle = item?.querySelector(
@@ -524,7 +529,7 @@ describe('General Settings Route', () => {
   })
 
   it('should handle huggingface token change', async () => {
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = StorageRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
@@ -540,7 +545,7 @@ describe('General Settings Route', () => {
   })
 
   it('should handle check for updates', async () => {
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = AboutRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
@@ -576,7 +581,7 @@ describe('General Settings Route', () => {
     }
 
     const renderPage = async () => {
-      const Component = GeneralRoute.component as React.ComponentType
+      const Component = AboutRoute.component as React.ComponentType
       await act(async () => {
         render(<Component />)
       })
@@ -671,7 +676,7 @@ describe('General Settings Route', () => {
 
   it('points a package-managed install at its package manager instead of offering updates', async () => {
     updater.packageManaged = true
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = AboutRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
@@ -692,7 +697,7 @@ describe('General Settings Route', () => {
     updater.packageManaged = true
     global.AUTO_UPDATER_DISABLED = true
     try {
-      const Component = GeneralRoute.component as React.ComponentType
+      const Component = AboutRoute.component as React.ComponentType
       await act(async () => {
         render(<Component />)
       })
@@ -711,27 +716,27 @@ describe('General Settings Route', () => {
   })
 
   it('should handle data folder display', async () => {
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = StorageRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
 
     // Test that component renders without errors
-    expect(screen.getByTestId('header-page')).toBeInTheDocument()
+    expect(screen.getByText('settings:dataFolder.appData')).toBeInTheDocument()
   })
 
   it('should handle copy to clipboard', async () => {
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = StorageRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
 
     // Test that component renders without errors
-    expect(screen.getByTestId('header-page')).toBeInTheDocument()
+    expect(screen.getByText('settings:dataFolder.appData')).toBeInTheDocument()
   })
 
   it('should handle factory reset dialog', async () => {
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = AboutRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
@@ -742,7 +747,7 @@ describe('General Settings Route', () => {
   })
 
   it('should render external links', async () => {
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = AboutRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
@@ -753,7 +758,7 @@ describe('General Settings Route', () => {
   })
 
   it('should open support email through opener service', async () => {
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = AboutRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
@@ -768,7 +773,7 @@ describe('General Settings Route', () => {
   })
 
   it('should handle logs window opening', async () => {
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = StorageRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
@@ -789,7 +794,7 @@ describe('General Settings Route', () => {
   })
 
   it('should handle reveal logs folder', async () => {
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = StorageRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
@@ -816,7 +821,7 @@ describe('General Settings Route', () => {
       bytes: 42,
     })
     mockOpenPath.mockResolvedValue(undefined)
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = StorageRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
@@ -846,7 +851,7 @@ describe('General Settings Route', () => {
     global.IS_WINDOWS = true
     global.IS_MACOS = false
 
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = StorageRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
@@ -864,7 +869,7 @@ describe('General Settings Route', () => {
     })
     mockCheckForUpdateNow.mockReturnValue(updatePromise)
 
-    const Component = GeneralRoute.component as React.ComponentType
+    const Component = AboutRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })

@@ -27,6 +27,7 @@
  */
 
 import MiniSearch, { type SearchResult } from 'minisearch'
+import type { CatalogIndexPayload } from '@/services/model-catalog-registry'
 import type { CatalogModel } from '@/services/models/types'
 
 export const SEARCH_INDEX_FIELDS = [
@@ -188,19 +189,27 @@ const cleanQuery = (raw: string): string =>
   raw.trim().replace(/^https?:\/\/[^/]+\//, '')
 
 export class ModelSearchService {
+  private catalog: readonly CatalogModel[] | null = null
+  private snapshot: CatalogIndexPayload | null = null
   private catalogById: Map<string, CatalogModel> = new Map()
   private miniSearch: MiniSearch<IndexableDocument> | null = null
   private indexVersionLoaded: number | null = null
   private builtFromSnapshot = false
 
-  /**
-   * Replace the indexed catalog. Call this whenever the store's catalog
-   * changes (typically once per `model-catalog-store` refresh).
-   */
-  setCatalog(catalog: ReadonlyArray<CatalogModel>): void {
+  /** The store replaces immutable inputs on refresh. Reuse the index across visits. */
+  configure(
+    catalog: readonly CatalogModel[],
+    snapshot: CatalogIndexPayload | null
+  ): void {
+    if (this.catalog === catalog && this.snapshot === snapshot) return
+    this.setCatalog(catalog)
+    this.snapshot = snapshot
+  }
+
+  setCatalog(catalog: readonly CatalogModel[]): void {
+    this.catalog = catalog
+    this.snapshot = null
     this.catalogById = new Map(catalog.map((m) => [m.model_name, m]))
-    // Invalidate the existing index — `loadSnapshot` or `rebuild` must
-    // be called explicitly to (re-)populate it.
     this.miniSearch = null
     this.indexVersionLoaded = null
     this.builtFromSnapshot = false
@@ -211,10 +220,7 @@ export class ModelSearchService {
    * `true` when the snapshot was usable, `false` otherwise (caller
    * should fall back to `rebuild()`).
    */
-  loadSnapshot(payload: {
-    minisearch: unknown
-    index_version: number
-  } | null): boolean {
+  loadSnapshot(payload: CatalogIndexPayload | null): boolean {
     if (!payload) return false
     try {
       const configOverrides: Parameters<typeof MiniSearch.loadJSON>[1] = {
@@ -298,7 +304,7 @@ export class ModelSearchService {
     const limit = options.limit ?? 200
     const query = cleanQuery(rawQuery)
     if (!query) return this.defaultRanking(limit)
-    if (!this.miniSearch) this.rebuild()
+    if (!this.miniSearch && !this.loadSnapshot(this.snapshot)) this.rebuild()
     if (!this.miniSearch) return []
 
     let hits: SearchResult[]

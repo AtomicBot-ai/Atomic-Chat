@@ -324,7 +324,7 @@ function StrataVariantDownloadOptions({ descriptor }: { descriptor: StrataModelD
       {descriptor.gated && !token && (
         <Button
           variant="outline"
-          onClick={() => void navigate({ to: route.settings.general })}
+          onClick={() => void navigate({ to: route.settings.storage })}
         >
           {t('hub:strata.setToken')}
         </Button>

@@ -1,3 +1,5 @@
+import { X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import type { ApiLogEntry, ApiRequestEntry } from '@/types/apiServerLog'
@@ -45,7 +47,7 @@ function PreviewBlock({
   return (
     <div>
       <MicroLabel className="mb-1">{label}</MicroLabel>
-      <div className="rounded-lg border border-border bg-secondary/30 p-3">
+      <div className="rounded-lg bg-foreground/[.045] p-3">
         {text ? (
           <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-foreground">
             {text}
@@ -60,7 +62,7 @@ function PreviewBlock({
 
 function EmptyPane({ message }: { message: string }) {
   return (
-    <div className="flex h-full items-center justify-center rounded-lg border border-border bg-card p-6">
+    <div className="management-panel flex h-full items-center justify-center p-6">
       <p className="max-w-xs text-center text-sm text-muted-foreground">
         {message}
       </p>
@@ -71,9 +73,11 @@ function EmptyPane({ message }: { message: string }) {
 export function ApiRequestInspector({
   entry,
   hasSelection,
+  onClose,
 }: {
   entry?: ApiLogEntry
   hasSelection: boolean
+  onClose?: () => void
 }) {
   const { t } = useTranslation()
   const apiPrefix = useLocalApiServer((state) => state.apiPrefix)
@@ -88,12 +92,28 @@ export function ApiRequestInspector({
     )
   }
 
+  const closeButton = onClose && (
+    <Button
+      size="icon-xs"
+      variant="ghost"
+      aria-label={t('api:detail.close')}
+      onClick={onClose}
+    >
+      <X size={14} aria-hidden />
+    </Button>
+  )
+
   if (entry.kind === 'event') {
     return (
-      <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto rounded-lg border border-border bg-card p-4">
-        <p className="font-studio text-base font-medium">{entry.title}</p>
+      <div className="management-panel flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-4">
+        <div className="flex items-start justify-between gap-2">
+          <p className="min-w-0 wrap-anywhere font-studio text-base font-medium">
+            {entry.title}
+          </p>
+          {closeButton}
+        </div>
         {entry.detail && (
-          <p className="font-mono text-xs text-muted-foreground">
+          <p className="wrap-anywhere font-mono text-xs text-muted-foreground">
             {entry.detail}
           </p>
         )}
@@ -127,15 +147,18 @@ export function ApiRequestInspector({
     value === undefined ? '–' : `${estimated ? '~' : ''}${formatCount(value)}`
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-card p-4">
+    <div className="management-panel flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-4">
       <div className="flex items-center justify-between gap-2">
         <RequestStatusBadge status={request.status} />
-        <span
-          className="truncate font-mono text-[11px] text-muted-foreground"
-          title={request.id}
-        >
-          {request.id}
-        </span>
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            className="truncate font-mono text-[11px] text-muted-foreground"
+            title={request.id}
+          >
+            {request.id}
+          </span>
+          {closeButton}
+        </div>
       </div>
 
       <div className="min-w-0">
@@ -151,7 +174,7 @@ export function ApiRequestInspector({
       </div>
 
       {request.errorKind && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+        <div className="rounded-lg bg-red-500/10 p-2 text-xs text-red-700 dark:text-red-200">
           {request.errorKind}
           {request.httpStatus ? ` · HTTP ${request.httpStatus}` : ''}
         </div>

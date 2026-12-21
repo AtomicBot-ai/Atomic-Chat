@@ -724,15 +724,6 @@ function ChatHub({
   const catalogSnapshot = useModelCatalogStore((s) => s.catalog)
   const catalogIndexPayload = useModelCatalogStore((s) => s.index)
 
-  const searchService = useMemo(() => {
-    const svc = getModelSearchService()
-    svc.setCatalog(catalogSnapshot)
-    if (!svc.loadSnapshot(catalogIndexPayload)) {
-      svc.rebuild()
-    }
-    return svc
-  }, [catalogSnapshot, catalogIndexPayload])
-
   const { sources, fetchSources, loading } = useModelSources(
     useShallow((state) => ({
       sources: state.sources,
@@ -1084,6 +1075,8 @@ function ChatHub({
   // ---- Search mode ------------------------------------------------------
 
   const searchMatches = useMemo(() => {
+    const searchService = getModelSearchService()
+    searchService.configure(catalogSnapshot, catalogIndexPayload)
     if (debouncedSearchValue.length === 0) return sources
     const scored = searchService.search(debouncedSearchValue, { limit: 500 })
     if (scored.length === 0) return []
@@ -1098,7 +1091,7 @@ function ChatHub({
       ordered.push(original)
     }
     return ordered
-  }, [debouncedSearchValue, searchService, sources])
+  }, [debouncedSearchValue, catalogSnapshot, catalogIndexPayload, sources])
 
   // Every locally installed model, not the catalog narrowed down to the ones it
   // happens to carry: a model imported by hand or found by the local scan has
@@ -2193,6 +2186,12 @@ function ChatHub({
                 })
               }
               items={tableItems}
+              scrollElementRef={listScrollRef}
+              initialScrollOffset={
+                !linkedRepo && hubScrollCache.q === searchValue.trim()
+                  ? hubScrollCache.offset
+                  : 0
+              }
               selected={selectedItem?.model.model_name ?? selectedRepo}
               revealSelected={showLinkedCard}
               onSelect={selectModel}

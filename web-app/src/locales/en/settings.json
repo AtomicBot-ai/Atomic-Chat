@@ -113,6 +113,14 @@
     "goToSettingsDesc": "Open settings."
   },
   "interface": {
+    "reduceMotion": "Reduce motion",
+    "reduceMotionDesc": "Make interface transitions and controls move less.",
+    "reduceTransparency": "Reduce transparency",
+    "reduceTransparencyDesc": "Use solid backgrounds in place of glass effects.",
+    "composerLayout": "Chat input",
+    "composerCompact": "Compact",
+    "composerStandard": "Standard",
+    "layoutTitle": "Layout",
     "title": "Interface",
     "theme": "Theme",
     "themeDesc": "Choose light, dark, or match the OS.",
@@ -358,6 +366,7 @@
     "promise5": "We're transparent about what we collect and why"
   },
   "general": {
+    "startupTitle": "Startup",
     "showInFinder": "Show in Finder",
     "showInFileExplorer": "Show in File Explorer",
     "openContainingFolder": "Open Containing Folder",

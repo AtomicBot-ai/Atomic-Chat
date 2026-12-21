@@ -1,4 +1,37 @@
 {
+  "runSettings": {
+    "openInModels": "Abrir en Modelos",
+    "title": "Ajustes del asistente",
+    "open": "Abrir ajustes del asistente",
+    "close": "Cerrar ajustes del asistente",
+    "assistant": "Asistente",
+    "assistantScope": "Las instrucciones y los ajustes de muestreo se guardan para este asistente.",
+    "modelScope": "Los cambios se aplican al modelo local seleccionado."
+  },
+  "workspacePreview": {
+    "code": "Código"
+  },
+  "tabs": {
+    "label": "Chats abiertos",
+    "moveEarlier": "Mover pestaña hacia el inicio",
+    "moveLater": "Mover pestaña hacia el final",
+    "closeSingle": "Cerrar pestaña",
+    "close": "Cerrar la pestaña «{{title}}»",
+    "closePane": "Cerrar panel",
+    "dropLeft": "Abrir a la izquierda",
+    "dropRight": "Abrir a la derecha",
+    "historyUnavailable": "No se pudo cargar esta conversación."
+  },
+  "composer": {
+    "add": "Añadir",
+    "file": "Archivo",
+    "webSearch": "Buscar en Internet",
+    "disableWebSearch": "Desactivar la búsqueda web",
+    "disableReasoning": "Desactivar el razonamiento",
+    "reasoningRequired": "Este modelo siempre utiliza el razonamiento",
+    "searchNotConfigured": "Conecta un proveedor de búsqueda en Ajustes",
+    "searchUnsupported": "Selecciona un modelo compatible con herramientas"
+  },
   "githubStar": {
     "title": "¿Te gusta Atomic Chat?",
     "description": "Tu estrella ayuda a otras personas a descubrir el proyecto.",
@@ -26,9 +59,18 @@
   },
   "agentWorkspace": {
     "workingDirectory": "Carpeta de trabajo",
-    "choose": "Elegir una carpeta"
+    "choose": "Elegir una carpeta",
+    "projectFiles": "Archivos del proyecto",
+    "openFiles": "Abrir panel de archivos",
+    "closeFiles": "Cerrar panel de archivos",
+    "expandFolder": "Expandir {{name}}",
+    "collapseFolder": "Contraer {{name}}",
+    "directoryUnavailable": "No se pudo cargar la carpeta. Actualiza la lista e inténtalo de nuevo."
   },
   "welcome": "Hola, ¿cómo estás?",
+  "moreMessageActions": "Más acciones del mensaje",
+  "confirmMessageDeletion": "¿Eliminar este mensaje? Esta acción no se puede deshacer.",
+  "homeHeading": "¿Qué podemos resolver juntos?",
   "description": "¿En qué puedo ayudarte hoy?",
   "temporaryChat": "Chat temporal",
   "temporaryChatDescription": "Inicia una conversación temporal que no se guardará en tu historial de chat.",

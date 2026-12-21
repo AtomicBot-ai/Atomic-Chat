@@ -1,7 +1,7 @@
-import { IconCheck, IconCopy } from '@tabler/icons-react'
+import { Button } from '@/components/ui/button'
 import { Check, ChevronDown, Settings } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { useId, useState } from 'react'
+import type { ComponentPropsWithRef, ReactNode } from 'react'
 
 import {
   DropdownMenu,
@@ -12,27 +12,21 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { FamilyLogoMark } from '@/containers/ModelLogo'
+import { CopyButton } from '@/containers/CopyButton'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { copyToClipboard } from '@/lib/clipboard'
 import { generateLocalApiKey } from '@/lib/localApiKey'
 import { cn } from '@/lib/utils'
 
 import './ServerPage.css'
 
-/**
- * A page of the Server section: one scrolling column with the prototype's
- * title block. The window title bar above already carries the drag region,
- * so these pages have no header row of their own. Overview has no title.
- * Every layout takes the whole page. `layout`: a `form`, a `wide` one
- * (Overview's cards), or a `dashboard` built from the app's own components,
- * which gets the title block but keeps the app's styles rather than the
- * section's.
- */
+/** One scrolling column below the shared window title bar. */
 export function ServerPage({
   title,
   description,
   actions,
   layout = 'form',
+  compact = false,
+  className,
   children,
 }: {
   title?: string
@@ -40,6 +34,8 @@ export function ServerPage({
   /** Page-level actions, right of the title. */
   actions?: ReactNode
   layout?: 'form' | 'wide' | 'dashboard'
+  compact?: boolean
+  className?: string
   children: ReactNode
 }) {
   const heading = title && (
@@ -53,8 +49,13 @@ export function ServerPage({
   )
 
   return (
-    <div className="flex h-svh w-full min-w-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+    <div className={cn('flex h-svh w-full min-w-0 flex-col', className)}>
+      <div
+        className={cn(
+          'server-page-scroll min-h-0 flex-1 overflow-y-auto p-4',
+          compact && 'server-page-scroll-compact'
+        )}
+      >
         {layout === 'dashboard' ? (
           <div className="w-full">
             <div className="server-page server-page-wide">{heading}</div>
@@ -82,10 +83,12 @@ export function ServerButton({
   className,
   type = 'button',
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean }) {
+}: ComponentPropsWithRef<'button'> & { primary?: boolean }) {
   return (
-    <button
+    <Button
       type={type}
+      size="sm"
+      variant={primary ? 'import' : 'outline'}
       className={cn('sp-button', primary && 'sp-primary', className)}
       {...props}
     />
@@ -104,7 +107,7 @@ export function ServerField({
 }) {
   // The hint sits outside the label so it is not read as the control's name.
   return (
-    <div className="sp-field">
+    <div className="sp-field" data-setting-label={label}>
       <label className="contents">
         <span>{label}</span>
         {children}
@@ -141,14 +144,16 @@ export function ServerSelect({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={disabled}>
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           aria-label={label}
           className={cn('sp-select', className)}
         >
           <span className="min-w-0 truncate">{selected?.label ?? value}</span>
           <ChevronDown aria-hidden size={16} />
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         side="bottom"
@@ -330,7 +335,10 @@ export function ServerSettingRow({
   children: ReactNode
 }) {
   return (
-    <div className="sp-setting-row">
+    <div
+      className="sp-setting-row"
+      data-setting-label={typeof title === 'string' ? title : undefined}
+    >
       <div className="min-w-0">
         <strong>{title}</strong>
         <p>{description}</p>
@@ -340,7 +348,7 @@ export function ServerSettingRow({
   )
 }
 
-/** "Copy …" that turns into "Copied" once the text reached the clipboard. */
+/** Show the shared confirmation icon after a successful copy. */
 export function ServerCopyButton({
   value,
   label,
@@ -350,24 +358,13 @@ export function ServerCopyButton({
   label: string
   onCopied?: () => void
 }) {
-  const { t } = useTranslation()
-  const [copied, setCopied] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
-
   return (
-    <ServerButton
-      onClick={async () => {
-        if (!(await copyToClipboard(value))) return
-        setCopied(true)
-        onCopied?.()
-        clearTimeout(timer.current)
-        timer.current = setTimeout(() => setCopied(false), 2000)
-      }}
-    >
-      {copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
-      {copied ? t('settings:serverKey.copied') : label}
-    </ServerButton>
+    <CopyButton
+      text={value}
+      label={label}
+      onCopied={onCopied}
+      className="sp-button"
+    />
   )
 }
 
@@ -394,7 +391,10 @@ export function ServerApiKeyField({
   const hasKey = value.trim() !== ''
 
   return (
-    <div className="sp-key-field">
+    <div
+      className="sp-key-field"
+      data-setting-label={t('settings:serverKey.label')}
+    >
       <label htmlFor={id}>{t('settings:serverKey.label')}</label>
       <div className="sp-key-controls">
         <input

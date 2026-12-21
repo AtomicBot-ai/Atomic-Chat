@@ -1,4 +1,37 @@
 {
+  "runSettings": {
+    "openInModels": "Otevřít v modelech",
+    "title": "Nastavení asistenta",
+    "open": "Otevřít nastavení asistenta",
+    "close": "Zavřít nastavení asistenta",
+    "assistant": "Asistent",
+    "assistantScope": "Pokyny a nastavení vzorkování se ukládají pro tohoto asistenta.",
+    "modelScope": "Změny se použijí na vybraný místní model."
+  },
+  "workspacePreview": {
+    "code": "Kód"
+  },
+  "tabs": {
+    "label": "Otevřené chaty",
+    "moveEarlier": "Posunout kartu dopředu",
+    "moveLater": "Posunout kartu dozadu",
+    "closeSingle": "Zavřít kartu",
+    "close": "Zavřít kartu „{{title}}“",
+    "closePane": "Zavřít panel",
+    "dropLeft": "Otevřít vlevo",
+    "dropRight": "Otevřít vpravo",
+    "historyUnavailable": "Konverzaci se nepodařilo načíst."
+  },
+  "composer": {
+    "add": "Přidat",
+    "file": "Soubor",
+    "webSearch": "Hledat na webu",
+    "disableWebSearch": "Vypnout vyhledávání na webu",
+    "disableReasoning": "Vypnout uvažování",
+    "reasoningRequired": "Tento model vždy používá uvažování",
+    "searchNotConfigured": "Připojte poskytovatele vyhledávání v nastavení",
+    "searchUnsupported": "Vyberte model s podporou nástrojů"
+  },
   "githubStar": {
     "title": "Líbí se vám Atomic Chat?",
     "description": "Vaše hvězda pomůže ostatním objevit tento projekt.",
@@ -26,9 +59,18 @@
   },
   "agentWorkspace": {
     "workingDirectory": "Pracovní složka",
-    "choose": "Vybrat složku"
+    "choose": "Vybrat složku",
+    "projectFiles": "Soubory projektu",
+    "openFiles": "Otevřít panel souborů",
+    "closeFiles": "Zavřít panel souborů",
+    "expandFolder": "Rozbalit {{name}}",
+    "collapseFolder": "Sbalit {{name}}",
+    "directoryUnavailable": "Složku se nepodařilo načíst. Obnovte seznam a zkuste to znovu."
   },
   "welcome": "Ahoj, jak se máte?",
+  "moreMessageActions": "Další akce se zprávou",
+  "confirmMessageDeletion": "Smazat tuto zprávu? Tuto akci nelze vrátit zpět.",
+  "homeHeading": "Co spolu vyřešíme?",
   "description": "Jak vám dnes mohu pomoci?",
   "temporaryChat": "Dočasný chat",
   "temporaryChatDescription": "Začněte dočasnou konverzaci, která nebude uložena do vaší historie chatů.",

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { EngineManager } from '@janhq/core'
-import { ArrowRight, Check, Laptop, Sparkles } from 'lucide-react'
+import { Laptop, Sparkles } from 'lucide-react'
+import { ArrowRight, Check } from '@/components/icons/setup'
 import { toast } from 'sonner'
 
 import { modelSourceLabel } from '@/components/ModelSourceBadge'
@@ -660,7 +661,7 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
               disabled={unavailableSelection || checking}
               onClick={proceed}
             >
-              {continueLabel}
+              <span className="truncate">{continueLabel}</span>
               <ArrowRight size={17} aria-hidden="true" />
             </button>
           </div>

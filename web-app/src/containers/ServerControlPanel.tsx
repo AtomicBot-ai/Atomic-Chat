@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Box, Cpu, Network, Play, RotateCw, Square } from 'lucide-react'
+import { Box, Cpu, Network, Play, Square } from 'lucide-react'
 import { route } from '@/constants/routes'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
@@ -111,14 +111,9 @@ export function ServerControlPanel() {
           data-testid="server-panel-power"
           onClick={power}
         >
-          {control.status === 'running' && (
-            <svg className="dsc-running-border" aria-hidden="true">
-              <rect pathLength={100} rx={18} />
-            </svg>
-          )}
-          <span key={powerLabel} className="dsc-power-label">
+          <span className="dsc-power-label">
             {busy ? (
-              <RotateCw size={14} />
+              <span className="dsc-spinner" aria-hidden="true" />
             ) : control.isRunning ? (
               <Square size={14} />
             ) : (
@@ -129,59 +124,62 @@ export function ServerControlPanel() {
         </button>
       </div>
       <div className="dsc-details">
-        {/* Engine and model read alike: the label over the value. The model's
-            quant follows its readable name on the same line, and the id
-            clients pass (owner and quant included) is the row's tooltip. */}
         <Link
           to={route.api.model}
-          className="dsc-detail dsc-model"
-          title={engine}
-          data-testid="server-panel-engine"
+          activeOptions={{ exact: true, includeSearch: false }}
+          className="dsc-model-link"
+          aria-label={t('api:model.title')}
         >
-          <Cpu size={15} />
-          <span className="dsc-model-text">
-            <span className="dsc-model-label">
-              {t('common:navigation.engine')}
-            </span>
-            <span className="dsc-model-value">
-              <strong>{engine ?? t('common:navigation.notSelected')}</strong>
-            </span>
-          </span>
-        </Link>
-        <Link
-          to={route.api.model}
-          className="dsc-detail dsc-model"
-          title={
-            pendingChoice
-              ? t('onboarding-server:guide.stillDownloading')
-              : served.model
-          }
-          data-testid="server-panel-model"
-        >
-          <Box size={15} />
-          <span className="dsc-model-text">
-            <span className="dsc-model-label">
-              {t('common:navigation.model')}
-            </span>
-            {pendingChoice ? (
-              <span className="dsc-model-value">
-                <strong>{pendingChoice.title}</strong>
-                <small className="dsc-model-pending">
-                  {t('common:downloading')}
-                </small>
+          <div
+            className="dsc-detail dsc-model"
+            title={engine}
+            data-testid="server-panel-engine"
+          >
+            <Cpu size={15} />
+            <span className="dsc-model-text">
+              <span className="dsc-model-label">
+                {t('common:navigation.engine')}
               </span>
-            ) : (
               <span className="dsc-model-value">
-                <strong>
-                  {served.name ?? t('common:navigation.notSelected')}
-                </strong>
-                {served.quant && <small>{served.quant}</small>}
+                <strong>{engine ?? t('common:navigation.notSelected')}</strong>
               </span>
-            )}
-          </span>
+            </span>
+          </div>
+          <div
+            className="dsc-detail dsc-model"
+            title={
+              pendingChoice
+                ? t('onboarding-server:guide.stillDownloading')
+                : served.model
+            }
+            data-testid="server-panel-model"
+          >
+            <Box size={15} />
+            <span className="dsc-model-text">
+              <span className="dsc-model-label">
+                {t('common:navigation.model')}
+              </span>
+              {pendingChoice ? (
+                <span className="dsc-model-value">
+                  <strong>{pendingChoice.title}</strong>
+                  <small className="dsc-model-pending">
+                    {t('common:downloading')}
+                  </small>
+                </span>
+              ) : (
+                <span className="dsc-model-value">
+                  <strong>
+                    {served.name ?? t('common:navigation.notSelected')}
+                  </strong>
+                  {served.quant && <small>{served.quant}</small>}
+                </span>
+              )}
+            </span>
+          </div>
         </Link>
         <Link
           to={route.api.connections}
+          activeOptions={{ exact: true, includeSearch: false }}
           className="dsc-detail"
           data-testid="server-panel-connections"
         >

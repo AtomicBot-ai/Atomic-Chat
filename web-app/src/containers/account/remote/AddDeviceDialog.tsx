@@ -91,7 +91,10 @@ export function AddDeviceDialog({
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="sm:max-w-sm" data-testid="add-device-dialog">
+      <DialogContent
+        className="account-dialog border-0 sm:max-w-sm"
+        data-testid="add-device-dialog"
+      >
         <DialogHeader>
           <DialogTitle>{t('account:remote.add.title')}</DialogTitle>
           <DialogDescription>

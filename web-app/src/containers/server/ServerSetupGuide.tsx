@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { Progress } from '@/components/ui/progress'
 
 import { route } from '@/constants/routes'
 import {
@@ -93,13 +94,20 @@ function firstStep(entry: SetupGuideEntry): { step: Step; path: Path } {
 }
 
 /**
- * Server → Overview's setup guide, the prototype's Agent / Endpoint wizard on
+ * Server's Agent / Endpoint wizard on
  * the real server: it saves the chosen model as the server's, starts (or
  * restarts) the server with it, and writes the agent's own config — the same
  * write as All integrations. Progress is the work that has finished, not a
  * timer; a failed step says why and retries from there.
  */
-export function ServerSetupGuide({ entry }: { entry: SetupGuideEntry }) {
+export function ServerSetupGuide({
+  entry,
+  onClose,
+}: {
+  entry: SetupGuideEntry
+  /** Connections owns its own guide session. Overview uses the setup store. */
+  onClose?: () => void
+}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const hub = useServiceHub()
@@ -113,7 +121,9 @@ export function ServerSetupGuide({ entry }: { entry: SetupGuideEntry }) {
   const apiKey = useLocalApiServer((state) => state.apiKey)
   const installed = useLaunchStore((state) => state.installed)
   const setupDone = useSetupDone()
-  const closeGuide = useServerSetup((state) => state.closeGuide)
+  const closeOverviewGuide = useServerSetup((state) => state.closeGuide)
+  const closeGuide = onClose ?? closeOverviewGuide
+  const embedded = onClose !== undefined
   // First-run setup's model becomes the server's once it lands; configuring
   // before then would serve another one.
   const waitingForModel = useServerModelPending()
@@ -138,9 +148,13 @@ export function ServerSetupGuide({ entry }: { entry: SetupGuideEntry }) {
   // Shown once, it stays through to its success screen; opened from a card
   // further down the page, it comes into view.
   useEffect(() => {
-    useServerSetup.getState().holdGuide()
-    top.current?.scrollIntoView?.({ block: 'start' })
-  }, [])
+    if (embedded) {
+      top.current?.focus({ preventScroll: true })
+    } else {
+      useServerSetup.getState().holdGuide()
+    }
+    top.current?.scrollIntoView?.({ block: embedded ? 'nearest' : 'start' })
+  }, [embedded])
 
   const agent =
     INTEGRATION_AGENTS.find((candidate) => candidate.id === agentId) ??
@@ -271,9 +285,14 @@ export function ServerSetupGuide({ entry }: { entry: SetupGuideEntry }) {
   ]
 
   return (
-    <section ref={top} className="sp-guide" aria-label={t('api:guide.label')}>
+    <section
+      ref={top}
+      tabIndex={embedded ? -1 : undefined}
+      className="sp-guide"
+      aria-label={t('api:guide.label')}
+    >
       {/* First-run setup's "Connect your tool", until the work starts. */}
-      {(step === 'agent' || step === 'review') && (
+      {(step === 'review' || step === 'agent') && (
         <SetupGuideHint path="agents" hint={1} />
       )}
       <div className="sp-guide-top">
@@ -281,7 +300,11 @@ export function ServerSetupGuide({ entry }: { entry: SetupGuideEntry }) {
           <CircleHelp size={16} />
           {setupDone ? t('api:guide.another') : t('api:guide.tagline')}
         </span>
-        <ServerButton aria-label={t('api:guide.close')} onClick={closeGuide}>
+        <ServerButton
+          aria-label={t('api:guide.close')}
+          disabled={embedded && step === 'preparing'}
+          onClick={closeGuide}
+        >
           <X size={16} />
         </ServerButton>
       </div>
@@ -492,16 +515,12 @@ export function ServerSetupGuide({ entry }: { entry: SetupGuideEntry }) {
               ? failure.message
               : t('api:guide.preparingBody')}
           </p>
-          <div
-            className="sp-progress"
-            role="progressbar"
+          <Progress
+            value={progress}
+            className="sp-progress h-[5px]"
             aria-label={t('api:guide.progress')}
-            aria-valuenow={progress}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <i style={{ width: `${progress}%` }} />
-          </div>
+            indicatorClassName="bg-[var(--server-progress)]"
+          />
           <div className="sp-row">
             <span>{choice?.model}</span>
             <span>{progress}%</span>
@@ -560,16 +579,18 @@ export function ServerSetupGuide({ entry }: { entry: SetupGuideEntry }) {
             />
           </div>
           <div className="sp-actions">
-            <ServerButton
-              primary
-              onClick={() => {
-                closeGuide()
-                void navigate({ to: route.api.connections })
-              }}
-            >
-              {t('api:guide.viewConnection')} <ArrowRight size={15} />
-            </ServerButton>
-            <ServerButton onClick={closeGuide}>
+            {!embedded && (
+              <ServerButton
+                primary
+                onClick={() => {
+                  closeGuide()
+                  void navigate({ to: route.api.connections })
+                }}
+              >
+                {t('api:guide.viewConnection')} <ArrowRight size={15} />
+              </ServerButton>
+            )}
+            <ServerButton primary={embedded} onClick={closeGuide}>
               {t('api:guide.done')}
             </ServerButton>
           </div>

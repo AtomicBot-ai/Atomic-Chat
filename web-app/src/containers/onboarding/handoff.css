@@ -38,12 +38,6 @@
     border-bottom: 1px solid var(--ob-handoff-divider);
     border-radius: 0;
   }
-  /* One line in the panel's width: the readout gives way, not the row. */
-  .ob-handoff .ob-download-row > div > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   .ob-handoff-links {
     display: flex;
     align-items: center;

@@ -1,9 +1,16 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card } from '@/containers/Card'
+import { Card, CardItem } from '@/containers/Card'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { accountErrorMessage, platformLabel } from '@/lib/account'
@@ -75,6 +82,9 @@ export function OtherComputers() {
   const [busyHost, setBusyHost] = useState<string | null>(null)
   const [actionError, setActionError] = useState<AccountError | null>(null)
   const [code, setCode] = useState('')
+  const [codeMissing, setCodeMissing] = useState(false)
+  const codeId = useId()
+  const codeInput = useRef<HTMLInputElement>(null)
   const [pairing, setPairing] = useState(false)
   const [pairError, setPairError] = useState<AccountError | null>(null)
 
@@ -124,7 +134,11 @@ export function OtherComputers() {
 
   const pair = async (event: FormEvent) => {
     event.preventDefault()
-    if (!code.trim()) return
+    if (!code.trim()) {
+      setCodeMissing(true)
+      codeInput.current?.focus()
+      return
+    }
     setPairing(true)
     setPairError(null)
     try {
@@ -152,24 +166,30 @@ export function OtherComputers() {
       .filter(Boolean)
       .join(' · ')
 
+  const pairMessage = codeMissing
+    ? t('account:remote.use.codeMissing')
+    : pairError && accountErrorMessage(t, pairError, PAIR_ERRORS)
+
   return (
-    <Card title={t('account:remote.use.title')}>
-      <div className="-mt-1.5 mb-3 flex min-w-0 items-start justify-between gap-3">
-        <p className="min-w-0">{t('account:remote.use.description')}</p>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="shrink-0"
-          aria-label={t('account:remote.use.refresh')}
-          aria-busy={refreshing}
-          title={t('account:remote.use.refresh')}
-          disabled={refreshing}
-          onClick={() => void refresh()}
-          data-testid="remote-refresh"
-        >
-          <RefreshCw size={14} className={cn(refreshing && 'animate-spin')} />
-        </Button>
-      </div>
+    <Card grouped title={t('account:remote.use.title')}>
+      <CardItem
+        description={t('account:remote.use.description')}
+        actions={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0"
+            aria-label={t('account:remote.use.refresh')}
+            aria-busy={refreshing}
+            title={t('account:remote.use.refresh')}
+            disabled={refreshing}
+            onClick={() => void refresh()}
+            data-testid="remote-refresh"
+          >
+            <RefreshCw size={14} className={cn(refreshing && 'animate-spin')} />
+          </Button>
+        }
+      />
 
       {loadError && (
         <p role="alert" className="mb-3 text-destructive">
@@ -190,14 +210,14 @@ export function OtherComputers() {
       )}
 
       {hosts && hosts.length > 0 && (
-        <ul className="mb-3 flex flex-col" data-testid="remote-hosts">
+        <ul className="flex flex-col" data-testid="remote-hosts">
           {hosts.map((host) => {
             const connection = connections.find((c) => c.hostId === host.id)
             const busy = busyHost === host.id
             return (
               <li
                 key={host.id}
-                className="flex min-w-0 items-center gap-3 border-b border-border/40 py-2.5 first:pt-0 last:border-none"
+                className="account-device-row"
                 data-testid="remote-host"
               >
                 <DeviceIcon
@@ -205,13 +225,10 @@ export function OtherComputers() {
                   platform={host.platform}
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium text-foreground">
+                  <div className="account-device-label font-medium text-foreground">
                     {host.name}
                   </div>
-                  {/* The check code must stay readable: it wraps, never truncates. */}
-                  <div
-                    className={connection ? 'min-w-0 break-words' : 'truncate'}
-                  >
+                  <div className="account-device-detail">
                     {connection ? (
                       <ConnectionState connection={connection} />
                     ) : (
@@ -219,7 +236,7 @@ export function OtherComputers() {
                     )}
                   </div>
                 </div>
-                <div className="flex shrink-0 gap-2">
+                <div className="account-device-actions flex shrink-0 gap-2">
                   {connection ? (
                     <Button
                       variant="secondary"
@@ -256,6 +273,7 @@ export function OtherComputers() {
                         </Button>
                       )}
                       <Button
+                        variant="secondary"
                         size="sm"
                         disabled={busyHost !== null}
                         onClick={() =>
@@ -283,29 +301,49 @@ export function OtherComputers() {
       )}
 
       <form
-        className="flex min-w-0 items-center gap-2 border-t border-border/40 pt-3"
+        className="account-pair-form space-y-2"
         onSubmit={(event) => void pair(event)}
       >
-        <Input
-          value={code}
-          onChange={(event) => setCode(event.target.value)}
-          placeholder={t('account:remote.use.codePlaceholder')}
-          aria-label={t('account:remote.use.codeLabel')}
-          autoComplete="off"
-          spellCheck={false}
-          className="min-w-0 flex-1"
-          data-testid="pair-code-input"
-        />
-        <Button type="submit" size="sm" disabled={pairing || !code.trim()}>
-          {pairing && <Loader2 className="animate-spin" />}
-          {t('account:remote.use.pair')}
-        </Button>
+        <label
+          htmlFor={codeId}
+          className="block text-xs font-medium text-muted-foreground"
+        >
+          {t('account:remote.use.codeLabel')}
+        </label>
+        <div className="account-inline-form">
+          <Input
+            ref={codeInput}
+            id={codeId}
+            value={code}
+            onChange={(event) => {
+              setCode(event.target.value)
+              setCodeMissing(false)
+              setPairError(null)
+            }}
+            placeholder={t('account:remote.use.codePlaceholder')}
+            aria-invalid={codeMissing || !!pairError || undefined}
+            aria-describedby={pairMessage ? `${codeId}-error` : undefined}
+            autoComplete="off"
+            spellCheck={false}
+            className="min-w-0 flex-1"
+            data-testid="pair-code-input"
+          />
+          <Button
+            type="submit"
+            size="sm"
+            variant="secondary"
+            disabled={pairing}
+          >
+            {pairing && <Loader2 className="motion-safe:animate-spin" />}
+            {t('account:remote.use.pair')}
+          </Button>
+        </div>
+        {pairMessage && (
+          <p id={`${codeId}-error`} role="alert" className="text-destructive">
+            {pairMessage}
+          </p>
+        )}
       </form>
-      {pairError && (
-        <p role="alert" className="mt-2 text-destructive">
-          {accountErrorMessage(t, pairError, PAIR_ERRORS)}
-        </p>
-      )}
     </Card>
   )
 }

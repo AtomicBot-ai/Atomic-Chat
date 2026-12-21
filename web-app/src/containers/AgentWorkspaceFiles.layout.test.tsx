@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { useWorkspacePreviewStore } from '@/stores/workspace-preview-store'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { taskDraftKey } from '@/lib/pi/navigation'
 import {
@@ -57,6 +58,7 @@ const child: AgentWorkspaceEntry = {
 }
 beforeEach(() => {
   seedServiceHub()
+  useWorkspacePreviewStore.getState().reset()
   vi.mocked(listAgentWorkspace).mockReset()
 })
 
@@ -72,7 +74,12 @@ it('offers to choose a folder under Project Files before the first send', () => 
   )
   const picker = screen.getByRole('button', { name: 'Choose a folder' })
   expect(picker).toHaveTextContent('Choose a folder')
-  expect(picker.closest('section')).toHaveTextContent('Project Files')
+  expect(screen.getByRole('heading', { name: 'Project Files' })).toBeVisible()
+  expect(picker.closest('section')).toHaveTextContent('Working directory')
+  const addFolder = screen.getByRole('button', { name: 'Add external folder' })
+  expect(addFolder).toHaveTextContent('Add external folder')
+  fireEvent.click(addFolder)
+  expect(props.onAddExternal).toHaveBeenCalledOnce()
   expect(screen.getByText('External').closest('section')).not.toContainElement(
     picker
   )
@@ -102,7 +109,13 @@ it.each([
       )
     )
     fireEvent.click(await screen.findByRole('button', { name: 'src' }))
-    await screen.findByText('main.ts')
+    const file = await screen.findByRole('button', { name: 'main.ts' })
+    expect(screen.getByRole('button', { name: 'src' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    )
+    fireEvent.click(file)
+    expect(file).toHaveAttribute('aria-current', 'true')
     await settle()
     const top = () => screen.getByText('External').getBoundingClientRect().top
     const initialTop = top()

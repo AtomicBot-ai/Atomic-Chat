@@ -1,89 +1,68 @@
-import { useState } from 'react'
+import { useEffect } from 'react'
+import { CircleAlert, RefreshCw } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { ErrorDetails } from '@/components/ui/error-details'
+import i18n from '@/i18n/setup'
 
-interface GlobalErrorProps {
-  error: Error | unknown
-}
+export default function GlobalError({ error }: { error: unknown }) {
+  useEffect(() => {
+    document.getElementById('initial-loader')?.remove()
+    document.body.classList.add('loaded')
+    console.error('Error in root route:', error)
+  }, [error])
 
-export default function GlobalError({ error }: GlobalErrorProps) {
-  console.error('Error in root route:', error)
-  const [showFull, setShowFull] = useState(false)
+  // This fallback can render outside the application's translation provider.
+  const t = i18n.t
+  const diagnostic =
+    error instanceof Error ? error.stack || error.message : String(error)
 
   return (
-    <div className="flex h-screen w-full items-center justify-center overflow-auto bg-red-50 p-5">
-      <div className="w-full text-center">
-        <div className="inline-flex rounded-full bg-red-100 p-4">
-          <div className="rounded-full bg-red-200 stroke-red-600 p-4">
-            <svg
-              className="h-16 w-16"
-              viewBox="0 0 28 28"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M6 8H6.01M6 16H6.01M6 12H18C20.2091 12 22 10.2091 22 8C22 5.79086 20.2091 4 18 4H6C3.79086 4 2 5.79086 2 8C2 10.2091 3.79086 12 6 12ZM6 12C3.79086 12 2 13.7909 2 16C2 18.2091 3.79086 20 6 20H14"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              ></path>
-              <path
-                d="M17 16L22 21M22 16L17 21"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              ></path>
-            </svg>
+    <main className="flex h-dvh w-full overflow-auto bg-background p-6 text-foreground">
+      <section
+        className="m-auto w-full min-w-0 max-w-md"
+        aria-labelledby="global-error-title"
+      >
+        <div role="alert" aria-labelledby="global-error-title">
+          <div className="mb-4 grid size-11 place-items-center rounded-2xl bg-destructive/10 text-destructive">
+            <CircleAlert size={22} aria-hidden="true" />
           </div>
+          <h1
+            id="global-error-title"
+            className="text-2xl font-semibold tracking-tight"
+          >
+            {t('common:pageError.title')}
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            {t('common:pageError.description')}
+          </p>
         </div>
-        <h1 className="mt-5 text-xl font-bold text-slate-800">
-          Oops! Unexpected error occurred.
-        </h1>
-        <p className="lg:text-md my-2 text-slate-600">
-          Something went wrong. Try to{' '}
-          <button
-            rel="noopener noreferrer"
-            className="text-accent hover:underline"
+        <div className="mb-3 mt-5 flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            autoFocus
             onClick={() => window.location.reload()}
           >
-            refresh this page
-          </button>{' '}
-          or <br /> feel free to{' '}
-          <a
-            rel="noopener noreferrer"
-            className="text-accent! hover:underline"
-            href="https://discord.com/invite/8wGSsvmg4V"
-            target="_blank"
-          >
-            contact us
-          </a>{' '}
-          if the problem persists.
-        </p>
-        <div
-          className="mt-5 w-full md:w-4/5 xl:w-4/6 mx-auto rounded border border-red-400 bg-red-100 px-4 py-3 text-red-700 "
-          role="alert"
-        >
-          <strong className="font-bold">Error: </strong>
-          <span className="block sm:inline">
-            {error instanceof Error ? error.message : String(error)}
-          </span>
-          <div className="mt-2 h-full w-full">
-            <pre className="mt-2 whitespace-pre-wrap break-all rounded bg-red-200 p-4 text-left text-sm text-red-600 max-h-[250px] overflow-y-auto">
-              <code>
-                {error instanceof Error
-                  ? showFull
-                    ? error.stack
-                    : error.stack?.slice(0, 200)
-                  : String(error)}
-              </code>
-            </pre>
-            <button
-              onClick={() => setShowFull(!showFull)}
-              className="mt-2 text-sm text-red-700 underline focus:outline-none cursor-pointer"
+            <RefreshCw aria-hidden="true" />
+            {t('common:pageError.reload')}
+          </Button>
+          <Button asChild variant="ghost" size="sm">
+            <a
+              href="https://discord.com/invite/8wGSsvmg4V"
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              {showFull ? 'Show less' : 'Show more'}
-            </button>
-          </div>
+              {t('common:pageError.support')}
+            </a>
+          </Button>
         </div>
-      </div>
-    </div>
+        {diagnostic && (
+          <ErrorDetails
+            label={t('chat:turnRecovery.details')}
+            text={diagnostic}
+          />
+        )}
+      </section>
+    </main>
   )
 }

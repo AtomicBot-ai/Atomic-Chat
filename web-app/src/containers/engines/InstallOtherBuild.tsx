@@ -1,4 +1,4 @@
-import { ChevronsUpDown } from 'lucide-react'
+import { ChevronsUpDown } from '@/components/icons/providers'
 
 import { Button } from '@/components/ui/button'
 import {

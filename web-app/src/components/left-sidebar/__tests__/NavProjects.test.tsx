@@ -73,10 +73,6 @@ vi.mock('@/containers/dialogs/AddProjectDialog', () => ({
 vi.mock('@/containers/dialogs/DeleteProjectDialog', () => ({
   DeleteProjectDialog: () => null,
 }))
-vi.mock('@/components/animated-icon/folders', () => ({
-  FoldersIcon: () => <svg aria-hidden />,
-}))
-
 const openPage = (params: Record<string, string>) =>
   vi.mocked(useParams).mockReturnValue(params as never)
 

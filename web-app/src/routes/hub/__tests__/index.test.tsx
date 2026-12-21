@@ -433,9 +433,7 @@ vi.mock('@/hooks/useServiceHub', () => ({
 
 vi.mock('@/services/model-search', () => ({
   getModelSearchService: () => ({
-    setCatalog: vi.fn(),
-    loadSnapshot: () => true,
-    rebuild: vi.fn(),
+    configure: vi.fn(),
     search: mocks.search_,
   }),
 }))

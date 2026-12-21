@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight } from '@/components/icons/setup'
 
 import { route } from '@/constants/routes'
 import { useServerSetup } from '@/hooks/useServerSetup'
@@ -149,9 +149,9 @@ function Hint({ path, hint, running }: HintProps) {
   // A hint further down the page, or in a sidebar scrolled away, comes into
   // view when it is the current one.
   useEffect(() => {
-    const reduceMotion = window.matchMedia?.(
-      '(prefers-reduced-motion: reduce)'
-    ).matches
+    const reduceMotion =
+      document.documentElement.hasAttribute('data-reduce-motion') ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     ref.current?.scrollIntoView?.({
       block: 'nearest',
       behavior: reduceMotion ? 'auto' : 'smooth',

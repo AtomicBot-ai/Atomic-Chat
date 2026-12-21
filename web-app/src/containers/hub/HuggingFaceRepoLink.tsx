@@ -1,12 +1,15 @@
 import { ExternalLink } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 
 export function HuggingFaceRepoLink({
   repo,
   label,
+  compact = false,
 }: {
   repo: string
   label?: string
+  compact?: boolean
 }) {
   const { t } = useTranslation()
   return (
@@ -15,15 +18,19 @@ export function HuggingFaceRepoLink({
       title={repo}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-xs hover:bg-secondary"
+      aria-label={compact ? (label ?? t('hub:source.huggingFace')) : undefined}
+      className={cn(
+        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs hover:bg-secondary',
+        compact && 'hub-addon-repo-link'
+      )}
     >
       <img
         src="/images/model-provider/huggingface.svg"
         alt=""
         className="size-4"
       />
-      {label ?? t('hub:source.huggingFace')}
-      <ExternalLink size={12} aria-hidden="true" />
+      {!compact && (label ?? t('hub:source.huggingFace'))}
+      {!compact && <ExternalLink size={12} aria-hidden="true" />}
     </a>
   )
 }

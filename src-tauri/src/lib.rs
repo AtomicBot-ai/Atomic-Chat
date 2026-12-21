@@ -331,6 +331,7 @@ pub fn run() {
         // Where a model is served. One answer for the webview, whoever owns the session.
         core::sessions::resolve_local_session,
         core::sessions::list_local_sessions,
+        core::sessions::memory::model_process_memory,
         // atomic-chat-core: one call for the whole control API, its status and
         // its snapshot. Desktop only — the core is a native
         // process the mobile targets do not ship.

@@ -1,3 +1,5 @@
+import { readQuotedReply } from '@/lib/quoted-reply'
+import { messageAttachments } from '@/lib/message-attachments'
 import {
   memo,
   lazy,
@@ -22,7 +24,7 @@ import { useModelProvider } from '@/hooks/useModelProvider'
 import { IconAlertCircle, IconPencil, IconRefresh } from '@tabler/icons-react'
 import { AudioPlayer } from '@/containers/AudioPlayer'
 import { InlineMessageEditor } from '@/containers/InlineMessageEditor'
-import { DeleteMessageDialog } from '@/containers/dialogs/DeleteMessageDialog'
+import { MessageMoreMenu } from './MessageMoreMenu'
 import TokenSpeedIndicator from '@/containers/TokenSpeedIndicator'
 import { extractFilesFromPrompt, FileMetadata } from '@/lib/fileMetadata'
 import { AttachmentChip } from '@/containers/AttachmentChip'
@@ -77,6 +79,7 @@ type ReasoningTraceBlock = Extract<TraceBlock, { kind: 'reasoning' }>
 
 export type MessageItemProps = {
   message: UIMessage
+  chatThreadId?: string
   isFirstMessage: boolean
   isLastMessage: boolean
   status: ChatStatus
@@ -97,6 +100,7 @@ export type MessageItemProps = {
 export const MessageItem = memo(
   ({
     message,
+    chatThreadId,
     isLastMessage,
     status,
     requestActive,
@@ -259,53 +263,13 @@ export const MessageItem = memo(
       return files
     }, [message.parts, message.role])
 
-    // Where each attached file lives on disk, and any text already pulled
-    // out of it, from the metadata the send path recorded. The
-    // `[ATTACHED_FILES]` block in the text carries names only.
-    const attachedFileSources = useMemo(() => {
-      const sources = new Map<string, AttachmentPreviewSource>()
-      if (attachedFiles.length === 0) return sources
-      const metadata = (message.metadata ?? {}) as {
-        file_attachments?: unknown
-        inline_file_contents?: unknown
-      }
-      const inlineContents = new Map<string, string>()
-      if (Array.isArray(metadata.inline_file_contents)) {
-        for (const entry of metadata.inline_file_contents) {
-          if (
-            typeof entry?.name === 'string' &&
-            typeof entry?.content === 'string'
-          ) {
-            inlineContents.set(entry.name, entry.content)
-          }
-        }
-      }
-      if (Array.isArray(metadata.file_attachments)) {
-        for (const entry of metadata.file_attachments) {
-          if (
-            typeof entry?.name !== 'string' ||
-            typeof entry?.path !== 'string' ||
-            sources.has(entry.name)
-          ) {
-            continue
-          }
-          const isVideo = entry.kind === 'video'
-          sources.set(entry.name, {
-            name: entry.name,
-            path: entry.path,
-            fileType:
-              typeof entry.fileType === 'string' ? entry.fileType : undefined,
-            size: typeof entry.size === 'number' ? entry.size : undefined,
-            // A video's inline entry is the note the model got, not its text.
-            inlineContent: isVideo ? undefined : inlineContents.get(entry.name),
-          })
-        }
-      }
-      return sources
-    }, [attachedFiles.length, message.metadata])
+    const attachedFileSources = useMemo(
+      () => messageAttachments(message.metadata),
+      [message.metadata]
+    )
 
     const renderAttachedFileChip = (file: FileMetadata, idx: number) => {
-      const source = attachedFileSources.get(file.name)
+      const source = attachedFileSources.find((item) => item.name === file.name)
       const isVideo = VIDEO_EXTENSIONS.has(
         (file.type ?? file.name.split('.').pop() ?? '').toLowerCase()
       )
@@ -354,7 +318,7 @@ export const MessageItem = memo(
           <div className="flex justify-end w-full text-start">
             {/* `w-full` instead of the bubble's `inline-block`, so clearing the
                 text does not collapse the box to caret width. */}
-            <div className="bg-secondary relative text-foreground p-2 rounded-md w-full max-w-[80%]">
+            <div className="chat-user-bubble bg-secondary relative text-foreground p-2 rounded-md w-full max-w-[80%]">
               {attachedFiles.length > 0 && (
                 <div className="flex flex-wrap gap-2 mb-3">
                   {attachedFiles.map(renderAttachedFileChip)}
@@ -369,12 +333,18 @@ export const MessageItem = memo(
 
     const renderTextBlock = (block: TextTraceBlock, index: number) => {
       const isLastBlock = index === traceBlocks.length - 1
-      const displayText =
+      const userText =
         message.role === 'user'
           ? extractFilesFromPrompt(block.text).cleanPrompt
-          : block.text
+          : undefined
+      const reply =
+        userText !== undefined && block.key === firstTextBlockKey
+          ? readQuotedReply(userText, message.metadata)
+          : undefined
+      const displayText = reply?.question ?? userText ?? block.text
 
       if (
+        !reply &&
         !displayText.trim() &&
         message.role === 'user' &&
         attachedFiles.length === 0
@@ -411,17 +381,35 @@ export const MessageItem = memo(
           : block.text
 
       return (
-        <div key={block.key} className="w-full">
+        <div
+          key={block.key}
+          className="w-full"
+          data-chat-selectable={message.role === 'assistant' || undefined}
+        >
           {message.role === 'user' ? (
             <div className="flex justify-end w-full h-full text-start wrap-break-word whitespace-normal">
-              <div className="bg-secondary relative text-foreground p-2 rounded-md inline-block max-w-[80%]">
+              <div className="chat-user-bubble bg-secondary relative text-foreground p-2 rounded-md inline-block max-w-[80%]">
                 {attachedFiles.length > 0 && (
                   <div className="flex flex-wrap gap-2 mb-3">
                     {attachedFiles.map(renderAttachedFileChip)}
                   </div>
                 )}
+                {reply && (
+                  <blockquote
+                    data-chat-selectable
+                    dir="auto"
+                    className="chat-user-quote"
+                  >
+                    <span aria-hidden="true">“</span>
+                    {reply.quote.text}
+                  </blockquote>
+                )}
                 {displayText && (
-                  <div dir="auto" className="select-text whitespace-pre-wrap">
+                  <div
+                    data-chat-selectable
+                    dir="auto"
+                    className="select-text whitespace-pre-wrap"
+                  >
                     {displayText}
                   </div>
                 )}
@@ -430,6 +418,11 @@ export const MessageItem = memo(
           ) : (
             <RenderMarkdown
               content={assistantText}
+              taskScope={
+                chatThreadId
+                  ? { threadId: chatThreadId, part: block.key }
+                  : undefined
+              }
               components={
                 isAgentMessage ||
                 docCitations.byKey.size > 0 ||
@@ -517,7 +510,7 @@ export const MessageItem = memo(
             ref={reasoningActive ? reasoningContainerRef : null}
             onScroll={reasoningActive ? onReasoningScroll : undefined}
           >
-            <ReasoningContent isStreaming={reasoningActive}>
+            <ReasoningContent data-chat-selectable isStreaming={reasoningActive}>
               {block.items.map((item) => item.text).join('\n\n')}
             </ReasoningContent>
           </ReasoningViewport>
@@ -616,7 +609,12 @@ export const MessageItem = memo(
     )
 
     return (
-      <div className="w-full mb-4">
+      <div
+        className="w-full mb-4"
+        data-message-id={message.id}
+        data-message-role={message.role}
+        data-last-message={isLastMessage || undefined}
+      >
         {/* Render message parts */}
         {traceBlocks.map((block, index) => {
           switch (block.kind) {
@@ -646,8 +644,12 @@ export const MessageItem = memo(
 
         {/* Message actions for user messages */}
         {message.role === 'user' && !hideActions && !isEditing && (
-          <div className="flex items-center justify-end gap-1 text-muted-foreground text-xs mt-4">
+          <div
+            data-message-toolbar
+            className="flex items-center justify-end gap-1 text-muted-foreground text-xs mt-4"
+          >
             <CopyButton
+              className="message-copy"
               text={getFullTextContent()}
               ariaLabel={t('common:copy')}
             />
@@ -674,7 +676,7 @@ export const MessageItem = memo(
             )}
 
             {onDelete && status !== CHAT_STATUS.STREAMING && (
-              <DeleteMessageDialog onDelete={handleDelete} />
+              <MessageMoreMenu onDelete={handleDelete} />
             )}
           </div>
         )}
@@ -686,39 +688,17 @@ export const MessageItem = memo(
             data-testid="assistant-message-actions"
           >
             <div
+              data-message-toolbar
               className={cn(
                 'flex items-center gap-1',
                 (isRequestActive || hideActions || isEditing) && 'hidden'
               )}
             >
               <CopyButton
+                className="message-copy"
                 text={getFullTextContent()}
                 ariaLabel={t('common:copy')}
               />
-
-              {onEdit && !isStreaming && (
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  role="button"
-                  tabIndex={0}
-                  title={t('common:editMessage')}
-                  aria-label={t('common:editMessage')}
-                  onClick={() => setIsEditing(true)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault()
-                      setIsEditing(true)
-                    }
-                  }}
-                >
-                  <IconPencil size={16} />
-                </Button>
-              )}
-
-              {onDelete && !isStreaming && (
-                <DeleteMessageDialog onDelete={handleDelete} />
-              )}
 
               {selectedModel &&
                 onRegenerate &&
@@ -734,6 +714,12 @@ export const MessageItem = memo(
                     <IconRefresh size={16} />
                   </Button>
                 )}
+              {!isStreaming && (onEdit || onDelete) && (
+                <MessageMoreMenu
+                  onEdit={onEdit ? () => setIsEditing(true) : undefined}
+                  onDelete={onDelete ? handleDelete : undefined}
+                />
+              )}
             </div>
 
             {!isRequestActive && (
@@ -765,6 +751,7 @@ export const MessageItem = memo(
     }
 
     return (
+      prevProps.chatThreadId === nextProps.chatThreadId &&
       prevProps.message === nextProps.message &&
       prevProps.isFirstMessage === nextProps.isFirstMessage &&
       prevProps.isLastMessage === nextProps.isLastMessage &&

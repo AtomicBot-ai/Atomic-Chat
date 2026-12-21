@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { IconSearch, IconX } from '@tabler/icons-react'
 import { Loader } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -63,20 +63,31 @@ type HubNoResultsProps = {
   message: string
   /** Present while a query is typed: the list is empty because of it. */
   onClearSearch?: () => void
+  action?: ReactNode
 }
 
 /** An empty Hub list, with the way back out of the search that emptied it. */
-export function HubNoResults({ message, onClearSearch }: HubNoResultsProps) {
+export function HubNoResults({
+  message,
+  onClearSearch,
+  action,
+}: HubNoResultsProps) {
   const { t } = useTranslation()
 
   return (
     <div className="flex flex-col items-center gap-3 p-4 text-center">
-      <p className="text-sm text-muted-foreground">{message}</p>
+      <p className="wrap-anywhere text-sm text-muted-foreground">{message}</p>
       {onClearSearch && (
-        <Button type="button" variant="outline" size="sm" onClick={onClearSearch}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onClearSearch}
+        >
           {t('hub:clearSearch')}
         </Button>
       )}
+      {action}
     </div>
   )
 }

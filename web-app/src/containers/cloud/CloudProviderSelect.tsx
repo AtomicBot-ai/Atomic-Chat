@@ -1,4 +1,4 @@
-import { ChevronsUpDown, Plus } from 'lucide-react'
+import { ChevronsUpDown, Plus } from '@/components/icons/providers'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,

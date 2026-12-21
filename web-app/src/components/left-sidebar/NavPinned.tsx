@@ -1,4 +1,4 @@
-import { useChatMode } from '@/lib/pi/navigation'
+import { useChatMode, type ChatMode } from '@/lib/pi/navigation'
 import { useMemo } from 'react'
 import { useParams } from '@tanstack/react-router'
 import { ChevronRight, GripVertical } from 'lucide-react'
@@ -82,9 +82,9 @@ function PinnedRow({
 }
 
 /** Pinned chats, above Projects and Recents, in an order the user can drag. */
-export function NavPinned() {
+export function NavPinned({ mode: sectionMode }: { mode?: ChatMode } = {}) {
   const { t } = useTranslation()
-  const mode = useChatMode(s => s.mode)
+  const mode = useChatMode(s => sectionMode ?? s.mode)
   const threads = useThreads((state) => state.threads)
   const pinOrder = useSidebarLists((state) => state.pinOrder)
   const collapsed = useSidebarLists((state) => state.collapsed.pinned)

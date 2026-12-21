@@ -235,12 +235,12 @@ describe('ReasoningEffortPanel', () => {
     )
   })
 
-  it('starts an always-thinking local model at Low instead of lying about Off', () => {
+  it('starts at Low when neither the template nor the engine provides Off', () => {
     selectedModel.current = {
-      id: 'lfm-always-thinks',
+      id: 'always-thinks',
       reasoning: { supportsThinking: true, canDisable: false },
     }
-    selectedProvider.current = 'llamacpp'
+    selectedProvider.current = 'mlx'
     useGeneralSetting.setState({ disableReasoning: true })
 
     render(<ReasoningEffortPanel />)

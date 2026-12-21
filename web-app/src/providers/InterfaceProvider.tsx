@@ -8,12 +8,20 @@ import { ACCENT_COLORS } from '@/hooks/useInterfaceSettings'
  * This component should be mounted at the root level of the application
  */
 export function InterfaceProvider() {
-  const { fontSize, accentColor } = useInterfaceSettings()
+  const { fontSize, accentColor, reduceMotion, reduceTransparency } =
+    useInterfaceSettings()
   const { isDark } = useTheme()
 
   // Apply interface settings on mount and when they change
   useEffect(() => {
-    // Apply font size
+    document.documentElement.toggleAttribute('data-reduce-motion', reduceMotion)
+    document.documentElement.toggleAttribute(
+      'data-reduce-transparency',
+      reduceTransparency
+    )
+  }, [reduceMotion, reduceTransparency])
+
+  useEffect(() => {
     document.documentElement.style.setProperty('--font-size-base', fontSize)
   }, [fontSize])
 

@@ -2,13 +2,13 @@ import type { ReactNode } from 'react'
 import {
   ChevronDown,
   CircleCheck,
-  Loader2,
+  RefreshCircle,
   Network,
   Radio,
   Settings2,
   Trash2,
   TriangleAlert,
-} from 'lucide-react'
+} from '@/components/icons/providers'
 
 import { Button } from '@/components/ui/button'
 import ProvidersAvatar from '@/containers/ProvidersAvatar'
@@ -81,7 +81,11 @@ export function EndpointCard({
   if (checking) {
     status = (
       <>
-        <Loader2 size={12} className="shrink-0 animate-spin" aria-hidden />
+        <RefreshCircle
+          size={12}
+          className="shrink-0 animate-spin"
+          aria-hidden
+        />
         <span className="truncate">{t('endpoints:status.checking')}</span>
       </>
     )
@@ -90,7 +94,7 @@ export function EndpointCard({
       <>
         <CircleCheck
           size={12}
-          className="shrink-0 text-emerald-500"
+          className="shrink-0 text-[var(--management-blue)]"
           aria-hidden
         />
         <span className="truncate">
@@ -138,7 +142,7 @@ export function EndpointCard({
     status = (
       <>
         <span
-          className="size-2 shrink-0 rounded-full bg-green-500"
+          className="size-2 shrink-0 rounded-full bg-[var(--management-blue)]"
           aria-hidden
         />
         <span className="truncate">
@@ -153,10 +157,7 @@ export function EndpointCard({
   }
 
   return (
-    <article
-      aria-label={title}
-      className="min-w-0 rounded-xl border border-border bg-card"
-    >
+    <article aria-label={title} className="management-panel min-w-0">
       <div className="flex flex-wrap items-center gap-3 p-4">
         <span className="flex size-6 shrink-0 items-center justify-center text-foreground">
           {getProviderLogo(name) ? (
@@ -225,7 +226,7 @@ export function EndpointCard({
               data-testid="cloud-media-server-connect"
             >
               {connectingMedia ? (
-                <Loader2 size={13} className="animate-spin" aria-hidden />
+                <RefreshCircle size={13} className="animate-spin" aria-hidden />
               ) : (
                 <Radio size={13} aria-hidden />
               )}
@@ -277,7 +278,7 @@ export function EndpointCard({
           id={bodyId}
           // The model cards unfold on this card's surface, on its 16px inset,
           // rather than as cards nested inside it.
-          className="flex flex-col border-t border-border [&_.content-card]:rounded-none [&_.content-card]:border-0 [&_.content-card]:bg-transparent [&_.content-card]:p-4 [&_.content-card+.content-card]:border-t"
+          className="flex flex-col [&_.content-card]:rounded-none [&_.content-card]:border-0 [&_.content-card]:bg-transparent [&_.content-card]:p-4"
         >
           {!mediaServer && (
             <div className="px-4 pt-3 empty:hidden">
