@@ -8,6 +8,7 @@ import {
 } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { page } from '@vitest/browser/context'
+import i18n from '@/i18n/setup'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   expectNoHorizontalOverflow,
@@ -261,4 +262,128 @@ it('only saves the proposed schedule when the user confirms the card', async () 
     revision: undefined,
     taskId: undefined,
   })
+})
+
+it.each([
+  ['Morning briefing', ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']],
+  ['Weekly project review', ['Fri']],
+] as const)(
+  'opens %s as an editable draft without saving',
+  async (title, days) => {
+    await page.viewport(1024, 800)
+    useSchedules.setState({ loaded: true, tasks: [], receipts: {} })
+    vi.mocked(schedules).mockClear()
+    render(withTranslations(<ScheduledPage />))
+    await settle()
+    expectNoHorizontalOverflow(screen.getByRole('main'))
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(title) }))
+    const dialog = await screen.findByRole('dialog')
+    await act(async () => {
+      await settle(dialog)
+    })
+    expectNoHorizontalOverflow(dialog)
+    expect(within(dialog).getByLabelText('Task name')).toHaveValue(title)
+    expect(within(dialog).getByLabelText('Time')).toHaveValue('09:00')
+    expect(within(dialog).getByLabelText('Interval')).toHaveValue(1)
+    const week = within(dialog).getByRole('group', { name: 'Days of the week' })
+    expect(
+      within(week)
+        .getAllByRole('button', { pressed: true })
+        .map((button) => button.textContent)
+    ).toEqual(days)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await act(async () => {
+      await settle()
+    })
+    expect(schedules).not.toHaveBeenCalled()
+  }
+)
+
+it('keeps task actions accessible when the list stacks and the filter changes', async () => {
+  await page.viewport(540, 720)
+  setTheme('dark')
+  setFontSize('20px')
+  const active = {
+    id: 'active',
+    revision: 1,
+    next: Date.now(),
+    draft,
+    runs: [],
+    paused: false,
+  }
+  const paused = {
+    ...active,
+    id: 'paused',
+    next: null,
+    paused: true,
+    draft: { ...draft, title: 'Weekly review' },
+  }
+  useSchedules.setState({ loaded: true, tasks: [active, paused] })
+  render(withTranslations(<ScheduledPage />))
+  await settle()
+  const main = screen.getByRole('main')
+  expectNoHorizontalOverflow(main)
+  const actions = screen.getAllByRole('button', { name: 'Task actions' })
+  expect(actions[0].getBoundingClientRect().left).toBeCloseTo(
+    actions[1].getBoundingClientRect().left
+  )
+  fireEvent.keyDown(screen.getByRole('button', { name: /Filter tasks/ }), {
+    key: 'Enter',
+  })
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Paused' }))
+  await act(async () => {
+    await settle()
+  })
+  expect(screen.queryByText(draft.title)).toBeNull()
+  expect(screen.getByText('Weekly review')).toBeVisible()
+  fireEvent.change(screen.getByRole('searchbox'), {
+    target: { value: 'not present' },
+  })
+  expect(screen.getByText('No matching tasks')).toBeVisible()
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } })
+  fireEvent.click(screen.getByText('Weekly review'))
+  const details = await screen.findByRole('dialog')
+  await act(async () => {
+    await settle(details)
+  })
+  expectNoHorizontalOverflow(details)
+  expect(within(details).getByRole('button', { name: 'Run now' })).toBeVisible()
+})
+
+it('fits translated task controls and the time zone menu at Extra Large', async () => {
+  await page.viewport(1024, 720)
+  setFontSize('20px')
+  await i18n.changeLanguage('ru')
+  try {
+    useSchedules.setState({ loaded: true, tasks: [] })
+    render(withTranslations(<ScheduledView />))
+    await settle()
+    expectNoHorizontalOverflow(screen.getByRole('main'))
+    fireEvent.click(
+      screen.getByRole('button', { name: /Обзор проекта за неделю/ })
+    )
+    const dialog = await screen.findByRole('dialog')
+    await act(async () => {
+      await settle(dialog)
+    })
+    expectNoHorizontalOverflow(dialog)
+    const save = within(dialog).getByRole('button', { name: 'Запланировать' })
+    expect(save.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      dialog.getBoundingClientRect().bottom
+    )
+    fireEvent.keyDown(
+      within(dialog).getByRole('button', { name: 'Часовой пояс' }),
+      { key: 'Enter' }
+    )
+    const menu = await screen.findByRole('menu')
+    await act(async () => {
+      await settle(menu)
+    })
+    expectNoHorizontalOverflow(menu)
+    expect(menu.scrollHeight).toBeGreaterThan(menu.clientHeight)
+    expect(menu.getBoundingClientRect().bottom).toBeLessThanOrEqual(720)
+  } finally {
+    await i18n.changeLanguage('en')
+  }
 })

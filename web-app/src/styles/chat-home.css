@@ -1,11 +1,11 @@
-:is(.chat-home, .chat-thread, .project-page, .media-studio) {
+:is(.workspace-layout, .chat-home, .chat-thread, .project-page, .media-studio) {
   --home-canvas: #f8f8f8;
   --field-tint: 4%;
   --action-tint: 5%;
   background: var(--home-canvas);
 }
 
-.dark :is(.chat-home, .chat-thread, .project-page, .media-studio) {
+.dark :is(.workspace-layout, .chat-home, .chat-thread, .project-page, .media-studio) {
   --home-canvas: #1c1c1e;
   --field-tint: 8%;
   --action-tint: 7%;
@@ -57,8 +57,23 @@
   overflow-wrap: anywhere;
 }
 
-.chat-introduction h1:not(.truncate) {
-  text-wrap: balance;
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .agent-heading-accent {
+    background-image: linear-gradient(105deg, #006df5 0%, #008cf4 48%, #009bad 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .dark .agent-heading-accent {
+    background-image: linear-gradient(105deg, #78b7ff 0%, #aa95ff 28%, #ef8dd9 52%, #ff969f 76%, #ffbe7b 100%);
+  }
+}
+@media (forced-colors: active) {
+  .agent-heading-accent,
+  .dark .agent-heading-accent {
+    background-image: none;
+    color: inherit;
+  }
 }
 
 @media (max-width: 700px) {
@@ -485,4 +500,131 @@
   [data-approval-mode='manual'][data-selected]
   > svg:first-child {
   fill: currentColor;
+}
+
+.composer-connector-mirror {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  color: var(--foreground);
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+[data-composer-anchor] textarea[data-connector-mentions] {
+  position: relative;
+  z-index: 1;
+  color: transparent;
+  caret-color: var(--foreground);
+  transition: none;
+}
+[data-composer-anchor] textarea[data-connector-mentions]::selection { color: var(--foreground); }
+.composer-connector-mention { color: #155fc7; }
+.dark .composer-connector-mention { color: #8ab8ff; }
+.composer-connector-at { position: relative; }
+.composer-connector-mark {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 50%;
+  inline-size: min(.8em, calc(100% - .2em));
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: .2em;
+  color: white;
+}
+.composer-connector-mark > img { width: 100%; height: 100%; object-fit: contain; }
+.composer-connector-mark > span { font-size: .65em; line-height: 1; }
+
+@media (forced-colors: active) {
+  .composer-connector-mirror {
+    display: none;
+  }
+
+  [data-composer-anchor] textarea[data-connector-mentions] {
+    color: CanvasText;
+  }
+}
+
+.composer-voice-glyph,
+.composer-voice-glyph > span {
+  display: grid;
+  place-items: center;
+}
+.composer-voice-glyph > span {
+  grid-area: 1 / 1;
+  opacity: 1;
+  scale: 1;
+  transition: opacity 140ms ease, scale 200ms cubic-bezier(.22,1,.36,1);
+}
+.composer-voice-glyph[data-recording='true'] > .composer-voice-mic,
+.composer-voice-glyph[data-recording='false'] > .composer-voice-stop {
+  opacity: 0;
+  scale: .68;
+}
+.composer-voice-panel {
+  height: 32px;
+  container-type: inline-size;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.home-controls .composer-voice-panel {
+  height: auto;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.composer-voice-panel[data-open='true'] {
+  opacity: 1;
+}
+.composer-voice-panel-clip { height: 100%; overflow: hidden; }
+.composer-voice-status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+.composer-voice-status-label {
+  grid-area: 1 / 1;
+  opacity: 0;
+  translate: 0 2px;
+  transition: opacity 150ms ease, translate 170ms cubic-bezier(.25,.7,.35,1);
+}
+.composer-voice-status-label[data-open='true'] { opacity: 1; translate: 0; }
+.composer-voice-status-label[data-open='false'] { translate: 0 -2px; }
+.composer-voice-waveform {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 3px;
+  height: 16px;
+  direction: ltr;
+  color: var(--muted-foreground);
+}
+[data-composer-anchor] button.composer-voice-recording {
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  color: var(--foreground);
+}
+[data-composer-anchor] button.composer-voice-recording:hover {
+  background: color-mix(in srgb, var(--foreground) 15%, transparent);
+}
+@container (max-width: 460px) {
+  .composer-voice-waveform { gap: 1.5px; }
+  .composer-voice-waveform > span:nth-child(-n + 8) { display: none; }
+}
+.composer-voice-waveform > span {
+  width: 2px;
+  height: 100%;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: .72;
+  scale: 1 var(--voice-sample, .14);
+  transition: scale 85ms ease-out;
+}
+html[data-reduce-motion] .composer-voice-waveform > span { scale: 1 .14; }
+@media (prefers-reduced-motion: reduce) {
+  .composer-voice-glyph > span,
+  .composer-voice-panel,
+  .composer-voice-status-label { transition: none; }
+  .composer-voice-waveform > span { scale: 1 .14; transition: none; }
 }

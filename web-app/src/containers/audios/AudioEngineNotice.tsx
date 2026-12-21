@@ -19,7 +19,7 @@ function Notice({
 }) {
   return (
     <div
-      className="space-y-1.5 rounded-xl border bg-secondary/20 p-3"
+      className="space-y-1.5 rounded-xl bg-background/70 p-3"
       data-testid="audio-engine-notice"
     >
       <p className="text-xs font-medium">{title}</p>

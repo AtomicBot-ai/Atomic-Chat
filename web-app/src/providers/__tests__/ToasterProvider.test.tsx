@@ -50,8 +50,8 @@ describe('ToasterProvider', () => {
       onPlatform(flag)
       const list = await showToast()
 
-      // 42px title bar row + the 8px gap.
-      expect(list.style.getPropertyValue('--offset-top')).toBe('50px')
+      // 48px toolbar row + the 8px gap.
+      expect(list.style.getPropertyValue('--offset-top')).toBe('56px')
       expect(list.style.getPropertyValue('--offset-right')).toBe('8px')
     }
   )

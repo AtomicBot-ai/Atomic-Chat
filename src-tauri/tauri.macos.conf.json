@@ -17,17 +17,9 @@
         "fullscreen": false,
         "center": true,
         "hiddenTitle": true,
-        "transparent": true,
-        "trafficLightPosition": {
-          "x": 20,
-          "y": 23
-        },
+        "transparent": false,
         "decorations": true,
-        "titleBarStyle": "Overlay",
-        "windowEffects": {
-          "effects": ["fullScreenUI", "mica", "tabbed", "blur", "acrylic"],
-          "state": "active"
-        },
+        "titleBarStyle": "Transparent",
         "dragDropEnabled": true
       }
     ]

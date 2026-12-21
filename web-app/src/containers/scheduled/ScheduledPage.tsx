@@ -1,23 +1,21 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import {
-  CalendarClock,
   CalendarDays,
-  Clock3,
-  Copy,
   Ellipsis,
   ListFilter,
-  Pause,
   Pencil,
-  Play,
   Plus,
-  Search,
-  Trash2,
+  Sunrise,
 } from 'lucide-react'
+import { Copy, Pause, Play, Search, Trash2 } from '@/components/icons/downloads'
+import { Check, ChevronRight } from '@/components/icons/setup'
+import { Scheduled } from '@/components/icons/Scheduled'
+import HeaderPage from '@/containers/HeaderPage'
 import { toast } from 'sonner'
 import { UnreadThreadDot } from '@/components/left-sidebar/ThreadStatusDot'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogTitle, DialogContent } from '@/components/ui/dialog'
+import { Dialog, DialogTitle } from '@/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -35,9 +33,9 @@ import {
   pending,
   type Change,
   type Task,
-  type Draft,
 } from '@/lib/scheduled/store'
 import { blankDraft } from '@/lib/scheduled/proposal'
+import { ScheduleDialogContent } from './shared'
 import { stateOf, useLabels } from './use-schedule'
 import { TaskEditor, type EditorProps } from './TaskEditor'
 
@@ -67,7 +65,10 @@ function Actions({
           <Ellipsis />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent
+        align="end"
+        className="composer-menu scheduled-menu min-w-40"
+      >
         <DropdownMenuItem
           disabled={!!run}
           onSelect={() => change({ kind: 'run', taskId: task.id })}
@@ -94,7 +95,7 @@ function Actions({
           {l('duplicate')}
         </DropdownMenuItem>
         <DropdownMenuItem
-          className="text-destructive"
+          variant="destructive"
           disabled={!!run && run.status !== 'queued'}
           onSelect={remove}
         >
@@ -124,25 +125,32 @@ export function TaskDetails({
   const d = task.draft
   return (
     <Dialog open onOpenChange={(v) => !v && close()}>
-      <DialogContent className="rounded-3xl !max-w-[min(38rem,90vw)]">
-        <DialogTitle className="break-words pr-8">{d.title}</DialogTitle>
-        <p className="whitespace-pre-wrap text-sm break-words max-h-52 overflow-y-auto">
+      <ScheduleDialogContent className="!max-w-[min(560px,90vw)]">
+        <DialogTitle className="flex items-start gap-2 pr-8 font-semibold leading-snug tracking-tight">
+          <Scheduled size={21} className="shrink-0" />
+          <span className="min-w-0">{d.title}</span>
+        </DialogTitle>
+        <p className="management-panel whitespace-pre-wrap text-sm p-4 max-h-52 overflow-y-auto">
           {d.prompt}
         </p>
-        <div className="space-y-1 text-sm text-muted-foreground break-words">
-          <div>
+        <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-3 gap-y-2 text-sm [&_dt]:text-muted-foreground [&_dd]:text-right">
+          <dt>{l('schedule')}</dt>
+          <dd>
             {summary(d.schedule)} · {d.schedule.zone}
-          </div>
-          {task.next && (
-            <div>
-              {l('next')} · {stamp(task.next, d.schedule.zone)}
-            </div>
-          )}
-          <div>
-            {d.model} · {d.auto ? 'Auto' : 'Manual'} ·{' '}
-            {l(d.newChat ? 'fresh' : 'shared')}
-          </div>
-        </div>
+          </dd>
+          <dt>{l('next')}</dt>
+          <dd>
+            {task.next ? stamp(task.next, d.schedule.zone) : l(stateOf(task))}
+          </dd>
+          <dt>{l('model')}</dt>
+          <dd className="truncate" title={d.model}>
+            {d.model}
+          </dd>
+          <dt>{l('access')}</dt>
+          <dd>
+            {d.auto ? 'Auto' : 'Manual'} · {l(d.newChat ? 'fresh' : 'shared')}
+          </dd>
+        </dl>
         <div className="flex items-center flex-wrap gap-2">
           <Button
             disabled={!!pending(task)}
@@ -164,10 +172,10 @@ export function TaskDetails({
           </Button>
           <Actions task={task} edit={edit} remove={remove} />
         </div>
-        <h3 className="border-t pt-4 font-medium">{l('history')}</h3>
-        <div className="divide-y max-h-64 overflow-auto text-sm">
+        <h3 className="mt-1 font-semibold tracking-tight">{l('history')}</h3>
+        <div className="management-panel px-4 py-1 max-h-64 overflow-auto text-sm">
           {!task.runs.length && (
-            <p className="text-muted-foreground">{l('noHistory')}</p>
+            <p className="py-3 text-muted-foreground">{l('noHistory')}</p>
           )}
           {task.runs.map((r) => {
             const threadId = r.threadId
@@ -177,7 +185,7 @@ export function TaskDetails({
               unread[threadId] &&
               task.runs.find((run) => run.threadId === threadId) === r
             return (
-              <div key={r.id} className="flex items-center gap-3 py-3">
+              <div key={r.id} className="flex items-center gap-3 py-2.5">
                 <div className="min-w-0 flex-1">
                   <div
                     className={r.status === 'failed' ? 'text-destructive' : ''}
@@ -211,13 +219,13 @@ export function TaskDetails({
             )
           })}
         </div>
-      </DialogContent>
+      </ScheduleDialogContent>
     </Dialog>
   )
 }
 
 export function ScheduledPage() {
-  const { label: l, summary, stamp } = useLabels()
+  const { label: l, summary, stamp, day } = useLabels()
   const { tasks, error, loaded } = useSchedules()
   const unread = useThreadReadStatus((st) => st.unreadThreads)
   const [query, search] = useState('')
@@ -246,184 +254,227 @@ export function ScheduledPage() {
       confirm(t)
     },
   })
-  const add = (example?: string) => {
-    const d: Draft = blankDraft()
-    if (example) {
-      d.title = l(example)
-      d.prompt = l(example === 'morning' ? 'morningPrompt' : 'weeklyPrompt')
-      d.schedule.frequency = 'weekly'
-      if (example === 'weeklyReport') d.schedule.weekdays = [5]
-    }
-    setEditor({ initial: d })
+  const examples = [
+    {
+      key: 'morning',
+      icon: Sunrise,
+      days: l('weekdays'),
+      weekdays: [1, 2, 3, 4, 5],
+    },
+    { key: 'weeklyReport', icon: CalendarDays, days: day(5), weekdays: [5] },
+  ]
+  const exampleTime = '09:00'
+  const startExample = (key: string, weekdays: number[]) => {
+    const draft = blankDraft()
+    setEditor({
+      initial: {
+        ...draft,
+        title: l(key),
+        prompt: l(key === 'morning' ? 'morningPrompt' : 'weeklyPrompt'),
+        schedule: {
+          ...draft.schedule,
+          frequency: 'weekly',
+          interval: 1,
+          time: exampleTime,
+          weekdays,
+        },
+      },
+    })
   }
-  const columns =
-    'grid grid-cols-[minmax(0,2fr)_minmax(0,1.05fr)_minmax(0,1fr)] items-center gap-4 text-left px-3'
+  const empty = loaded && !tasks.length && !error
   return (
-    <main className="size-full overflow-y-auto px-6 py-7 lg:p-10">
-      <div className="mx-auto max-w-[90rem]">
-        <header className="flex items-center flex-wrap gap-3 mb-5">
-          <h1 className="text-2xl font-semibold mr-auto">{l('title')}</h1>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={l('filter')}
-                className={
-                  filter === 'all' ? 'text-muted-foreground' : 'bg-muted'
-                }
-              >
-                <ListFilter />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {['all', 'active', 'paused', 'done'].map((k) => (
-                <DropdownMenuItem
-                  key={k}
-                  className={filter === k ? 'bg-muted' : ''}
-                  onSelect={() => setFilter(k)}
+    <main className="management-page scheduled-ui scheduled-page flex h-svh w-full min-w-0 flex-col">
+      <HeaderPage>
+        <div className="flex items-center flex-wrap gap-2">
+          <h1 className="management-title mr-auto">{l('title')}</h1>
+          {!empty && (
+            <>
+              <label className="scheduled-search management-field flex items-center gap-2 h-(--control-height) px-3 text-muted-foreground w-52 min-w-0 focus-within:ring-2 focus-within:ring-ring">
+                <Search size={16} className="shrink-0" />
+                <input
+                  type="search"
+                  className="bg-transparent outline-none! w-full min-w-0 text-sm text-foreground"
+                  placeholder={l('search')}
+                  aria-label={l('search')}
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+              </label>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-label={l('filter') + ' · ' + l(filter)}
+                    className="max-w-[35%]"
+                  >
+                    <ListFilter />
+                    <span className="truncate">{l(filter)}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="composer-menu scheduled-menu min-w-36"
                 >
-                  {l(k)}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <label className="flex gap-2 items-center border bg-background rounded-full py-1.5 px-3 text-muted-foreground w-52">
-            <Search className="size-4 shrink-0" />
-            <input
-              className="bg-transparent outline-none w-full min-w-0 text-sm text-foreground"
-              placeholder={l('search')}
-              aria-label={l('search')}
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-          </label>
-          <Button size="lg" onClick={() => add()}>
-            <Plus />
-            {l('add')}
-          </Button>
-        </header>
+                  {['all', 'active', 'paused', 'done'].map((k) => (
+                    <DropdownMenuItem key={k} onSelect={() => setFilter(k)}>
+                      <Check className={filter === k ? '' : 'invisible'} />
+                      {l(k)}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <Button onClick={() => setEditor({ initial: blankDraft() })}>
+                <Plus />
+                {l('add')}
+              </Button>
+            </>
+          )}
+        </div>
+      </HeaderPage>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-2 pb-6">
         {error && (
-          <p role="alert" className="text-destructive">
+          <p role="alert" className="text-destructive wrap-anywhere">
             {error}
           </p>
         )}
         {!!rows.length && (
-          <div className={columns + ' mr-9 pb-3 text-xs text-muted-foreground'}>
-            <span>{l('task')}</span>
-            <span>{l('next')}</span>
-            <span>{l('schedule')}</span>
-          </div>
-        )}
-        <div className="divide-y">
-          {rows.map((t) => {
-            const s = t.draft.schedule
-            const status = t.runs[0]?.status
-            return (
-              <div key={t.id} className="py-1">
-                <div className="flex items-center hover:bg-muted/70 rounded-xl">
+          <div className="management-panel">
+            <div
+              aria-hidden="true"
+              className="scheduled-columns mr-[calc(var(--control-height)+8px)] pt-3 pb-1 text-xs font-medium text-muted-foreground"
+            >
+              <span>{l('task')}</span>
+              <span>{l('next')}</span>
+              <span>{l('schedule')}</span>
+            </div>
+            {rows.map((t) => {
+              const s = t.draft.schedule
+              const status = t.runs[0]?.status
+              return (
+                <div
+                  key={t.id}
+                  className="management-tile flex items-center rounded-[14px] pr-[8px]"
+                >
                   <button
                     type="button"
-                    className={
-                      columns + ' py-4 min-w-0 flex-1 cursor-pointer text-sm'
-                    }
+                    className="scheduled-columns py-3 min-w-0 flex-1 rounded-[14px] cursor-pointer text-sm"
                     onClick={() => show(t.id)}
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 font-medium">
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-2 font-medium">
                         {hasUnreadMessages(t, unread) && <UnreadThreadDot />}
-                        <span className="min-w-0 truncate">{t.draft.title}</span>
-                      </div>
-                      {status && status !== 'completed' && (
-                        <div
-                          className={
-                            'text-xs mt-1 ' +
-                            (status === 'failed'
-                              ? 'text-destructive'
-                              : 'text-muted-foreground')
-                          }
+                        <span
+                          className="min-w-0 truncate"
+                          title={t.draft.title}
                         >
-                          {l(status)}
-                        </div>
-                      )}
-                    </div>
+                          {t.draft.title}
+                        </span>
+                      </span>
+                      <span
+                        className={
+                          'block truncate text-xs mt-0.5 ' +
+                          (status === 'failed'
+                            ? 'text-destructive'
+                            : 'text-muted-foreground')
+                        }
+                      >
+                        {status && status !== 'completed'
+                          ? l(status)
+                          : t.draft.prompt}
+                      </span>
+                    </span>
                     <span className="text-muted-foreground tabular-nums">
+                      <span data-column-label className="hidden">
+                        {l('next')} ·{' '}
+                      </span>
                       {t.next ? stamp(t.next, s.zone) : l(stateOf(t))}
                     </span>
                     <span title={s.zone} className="text-muted-foreground">
+                      <span data-column-label className="hidden">
+                        {l('schedule')} ·{' '}
+                      </span>
                       {summary(s)}
                     </span>
                   </button>
                   <Actions {...controls(t)} />
                 </div>
-              </div>
-            )
-          })}
-        </div>
-        {loaded &&
-          !rows.length &&
-          (tasks.length ? (
-            <p className="py-16 text-center text-muted-foreground">
-              {l('noResults')}
-            </p>
-          ) : (
-            <div className="mx-auto max-w-xl text-center pt-20">
-              <CalendarClock
-                className="mx-auto size-9 mb-4 text-muted-foreground"
-                strokeWidth={1.5}
-              />
-              <h2 className="text-xl font-medium">{l('empty')}</h2>
-              <p className="mt-2 text-sm text-muted-foreground">{l('hint')}</p>
-              <div className="flex justify-center gap-2 flex-wrap mt-6">
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={() => add('morning')}
-                >
-                  <Clock3 />
-                  {l('morning')}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={() => add('weeklyReport')}
-                >
-                  <CalendarDays />
-                  {l('weeklyReport')}
-                </Button>
-              </div>
-            </div>
-          ))}
-        {editor && (
-          <TaskEditor {...editor} close={() => setEditor(undefined)} />
+              )
+            })}
+          </div>
         )}
-        {task && <TaskDetails {...controls(task)} close={() => show('')} />}
-        {deleting && (
-          <Dialog open onOpenChange={(v) => !v && confirm(undefined)}>
-            <DialogContent>
-              <DialogTitle className="break-words pr-6">
-                {deleting.draft.title}
-              </DialogTitle>
-              <p>{l('confirm')}</p>
-              <div className="flex justify-end gap-2">
-                <Button variant="secondary" onClick={() => confirm(undefined)}>
-                  {l('cancel')}
-                </Button>
-                <Button
-                  variant="destructive"
-                  onClick={() =>
-                    void schedules({ kind: 'delete', ...targetOf(deleting) })
-                      .then(() => confirm(undefined))
-                      .catch((e) => toast.error(String(e)))
-                  }
+        {loaded && !rows.length && !!tasks.length && (
+          <p className="py-16 text-center text-muted-foreground">
+            {l('noResults')}
+          </p>
+        )}
+        {empty && (
+          <div className="m-auto flex w-full max-w-[560px] flex-col items-center text-center pb-12">
+            <Scheduled size={42} className="mb-4 text-muted-foreground" />
+            <h2 className="text-2xl font-semibold tracking-tight">
+              {l('empty')}
+            </h2>
+            <p className="mt-1.5 text-sm text-muted-foreground">{l('hint')}</p>
+            <Button
+              size="lg"
+              className="mt-5"
+              onClick={() => setEditor({ initial: blankDraft() })}
+            >
+              <Plus />
+              {l('when')}
+            </Button>
+            <div className="mt-8 grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,230px),1fr))] gap-3">
+              {examples.map(({ key, icon: Icon, days, weekdays }) => (
+                <button
+                  key={key}
+                  type="button"
+                  className="management-panel management-tile flex items-center gap-3 px-4 py-4 text-left cursor-pointer"
+                  onClick={() => startExample(key, weekdays)}
                 >
-                  {l('delete')}
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
+                  <Icon className="size-5 shrink-0" strokeWidth={1.6} />
+                  <span className="min-w-0 flex-1 wrap-anywhere">
+                    <span className="block font-medium">{l(key)}</span>
+                    <span className="block mt-0.5 text-xs text-muted-foreground">
+                      {days} · {exampleTime}
+                    </span>
+                  </span>
+                  <ChevronRight
+                    className="shrink-0 text-muted-foreground"
+                    size={16}
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
         )}
       </div>
+      {editor && <TaskEditor {...editor} close={() => setEditor(undefined)} />}
+      {task && <TaskDetails {...controls(task)} close={() => show('')} />}
+      {deleting && (
+        <Dialog open onOpenChange={(v) => !v && confirm(undefined)}>
+          <ScheduleDialogContent>
+            <DialogTitle className="pr-8 font-semibold leading-snug tracking-tight">
+              {deleting.draft.title}
+            </DialogTitle>
+            <p>{l('confirm')}</p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="secondary" onClick={() => confirm(undefined)}>
+                {l('cancel')}
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() =>
+                  void schedules({ kind: 'delete', ...targetOf(deleting) })
+                    .then(() => confirm(undefined))
+                    .catch((e) => toast.error(String(e)))
+                }
+              >
+                {l('delete')}
+              </Button>
+            </div>
+          </ScheduleDialogContent>
+        </Dialog>
+      )}
     </main>
   )
 }

@@ -70,6 +70,25 @@
   "welcome": "嗨，你好吗？",
   "moreMessageActions": "更多消息操作",
   "confirmMessageDeletion": "删除这条消息？此操作无法撤销。",
+  "agentHeadings": {
+    "delegate": "给<agent>智能体</agent>分配任务",
+    "start": "<agent>智能体</agent>从哪里开始？",
+    "project": "<agent>智能体</agent> · {{name}}"
+  },
+  "homeHeadings": {
+    "morning": {
+      "welcome": "早上好"
+    },
+    "afternoon": {
+      "welcome": "下午好"
+    },
+    "evening": {
+      "welcome": "晚上好"
+    },
+    "night": {
+      "welcome": "还没睡吗？"
+    }
+  },
   "homeHeading": "我们一起解决什么问题？",
   "description": "今天我能为您做些什么？",
   "status": {

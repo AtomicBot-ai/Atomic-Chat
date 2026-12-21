@@ -1,3 +1,5 @@
+import { useAgentHeading, useHomeHeading } from '@/hooks/useHomeHeading'
+import { isPathActive } from '@/lib/navigation'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
@@ -63,6 +65,14 @@ export function startProjectChat(projectId: string, mode: ChatMode) {
 }
 
 export function startNewChat(mode = useChatMode.getState().mode) {
+  // Same-route navigation leaves the current composer mounted.
+  if (
+    typeof window !== 'undefined' &&
+    isPathActive(window.location.pathname, homeFor(mode))
+  ) {
+    const heading = mode === 'agent' ? useAgentHeading : useHomeHeading
+    heading.getState().advance()
+  }
   if (mode === 'agent') resetStandaloneDraft()
   return homeFor(mode)
 }

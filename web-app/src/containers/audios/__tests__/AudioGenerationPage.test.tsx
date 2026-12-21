@@ -568,6 +568,12 @@ describe('Audios', () => {
       expect(screen.getByTestId('audio-job-status-pane')).toHaveTextContent(
         'audios:progress.stopping'
       )
+
+      // The cancellation response only acknowledges Stop. Finish the job
+      // before teardown so its fallback poll cannot outlive the fake service.
+      fake.emit({ type: 'job', job: makeJob({ state: 'cancelled' }) })
+      expect(await screen.findByTestId('image-generate')).toBeEnabled()
+      expect(screen.queryByTestId('audio-job-status-pane')).toBeNull()
     })
   })
 

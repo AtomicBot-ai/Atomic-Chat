@@ -3,7 +3,35 @@ import { useWorkspacePreviewStore } from './workspace-preview-store'
 
 describe('useWorkspacePreviewStore', () => {
   beforeEach(() => {
-    useWorkspacePreviewStore.getState().reset()
+    useWorkspacePreviewStore.getState().clearViews()
+  })
+
+  it('drops removed or replaced roots and forgets deleted conversations', () => {
+    const store = useWorkspacePreviewStore.getState()
+    const roots = [
+      { rootId: 'first', path: '/demo' },
+      { rootId: 'second', path: '/notes' },
+    ]
+    store.enter('a', roots)
+    store.setPanel('files')
+    for (const root of roots) {
+      store.openFile({
+        rootId: root.rootId,
+        rootPath: root.path,
+        relativePath: 'notes.md',
+      })
+    }
+    store.leave('a')
+    store.enter('a', [roots[0], { rootId: 'second', path: '/changed' }])
+    expect(useWorkspacePreviewStore.getState().activeTabId).toBe(
+      'file:first:notes.md'
+    )
+    store.enter('a', [])
+    expect(useWorkspacePreviewStore.getState().tabs).toHaveLength(0)
+    store.leave('a')
+    store.forget('a')
+    store.enter('a', roots)
+    expect(useWorkspacePreviewStore.getState().panel).toBeNull()
   })
 
   it('keeps both files and selects the latest one', () => {

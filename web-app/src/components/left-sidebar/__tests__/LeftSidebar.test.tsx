@@ -373,7 +373,7 @@ describe('LeftSidebar', () => {
 
       expect(
         screen.getByRole('img', { name: 'Atomic Chat' })
-      ).toBeInTheDocument()
+      ).toHaveAttribute('src', '/images/transparent-logo.png')
       expect(screen.getByText('common:newChat')).toBeInTheDocument()
       expect(screen.getByTestId('images-link')).toHaveAttribute(
         'href',

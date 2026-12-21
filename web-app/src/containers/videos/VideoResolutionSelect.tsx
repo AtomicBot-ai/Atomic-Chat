@@ -23,7 +23,7 @@ type VideoResolutionSelectProps = {
 
 /** The Images size pill (`ImageSizeControl`), so the two columns read alike. */
 const pillClass =
-  'flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full border border-input bg-background px-3.5 text-sm shadow-xs transition-colors focus-within:border-ring dark:bg-input/30 dark:border-input'
+  'flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full bg-secondary/65 px-3.5 text-sm transition-colors'
 
 /**
  * One pill menu of the family's resolution presets. A video model has a
@@ -59,6 +59,7 @@ export const VideoResolutionSelect = memo(function VideoResolutionSelect({
               type="button"
               disabled={disabled}
               aria-label={t('videos:form.resolution')}
+              data-media-field-control
               data-testid="video-resolution"
               className={cn(
                 pillClass,
@@ -81,11 +82,13 @@ export const VideoResolutionSelect = memo(function VideoResolutionSelect({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
+            data-media-field-menu
             align="start"
-            className="max-h-72 w-(--radix-dropdown-menu-trigger-width) min-w-48 overflow-y-auto"
+            className="max-h-[min(18rem,var(--radix-dropdown-menu-content-available-height))] w-(--radix-dropdown-menu-trigger-width) min-w-0 border-0 overflow-y-auto"
           >
             {presets.map(([w, h]) => (
               <DropdownMenuItem
+                data-selected={w === width && h === height}
                 key={`${w}x${h}`}
                 data-testid={`video-resolution-${w}x${h}`}
                 className={cn(

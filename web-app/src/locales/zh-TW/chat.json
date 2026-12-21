@@ -70,6 +70,25 @@
   "welcome": "嗨，你好嗎？",
   "moreMessageActions": "更多訊息操作",
   "confirmMessageDeletion": "要刪除此訊息嗎？此操作無法復原。",
+  "agentHeadings": {
+    "delegate": "交付任務給<agent>智慧代理</agent>",
+    "start": "<agent>智慧代理</agent>該從哪裡開始？",
+    "project": "<agent>智慧代理</agent> · {{name}}"
+  },
+  "homeHeadings": {
+    "morning": {
+      "welcome": "早安"
+    },
+    "afternoon": {
+      "welcome": "午安"
+    },
+    "evening": {
+      "welcome": "晚安"
+    },
+    "night": {
+      "welcome": "還沒睡嗎？"
+    }
+  },
   "homeHeading": "我們一起解決什麼問題？",
   "description": "今天我能為您做些什麼？",
   "status": {

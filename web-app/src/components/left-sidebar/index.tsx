@@ -1,4 +1,12 @@
 import { useRef } from 'react'
+import { AppLogo } from '@/components/AppLogo'
+import {
+  AudioLines,
+  Image,
+  NewChat,
+  Search,
+  Video,
+} from '@/components/icons/navigation'
 import { useSidebarPeek } from './use-sidebar-peek'
 import {
   startNewChat,
@@ -9,17 +17,12 @@ import {
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import {
   Activity,
-  AudioLines,
   Blocks,
-  Clapperboard,
   Cloud,
   Cpu,
   Download,
-  Image,
-  SquarePen,
   Network,
   RadioTower,
-  Search,
   Settings2,
   Shield,
   Wifi,
@@ -77,13 +80,13 @@ function WorkspaceNavigation({
 
   return (
     <>
-      <SidebarMenu className="px-2">
+      <SidebarMenu data-workspace-actions className="px-2">
         <SidebarMenuItem>
           <SidebarMenuButton
             className="font-medium"
             onClick={() => navigate({ to: startNewChat(mode) })}
           >
-            <SquarePen size={20} />
+            <NewChat size={18} />
             <span>
               {mode === 'agent' ? t('chat:pi.new') : t('common:newChat')}
             </span>
@@ -99,7 +102,7 @@ function WorkspaceNavigation({
           <NavRow
             to={route.images.index}
             label={t('common:images')}
-            icon={<Image size={16} />}
+            icon={<Image size={18} />}
             active={isPathActive(pathname, route.images.index, true)}
             testId="images-link"
           />
@@ -108,7 +111,7 @@ function WorkspaceNavigation({
           <NavRow
             to={route.videos.index}
             label={t('common:video')}
-            icon={<Clapperboard size={16} />}
+            icon={<Video size={18} />}
             active={isPathActive(pathname, route.videos.index, true)}
             testId="videos-link"
           />
@@ -117,7 +120,7 @@ function WorkspaceNavigation({
           <NavRow
             to={route.audios.index}
             label={t('common:audios')}
-            icon={<AudioLines size={16} />}
+            icon={<AudioLines size={18} />}
             active={isPathActive(pathname, route.audios.index, true)}
             testId="audios-link"
           />
@@ -242,8 +245,7 @@ const SECTION_TITLES = {
 
 /**
  * The navigation shell: the icon rail picks a section, the floating sidebar
- * shows that section's navigation, and the title bar row above both holds the
- * sidebar toggle.
+ * shows its navigation, and the toolbar above the panel holds the toggle.
  */
 export function LeftSidebar() {
   const { t } = useTranslation()
@@ -309,17 +311,11 @@ export function LeftSidebar() {
           }
           onPeekClose={peek.close}
         >
-          <SidebarHeader className="px-2 pt-2.5 pb-4">
+          <SidebarHeader className="px-4 pt-1 pb-4">
             <div className="flex h-6 items-center justify-between">
               <h2 className="min-w-0 truncate text-lg font-semibold">
                 {visibleSection === 'chat' ? (
-                  <img
-                    src="/images/atomic-chat-sidebar-logo.svg"
-                    alt="Atomic Chat"
-                    width={152}
-                    draggable={false}
-                    className="dark:invert"
-                  />
+                  <AppLogo />
                 ) : (
                   t(SECTION_TITLES[visibleSection])
                 )}

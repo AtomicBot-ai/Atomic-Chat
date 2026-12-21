@@ -107,7 +107,7 @@ const AudioViewer = memo(function AudioViewer({
     >
       <div className="relative flex min-h-0 min-w-0 items-start justify-center overflow-hidden [container-type:size]">
         <div
-          className="relative flex shrink-0 flex-col items-center justify-center gap-4 overflow-hidden rounded-lg bg-secondary/30 px-5 shadow-md"
+          className="relative flex shrink-0 flex-col items-center justify-center gap-4 overflow-hidden rounded-xl bg-(--chat-input-fill) px-5"
           style={{
             width: 'min(100cqw, 150cqh)',
             height: 'min(100cqh, 66.667cqw)',
@@ -213,6 +213,7 @@ export const AudioResultsPane = memo(function AudioResultsPane() {
     <>
       <div
         className="min-h-0 min-w-0 flex-[3] overflow-hidden"
+        data-media-results-content
         data-testid="audio-viewer-section"
       >
         {busy ? (
@@ -227,13 +228,12 @@ export const AudioResultsPane = memo(function AudioResultsPane() {
           )
         )}
       </div>
-      <div className="flex min-h-0 flex-[2] flex-col border-t border-border/60">
+      <div className="flex min-h-0 flex-[2] flex-col">
         <div className="flex shrink-0 items-center gap-2 px-6 py-2 text-xs text-muted-foreground">
           <IconWaveSine size={14} />
           <span>{t('audios:gallery.title')}</span>
           <span className="tabular-nums">{total}</span>
         </div>
-        {/* `pt-1`: room for the selected tile's ring, which the scroll box would clip. */}
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-1 pb-4">
           <div
             className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-2"
@@ -246,8 +246,8 @@ export const AudioResultsPane = memo(function AudioResultsPane() {
                   type="button"
                   key={clip.id}
                   className={cn(
-                    'group relative min-w-0 overflow-hidden rounded-lg border bg-secondary/30 outline-none hover:ring-2 hover:ring-border focus-visible:ring-2 focus-visible:ring-ring',
-                    selectedId === clip.id && 'ring-2 ring-primary'
+                    'group relative min-w-0 overflow-hidden rounded-xl bg-(--chat-input-fill) outline-none transition-colors hover:bg-(--chat-input-hover-fill) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                    selectedId === clip.id && 'bg-primary/12 text-foreground'
                   )}
                   style={{ aspectRatio: '3/2' }}
                   aria-label={t('audios:gallery.open', {

@@ -21,7 +21,7 @@ type VideoDurationSelectProps = {
 
 /** The Images size pill (`ImageSizeControl`), so the two columns read alike. */
 const pillClass =
-  'flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full border border-input bg-background px-3.5 text-sm shadow-xs transition-colors focus-within:border-ring dark:bg-input/30 dark:border-input'
+  'flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full bg-secondary/65 px-3.5 text-sm transition-colors'
 
 /**
  * The clip length as a pill menu: seconds on the left, the frame count the
@@ -59,6 +59,7 @@ export const VideoDurationSelect = memo(function VideoDurationSelect({
               type="button"
               disabled={disabled}
               aria-label={t('videos:form.duration')}
+              data-media-field-control
               data-testid="video-duration"
               className={cn(
                 pillClass,
@@ -79,11 +80,13 @@ export const VideoDurationSelect = memo(function VideoDurationSelect({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
+            data-media-field-menu
             align="start"
-            className="max-h-72 w-(--radix-dropdown-menu-trigger-width) min-w-48 overflow-y-auto"
+            className="max-h-[min(18rem,var(--radix-dropdown-menu-content-available-height))] w-(--radix-dropdown-menu-trigger-width) min-w-0 border-0 overflow-y-auto"
           >
             {options.map((option) => (
               <DropdownMenuItem
+                data-selected={option.frames === frames}
                 key={option.frames}
                 data-testid={`video-duration-${option.frames}`}
                 className={cn(

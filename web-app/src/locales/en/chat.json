@@ -199,8 +199,55 @@
   "welcome": "Hi, how are you?",
   "moreMessageActions": "More message actions",
   "confirmMessageDeletion": "Delete this message? This action cannot be undone.",
+  "agentHeadings": {
+    "delegate": "Give the <agent>agent</agent> a task",
+    "start": "Where should the <agent>agent</agent> start?",
+    "check": "What should the <agent>agent</agent> check?",
+    "prepare": "What should the <agent>agent</agent> prepare?",
+    "plan": "What should the <agent>agent</agent> plan?",
+    "project": "<agent>Agent</agent> task · {{name}}"
+  },
+  "homeHeadings": {
+    "local": "Chat locally?",
+    "privacy": "Your chat, your rules",
+    "offline": "Chat off the grid?",
+    "extra": {
+      "thinkLocal": "Think local",
+      "localTime": "Local time?",
+      "cloudsCanWait": "Clouds can wait",
+      "roomToThink": "Room for a thought?",
+      "smallTalk": "Small talk, local model",
+      "momentOffline": "A moment offline?",
+      "yourSpace": "Your space to think",
+      "localIdeas": "Local ideas welcome",
+      "noCloud": "No cloud? No problem",
+      "keepItLocal": "Let’s keep it local"
+    },
+    "mind": "What's on your mind?",
+    "explore": "What would you like to explore?",
+    "morning": {
+      "welcome": "Good morning",
+      "start": "What’s on your mind this morning?",
+      "ideas": "Where do we start this morning?"
+    },
+    "afternoon": {
+      "welcome": "Good afternoon",
+      "start": "What’s on your mind this afternoon?",
+      "ideas": "What are we working on this afternoon?"
+    },
+    "evening": {
+      "welcome": "Good evening",
+      "start": "What’s on your mind this evening?",
+      "ideas": "What are we exploring this evening?"
+    },
+    "night": {
+      "welcome": "Up late?",
+      "start": "What’s on your mind tonight?",
+      "ideas": "What are we working on tonight?"
+    }
+  },
   "homeHeading": "What can we solve together?",
-  "description": "How can I help you today?",
+  "description": "What are we working on?",
   "temporaryChat": "Temporary Chat",
   "temporaryChatDescription": "Start a temporary conversation that won't be saved to your chat history.",
   "status": {

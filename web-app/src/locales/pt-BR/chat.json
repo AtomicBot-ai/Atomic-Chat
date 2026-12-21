@@ -70,6 +70,25 @@
   "welcome": "Olá, como você está?",
   "moreMessageActions": "Mais ações da mensagem",
   "confirmMessageDeletion": "Excluir esta mensagem? Esta ação não pode ser desfeita.",
+  "agentHeadings": {
+    "delegate": "Dê uma tarefa ao <agent>agente</agent>",
+    "start": "Por onde o <agent>agente</agent> deve começar?",
+    "project": "<agent>Agente</agent> · {{name}}"
+  },
+  "homeHeadings": {
+    "morning": {
+      "welcome": "Bom dia"
+    },
+    "afternoon": {
+      "welcome": "Boa tarde"
+    },
+    "evening": {
+      "welcome": "Boa noite"
+    },
+    "night": {
+      "welcome": "Ainda por aqui?"
+    }
+  },
   "homeHeading": "O que podemos resolver juntos?",
   "description": "Como posso ajudá-lo hoje?",
   "temporaryChat": "Chat Temporário",

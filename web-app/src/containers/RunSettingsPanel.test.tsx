@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { RunSettingsPanel } from '@/containers/RunSettingsPanel'
-import { useAssistant } from '@/hooks/useAssistant'
+import { defaultAssistant, useAssistant } from '@/hooks/useAssistant'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useThreads } from '@/hooks/useThreads'
 import type { ServiceHub } from '@/services'
@@ -136,6 +136,20 @@ describe('RunSettingsPanel', () => {
       screen.getByRole('button', { name: 'chat:runSettings.close' })
     )
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('keeps the original avatar of the default assistant', () => {
+    seedModel('llamacpp')
+    useAssistant.setState({
+      assistants: [defaultAssistant],
+      defaultAssistantId: defaultAssistant.id,
+    })
+    render(<RunSettingsPanel />)
+
+    expect(screen.getByAltText('Custom avatar')).toHaveAttribute(
+      'src',
+      '/images/transparent-logo.png'
+    )
   })
 
   it('shows the initial of an assistant without an avatar, in the trigger and the list', async () => {

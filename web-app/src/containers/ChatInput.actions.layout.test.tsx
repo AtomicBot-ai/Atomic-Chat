@@ -31,6 +31,7 @@ import { useAgentMode } from '@/hooks/useAgentMode'
 import { useAppState } from '@/hooks/useAppState'
 import { useMCPServers } from '@/hooks/useMCPServers'
 import { useModelProvider } from '@/hooks/useModelProvider'
+import { useVoiceInput } from '@/hooks/useVoiceInput'
 import { usePrompt } from '@/hooks/usePrompt'
 import { useThreads } from '@/hooks/useThreads'
 import { useToolAvailable } from '@/hooks/useToolAvailable'
@@ -824,6 +825,117 @@ describe('New chat prompt box', () => {
     )
   )
 
+  it('aligns a restored mention draft on mount and follows textarea scrolling', async () => {
+    useMCPServers.setState({
+      mcpServers: { linear: { command: '', args: [], env: {}, active: true } },
+    })
+    const key = 'restored-mention'
+    usePrompt.getState().setDraft(key, 'Line of text\n'.repeat(30) + '@Linear')
+    render(
+      withTranslations(
+        <div className="chat-home chat-start">
+          <ChatInput standardLayout composerKey={key} />
+        </div>
+      )
+    )
+    await act(async () => settle())
+    const input = screen.getByTestId('chat-input') as HTMLTextAreaElement
+    const mirror = document.querySelector<HTMLElement>(
+      '.composer-connector-mirror'
+    )!
+    expect(mirror.clientHeight).toBe(input.clientHeight)
+    expect(mirror.clientWidth).toBe(input.clientWidth)
+    input.scrollTop = input.scrollHeight
+    fireEvent.scroll(input)
+    expect(input.scrollTop).toBeGreaterThan(0)
+    expect(mirror.scrollTop).toBeCloseTo(input.scrollTop, 0)
+    expect(
+      mirror.querySelector('[data-connector]')!.getBoundingClientRect().bottom
+    ).toBeLessThanOrEqual(input.getBoundingClientRect().bottom + 1)
+  })
+
+  it.each(cases)(
+    'fits Agent, connector mentions and dictation at $width / $fontSize / $theme',
+    async ({ width, fontSize, theme }) => {
+      await page.viewport(width, 800)
+      setFontSize(fontSize)
+      setTheme(theme)
+      useMCPServers.setState({
+        mcpServers: {
+          linear: { command: '', args: [], env: {}, active: true },
+        },
+      })
+      const ownerKey = 'recording-task'
+      const view = render(
+        withTranslations(
+          <div className="app-shell flex">
+            {width >= 1024 && <aside className="w-76 shrink-0" />}
+            <main className="chat-home flex min-w-0 flex-1 flex-col">
+              <ChatStart agent>
+                <ChatInput mode="agent" standardLayout composerKey={ownerKey} />
+              </ChatStart>
+            </main>
+          </div>
+        )
+      )
+      try {
+        await act(async () => settle())
+        const heading = screen.getByRole('heading', { level: 1 })
+        expect(
+          heading.querySelector('.agent-heading-accent')
+        ).toHaveTextContent(/agent/i)
+        expect(heading.scrollWidth).toBeLessThanOrEqual(heading.clientWidth + 1)
+        const title = heading.textContent
+        const input = screen.getByTestId('chat-input') as HTMLTextAreaElement
+        fireEvent.change(input, { target: { value: 'Ask @li' } })
+        const option = screen.getByRole('option', { name: 'Linear' })
+        expect(option.getBoundingClientRect().bottom).toBeLessThan(
+          input.getBoundingClientRect().top
+        )
+        await userEvent.click(option)
+        await act(async () => settle())
+        expect(input.value).toBe('Ask @Linear ')
+        const mirror = document.querySelector<HTMLElement>(
+          '.composer-connector-mirror'
+        )!
+        expect(mirror.clientWidth).toBe(input.clientWidth)
+        expect(mirror.getBoundingClientRect().left).toBeCloseTo(
+          input.getBoundingClientRect().left,
+          0
+        )
+        expect(mirror.querySelector('[data-connector="linear"]')).toBeVisible()
+        expect(heading.textContent).toBe(title)
+        act(() =>
+          useVoiceInput.setState({
+            ownerKey,
+            phase: 'listening',
+            interim: 'A very long provisional transcription '.repeat(5),
+            anchor: { before: input.value, after: '' },
+          })
+        )
+        await act(async () => settle())
+        const bar = screen.getByTestId('voice-recording-bar')
+        const cancel = screen.getByRole('button', { name: 'Discard recording' })
+        const stop = screen.getByRole('button', { name: 'Stop and insert' })
+        expectNoHorizontalOverflow(bar)
+        expectNoHorizontalOverflow(screen.getByRole('main'))
+        expect(
+          bar.querySelector('.composer-voice-waveform')!.getBoundingClientRect()
+            .width
+        ).toBeGreaterThan(30)
+        expect(cancel.getBoundingClientRect().right).toBeLessThanOrEqual(
+          bar.getBoundingClientRect().right
+        )
+        expect(stop.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+          bar.getBoundingClientRect().top
+        )
+      } finally {
+        view.unmount()
+        useVoiceInput.getState().reset()
+      }
+    }
+  )
+
   it.each([360, 1024, 1280])(
     'keeps the agent actions menu in the field at %i px',
     async (width) => {
@@ -904,6 +1016,7 @@ describe('New chat prompt box', () => {
       }
       expect(box(field).height).toBe(48)
       expect(box(heading).left).toBeCloseTo(box(field).left, 0)
+      expect(heading.scrollWidth).toBeLessThanOrEqual(heading.clientWidth + 1)
       expect(box(attach).width).toBe(32)
       expect(box(attach).left - box(field).left).toBeCloseTo(8, 0)
       expect(box(input).left - box(attach).right).toBeCloseTo(10, 0)

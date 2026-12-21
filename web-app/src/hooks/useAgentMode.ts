@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
+import { useWorkspacePreviewStore } from '@/stores/workspace-preview-store'
 import { useToolApproval } from '@/hooks/useToolApproval'
 import { localStorageKey } from '@/constants/localStorage'
 import { captureLegacyAgentThreads } from '@/lib/legacy-agent-mode'
@@ -228,6 +229,7 @@ export const useAgentMode = create<AgentModeState>()(
       },
 
       removeThread: (threadId) => {
+        useWorkspacePreviewStore.getState().forget(threadId)
         set((state) => {
           const planModes = { ...state.planModes }
           delete planModes[threadId]
@@ -240,6 +242,7 @@ export const useAgentMode = create<AgentModeState>()(
       },
 
       clearAll: () => {
+        useWorkspacePreviewStore.getState().clearViews()
         set({
           planModes: {},
           approvalModes: {},

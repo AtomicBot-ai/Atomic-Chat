@@ -199,6 +199,53 @@
   "welcome": "Bonjour, comment allez-vous ?",
   "moreMessageActions": "Autres actions sur le message",
   "confirmMessageDeletion": "Supprimer ce message ? Cette action est irréversible.",
+  "agentHeadings": {
+    "delegate": "Confier une tâche à l’<agent>agent</agent>",
+    "start": "Par quoi l’<agent>agent</agent> doit-il commencer ?",
+    "check": "Que doit vérifier l’<agent>agent</agent> ?",
+    "prepare": "Que doit préparer l’<agent>agent</agent> ?",
+    "plan": "Que doit planifier l’<agent>agent</agent> ?",
+    "project": "<agent>Agent</agent> · {{name}}"
+  },
+  "homeHeadings": {
+    "local": "On papote en local ?",
+    "privacy": "À vous la main",
+    "offline": "On se parle hors ligne ?",
+    "mind": "À quoi pensez-vous ?",
+    "explore": "Que souhaitez-vous explorer ?",
+    "morning": {
+      "welcome": "Bonjour",
+      "start": "À quoi pensez-vous ce matin ?",
+      "ideas": "Par où commencer ce matin ?"
+    },
+    "afternoon": {
+      "welcome": "Bon après-midi",
+      "start": "À quoi pensez-vous cet après-midi ?",
+      "ideas": "Sur quoi travaille-t-on cet après-midi ?"
+    },
+    "evening": {
+      "welcome": "Bonsoir",
+      "start": "À quoi pensez-vous ce soir ?",
+      "ideas": "Que va-t-on explorer ce soir ?"
+    },
+    "night": {
+      "welcome": "Encore debout ?",
+      "start": "À quoi pensez-vous cette nuit ?",
+      "ideas": "Sur quoi travaille-t-on cette nuit ?"
+    },
+    "extra": {
+      "thinkLocal": "Pensons local",
+      "localTime": "Heure locale ?",
+      "cloudsCanWait": "Le cloud peut attendre",
+      "roomToThink": "Un instant pour réfléchir ?",
+      "smallTalk": "Petite discussion en local",
+      "momentOffline": "Une pause hors ligne ?",
+      "yourSpace": "Votre espace de réflexion",
+      "localIdeas": "Des idées bien de chez vous ?",
+      "noCloud": "Pas de cloud ? Aucun souci",
+      "keepItLocal": "Restons en local"
+    }
+  },
   "homeHeading": "Que pouvons-nous résoudre ensemble ?",
   "description": "Comment puis-je vous aider aujourd'hui ?",
   "temporaryChat": "Discussion temporaire",

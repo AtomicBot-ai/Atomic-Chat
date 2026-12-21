@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { ChevronDown, FolderOpen, X } from 'lucide-react'
+import { ChevronDown, RoundedFolder } from '@/components/icons/setup'
+import { X } from '@/components/icons/downloads'
+import { Scheduled } from '@/components/icons/Scheduled'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogTitle } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { AgentApprovalModeSelect } from '@/containers/AgentApprovalModeSelect'
@@ -20,10 +22,10 @@ import {
   type Draft,
   type Schedule,
 } from '@/lib/scheduled/store'
-import { Picker, Row } from './shared'
+import { Picker, Row, ScheduleDialogContent } from './shared'
 import { useLabels, useNext } from './use-schedule'
 
-const group = 'divide-y rounded-2xl border min-w-0'
+const group = 'management-panel min-w-0 py-1'
 const zones = Intl.supportedValuesOf?.('timeZone') ?? ['UTC']
 const workdays = [1, 2, 3, 4, 5]
 
@@ -129,18 +131,19 @@ export function TaskEditor({
         if (!v && !saving) close()
       }}
     >
-      <DialogContent className="!max-w-[min(42rem,calc(100vw-2rem))] rounded-3xl grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-0 gap-0">
-        <DialogTitle className="px-6 pt-5 pb-4">
+      <ScheduleDialogContent className="!max-w-[min(600px,calc(100vw-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-0 gap-0">
+        <DialogTitle className="management-title flex items-center gap-2 pl-6 pr-14 pt-5 pb-4">
+          <Scheduled size={21} className="shrink-0" />
           {taskId ? l('edit') + ' · ' + l('task') : l('when')}
         </DialogTitle>
-        <div className="overflow-y-auto min-w-0 space-y-3 px-6 py-1 text-sm">
+        <div className="overflow-y-auto overscroll-contain min-w-0 space-y-3 px-6 py-1 text-sm">
           <div className={group}>
             <input
               value={d.title}
               onChange={(e) => patch({ title: e.target.value })}
               placeholder={l('name')}
               aria-label={l('name')}
-              className="w-full min-w-0 px-4 py-3 bg-transparent font-medium outline-none"
+              className="w-full min-w-0 px-4 pt-2.5 pb-2 bg-transparent font-medium rounded-xl placeholder:text-muted-foreground"
             />
             <Textarea
               autoFocus
@@ -148,7 +151,7 @@ export function TaskEditor({
               placeholder={l('prompt')}
               value={d.prompt}
               onChange={(e) => patch({ prompt: e.target.value })}
-              className="min-h-24 max-h-52 !border-0 shadow-none px-4 py-3 rounded-b-2xl"
+              className="min-h-24 max-h-52 resize-none border-0 shadow-none px-4 pt-1 pb-3 rounded-xl dark:bg-transparent focus-visible:ring-0"
             />
           </div>
           <div className={group}>
@@ -182,7 +185,7 @@ export function TaskEditor({
             {s.frequency !== 'once' && (
               <Row title={l('step')}>
                 <input
-                  className="bg-muted rounded-lg w-20 text-right px-2 py-1"
+                  className="bg-background rounded-lg w-20 text-right px-2 py-1 tabular-nums"
                   aria-label={l('step')}
                   type="number"
                   min={1}
@@ -196,7 +199,7 @@ export function TaskEditor({
             )}
             {s.frequency === 'weekly' && (
               <div
-                className="flex flex-wrap gap-1 px-4 py-2"
+                className="grid grid-cols-[repeat(auto-fit,minmax(3.2em,1fr))] gap-1 px-3 py-1"
                 role="group"
                 aria-label={l('days')}
               >
@@ -207,6 +210,7 @@ export function TaskEditor({
                       key={n}
                       size="sm"
                       variant={on ? 'default' : 'ghost'}
+                      className="min-w-0 px-1"
                       aria-pressed={on}
                       onClick={() =>
                         calendar({
@@ -226,7 +230,7 @@ export function TaskEditor({
               <input
                 aria-label={l('date')}
                 type="date"
-                className="min-w-0 bg-transparent text-muted-foreground"
+                className="min-w-0 bg-transparent text-muted-foreground text-right tabular-nums"
                 value={s.date}
                 onChange={(e) => calendar({ date: e.target.value })}
               />
@@ -235,7 +239,7 @@ export function TaskEditor({
               <input
                 type="time"
                 aria-label={l('time')}
-                className="min-w-0 bg-transparent text-muted-foreground"
+                className="min-w-0 bg-transparent text-muted-foreground text-right tabular-nums"
                 value={s.time}
                 onChange={(e) => calendar({ time: e.target.value })}
               />
@@ -253,7 +257,7 @@ export function TaskEditor({
           </div>
           <Button
             variant="ghost"
-            className="text-muted-foreground"
+            className="w-full justify-between px-1 text-muted-foreground"
             aria-expanded={advanced}
             onClick={() => expand(!advanced)}
           >
@@ -323,7 +327,7 @@ export function TaskEditor({
                       variant="ghost"
                       onClick={() => void selectFolder()}
                     >
-                      <FolderOpen />
+                      <RoundedFolder />
                       <span className="truncate">{d.cwd || l('default')}</span>
                     </Button>
                     {d.cwd && (
@@ -341,6 +345,7 @@ export function TaskEditor({
               )}
               <Row title={l('access')}>
                 <AgentApprovalModeSelect
+                  standardLayout
                   mode={d.auto ? 'skip' : 'manual'}
                   onChange={(v) => patch({ auto: v === 'skip' })}
                   menuTitle={t('agentApprovals.menuTitle')}
@@ -377,9 +382,9 @@ export function TaskEditor({
             {l('local')} {l('catchUp')}
           </p>
         </div>
-        <div className="px-6 py-4 min-w-0 space-y-2">
+        <div className="px-6 py-4 min-w-0 max-h-[35vh] overflow-y-auto space-y-2">
           {error && (
-            <p role="alert" className="break-words text-destructive text-sm">
+            <p role="alert" className="wrap-anywhere text-destructive text-sm">
               {error}
             </p>
           )}
@@ -387,7 +392,7 @@ export function TaskEditor({
             <p className="text-xs text-muted-foreground">{l('autoHint')}</p>
           )}
           <div className="flex gap-2 items-center flex-wrap">
-            <div className="mr-auto min-w-0 text-xs text-muted-foreground">
+            <div className="mr-auto min-w-0 flex-1 basis-44 text-xs text-muted-foreground">
               {!chosen
                 ? l('unavailable')
                 : next === null
@@ -398,7 +403,7 @@ export function TaskEditor({
                       </>
                     )}
               {chosen && (
-                <div className="truncate max-w-[16rem]">
+                <div className="truncate" title={d.model}>
                   {d.model} · {d.auto ? 'Auto' : 'Manual'}
                 </div>
               )}
@@ -414,7 +419,7 @@ export function TaskEditor({
             </Button>
           </div>
         </div>
-      </DialogContent>
+      </ScheduleDialogContent>
     </Dialog>
   )
 }

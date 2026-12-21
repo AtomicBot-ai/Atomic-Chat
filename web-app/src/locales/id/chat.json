@@ -70,6 +70,25 @@
   "welcome": "Hai, apa kabar?",
   "moreMessageActions": "Tindakan pesan lainnya",
   "confirmMessageDeletion": "Hapus pesan ini? Tindakan ini tidak dapat dibatalkan.",
+  "agentHeadings": {
+    "delegate": "Beri <agent>agen</agent> tugas",
+    "start": "Dari mana <agent>agen</agent> harus mulai?",
+    "project": "<agent>Agen</agent> · {{name}}"
+  },
+  "homeHeadings": {
+    "morning": {
+      "welcome": "Selamat pagi"
+    },
+    "afternoon": {
+      "welcome": "Selamat siang"
+    },
+    "evening": {
+      "welcome": "Selamat malam"
+    },
+    "night": {
+      "welcome": "Masih terjaga?"
+    }
+  },
   "homeHeading": "Apa yang bisa kita selesaikan bersama?",
   "description": "Ada yang bisa saya bantu hari ini?",
   "temporaryChat": "Obrolan Sementara",

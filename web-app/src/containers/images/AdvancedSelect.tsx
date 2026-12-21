@@ -45,6 +45,7 @@ export function AdvancedSelect<T extends string | number>({
             size="sm"
             className="h-8 w-40 shrink-0 justify-between text-xs font-normal"
             disabled={disabled}
+            data-media-field-control
             aria-label={label}
           >
             <span className="truncate">{current}</span>
@@ -54,10 +55,11 @@ export function AdvancedSelect<T extends string | number>({
             />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-40">
+        <DropdownMenuContent align="end" className="w-40" data-media-field-menu>
           {options.map(([option, text]) => (
             <DropdownMenuItem
               key={String(option)}
+              data-selected={option === value}
               className={cn(
                 'cursor-pointer text-xs',
                 option === value && 'bg-secondary-foreground/8'

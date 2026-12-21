@@ -66,6 +66,7 @@ export const ImageGenerateButton = memo(function ImageGenerateButton({
       className="h-9 w-full px-6 transition-transform duration-150 ease-out active:scale-[0.985] disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
       disabled={disabled}
       onClick={generating ? onStop : onGenerate}
+      data-media-generate
       data-testid={generating ? 'image-stop' : 'image-generate'}
     >
       {generating ? (

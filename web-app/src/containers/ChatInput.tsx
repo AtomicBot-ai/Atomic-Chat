@@ -157,6 +157,11 @@ import DropdownModelProvider from '@/containers/DropdownModelProvider'
 import WebSearchToggle from '@/containers/WebSearchToggle'
 import { ComposerPlusMenu } from './ComposerPlusMenu'
 import { useHomeMultiline } from './chatInput/useHomeMultiline'
+import {
+  ConnectorMentionMenu,
+  ConnectorMentionMirror,
+} from '@/containers/chatInput/ComposerConnectorMention'
+import { useComposerConnectorMention } from '@/containers/chatInput/useComposerConnectorMention'
 import VoiceInputToggle from '@/containers/VoiceInputToggle'
 import VoiceRecordingBar from '@/containers/chatInput/VoiceRecordingBar'
 import { useVoiceInput } from '@/hooks/useVoiceInput'
@@ -294,7 +299,7 @@ const ChatInput = memo(function ChatInput({
   const standardLayout = allowStandardLayout && layout !== 'compact'
   const minRows = requestedRows ?? (standardLayout ? 1 : 2)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const pendingAgentSkillCaretRef = useRef<number | null>(null)
+  const pendingCompletionCaretRef = useRef<number | null>(null)
   const composerAnchorRef = useRef<HTMLDivElement>(null)
   const [compactComposer, setCompactComposer] = useState(false)
   const [chipSlot, setChipSlot] = useState<HTMLDivElement | null>(null)
@@ -407,9 +412,10 @@ const ChatInput = memo(function ChatInput({
   const packageProject = useThreads(
     (state) => projectId ?? state.threads?.[composerThreadKey]?.metadata?.project?.id
   )
-  const restrictedProject = useSecureEnvironments(
-    (state) => Boolean(packageProject && state.environments[packageProject])
+  const projectEnvironment = useSecureEnvironments(
+    (state) => packageProject ? state.environments[packageProject] : undefined
   )
+  const restrictedProject = Boolean(projectEnvironment)
   const planning = useAgentMode((state) => Boolean(state.planModes[composerThreadKey]))
   useEffect(() => {
     if (mode === 'agent' && IS_TAURI) void loadInstalled()
@@ -438,9 +444,9 @@ const ChatInput = memo(function ChatInput({
   const chooseApprovalMode = useAgentMode((state) => state.chooseApprovalMode)
 
   useLayoutEffect(() => {
-    const caret = pendingAgentSkillCaretRef.current
+    const caret = pendingCompletionCaretRef.current
     if (caret === null) return
-    pendingAgentSkillCaretRef.current = null
+    pendingCompletionCaretRef.current = null
     textareaRef.current?.focus()
     textareaRef.current?.setSelectionRange(caret, caret)
   }, [prompt])
@@ -847,6 +853,24 @@ const ChatInput = memo(function ChatInput({
     [selectedModel]
   )
 
+  const connectorPicker = useComposerConnectorMention(
+    prompt,
+    composerThreadKey,
+    Boolean(isDraftComposer),
+    projectEnvironment,
+    !isVoiceActive && (mode === 'agent' || supportsTools),
+    (value, caret) => {
+      if (value === prompt) {
+        textareaRef.current?.setSelectionRange(caret, caret)
+      } else {
+        pendingCompletionCaretRef.current = caret
+        setPrompt(value)
+      }
+      setAgentSkillMenuOpen(false)
+    }
+  )
+  const showConnectors = connectorPicker.choices.length > 0
+
   // MLX advertises audio input as `audio`. The upstream llama.cpp extension
   // reports `audio_to_text` for a GGUF with an audio projector.
   const capabilities = selectedModel?.capabilities
@@ -1042,7 +1066,7 @@ const ChatInput = memo(function ChatInput({
       agentSkillSlashQuery,
       skill.name
     )
-    pendingAgentSkillCaretRef.current = next.cursor
+    pendingCompletionCaretRef.current = next.cursor
     setPrompt(next.value)
     setSelectedAgentSkill(agentSkills.find(s => s === skill) ?? null)
     setAgentSkillSlashQuery(null)
@@ -3113,7 +3137,10 @@ const ChatInput = memo(function ChatInput({
 
   const isStreaming = chatStatus === 'submitted' || chatStatus === 'streaming'
   const canSteer = mode === 'agent' && chatStatus === 'streaming'
-  const showSendControl = Boolean(prompt.trim()) || isStreaming
+  // Keep the stop button under the pointer as dictated words arrive.
+  const showSendControl = isStreaming || (standardLayout && isVoiceActive
+    ? Boolean(voiceAnchor?.before.trim() || voiceAnchor?.after.trim())
+    : Boolean(prompt.trim()))
   const deliveryMenu = standardLayout && canSteer && Boolean(prompt.trim())
 
   const multiline = useHomeMultiline(textareaRef, standardLayout, prompt)
@@ -3431,9 +3458,7 @@ const ChatInput = memo(function ChatInput({
                 !standardLayout && isFocused && 'ring-1 ring-ring/50',
                 isDragOver && 'ring-2 ring-ring/50 border-primary'
               )}
-              data-multiline={
-                multiline || (standardLayout && isVoiceActive) || undefined
-              }
+              data-multiline={multiline || undefined}
               data-dragging={(standardLayout && isDragOver) || undefined}
               data-drop-zone={attachmentsEnabled ? 'true' : undefined}
               onDragEnter={attachmentsEnabled ? handleDragEnter : undefined}
@@ -3653,11 +3678,13 @@ const ChatInput = memo(function ChatInput({
                   initialMessage={initialMessage}
                 />
               )}
+              <ConnectorMentionMenu picker={connectorPicker} />
               <AgentSkillSlashMenu
                 skills={eligibleAgentSkills}
                 activeIndex={agentSkillActiveIndex}
                 loading={agentSkillsLoading}
                 open={
+                  !showConnectors &&
                   agentSkillMenuOpen &&
                   (mode !== 'agent' || eligibleAgentSkills.length > 0)
                 }
@@ -3677,6 +3704,25 @@ const ChatInput = memo(function ChatInput({
                   maxRows={standardLayout ? undefined : maxRows}
                   value={prompt}
                   data-testid={'chat-input'}
+                  data-connector-mentions={connectorPicker.mentions.length > 0 || undefined}
+                  aria-autocomplete={showConnectors ? 'list' : undefined}
+                  aria-controls={showConnectors ? connectorPicker.listId : undefined}
+                  aria-activedescendant={showConnectors
+                    ? `${connectorPicker.listId}-${connectorPicker.activeIndex}`
+                    : undefined}
+                  onBlur={connectorPicker.dismiss}
+                  onSelect={({ currentTarget: input }) => {
+                    if (input.selectionStart !== input.selectionEnd) connectorPicker.dismiss()
+                  }}
+                  onKeyUp={({ key, currentTarget: input }) => {
+                    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) {
+                      connectorPicker.updateQuery(
+                        input.value,
+                        input.selectionStart,
+                        input.selectionEnd
+                      )
+                    }
+                  }}
                   onChange={(e) => {
                     const nextValue = e.target.value
                     setPrompt(nextValue)
@@ -3710,11 +3756,17 @@ const ChatInput = memo(function ChatInput({
                       nextValue,
                       e.target.selectionStart
                     )
+                    connectorPicker.updateQuery(
+                      nextValue,
+                      e.target.selectionStart,
+                      e.target.selectionEnd
+                    )
                     // Count the number of newlines to estimate rows
                     const newRows = (nextValue.match(/\n/g) || []).length + 1
                     setRows(Math.min(newRows, maxRows))
                   }}
                   onKeyDown={(e) => {
+                    if (connectorPicker.handleKeyDown(e)) return
                     // e.keyCode 229 is for IME input with Safari
                     const isComposing =
                       e.nativeEvent.isComposing || e.keyCode === 229
@@ -3767,12 +3819,14 @@ const ChatInput = memo(function ChatInput({
                       // When Shift+Enter is pressed, a new line is added (default behavior)
                     }
                   }}
-                  onClick={(e) =>
-                    updateAgentSkillSlashQuery(
-                      e.currentTarget.value,
-                      e.currentTarget.selectionStart
+                  onClick={({ currentTarget: input }) => {
+                    updateAgentSkillSlashQuery(input.value, input.selectionStart)
+                    connectorPicker.updateQuery(
+                      input.value,
+                      input.selectionStart,
+                      input.selectionEnd
                     )
-                  }
+                  }}
                   onPaste={handlePaste}
                   placeholder={
                     isVoiceActive && !prompt
@@ -3802,11 +3856,17 @@ const ChatInput = memo(function ChatInput({
                     className
                   )}
                 />
+                {connectorPicker.mentions.length > 0 && (
+                  <ConnectorMentionMirror
+                    textareaRef={textareaRef}
+                    value={prompt}
+                    mentions={connectorPicker.mentions}
+                  />
+                )}
               </div>
-              {/* Inside the composer body rather than the toolbar: the toolbar's
-                  left cluster is pointer-events-none while a reply streams, and
-                  a recording you cannot stop is worse than no recording. */}
-              <VoiceRecordingBar threadKey={composerThreadKey} />
+              {!standardLayout && (
+                <VoiceRecordingBar key={composerThreadKey} threadKey={composerThreadKey} />
+              )}
               {standardLayout && (
                 <div className="home-actions">
                   <div className="mr-auto flex pr-0.5">{attachButton}</div>
@@ -3846,16 +3906,18 @@ const ChatInput = memo(function ChatInput({
                 ref={toolbarStartRef}
                 className={cn(
                   'flex min-w-0 items-center gap-1',
-                  standardLayout ? 'max-w-full flex-auto shrink-0' : 'flex-1 px-1'
+                  standardLayout ? 'relative max-w-full flex-auto shrink-0' : 'flex-1 px-1',
+                  standardLayout && isVoiceActive && 'min-h-7 min-w-[min(100%,220px)]'
                 )}
               >
                 {/* Sized to its controls, not the row: its width is what
                     the model pill measures its room against. */}
                 <div
                   ref={toolbarStartContentRef}
-                  inert={standardLayout && isStreaming}
+                  inert={standardLayout && (isStreaming || isVoiceActive)}
                   className={cn(
                     'flex items-center w-max',
+                    standardLayout && isVoiceActive && 'invisible',
                     standardLayout
                       ? 'max-w-full flex-wrap gap-1 pe-1'
                       : 'px-1 gap-2',
@@ -4113,6 +4175,9 @@ const ChatInput = memo(function ChatInput({
                     </div>
                   )}
                 </div>
+                {standardLayout && (
+                  <VoiceRecordingBar key={composerThreadKey} threadKey={composerThreadKey} />
+                )}
               </div>
 
               <div

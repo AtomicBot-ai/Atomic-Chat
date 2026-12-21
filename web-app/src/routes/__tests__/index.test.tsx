@@ -103,8 +103,9 @@ describe('home route onboarding gate', () => {
     render(<Index />)
 
     const logo = screen.getByRole('img', { name: 'Atomic Chat' })
+    expect(logo).toHaveAttribute('src', '/images/transparent-logo.png')
     const question = screen.getByRole('heading', { level: 1 })
-    expect(question).toHaveTextContent('chat:homeHeading')
+    expect(question).toHaveTextContent(/^chat:(description|homeHeading(s\..+)?)$/)
     expect(
       logo.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()

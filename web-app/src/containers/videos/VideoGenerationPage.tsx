@@ -23,10 +23,7 @@ import {
   findFamily,
   type DiffusionCatalog,
 } from '@/services/diffusion-catalog-registry'
-import {
-  selectHasInstalledModel,
-  useImageGenerationStore,
-} from '@/stores/image-generation-store'
+import { useImageGenerationStore } from '@/stores/image-generation-store'
 import { useVideoGalleryStore } from '@/stores/video-gallery-store'
 import { useVideoGenerationStore } from '@/stores/video-generation-store'
 import { VideoGalleryGrid } from './VideoGalleryGrid'
@@ -96,7 +93,6 @@ export const VideoGenerationPage = memo(function VideoGenerationPage({
   const capabilities = useImageGenerationStore(
     (state) => state.videoCapabilities
   )
-  const hasModel = useImageGenerationStore(selectHasInstalledModel('video'))
   const catalog = useImageGenerationStore((state) => state.catalog)
   const installedArtifacts = useImageGenerationStore(
     (state) => state.installedArtifacts
@@ -267,7 +263,7 @@ export const VideoGenerationPage = memo(function VideoGenerationPage({
 
   if (onboarding) {
     return (
-      <div className="flex h-svh w-full flex-col">
+      <div className="media-studio flex w-full flex-col">
         <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-4">
           <ImageErrorBanner
             error={lastError}
@@ -290,7 +286,7 @@ export const VideoGenerationPage = memo(function VideoGenerationPage({
 
   return (
     <MediaStudioFrame testId="video-generation-page">
-      <aside className="col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col border-r border-border">
+      <aside className="media-studio-controls">
         {studioReady ? (
           <VideoPromptForm
             modelsOpen={modelsOpen}
@@ -303,7 +299,7 @@ export const VideoGenerationPage = memo(function VideoGenerationPage({
         )}
       </aside>
 
-      <section className="relative col-start-2 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden">
+      <section className="media-studio-results">
         {lastError && (
           <div className="shrink-0 px-6 pt-3">
             <ImageErrorBanner
@@ -331,7 +327,7 @@ export const VideoGenerationPage = memo(function VideoGenerationPage({
               modality="video"
               modelPicked={modelPicked}
               onDownloadModel={
-                engine.installed && !hasModel && !remoteTarget
+                (engine.installed || hasRemote) && !modelPicked
                   ? openModels
                   : undefined
               }
@@ -343,6 +339,7 @@ export const VideoGenerationPage = memo(function VideoGenerationPage({
           // takes the rest.
           <div
             className="flex min-h-0 min-w-0 flex-1 flex-col [container-type:size]"
+            data-media-results-content
             data-testid="video-media-pane"
           >
             <div
@@ -364,7 +361,7 @@ export const VideoGenerationPage = memo(function VideoGenerationPage({
                 />
               )}
             </div>
-            <div className="flex min-h-0 flex-1 flex-col border-t border-border/60">
+            <div className="flex min-h-0 flex-1 flex-col">
               <div className="flex shrink-0 items-center gap-2 px-6 py-2 text-xs text-muted-foreground">
                 <IconMovie size={14} />
                 <span>{t('videos:gallery.title')}</span>

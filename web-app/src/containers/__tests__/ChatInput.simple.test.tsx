@@ -1,5 +1,6 @@
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -15,6 +16,8 @@ import { TEMPORARY_CHAT_ID } from '@/constants/chat'
 import { useChatAttachments } from '@/hooks/useChatAttachments'
 import { useAttachments } from '@/hooks/useAttachments'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
+import { useToolAvailable } from '@/hooks/useToolAvailable'
+import { useSecureEnvironments } from '@/hooks/useSecureEnvironments'
 import { useMCPServers } from '@/hooks/useMCPServers'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import {
@@ -324,6 +327,101 @@ describe('ChatInput', () => {
       providers: [provider],
       selectedProvider: 'openai',
       selectedModel: model,
+    })
+  })
+
+  describe('connector mentions', () => {
+    const active = { command: '', args: [], env: {}, active: true }
+    beforeEach(() => {
+      useMCPServers.setState({
+        mcpServers: {
+          exa: active,
+          linear: active,
+          notion: { ...active, active: false },
+          atomicmail: active,
+        },
+      })
+    })
+    afterEach(() => {
+      cleanup()
+      useMCPServers.setState({ mcpServers: {} })
+      useToolAvailable.setState({ mutedServers: {} })
+      useSecureEnvironments.setState({ environments: {} })
+    })
+
+    it('completes at the caret without sending or losing the rest of the draft', () => {
+      const onSubmit = vi.fn()
+      render(
+        <ChatInput mode="agent" threadId="mention-test" onSubmit={onSubmit} />
+      )
+      const input = screen.getByTestId('chat-input') as HTMLTextAreaElement
+      fireEvent.change(input, {
+        target: { value: 'Ask @at later', selectionStart: 7, selectionEnd: 7 },
+      })
+      const option = screen.getByRole('option', { name: 'Atomic Mail' })
+      expect(input).toHaveAttribute('aria-activedescendant', option.id)
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+      expect(input).toHaveValue('Ask @at later')
+      fireEvent.keyDown(input, { key: 'Enter' })
+      expect(input).toHaveValue('Ask @Atomic Mail later')
+      expect(input.selectionStart).toBe('Ask @Atomic Mail '.length)
+      expect(onSubmit).not.toHaveBeenCalled()
+      expect(screen.queryByRole('listbox')).toBeNull()
+      expect(
+        document.querySelector('[data-connector="atomicmail"]')
+      ).toBeTruthy()
+    })
+
+    it('filters blocked and muted servers and ignores email addresses', () => {
+      useToolAvailable.setState({
+        mutedServers: { 'mention-chat': ['linear'] },
+      })
+      useSecureEnvironments.setState({
+        environments: {
+          secure: {
+            folders: [],
+            network: false,
+            allowedMcpServers: ['exa', 'linear', 'atomicmail'],
+          },
+        },
+      })
+      useModelProvider.setState({ selectedModel: null })
+      render(<ChatInput threadId="mention-chat" projectId="secure" />)
+      const input = screen.getByTestId('chat-input')
+      fireEvent.change(input, { target: { value: 'me@linear' } })
+      expect(screen.queryByRole('listbox')).toBeNull()
+      fireEvent.change(input, { target: { value: '@' } })
+      expect(
+        screen.getAllByRole('option').map((item) => item.textContent)
+      ).toEqual(['Atomic Mail'])
+      fireEvent.keyDown(input, { key: 'Escape' })
+      expect(screen.queryByRole('listbox')).toBeNull()
+      expect(input).toHaveValue('@')
+    })
+
+    it('replaces an existing multi-word name and preserves punctuation', () => {
+      render(<ChatInput mode="agent" threadId="mention-edit" />)
+      const input = screen.getByTestId('chat-input') as HTMLTextAreaElement
+      fireEvent.change(input, { target: { value: 'Ask @Atomic Mail, please' } })
+      input.setSelectionRange(5, 5)
+      fireEvent.click(input)
+      fireEvent.click(screen.getByRole('option', { name: 'Linear' }))
+      expect(input).toHaveValue('Ask @Linear, please')
+      expect(input.selectionStart).toBe(11)
+    })
+
+    it('wraps keyboard selection, accepts Tab and closes on blur', () => {
+      render(<ChatInput mode="agent" threadId="mention-arrows" />)
+      const input = screen.getByTestId('chat-input')
+      fireEvent.change(input, { target: { value: '@' } })
+      expect(screen.getAllByRole('option')).toHaveLength(3)
+      fireEvent.keyDown(input, { key: 'ArrowUp' })
+      fireEvent.keyDown(input, { key: 'Tab' })
+      expect(input).toHaveValue('@Linear ')
+      fireEvent.change(input, { target: { value: '@Linear @ex' } })
+      expect(screen.getByRole('option', { name: 'Exa' })).toBeVisible()
+      fireEvent.blur(input)
+      expect(screen.queryByRole('listbox')).toBeNull()
     })
   })
 

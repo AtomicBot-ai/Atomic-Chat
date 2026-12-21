@@ -1,18 +1,9 @@
 import { Toaster } from '@/components/ui/sonner'
+import { WINDOW_TITLEBAR_HEIGHT } from '@/lib/navigation'
+
 
 /** Space between a toast and the edges it is anchored to. */
 const TOAST_EDGE_GAP = 8
-
-/**
- * Height of the window title bar row (`--window-titlebar-height` on the app
- * shell in `routes/__root.tsx`, drawn by `components/left-sidebar/WindowTitlebar`).
- * The row is fixed to the top of every desktop window and, with the macOS
- * overlay title bar, carries the traffic lights and the window drag region,
- * so a toast pinned to the very top would sit on it and lose the top of its
- * close button. The toaster is mounted outside the shell, so it cannot read
- * the variable and keeps its own copy of the number.
- */
-const WINDOW_TITLEBAR_HEIGHT = 42
 
 export function ToasterProvider() {
   // Web and mobile builds keep the toaster at the top edge.

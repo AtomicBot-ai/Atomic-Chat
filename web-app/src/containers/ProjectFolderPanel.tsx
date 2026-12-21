@@ -39,7 +39,12 @@ function Directory({
   selected?: string
 }) {
   const { t } = useTranslation('chat')
-  const [expanded, setExpanded] = useState(!path)
+  const containsSelection =
+    selected?.startsWith(path + '/') || selected?.startsWith(path + '\\')
+  const [expanded, setExpanded] = useState(!path || Boolean(containsSelection))
+  useEffect(() => {
+    if (selected && (!path || containsSelection)) setExpanded(true)
+  }, [selected, path, containsSelection])
   const [entries, setEntries] = useState<AgentWorkspaceEntry[] | null>()
   const openFile = useWorkspacePreviewStore((state) => state.openFile)
   // Load each branch on first expansion. Replacing the root unmounts the
@@ -157,7 +162,7 @@ export function ProjectFolderPanel({
   onClose,
 }: {
   projectId: string
-  onClose: () => void
+  onClose?: () => void
 }) {
   const { t } = useTranslation('chat')
   const key = projectBrowserKey(projectId)
@@ -241,15 +246,17 @@ export function ProjectFolderPanel({
         >
           <PickerIcon className="size-4" />
         </Button>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          title={t('agentWorkspace.closeFiles')}
-          aria-label={t('agentWorkspace.closeFiles')}
-          onClick={onClose}
-        >
-          <PanelRight className="size-4" />
-        </Button>
+        {onClose && (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            title={t('agentWorkspace.closeFiles')}
+            aria-label={t('agentWorkspace.closeFiles')}
+            onClick={onClose}
+          >
+            <PanelRight className="size-4" />
+          </Button>
+        )}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
         {error && (

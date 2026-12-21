@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from 'react'
 
-import { Slider } from '@/components/ui/slider'
+import * as Slider from '@radix-ui/react-slider'
 import { cn } from '@/lib/utils'
 import { ImageFieldHint } from './ImageField'
 
@@ -19,6 +19,38 @@ type ImageParamSliderProps = {
 
 const clamp = (value: number, lo: number, hi: number) =>
   Math.min(Math.max(value, lo), hi)
+
+// Radix keeps the thumb's center inset at the endpoints. Use the same
+// coordinates for the marks and the fill beneath the visible thumb.
+function thumbPosition(ratio: number) {
+  const inset = 11
+  return `calc(${ratio * 100}% + ${inset * (1 - 2 * ratio)}px)`
+}
+
+function sliderTicks(min: number, max: number, step: number) {
+  const range = max - min
+  if (
+    !Number.isFinite(range) ||
+    range <= 0 ||
+    !Number.isFinite(step) ||
+    step <= 0
+  )
+    return []
+
+  // Limit dense scales to a handful of marks and keep each tick on a valid step.
+  const ideal = range / 5
+  const magnitude = 10 ** Math.floor(Math.log10(ideal))
+  const factor =
+    [1, 2, 2.5, 5, 10].find((candidate) => candidate * magnitude >= ideal) ?? 10
+  const interval = Math.max(1, Math.round((factor * magnitude) / step)) * step
+  const count = Math.ceil(range / interval - 1e-8)
+  const ticks = [min]
+  for (let index = 1; index < count; index++) {
+    ticks.push(Number((min + index * interval).toPrecision(14)))
+  }
+  ticks.push(max)
+  return ticks
+}
 
 /**
  * One row: label, track, value — the shape every slider on the page has, so
@@ -46,6 +78,8 @@ export const ImageParamSlider = memo(function ImageParamSlider({
     setText(String(value))
   }, [value])
 
+  const current = clamp(value, min, max)
+  const progress = max > min ? (current - min) / (max - min) : 0
   const commit = () => {
     const parsed = Number(text)
     if (!Number.isFinite(parsed)) {
@@ -69,16 +103,47 @@ export const ImageParamSlider = memo(function ImageParamSlider({
         </label>
         {description && <ImageFieldHint>{description}</ImageFieldHint>}
       </div>
-      <Slider
-        aria-label={label}
+      <Slider.Root
         disabled={disabled}
-        value={[clamp(value, min, max)]}
+        value={[current]}
         min={min}
         max={max}
         step={step}
         onValueChange={([next]) => onChange(next)}
-        className="min-w-0 flex-1"
-      />
+        className="relative flex h-6 min-w-0 flex-1 touch-none items-center select-none data-[disabled]:opacity-55"
+      >
+        <Slider.Track className="relative h-2 grow overflow-hidden rounded-full bg-foreground/10 dark:bg-foreground/15">
+          <span
+            aria-hidden
+            className="absolute inset-y-0 start-0 rounded-full bg-[#0078ed] dark:bg-[#268ff5]"
+            style={{
+              width:
+                progress === 0 || progress === 1
+                  ? `${progress * 100}%`
+                  : thumbPosition(progress),
+            }}
+          />
+          {sliderTicks(min, max, step).map((tick) => (
+            <span
+              key={tick}
+              aria-hidden
+              className={cn(
+                'pointer-events-none absolute top-1/2 -ms-[1.5px] size-[3px] -translate-y-1/2 rounded-full',
+                tick <= current ? 'bg-white/35' : 'bg-foreground/20'
+              )}
+              style={{
+                insetInlineStart: thumbPosition((tick - min) / (max - min)),
+              }}
+            />
+          ))}
+        </Slider.Track>
+        <Slider.Thumb
+          aria-label={label}
+          className="grid size-[22px] cursor-grab place-items-center rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring active:cursor-grabbing data-[disabled]:cursor-default"
+        >
+          <span className="size-4 rounded-full bg-white shadow-sm transition-transform hover:scale-105 active:scale-115 motion-reduce:transition-none" />
+        </Slider.Thumb>
+      </Slider.Root>
       <input
         id={id}
         type="number"

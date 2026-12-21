@@ -70,6 +70,25 @@
   "welcome": "Cześć, jak się masz?",
   "moreMessageActions": "Więcej działań na wiadomości",
   "confirmMessageDeletion": "Usunąć tę wiadomość? Tej czynności nie można cofnąć.",
+  "agentHeadings": {
+    "delegate": "Zleć zadanie <agent>agentowi</agent>",
+    "start": "Od czego <agent>agent</agent> ma zacząć?",
+    "project": "<agent>Agent</agent> · {{name}}"
+  },
+  "homeHeadings": {
+    "morning": {
+      "welcome": "Dzień dobry"
+    },
+    "afternoon": {
+      "welcome": "Miłego popołudnia"
+    },
+    "evening": {
+      "welcome": "Dobry wieczór"
+    },
+    "night": {
+      "welcome": "Jeszcze nie śpisz?"
+    }
+  },
   "homeHeading": "Co możemy razem rozwiązać?",
   "description": "Jak mogę Ci pomóc?",
   "status": {

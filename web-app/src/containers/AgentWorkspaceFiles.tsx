@@ -40,7 +40,7 @@ type AgentWorkspaceFilesProps = {
   workspace: AgentWorkspace
   refreshKey: number
   isGenerating: boolean
-  onClose: () => void
+  onClose?: () => void
   onAddExternal: () => void
   workspacePicker?: ReactNode
 }
@@ -295,6 +295,35 @@ export function AgentWorkspaceFiles({
     }
   }, [entryKey, roots, refreshKey, refreshRevision])
 
+  // A restored tab can point inside a branch that has never been opened
+  // in this mount. Load just its ancestors, leaving other branches lazy.
+  const selectedRoot =
+    activeFile?.kind === 'file'
+      ? roots.find(
+          (root) =>
+            root.rootId === activeFile.rootId &&
+            root.path === activeFile.rootPath
+        )
+      : undefined
+  useEffect(() => {
+    if (!selectedRoot || activeFile?.kind !== 'file') return
+    const version = generation.current
+    const paths = ['']
+    for (const match of activeFile.relativePath.matchAll(/[\\/]/g)) {
+      paths.push(activeFile.relativePath.slice(0, match.index))
+    }
+    const keys = paths.map((path) => entryKey(selectedRoot.rootId, path))
+    setExpanded((current) => new Set([...current, ...keys]))
+    for (const path of paths.slice(1)) {
+      const key = entryKey(selectedRoot.rootId, path)
+      if (cache.current[key]) continue
+      void readDirectory(selectedRoot, path).then((result) => {
+        if (generation.current === version)
+          setDirectories((current) => ({ ...current, [key]: result }))
+      })
+    }
+  }, [activeFile, selectedRoot, entryKey])
+
   const toggleDirectory = useCallback(
     async (root: AgentWorkspaceRoot, path: string) => {
       const key = entryKey(root.rootId, path)
@@ -460,18 +489,20 @@ export function AgentWorkspaceFiles({
             </button>
           )}
 
-          <button
-            type="button"
-            className={cn(
-              'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-sidebar-foreground/70 outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-foreground focus-visible:ring-2',
-              IS_WINDOWS && 'order-1'
-            )}
-            aria-label={t('agentWorkspace.closeFiles')}
-            title={t('agentWorkspace.closeFiles')}
-            onClick={onClose}
-          >
-            <PanelRight className="size-4" />
-          </button>
+          {onClose && (
+            <button
+              type="button"
+              className={cn(
+                'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-sidebar-foreground/70 outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-foreground focus-visible:ring-2',
+                IS_WINDOWS && 'order-1'
+              )}
+              aria-label={t('agentWorkspace.closeFiles')}
+              title={t('agentWorkspace.closeFiles')}
+              onClick={onClose}
+            >
+              <PanelRight className="size-4" />
+            </button>
+          )}
         </header>
         <div
           className="min-h-0 flex-1 overflow-auto overscroll-contain px-2 pb-2"

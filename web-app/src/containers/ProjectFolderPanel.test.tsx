@@ -119,6 +119,25 @@ it('loads nested folders lazily, sorts naturally and opens scoped preview tabs',
   expect(list).toHaveBeenCalledTimes(2)
 })
 
+it('reveals the selected nested file after remounting a project browser', async () => {
+  useAgentMode
+    .getState()
+    .setPrimaryRoot(projectBrowserKey('p'), { ...root, canEdit: false })
+  preview().openFile({
+    rootId: root.rootId,
+    rootPath: root.path,
+    relativePath: 'src/index.ts',
+  })
+  list
+    .mockResolvedValueOnce([{ name: 'src', path: 'src', kind: 'directory' }])
+    .mockResolvedValueOnce([{ ...file('index.ts'), path: 'src/index.ts' }])
+  render(panel())
+  expect(
+    await screen.findByRole('button', { name: 'index.ts' })
+  ).toHaveAttribute('aria-current', 'true')
+  expect(button('src')).toHaveAttribute('aria-expanded', 'true')
+})
+
 it('drops stale listings and previous folder tabs when switching roots', async () => {
   let finish!: (entries: AgentWorkspaceEntry[]) => void
   list

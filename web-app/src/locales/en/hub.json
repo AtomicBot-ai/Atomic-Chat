@@ -36,7 +36,7 @@
     "more": "Load more",
     "title": "Drafters",
     "hint": "Speculative decoding heads for local models",
-    "speedHint": "Give your model a speed boost with DSpark.",
+    "speedHint": "DSpark can speed up response generation.",
     "find": "Find drafters",
     "findFor": "Find drafters for {{model}}",
     "search": "Search drafters…",

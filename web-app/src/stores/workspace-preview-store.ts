@@ -28,9 +28,34 @@ export type WorkspacePreviewTab =
   | WorkspaceFilePreviewTab
   | WorkspaceArtifactPreviewTab
 
-type WorkspacePreviewState = {
+type WorkspaceView = {
   tabs: WorkspacePreviewTab[]
   activeTabId: string | null
+  panel: 'files' | 'results' | null
+  selectedResultId?: string
+}
+
+const emptyView: WorkspaceView = {
+  tabs: [],
+  activeTabId: null,
+  panel: null,
+  selectedResultId: undefined,
+}
+
+// Session only. File tabs keep references and reopen through the scoped reader.
+const views = new Map<string, WorkspaceView>()
+
+type WorkspacePreviewState = WorkspaceView & {
+  threadId: string | null
+  enter: (
+    threadId: string,
+    roots: ({ rootId: string; path: string } | undefined)[]
+  ) => void
+  leave: (threadId: string) => void
+  forget: (threadId: string) => void
+  clearViews: () => void
+  setPanel: (panel: WorkspaceView['panel']) => void
+  selectResult: (id: string) => void
   openFile: (file: {
     rootId: string
     rootPath: string
@@ -75,9 +100,59 @@ function withoutTab(
 }
 
 export const useWorkspacePreviewStore = create<WorkspacePreviewState>()(
-  (set) => ({
-    tabs: [],
-    activeTabId: null,
+  (set, get) => ({
+    ...emptyView,
+    threadId: null,
+    enter: (threadId, roots) => {
+      const current = get()
+      const active = current.threadId === threadId
+      const view = active ? current : (views.get(threadId) ?? emptyView)
+      const tabs = view.tabs.filter(
+        (tab) =>
+          tab.kind !== 'file' ||
+          roots.some(
+            (root) =>
+              root && root.rootId === tab.rootId && root.path === tab.rootPath
+          )
+      )
+      if (active && tabs.length === view.tabs.length) return
+      views.delete(threadId)
+      const activeTabId = tabs.some((tab) => tab.id === view.activeTabId)
+        ? view.activeTabId
+        : (tabs.at(-1)?.id ?? null)
+      set({
+        threadId,
+        tabs,
+        activeTabId,
+        panel: view.panel,
+        selectedResultId: view.selectedResultId,
+      })
+    },
+    leave: (threadId) => {
+      const current = get()
+      if (current.threadId !== threadId) return
+      const { panel, selectedResultId } = current
+      // The live HTML viewer belongs to the mounted conversation.
+      const { tabs, activeTabId } = withoutTab(
+        current.tabs,
+        'artifact',
+        current.activeTabId
+      )
+      if (panel || tabs.length || selectedResultId) {
+        views.set(threadId, { panel, tabs, activeTabId, selectedResultId })
+      }
+      set({ ...emptyView, threadId: null })
+    },
+    forget: (threadId) => {
+      views.delete(threadId)
+      if (get().threadId === threadId) set(emptyView)
+    },
+    clearViews: () => {
+      views.clear()
+      set({ ...emptyView, threadId: null })
+    },
+    setPanel: (panel) => set({ panel }),
+    selectResult: (selectedResultId) => set({ selectedResultId }),
     openFile: ({ rootId, rootPath, relativePath }) => {
       const id = fileTabId(rootId, relativePath)
       set((state) => {

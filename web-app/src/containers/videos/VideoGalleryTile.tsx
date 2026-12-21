@@ -3,7 +3,6 @@ import { convertFileSrc } from '@tauri-apps/api/core'
 import { IconCircleCheckFilled, IconMovie } from '@tabler/icons-react'
 
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { cn } from '@/lib/utils'
 import { formatSeconds } from '@/lib/video/duration'
 import type { GalleryVideoItem } from '@/services/diffusion/types'
 
@@ -76,10 +75,7 @@ export const VideoGalleryTile = memo(function VideoGalleryTile({
       title={item.recipe.prompt}
       onClick={handleClick}
       onDoubleClick={() => onOpen(item.id)}
-      className={cn(
-        'group relative aspect-square cursor-pointer overflow-hidden rounded-lg bg-secondary outline-none transition-[box-shadow] animate-in fade-in-0 zoom-in-95 duration-500 hover:ring-2 hover:ring-border focus-visible:ring-2 focus-visible:ring-ring',
-        selected && 'ring-2 ring-primary/50'
-      )}
+      className="group relative aspect-square cursor-pointer overflow-hidden rounded-lg bg-(--chat-input-fill) outline-none transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {poster ? (
         <img

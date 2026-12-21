@@ -174,7 +174,7 @@ beforeEach(() => {
   })
 })
 
-it('leaves the macOS traffic lights and window drag region clear', async () => {
+it('aligns the macOS toolbar below the native controls and keeps the drag region', async () => {
   platform.name = 'macos'
   location.pathname = '/'
   await page.viewport(1280, 800)
@@ -185,15 +185,18 @@ it('leaves the macOS traffic lights and window drag region clear', async () => {
   const titlebar = toggle.closest('[data-window-titlebar]')!
   expect(titlebar).toHaveAttribute('data-tauri-drag-region')
   expect(titlebar.getBoundingClientRect()).toMatchObject({
-    left: 0,
+    left: RAIL,
     top: 0,
-    width: 1280,
-    height: TITLEBAR,
+    width: 1280 - RAIL,
+    height: 48,
   })
-  expect(toggle.getBoundingClientRect().left).toBeGreaterThanOrEqual(80)
-  expect(screen.getByTestId('rail-chat').getBoundingClientRect().top).toBe(
-    TITLEBAR + 6
-  )
+  const box = () => toggle.getBoundingClientRect()
+  expect(box()).toMatchObject({ left: RAIL + 10, top: 8 })
+  expect(screen.getByTestId('rail-chat').getBoundingClientRect().top).toBe(6)
+  fireEvent.click(toggle)
+  await settle()
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  expect(box()).toMatchObject({ left: RAIL + 10, top: 8 })
 })
 
 describe.each(['light', 'dark'] as const)(
@@ -228,7 +231,7 @@ describe.each(['light', 'dark'] as const)(
           await settle()
         }
 
-        // The rail starts beside the title bar on platforms without traffic lights.
+        // The first rail button and window controls share a horizontal axis.
         const titlebar = screen
           .getByRole('button', { name: 'Toggle sidebar' })
           .closest('.fixed') as HTMLElement
@@ -257,8 +260,8 @@ describe.each(['light', 'dark'] as const)(
           expect(
             link.querySelector('svg')!.getBoundingClientRect()
           ).toMatchObject({
-            width: 20,
-            height: 20,
+            width: 18,
+            height: 18,
           })
           expect(link.getBoundingClientRect()).toMatchObject({
             left: 8,
@@ -272,19 +275,35 @@ describe.each(['light', 'dark'] as const)(
           expect(controls).toHaveLength(2)
           expect(controls[0].getBoundingClientRect()).toMatchObject({
             left: RAIL + 10,
+            top: 8,
             width: 32,
             height: 32,
           })
           expect(controls[1].getBoundingClientRect()).toMatchObject({
             left: RAIL + 48,
+            top: 8,
             width: 32,
             height: 32,
           })
-          const row = document.querySelector('[data-sidebar="menu-button"]')!
-          expect(row.getBoundingClientRect()).toMatchObject({
-            top: TITLEBAR + 50,
-            height: 34,
-          })
+          const logo = screen.getByRole('img', { name: 'Atomic Chat' })
+          const brandBox = logo.getBoundingClientRect()
+          expect(brandBox.left).toBe(RAIL + 16)
+          expect(brandBox.top + brandBox.height / 2).toBeCloseTo(64, 1)
+          const actions = document.querySelectorAll(
+            '[data-workspace-actions] [data-sidebar="menu-button"]'
+          )
+          expect(actions.length).toBeGreaterThan(1)
+          for (const [index, action] of actions.entries()) {
+            const icon = action.querySelector('svg')!.getBoundingClientRect()
+            expect(icon.left + icon.width / 2).toBe(RAIL + 26)
+            expect(
+              action.querySelector('span')!.getBoundingClientRect().left
+            ).toBe(RAIL + 46)
+            expect(action.getBoundingClientRect()).toMatchObject({
+              top: 92 + index * 36,
+              height: 34,
+            })
+          }
         }
 
         // The floating panel starts after the rail, under the title bar.

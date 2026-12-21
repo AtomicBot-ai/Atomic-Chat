@@ -15,6 +15,7 @@ import {
 } from '@/test/layout'
 import { useImageGenerationStore } from '@/stores/image-generation-store'
 import { ImageSetupCard } from './ImageSetupCard'
+import './MediaStudio.css'
 
 vi.mock('@/lib/telemetry-queue', () => ({ queuedCapture: vi.fn() }))
 
@@ -67,8 +68,13 @@ describe('image setup card geometry', () => {
           setFontSize(fontSize)
           render(
             withTranslations(
-              <div className={frame.className} data-testid="frame">
-                <ImageSetupCard className={frame.cardClassName} />
+              <div className="app-shell">
+                <div
+                  className={`media-studio ${frame.className}`}
+                  data-testid="frame"
+                >
+                  <ImageSetupCard className={frame.cardClassName} />
+                </div>
               </div>
             )
           )
@@ -81,6 +87,12 @@ describe('image setup card geometry', () => {
             card: card.getBoundingClientRect(),
           }
           expectNoHorizontalOverflow(screen.getByTestId('frame'))
+          expect(button.scrollHeight).toBeLessThanOrEqual(
+            button.clientHeight + 1
+          )
+          if (fontSize === DEFAULT_FONT_SIZE) {
+            expectOneLine(screen.getByText('Install the media engine'))
+          }
 
           // Worst case readout: a two-digit GB total and a three-digit percentage.
           installing(15 * GB)

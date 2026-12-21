@@ -1,39 +1,73 @@
 .app-shell:has(> .navigation-rail) {
   --rail-background: #ececed;
-  --panel-background: #f6f6f7;
-  --navigation-icon: #85878b;
-  --navigation-label: #77777c;
+  --panel-background: #f8f8f8;
+  --navigation-icon: #6f7276;
+  --navigation-label: #8d8d90;
+  --panel-shadow: -2px 0 4px rgb(0 0 0 / 7%);
   background: var(--rail-background);
 }
 
 .dark .app-shell:has(> .navigation-rail) {
-  --rail-background: #252527;
-  --panel-background: #27272a;
-  --navigation-icon: #a0a0a5;
-  --navigation-label: #a5a5aa;
+  --rail-background: #29292b;
+  --panel-background: #1c1c1e;
+  --navigation-icon: #b5b7bc;
+  --navigation-label: #929297;
+  --panel-shadow: -2px 0 4px rgb(0 0 0 / 23%);
 }
 
-.navigation-rail,
-[data-window-titlebar] {
+.navigation-rail {
   background: var(--rail-background);
+}
+
+.app-shell [data-window-titlebar] {
+  border-top-left-radius: 16px;
+  background: var(--panel-background);
+}
+
+/* Draw one continuous edge around the toolbar and the docked panel. */
+.app-shell [data-window-titlebar][data-docked]::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--sidebar-width);
+  height: 100svh;
+  border-radius: 16px 0 0 16px;
+  pointer-events: none;
+  box-shadow: var(--panel-shadow);
 }
 
 .app-shell:has(> .navigation-rail) > main {
   overflow: clip;
-  border-radius: 12px 0 0 12px;
 }
 
-.navigation-rail :is(a, button) > svg.lucide,
-.sidebar-project-icon > svg.lucide {
+.app-shell:has(> [data-window-titlebar]:not([data-docked])) > main {
+  border-bottom-left-radius: 16px;
+}
+
+.navigation-rail
+  [data-sidebar-section-switcher]
+  a:not([aria-current]):not(:hover),
+.app-shell [data-window-titlebar] button:not(:hover) {
+  color: var(--navigation-icon);
+}
+
+.navigation-rail :is(a, button) > svg.lucide {
   width: 20px;
   height: 20px;
   stroke-width: 1.7;
 }
 
-.app-shell [data-window-titlebar] svg {
+.navigation-rail [data-sidebar-section-switcher] a > svg,
+.sidebar-project-icon > svg {
   width: 18px;
   height: 18px;
-  stroke-width: 1.7;
+  stroke-width: 1.8;
+}
+
+.app-shell [data-window-titlebar] svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.8;
 }
 
 .app-shell .context-sidebar-panel {
@@ -44,13 +78,13 @@
 
 .context-sidebar-panel > [data-sidebar='sidebar'] {
   border: 0;
-  border-radius: 12px 0 0 12px;
+  border-radius: 0 0 0 16px;
   background: var(--panel-background);
   box-shadow: none;
 }
 
 [data-overlay='true'] .context-sidebar-panel > [data-sidebar='sidebar'] {
-  border-radius: 12px;
+  border-radius: 0 0 16px 16px;
   box-shadow: 4px 0 20px rgb(0 0 0 / 12%);
 }
 
@@ -104,6 +138,15 @@
   width: 20px;
   height: 20px;
   color: var(--navigation-icon);
+}
+
+.context-sidebar-panel
+  [data-workspace-actions]
+  [data-sidebar='menu-button']
+  > svg:first-child {
+  width: 18px;
+  height: 18px;
+  margin-inline: 1px;
 }
 
 /* Project controls share the trailing space only while visible. */
@@ -220,6 +263,9 @@ html[data-reduce-transparency]
   }
 }
 
+.context-sidebar-panel[data-sidebar-peek] [data-sidebar='header'] {
+  padding-top: 12px;
+}
 .context-sidebar-panel[data-sidebar-peek] [data-sidebar='rail'] {
   display: none;
 }
@@ -315,7 +361,8 @@ html[data-reduce-transparency]
   transition: none;
 }
 .app-shell[data-sidebar-animating='docked'] > main {
-  box-shadow: 0 0 0 var(--sidebar-width) var(--background);
+  box-shadow: 0 0 0 var(--sidebar-width)
+    var(--panel-background, var(--background));
 }
 .app-shell[data-sidebar-animating] .navigation-rail {
   overflow: visible;

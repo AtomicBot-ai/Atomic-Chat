@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { CalendarClock, CheckCircle2 } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
+import { Scheduled } from '@/components/icons/Scheduled'
 import { useNavigate } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 import { useModelProvider } from '@/hooks/useModelProvider'
@@ -82,14 +83,14 @@ export function ScheduleCard({ proposal: p }: { proposal: Proposal }) {
   if (loaded && applied && !task)
     return <p className="text-muted-foreground text-sm">{l('removed')}</p>
   return (
-    <section className="rounded-2xl border bg-background shadow-xs p-4 my-3 space-y-3 max-w-xl text-sm min-w-0">
+    <section className="scheduled-ui rounded-[16px] bg-foreground/[.045] dark:bg-foreground/[.08] p-4 my-3 space-y-3 max-w-[560px] text-sm min-w-0 wrap-anywhere">
       <div className="flex items-start gap-2">
         {applied ? (
           <CheckCircle2 className="size-5 shrink-0" />
         ) : (
-          <CalendarClock className="size-5 shrink-0" />
+          <Scheduled className="size-5 shrink-0" />
         )}
-        <h3 className="font-semibold break-words min-w-0">{d.title}</h3>
+        <h3 className="font-semibold tracking-tight min-w-0">{d.title}</h3>
       </div>
       <p className="whitespace-pre-wrap max-h-52 overflow-y-auto break-words">
         {d.prompt}
@@ -97,7 +98,7 @@ export function ScheduleCard({ proposal: p }: { proposal: Proposal }) {
       {!applied && p.example && (
         <p className="text-muted-foreground break-words">{p.example}</p>
       )}
-      <dl className="border-y py-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 [&_dt]:text-muted-foreground [&_dd]:text-right [&_dd]:break-words">
+      <dl className="py-1 grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-3 gap-y-2 [&_dt]:text-muted-foreground [&_dd]:text-right [&_dd]:break-words">
         <dt>{l('repeat')}</dt>
         <dd>{summary(d.schedule)}</dd>
         <dt>{l('next')}</dt>

@@ -2,7 +2,7 @@
 
 import { Slot } from '@radix-ui/react-slot'
 import { type VariantProps, cva } from 'class-variance-authority'
-import { PanelLeft } from 'lucide-react'
+import { SidebarCollapse, SidebarExpand } from '@/components/icons/navigation'
 import * as React from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -558,12 +558,14 @@ const SidebarTrigger = React.forwardRef<
   React.ElementRef<typeof Button>,
   React.ComponentProps<typeof Button>
 >(({ className, onClick, ...props }, ref) => {
-  const { toggleSidebar } = useSidebar()
+  const { toggleSidebar, open, openMobile, isMobile } = useSidebar()
+  const expanded = isMobile ? openMobile : open
 
   return (
     <Button
       ref={ref}
       data-sidebar="trigger"
+      aria-expanded={expanded}
       variant="ghost"
       size="icon"
       className={cn('size-8', className)}
@@ -573,7 +575,7 @@ const SidebarTrigger = React.forwardRef<
       }}
       {...props}
     >
-      <PanelLeft />
+      {expanded ? <SidebarCollapse size={16} /> : <SidebarExpand size={16} />}
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   )

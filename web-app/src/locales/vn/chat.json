@@ -70,6 +70,25 @@
   "welcome": "Chào bạn, bạn khỏe không?",
   "moreMessageActions": "Thao tác khác với tin nhắn",
   "confirmMessageDeletion": "Xóa tin nhắn này? Bạn không thể hoàn tác thao tác này.",
+  "agentHeadings": {
+    "delegate": "Giao việc cho <agent>Agent</agent>",
+    "start": "<agent>Agent</agent> nên bắt đầu từ đâu?",
+    "project": "<agent>Agent</agent> · {{name}}"
+  },
+  "homeHeadings": {
+    "morning": {
+      "welcome": "Chào buổi sáng"
+    },
+    "afternoon": {
+      "welcome": "Chào buổi chiều"
+    },
+    "evening": {
+      "welcome": "Chào buổi tối"
+    },
+    "night": {
+      "welcome": "Bạn vẫn thức à?"
+    }
+  },
   "homeHeading": "Chúng ta cùng giải quyết vấn đề gì nào?",
   "description": "Hôm nay tôi có thể giúp gì cho bạn?",
   "temporaryChat": "Trò chuyện tạm thời",

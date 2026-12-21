@@ -128,7 +128,7 @@ describe('AgentWorkspaceLayout', () => {
     media.native = false
     panelLayouts.values = []
     useArtifactStore.getState().close()
-    useWorkspacePreviewStore.getState().reset()
+    useWorkspacePreviewStore.getState().clearViews()
     useHeaderOverlay.getState().setRightOverlayButtons(0)
     useRunSettingsPanel.getState().close()
   })
@@ -853,7 +853,63 @@ describe('AgentWorkspaceLayout', () => {
     expect(useRunSettingsPanel.getState().isOpen).toBe(false)
   })
 
-  it('keeps run settings open across a thread switch while files reset', async () => {
+  it('restores the files panel and active tab per thread, respecting manual closes', async () => {
+    const workspace = {
+      primaryRoot: {
+        rootId: 'project',
+        path: '/demo',
+        name: 'Demo',
+        canEdit: false,
+      },
+      externalRoots: [],
+    }
+    const task = (threadId: string) => (
+      <AgentWorkspaceLayout
+        piAgent
+        threadId={threadId}
+        workspace={workspace}
+        onAddExternal={onAddExternal}
+        refreshKey={0}
+      >
+        Task
+      </AgentWorkspaceLayout>
+    )
+    const view = render(task('design'))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat:agentWorkspace.openFiles' })
+    )
+    const preview = useWorkspacePreviewStore.getState()
+    act(() => {
+      for (const relativePath of ['notes.md', 'src/main.ts']) {
+        preview.openFile({ rootId: 'project', rootPath: '/demo', relativePath })
+      }
+      preview.selectTab('file:project:notes.md')
+    })
+    view.rerender(task('other'))
+    await waitFor(() => expect(screen.queryByText('Files')).toBeNull())
+    expect(useWorkspacePreviewStore.getState().tabs).toHaveLength(0)
+    view.rerender(task('design'))
+    expect(await screen.findByText('Files')).toBeInTheDocument()
+    expect(useWorkspacePreviewStore.getState().tabs.map((t) => t.name)).toEqual(
+      ['notes.md', 'main.ts']
+    )
+    expect(useWorkspacePreviewStore.getState().activeTabId).toBe(
+      'file:project:notes.md'
+    )
+    act(() => preview.closeTab('file:project:notes.md'))
+    fireEvent.click(screen.getByRole('button', { name: 'Close files sidebar' }))
+    view.unmount()
+    render(task('design'))
+    expect(screen.queryByText('Files')).toBeNull()
+    expect(useWorkspacePreviewStore.getState().tabs.map((t) => t.name)).toEqual(
+      ['main.ts']
+    )
+    expect(useWorkspacePreviewStore.getState().activeTabId).toBe(
+      'file:project:src/main.ts'
+    )
+  })
+
+  it('keeps run settings global and starts a different thread with files closed', async () => {
     const { rerender } = render(
       <AgentWorkspaceLayout
         piAgent
@@ -884,8 +940,7 @@ describe('AgentWorkspaceLayout', () => {
     )
     expect(await screen.findByText('Run settings')).toBeInTheDocument()
 
-    // Files, on the other hand, close on a thread switch and hand the column
-    // back to the settings that were left open.
+    // A new conversation starts without the previous conversation’s files.
     fireEvent.click(screen.getByRole('button', { name: 'Close run settings' }))
     fireEvent.click(
       await screen.findByRole('button', {
@@ -947,7 +1002,7 @@ describe('conversation results in the workspace', () => {
   beforeEach(() => {
     seedServiceHub()
     panelLayouts.values = []
-    useWorkspacePreviewStore.getState().reset()
+    useWorkspacePreviewStore.getState().clearViews()
     useRunSettingsPanel.getState().close()
     media.desktop = true
     media.native = false
@@ -985,6 +1040,19 @@ describe('conversation results in the workspace', () => {
       await waitFor(() => expect(open()).toHaveFocus())
     }
   )
+
+  it('restores a selected result when returning after resources load', async () => {
+    const view = render(layout('first'))
+    fireEvent.click(open())
+    fireEvent.click(await screen.findByRole('button', { name: /draft.txt/ }))
+    expect(await screen.findByText('Draft text')).toBeVisible()
+    view.rerender(layout('next'))
+    expect(screen.queryByText('Draft text')).toBeNull()
+    view.rerender(layout('first', true))
+    expect(screen.queryByText('Draft text')).toBeNull()
+    view.rerender(layout('first'))
+    expect(await screen.findByText('Draft text')).toBeVisible()
+  })
 
   it('resets the panel on thread change and when the last result disappears', async () => {
     const { rerender } = render(layout('a'))

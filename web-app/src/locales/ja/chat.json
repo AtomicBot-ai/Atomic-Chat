@@ -48,6 +48,25 @@
   "welcome": "こんにちは、何かお手伝いできることはありますか？",
   "moreMessageActions": "メッセージのその他の操作",
   "confirmMessageDeletion": "このメッセージを削除しますか？この操作は取り消せません。",
+  "agentHeadings": {
+    "delegate": "<agent>エージェント</agent>にタスクを依頼",
+    "start": "<agent>エージェント</agent>は何から始めますか？",
+    "project": "<agent>エージェント</agent> · {{name}}"
+  },
+  "homeHeadings": {
+    "morning": {
+      "welcome": "おはようございます"
+    },
+    "afternoon": {
+      "welcome": "こんにちは"
+    },
+    "evening": {
+      "welcome": "こんばんは"
+    },
+    "night": {
+      "welcome": "まだ起きていますか？"
+    }
+  },
   "homeHeading": "一緒に何を解決しましょうか？",
   "description": "今日はどのようなご用件でしょうか？",
   "temporaryChat": "一時的なチャット",

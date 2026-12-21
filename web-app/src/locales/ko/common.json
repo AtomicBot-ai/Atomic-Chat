@@ -1,4 +1,5 @@
 {
+  "selectConnector": "커넥터 선택",
   "assistants": "어시스턴트",
   "hardware": "하드웨어",
   "mcp-servers": "MCP 서버",

@@ -45,19 +45,24 @@ const icons = { code: Code2, image: ImageIcon, file: FileText }
 export function ChatResultsPanel({
   resources,
   onClose,
+  selectedId,
+  onSelect,
 }: {
+  selectedId?: string
+  onSelect?: (id: string) => void
   resources: ChatResources
   onClose: () => void
 }) {
   const { t } = useTranslation('chat')
   const hub = useServiceHub()
   const fallback = resources.results.at(-1) ?? resources.inputs[0]
-  const [selectedId, setSelectedId] = useState(() => fallback?.id)
+  const [localSelection, setLocalSelection] = useState(() => fallback?.id)
+  const selection = selectedId ?? localSelection
   const [expandedId, setExpandedId] = useState<string>()
   const scrollArea = useRef<HTMLDivElement>(null)
   const selected =
-    resources.results.find((item) => item.id === selectedId) ??
-    resources.inputs.find((item) => item.id === selectedId) ??
+    resources.results.find((item) => item.id === selection) ??
+    resources.inputs.find((item) => item.id === selection) ??
     fallback
   const name = selected && (selected.name || t(`results.${selected.kind}`))
   const preview = useMemo(
@@ -82,7 +87,8 @@ export function ChatResultsPanel({
               key={resource.id}
               type="button"
               onClick={() => {
-                setSelectedId(resource.id)
+                setLocalSelection(resource.id)
+                onSelect?.(resource.id)
                 if (scrollArea.current) scrollArea.current.scrollTop = 0
               }}
               aria-pressed={resource === selected}

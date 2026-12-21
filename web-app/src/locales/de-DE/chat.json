@@ -70,6 +70,25 @@
   "welcome": "Hi, wie geht es Dir?",
   "moreMessageActions": "Weitere Nachrichtenaktionen",
   "confirmMessageDeletion": "Diese Nachricht löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+  "agentHeadings": {
+    "delegate": "Gib dem <agent>Agenten</agent> eine Aufgabe",
+    "start": "Wo soll der <agent>Agent</agent> anfangen?",
+    "project": "<agent>Agent</agent> · {{name}}"
+  },
+  "homeHeadings": {
+    "morning": {
+      "welcome": "Guten Morgen"
+    },
+    "afternoon": {
+      "welcome": "Guten Tag"
+    },
+    "evening": {
+      "welcome": "Guten Abend"
+    },
+    "night": {
+      "welcome": "Noch wach?"
+    }
+  },
   "homeHeading": "Was können wir gemeinsam lösen?",
   "description": "Wie kann ich Dir heute helfen?",
   "temporaryChat": "Temporärer Chat",

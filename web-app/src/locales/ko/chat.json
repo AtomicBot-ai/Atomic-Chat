@@ -70,6 +70,25 @@
   "welcome": "안녕하세요, 잘 지내시나요?",
   "moreMessageActions": "메시지 추가 작업",
   "confirmMessageDeletion": "이 메시지를 삭제하시겠습니까? 이 작업은 취소할 수 없습니다.",
+  "agentHeadings": {
+    "delegate": "<agent>에이전트</agent>에게 작업을 맡기세요",
+    "start": "<agent>에이전트</agent>가 무엇부터 할까요?",
+    "project": "<agent>에이전트</agent> · {{name}}"
+  },
+  "homeHeadings": {
+    "morning": {
+      "welcome": "좋은 아침이에요"
+    },
+    "afternoon": {
+      "welcome": "좋은 오후예요"
+    },
+    "evening": {
+      "welcome": "좋은 저녁이에요"
+    },
+    "night": {
+      "welcome": "아직 깨어 계신가요?"
+    }
+  },
   "homeHeading": "무엇을 함께 해결해 볼까요?",
   "description": "오늘 무엇을 도와드릴까요?",
   "temporaryChat": "임시 채팅",

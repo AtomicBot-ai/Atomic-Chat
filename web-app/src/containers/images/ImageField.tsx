@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from 'react'
+import { memo, useId, type ReactNode } from 'react'
 import { IconInfoCircle } from '@tabler/icons-react'
 
 import {
@@ -7,6 +7,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { useTranslation } from '@/i18n/react-i18next-compat'
 
 type ImageFieldProps = {
   label: ReactNode
@@ -57,14 +58,19 @@ export const ImageField = memo(function ImageField({
 
 /** The (i) beside a label. */
 export function ImageFieldHint({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
+  const descriptionId = useId()
   return (
     <Tooltip>
+      <span className="sr-only" id={descriptionId}>
+        {children}
+      </span>
       <TooltipTrigger asChild>
         <button
           type="button"
-          tabIndex={-1}
-          aria-hidden
-          className="inline-flex cursor-help text-muted-foreground/70 hover:text-foreground"
+          aria-label={t('common:navigation.help')}
+          aria-describedby={descriptionId}
+          className="inline-grid size-6 shrink-0 cursor-help place-items-center text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
         >
           <IconInfoCircle size={13} />
         </button>

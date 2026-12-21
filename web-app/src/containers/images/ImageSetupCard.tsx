@@ -80,11 +80,12 @@ export const ImageSetupCard = memo(function ImageSetupCard({
   return (
     <div
       className={cn('w-full max-w-2xl space-y-7 px-6 py-8', className)}
+      data-media-setup
       data-testid="image-setup-card"
       data-modality={modality}
     >
       <div className="flex flex-col items-center text-center">
-        <div className="mb-5 grid size-16 place-items-center rounded-2xl border bg-secondary/60 shadow-sm">
+        <div className="mb-5 grid size-16 place-items-center rounded-2xl bg-(--chat-input-fill)">
           <Icon size={32} aria-hidden />
         </div>
         <h1 className="font-studio text-3xl font-semibold tracking-tight">
@@ -135,7 +136,7 @@ export const ImageSetupCard = memo(function ImageSetupCard({
             // While installing the fill is the progress, so the button keeps
             // full strength instead of the dimmed disabled look.
             className={cn(
-              'relative flex h-auto min-h-[var(--control-height-large,2rem)] min-w-0 max-w-full w-56 overflow-hidden whitespace-normal tabular-nums',
+              'relative flex h-auto min-h-[var(--control-height-large,2rem)] min-w-0 max-w-full w-64 overflow-hidden whitespace-normal px-4 py-2 tabular-nums',
               engine.installing && 'disabled:opacity-100'
             )}
             disabled={busy !== null}
@@ -159,7 +160,7 @@ export const ImageSetupCard = memo(function ImageSetupCard({
                 )}
               >
                 <IconDownload size={17} className="shrink-0" aria-hidden />
-                {t(`${ns}:setup.card.engine`)}
+                <span>{t(`${ns}:setup.card.engine`)}</span>
               </span>
               {busy !== null && (
                 <span className="col-start-1 row-start-1 flex min-w-0 items-center gap-2">

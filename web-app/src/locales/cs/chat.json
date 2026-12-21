@@ -70,6 +70,25 @@
   "welcome": "Ahoj, jak se máte?",
   "moreMessageActions": "Další akce se zprávou",
   "confirmMessageDeletion": "Smazat tuto zprávu? Tuto akci nelze vrátit zpět.",
+  "agentHeadings": {
+    "delegate": "Zadejte <agent>agentovi</agent> úkol",
+    "start": "Kde má <agent>agent</agent> začít?",
+    "project": "<agent>Agent</agent> · {{name}}"
+  },
+  "homeHeadings": {
+    "morning": {
+      "welcome": "Dobré ráno"
+    },
+    "afternoon": {
+      "welcome": "Dobré odpoledne"
+    },
+    "evening": {
+      "welcome": "Dobrý večer"
+    },
+    "night": {
+      "welcome": "Ještě vzhůru?"
+    }
+  },
   "homeHeading": "Co spolu vyřešíme?",
   "description": "Jak vám dnes mohu pomoci?",
   "temporaryChat": "Dočasný chat",

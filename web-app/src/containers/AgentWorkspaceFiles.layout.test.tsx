@@ -62,6 +62,38 @@ beforeEach(() => {
   vi.mocked(listAgentWorkspace).mockReset()
 })
 
+it('reveals the selected file on return without loading unrelated directories', async () => {
+  const list = vi.mocked(listAgentWorkspace)
+  list.mockImplementation(async ({ relativePath }) =>
+    relativePath
+      ? [child]
+      : [...listing, { kind: 'directory', name: 'other', path: 'other' }]
+  )
+  useWorkspacePreviewStore.getState().openFile({
+    rootId: root.rootId,
+    rootPath: root.path,
+    relativePath: child.path,
+  })
+  render(
+    withTranslations(
+      <AgentWorkspaceFiles
+        {...props}
+        workspace={{ primaryRoot: root, externalRoots: [] }}
+      />
+    )
+  )
+  const file = await screen.findByRole('button', { name: 'main.ts' })
+  expect(file).toHaveAttribute('aria-current', 'true')
+  expect(screen.getByRole('button', { name: 'src' })).toHaveAttribute(
+    'aria-expanded',
+    'true'
+  )
+  expect(list.mock.calls.map(([args]) => args.relativePath)).toEqual([
+    undefined,
+    'src',
+  ])
+})
+
 it('offers to choose a folder under Project Files before the first send', () => {
   render(
     withTranslations(

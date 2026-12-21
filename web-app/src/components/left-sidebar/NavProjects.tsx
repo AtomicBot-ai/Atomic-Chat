@@ -1,6 +1,6 @@
+import { Folder } from '@/components/icons/navigation'
 import {
   ChevronRight,
-  Folder,
   FolderEditIcon,
   FolderOpenIcon,
   GripVertical,
@@ -106,7 +106,7 @@ const ProjectItem = memo(function ProjectItem({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const ProjectIcon = isOpen && threads.length ? FolderOpenIcon : Folder
-  const folderIcon = <ProjectIcon size={20} className="text-muted-foreground" />
+  const folderIcon = <ProjectIcon size={18} className="text-muted-foreground" />
   const iconClass =
     'sidebar-project-icon absolute left-0 z-10 flex h-full w-9 items-center justify-center rounded-[10px]'
   const {

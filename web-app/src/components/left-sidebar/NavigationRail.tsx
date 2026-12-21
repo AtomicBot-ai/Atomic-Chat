@@ -5,13 +5,11 @@ import {
   Bot,
   CircleHelp,
   Github,
-  House,
-  LayoutGrid,
   Mail,
   MessageCircle,
-  Monitor,
   Settings,
 } from 'lucide-react'
+import { Home, Models, Server } from '@/components/icons/navigation'
 import { IconBrandDiscord } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 import type { NavigationSection } from '@/lib/navigation'
@@ -111,7 +109,7 @@ function SectionIndicator({ index }: { index: number }) {
     >
       <span
         ref={shape}
-        className="block size-full rounded-[10px] bg-black/8 dark:bg-white/13"
+        className="block size-full rounded-[10px] bg-black/8 dark:bg-white/9"
       />
     </span>
   )
@@ -220,10 +218,7 @@ export function NavigationRail({
   return (
     <nav
       aria-label={t('common:navigation.primary')}
-      className={cn(
-        'navigation-rail relative z-40 flex w-(--navigation-rail-width) shrink-0 flex-col items-center gap-1 overflow-y-auto pt-1.5 pb-2',
-        desktop !== 'macos' && '-mt-(--window-titlebar-height)'
-      )}
+      className="navigation-rail relative z-40 -mt-(--window-titlebar-height) flex w-(--navigation-rail-width) shrink-0 flex-col items-center gap-1 overflow-y-auto pt-1.5 pb-2"
     >
       <div
         className="relative flex flex-col gap-1"
@@ -237,7 +232,7 @@ export function NavigationRail({
           'chat',
           t('chat:pi.chat'),
           project ? { to: pathname, search: projectView } : chat,
-          <House size={20} strokeWidth={1.7} />
+          <Home size={18} />
         )}
         {desktop &&
           item(
@@ -246,19 +241,23 @@ export function NavigationRail({
             project
               ? { to: pathname, search: { ...projectView, mode: 'agent' } }
               : agent,
-            <Bot size={20} strokeWidth={1.7} />
+            <Bot
+              size={18}
+              viewBox="-1.3333 -1.3333 26.6667 26.6667"
+              strokeWidth={1.8}
+            />
           )}
         {item(
           'server',
           t('common:navigation.server'),
           { to: route.api.index },
-          <Monitor size={20} strokeWidth={1.7} />
+          <Server size={18} />
         )}
         {item(
           'models',
           t('common:navigation.modelsHub'),
           { to: route.hub.index },
-          <LayoutGrid size={20} strokeWidth={1.7} />
+          <Models size={18} />
         )}
       </div>
       <div className="mt-auto flex flex-col gap-1 [&>a]:size-8 [&>button]:size-8">

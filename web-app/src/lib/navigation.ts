@@ -11,8 +11,8 @@ export type NavigationSection =
 
 /** The icon rail's width, in CSS px. */
 export const NAVIGATION_RAIL_WIDTH = 52
-/** The title bar row above the rail and the sidebar, in CSS px. */
-export const WINDOW_TITLEBAR_HEIGHT = 42
+/** The toolbar row beside the rail and above the sidebar, in CSS px. */
+export const WINDOW_TITLEBAR_HEIGHT = 48
 /**
  * The narrowest the page may get beside the docked sidebar, in CSS px
  * (Tailwind's `md`). The sidebar narrows to keep it; once even its minimum

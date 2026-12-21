@@ -71,7 +71,7 @@ export const VideoGalleryGrid = memo(function VideoGalleryGrid({
         {pending && (
           <button
             type="button"
-            className="min-w-0 cursor-pointer rounded-lg outline-none hover:ring-2 hover:ring-border focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-w-0 cursor-pointer rounded-lg outline-none transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             aria-label={t('videos:progress.generatingVideo')}
             aria-pressed={pendingSelected}
             data-testid="gallery-pending-0"

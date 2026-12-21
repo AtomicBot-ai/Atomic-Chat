@@ -379,8 +379,8 @@
     animation: none;
   }
 }
-/* The window title bar is its own row above the navigation rail and the
- * contextual sidebar, so every full-height surface inside the shell is the
+/* The toolbar sits beside the full-height rail, above the contextual
+ * sidebar and page. The content height inside the shell is the
  * viewport minus that row. Pages size themselves with `h-svh`; remapping it
  * here keeps them from running under the title bar without touching each one. */
 .app-shell {

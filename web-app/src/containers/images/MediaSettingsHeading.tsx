@@ -38,6 +38,7 @@ export const MediaSettingsHeading = memo(function MediaSettingsHeading({
   return (
     <div
       className="flex min-h-6 items-center justify-between gap-3 border-t border-border/60 pt-3 pl-2"
+      data-media-settings-heading
       data-testid={`${testIdPrefix}-settings-heading`}
     >
       <h3 className="min-w-0 truncate text-xs font-medium">{label}</h3>

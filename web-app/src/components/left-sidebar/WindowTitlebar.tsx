@@ -1,8 +1,8 @@
 import { useNavigate } from '@tanstack/react-router'
-import { Search, SquarePen } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { NewChat, Search } from '@/components/icons/navigation'
 import { ShortcutAction } from '@/lib/shortcuts'
 import { shortcutKeys } from '@/lib/shortcuts/display'
+import { useHeaderOverlay } from '@/stores/header-overlay-store'
 import { useSearchDialog } from '@/hooks/useSearchDialog'
 import { currentDesktopPlatform } from '@/constants/integrations'
 import { startNewChat, useChatMode } from '@/lib/pi/navigation'
@@ -18,15 +18,7 @@ import type { NavigationSection } from '@/lib/navigation'
 const titleButton =
   'flex size-8 shrink-0 items-center justify-center rounded-[10px] text-muted-foreground hover:bg-sidebar-foreground/8! hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
-/**
- * The window controls above the contextual sidebar.
- *
- * On macOS the window uses `titleBarStyle: "Overlay"`, so the native
- * traffic lights are painted into this row (`trafficLightPosition` in
- * `src-tauri/tauri.macos.conf.json` centres them on it) and the row is the
- * window's drag region. Elsewhere the native title bar sits above it and the
- * row only carries the sidebar controls.
- */
+/** Sidebar controls below the native window title bar. */
 export function WindowTitlebar({
   section,
   onSearch,
@@ -37,21 +29,19 @@ export function WindowTitlebar({
   const { t } = useTranslation()
   const mode = useChatMode((s) => s.mode)
   const searchOpen = useSearchDialog((state) => state.open)
+  const setFilesToggleHost = useHeaderOverlay(
+    (state) => state.setFilesToggleHost
+  )
   const navigate = useNavigate()
-  const { open, openMobile, isMobile } = useSidebar()
+  const { open, openMobile, isMobile, compact } = useSidebar()
   const macOS = currentDesktopPlatform() === 'macos'
   const collapsed = isMobile ? !openMobile : !open
 
   return (
     <div
       data-window-titlebar
-      className={cn(
-        'fixed right-0 top-0 z-40 flex h-(--window-titlebar-height) items-center gap-1.5 pr-3',
-        // Clear the native traffic lights (x=20, three 12px buttons).
-        macOS
-          ? 'left-0 pl-[84px]'
-          : 'left-(--navigation-rail-width) pl-2.5 pt-1.5'
-      )}
+      data-docked={(open && !isMobile && !compact) || undefined}
+      className="fixed top-0 right-0 left-(--navigation-rail-width) z-40 flex h-(--window-titlebar-height) items-center gap-1.5 pr-3 pl-2.5"
       // SidebarTrigger and the new-chat control are <button>s, which Tauri's
       // drag handler leaves clickable.
       {...(macOS ? { 'data-tauri-drag-region': true } : {})}
@@ -79,7 +69,7 @@ export function WindowTitlebar({
               onClick={onSearch}
               className={titleButton}
             >
-              <Search size={18} />
+              <Search size={16} />
             </button>
           </TooltipTrigger>
           <TooltipContent side="bottom">
@@ -101,7 +91,7 @@ export function WindowTitlebar({
               onClick={() => navigate({ to: startNewChat() })}
               className={titleButton}
             >
-              <SquarePen size={18} strokeWidth={1.7} />
+              <NewChat size={16} />
             </button>
           </TooltipTrigger>
           <TooltipContent side="bottom">
@@ -109,11 +99,14 @@ export function WindowTitlebar({
           </TooltipContent>
         </Tooltip>
       )}
-      {IS_WINDOWS && (
-        <span className="ml-auto text-[10px] font-medium text-muted-foreground">
-          v{VERSION}
-        </span>
-      )}
+      <div className="ml-auto flex items-center gap-2">
+        {IS_WINDOWS && (
+          <span className="text-[10px] font-medium text-muted-foreground">
+            v{VERSION}
+          </span>
+        )}
+        <div ref={setFilesToggleHost} className="empty:hidden" />
+      </div>
     </div>
   )
 }

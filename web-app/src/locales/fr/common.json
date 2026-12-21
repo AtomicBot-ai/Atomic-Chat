@@ -1,4 +1,5 @@
 {
+  "selectConnector": "Choisir un connecteur",
   "resources": {
     "title": "Ressources système",
     "systemWide": "Utilisation sur l’ensemble de l’ordinateur",

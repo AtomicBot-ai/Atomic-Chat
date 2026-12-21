@@ -28,7 +28,7 @@ import { ModelSettingsList } from '@/containers/ModelSetting'
 import { getModelSettingEntries } from '@/lib/model-setting-entries'
 import { ParametersSection } from '@/containers/ParametersSection'
 import AddEditAssistant from '@/containers/dialogs/AddEditAssistant'
-import { useAssistant, defaultAssistant } from '@/hooks/useAssistant'
+import { useAssistant } from '@/hooks/useAssistant'
 import { useEffectiveAssistant } from '@/hooks/useEffectiveAssistant'
 import {
   formatContextSize,
@@ -50,15 +50,12 @@ type RunSettingsPanelProps = {
 }
 
 function SettingsAvatar({ assistant }: { assistant: Assistant }) {
-  const useLogo =
-    assistant.id === defaultAssistant.id &&
-    assistant.avatar === defaultAssistant.avatar
   return (
     <span aria-hidden className="grid shrink-0 place-items-center">
       <AvatarEmoji
-        avatar={useLogo ? '/images/chat-logo.svg' : assistant.avatar}
+        avatar={assistant.avatar}
         name={assistant.name}
-        imageClassName={cn('size-4 object-contain', useLogo && 'dark:invert')}
+        imageClassName="size-4 object-contain"
         textClassName="text-sm"
       />
     </span>
