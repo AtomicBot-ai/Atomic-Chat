@@ -39,13 +39,15 @@ import { ScheduleDialogContent } from './shared'
 import { stateOf, useLabels } from './use-schedule'
 import { TaskEditor, type EditorProps } from './TaskEditor'
 
+type EditMode = 'edit' | 'duplicate' | 'advanced'
+
 function Actions({
   task,
   edit,
   remove,
 }: {
   task: Task
-  edit: (dup: boolean) => void
+  edit: (mode: EditMode) => void
   remove: () => void
 }) {
   const { label: l } = useLabels()
@@ -76,7 +78,7 @@ function Actions({
           <Play />
           {l('run')}
         </DropdownMenuItem>
-        <DropdownMenuItem disabled={!!run} onSelect={() => edit(false)}>
+        <DropdownMenuItem disabled={!!run} onSelect={() => edit('edit')}>
           <Pencil />
           {l('edit')}
         </DropdownMenuItem>
@@ -90,7 +92,7 @@ function Actions({
             {l(task.paused ? 'resume' : 'pause')}
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem onSelect={() => edit(true)}>
+        <DropdownMenuItem onSelect={() => edit('duplicate')}>
           <Copy />
           {l('duplicate')}
         </DropdownMenuItem>
@@ -115,7 +117,7 @@ export function TaskDetails({
 }: {
   task: Task
   close: () => void
-  edit: (dup: boolean) => void
+  edit: (mode: EditMode) => void
   remove: () => void
 }) {
   const { label: l, stamp, summary } = useLabels()
@@ -166,9 +168,17 @@ export function TaskDetails({
           <Button
             variant="secondary"
             disabled={!!pending(task)}
-            onClick={() => edit(false)}
+            onClick={() => edit('edit')}
           >
             {l('edit')}
+          </Button>
+          <Button
+            variant="secondary"
+            className="max-w-full"
+            disabled={!!pending(task)}
+            onClick={() => edit('advanced')}
+          >
+            <span className="truncate">{l('advanced')}</span>
           </Button>
           <Actions task={task} edit={edit} remove={remove} />
         </div>
@@ -245,9 +255,13 @@ export function ScheduledPage() {
     .sort((a, b) => (a.next ?? Infinity) - (b.next ?? Infinity))
   const controls = (t: Task) => ({
     task: t,
-    edit: (dup: boolean) => {
+    edit: (mode: EditMode) => {
       show('')
-      setEditor({ initial: t.draft, ...(!dup && targetOf(t)) })
+      setEditor({
+        initial: t.draft,
+        ...(mode !== 'duplicate' && targetOf(t)),
+        openAdvanced: mode === 'advanced',
+      })
     },
     remove: () => {
       show('')

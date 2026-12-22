@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ChevronDown, RoundedFolder } from '@/components/icons/setup'
 import { X } from '@/components/icons/downloads'
 import { Scheduled } from '@/components/icons/Scheduled'
@@ -35,6 +35,7 @@ export type EditorProps = {
   taskId?: string
   revision?: number
   receipt?: string
+  openAdvanced?: boolean
 }
 
 export function TaskEditor({
@@ -43,9 +44,11 @@ export function TaskEditor({
   taskId,
   revision,
   receipt,
+  openAdvanced = false,
 }: EditorProps) {
   const [d, set] = useState(initial)
-  const [advanced, expand] = useState(!initial.model)
+  const [advanced, expand] = useState(openAdvanced || !initial.model)
+  const advancedButton = useRef<HTMLButtonElement>(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const { label: l, stamp, day } = useLabels()
@@ -131,7 +134,15 @@ export function TaskEditor({
         if (!v && !saving) close()
       }}
     >
-      <ScheduleDialogContent className="!max-w-[min(600px,calc(100vw-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-0 gap-0">
+      <ScheduleDialogContent
+        className="!max-w-[min(600px,calc(100vw-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-0 gap-0"
+        onOpenAutoFocus={(event) => {
+          if (!openAdvanced || !advancedButton.current) return
+          event.preventDefault()
+          advancedButton.current.focus({ preventScroll: true })
+          advancedButton.current.scrollIntoView({ block: 'start' })
+        }}
+      >
         <DialogTitle className="management-title flex items-center gap-2 pl-6 pr-14 pt-5 pb-4">
           <Scheduled size={21} className="shrink-0" />
           {taskId ? l('edit') + ' · ' + l('task') : l('when')}
@@ -146,7 +157,7 @@ export function TaskEditor({
               className="w-full min-w-0 px-4 pt-2.5 pb-2 bg-transparent font-medium rounded-xl placeholder:text-muted-foreground"
             />
             <Textarea
-              autoFocus
+              autoFocus={!openAdvanced}
               aria-label={l('prompt')}
               placeholder={l('prompt')}
               value={d.prompt}
@@ -256,6 +267,7 @@ export function TaskEditor({
             </Row>
           </div>
           <Button
+            ref={advancedButton}
             variant="ghost"
             className="w-full justify-between px-1 text-muted-foreground"
             aria-expanded={advanced}
@@ -378,18 +390,12 @@ export function TaskEditor({
               </Row>
             </div>
           )}
-          <p className="text-xs text-muted-foreground">
-            {l('local')} {l('catchUp')}
-          </p>
         </div>
         <div className="px-6 py-4 min-w-0 max-h-[35vh] overflow-y-auto space-y-2">
           {error && (
             <p role="alert" className="wrap-anywhere text-destructive text-sm">
               {error}
             </p>
-          )}
-          {d.auto && (
-            <p className="text-xs text-muted-foreground">{l('autoHint')}</p>
           )}
           <div className="flex gap-2 items-center flex-wrap">
             <div className="mr-auto min-w-0 flex-1 basis-44 text-xs text-muted-foreground">

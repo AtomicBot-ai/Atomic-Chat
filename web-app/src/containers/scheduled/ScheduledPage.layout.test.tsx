@@ -207,6 +207,11 @@ for (const width of [1024, 1280])
           )
           fireEvent.click(screen.getByRole('button', { name: 'Add' }))
           const dialog = await screen.findByRole('dialog')
+          for (const key of ['local', 'catchUp', 'autoHint']) {
+            expect(dialog).not.toHaveTextContent(
+              i18n.t('chat:scheduled.' + key)
+            )
+          }
           fireEvent.click(
             screen.getByRole('button', { name: 'Advanced settings' })
           )
@@ -350,6 +355,54 @@ it('keeps task actions accessible when the list stacks and the filter changes', 
   expectNoHorizontalOverflow(details)
   expect(within(details).getByRole('button', { name: 'Run now' })).toBeVisible()
 })
+
+it.each([
+  ['13px', 'light'],
+  ['20px', 'dark'],
+] as const)(
+  'opens advanced settings in view from a paused task at %s in %s mode',
+  async (size, theme) => {
+    await page.viewport(1024, 720)
+    setFontSize(size)
+    setTheme(theme)
+    const task = {
+      id: 'paused',
+      revision: 3,
+      next: null,
+      draft,
+      paused: true,
+      runs: [],
+    }
+    useSchedules.setState({ loaded: true, tasks: [task] })
+    vi.mocked(schedules).mockClear()
+    render(withTranslations(<ScheduledPage />))
+    fireEvent.click(screen.getByText(draft.title))
+    const details = await screen.findByRole('dialog')
+    await act(async () => {
+      await settle(details)
+    })
+    expectNoHorizontalOverflow(details)
+    const name = 'Advanced settings'
+    fireEvent.click(within(details).getByRole('button', { name }))
+    const heading = await screen.findByRole('button', { name, expanded: true })
+    const editor = screen.getByRole('dialog')
+    await act(async () => {
+      await settle(editor)
+    })
+    expectNoHorizontalOverflow(editor)
+    expect(heading).toHaveFocus()
+    const body = heading.parentElement!.getBoundingClientRect()
+    expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      body.top - 1
+    )
+    expect(
+      within(editor).getByText('Model').getBoundingClientRect().bottom
+    ).toBeLessThanOrEqual(body.bottom)
+    expect(within(editor).getByLabelText('Task name')).toHaveValue(draft.title)
+    expect(within(editor).getByRole('button', { name: 'Save' })).toBeVisible()
+    expect(schedules).not.toHaveBeenCalled()
+  }
+)
 
 it('fits translated task controls and the time zone menu at Extra Large', async () => {
   await page.viewport(1024, 720)
