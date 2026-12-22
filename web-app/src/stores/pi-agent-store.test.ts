@@ -63,7 +63,9 @@ vi.mock('@/services/pi-agent/tauri', () => ({
   splashAgentCapabilities: vi.fn(),
   servedSessionWindow: vi.fn(),
 }))
-const { threads } = vi.hoisted(() => ({
+const { threads, fetchMessages, modifyMessage } = vi.hoisted(() => ({
+  fetchMessages: vi.fn(),
+  modifyMessage: vi.fn(),
   threads: { task: { metadata: { agent: { cwd: '/work' } } } } as Record<
     string,
     Thread
@@ -74,9 +76,9 @@ vi.mock('@/hooks/useServiceHub', () => ({
     models: () => ({ getActiveModels, startModel }),
     diffusion: () => ({ isSupported: () => false }),
     messages: () => ({
-      fetchMessages: async () => [],
+      fetchMessages,
       createMessage: async () => {},
-      modifyMessage: async () => {},
+      modifyMessage,
     }),
   }),
 }))
@@ -136,6 +138,7 @@ vi.mock('@/lib/model-sampling', () => ({ modelSamplingParams: () => ({}) }))
 
 beforeEach(() => {
   vi.resetAllMocks()
+  fetchMessages.mockResolvedValue([])
   vi.mocked(invoke).mockResolvedValue([])
   useAgentMode.getState().clearAll()
   resetModelLifecycleForTests()
@@ -159,6 +162,52 @@ beforeEach(() => {
       ? { entries: [] }
       : { commands: [], thinkingLevel: 'off' }
   )
+})
+
+it('resumes imported text on the first follow-up without rewriting the transcript', async () => {
+  const id = 'agent-codex-example'
+  const agent = { cwd: '', sessionFile: 'saved.jsonl' }
+  threads[id] = {
+    id,
+    title: 'Imported',
+    updated: 1,
+    metadata: { kind: 'agent', importedFrom: 'codex', agent },
+  }
+  const entries = ['user', 'assistant'].map((role, timestamp) => ({
+    id: role,
+    type: 'message',
+    message: {
+      role,
+      timestamp,
+      content: [{ type: 'text', text: role + ' text' }],
+    },
+  }))
+  fetchMessages.mockResolvedValueOnce(
+    entries.map(({ id, message }) => ({
+      id,
+      role: message.role,
+      created_at: message.timestamp,
+      content: [{ type: 'text', text: { value: message.content[0].text } }],
+    }))
+  )
+  vi.mocked(attachPi).mockResolvedValue(true)
+  vi.mocked(callPi).mockImplementation(async (_, command) =>
+    command === 'get_entries'
+      ? { entries }
+      : { commands: [], thinkingLevel: 'off' }
+  )
+  await reconnectAgent(id)
+  expect(usePiStore.getState().threads[id].messages.map((m) => m.id)).toEqual([
+    'user',
+    'assistant',
+  ])
+  expect(modifyMessage).not.toHaveBeenCalled()
+  await sendAgent(id, 'Continue', undefined, (key) => key)
+  expect(startPi).toHaveBeenCalledWith(
+    expect.objectContaining({ threadId: id, ...agent }),
+    expect.any(Function)
+  )
+  delete threads[id]
 })
 
 it('remembers an answered written question even if the saved transcript still ends at that question', async () => {

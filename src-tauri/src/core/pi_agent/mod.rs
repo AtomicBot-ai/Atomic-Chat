@@ -2,6 +2,7 @@ mod bridge;
 mod child_tree;
 mod clone_task;
 mod context;
+pub(crate) mod imported_session;
 #[cfg(test)]
 mod integration_tests;
 mod journal;

@@ -20,6 +20,10 @@ type ThreadState = {
   currentThreadId?: string
   getCurrentThread: () => Thread | undefined
   addPersistedThread: (thread: Thread) => void
+  addPersistedThreads: (
+    threads: Thread[],
+    organized?: Record<string, NonNullable<Thread['metadata']>['project']>
+  ) => void
   setThreads: (threads: Thread[]) => void
   getFavoriteThreads: () => Thread[]
   getThreadById: (threadId: string) => Thread | undefined
@@ -107,9 +111,19 @@ const cleanupVectorDB = async (threadId: string) => {
 export const useThreads = create<ThreadState>()((set, get) => ({
   threads: {},
   searchIndex: null,
-  addPersistedThread: (thread) =>
+  addPersistedThread: (thread) => get().addPersistedThreads([thread]),
+  addPersistedThreads: (incoming, organized = {}) =>
     set((state) => {
-      const threads = { [thread.id]: thread, ...state.threads }
+      const threads = {
+        ...Object.fromEntries(incoming.map((thread) => [thread.id, thread])),
+        ...state.threads,
+      }
+      for (const [id, project] of Object.entries(organized)) {
+        const thread = threads[id]
+        if (thread && !thread.metadata?.project && project) {
+          threads[id] = { ...thread, metadata: { ...thread.metadata, project } }
+        }
+      }
       return { threads, searchIndex: buildSearchIndex(threads) }
     }),
   setThreads: (threads) => {

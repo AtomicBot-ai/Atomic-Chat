@@ -19,6 +19,7 @@ export const route = {
     about: '/settings/about',
     connections: '/settings/connections',
     attachments: '/settings/attachments',
+    chatHistory: '/settings/chat-history',
     voice: '/settings/voice',
     media: '/settings/media',
     interface: '/settings/interface',

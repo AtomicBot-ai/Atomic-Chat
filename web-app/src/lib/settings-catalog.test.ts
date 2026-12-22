@@ -11,6 +11,7 @@ import i18n from '@/i18n/setup'
 
 vi.mock('@/lib/platform/const', () => ({
   PlatformFeatures: {
+    systemIntegrations: true,
     voiceInput: true,
     mediaGeneration: true,
     hardwareMonitoring: true,
@@ -21,6 +22,15 @@ vi.mock('@/lib/platform/const', () => ({
 }))
 
 describe('settings discovery', () => {
+  it.each(['Import chat history', 'Codex', 'Claude Code', 'импорт'])(
+    'finds %s under Conversations',
+    (query) => {
+      expect(searchSettings(query, i18n.t)[0]?.entry).toMatchObject({
+        path: '/settings/chat-history',
+        group: 'conversation',
+      })
+    }
+  )
   it('searches actual preferences rather than only category labels', () => {
     const results = searchSettings('Font Size', i18n.t)
     expect(

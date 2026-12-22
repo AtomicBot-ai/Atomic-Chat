@@ -98,6 +98,7 @@ import {
   groupPiSteps,
   historyFromEntries,
   keepPiPartial,
+  messageToUi,
   piInterruption,
   type PiInterruption,
   piMessageTimestamp,
@@ -346,8 +347,28 @@ export async function openAgentHistory(id: string) {
       false
     )
   }
-  if (!persisted.has(id))
-    persisted.set(id, new Map(rows.map((row) => [row.id, ''])))
+  if (!persisted.has(id)) {
+    const imported = useThreads.getState().threads[id]?.metadata?.importedFrom
+    // Both stores were seeded with identical text. Rewriting the whole JSONL
+    // file once per unchanged row makes the first follow-up quadratic.
+    const signatures = new Map<string, string>()
+    for (const row of rows) {
+      const part = imported && row.content?.length === 1 ? row.content[0] : undefined
+      const message =
+        part?.type === 'text' && part.text
+          ? messageToUi(
+              {
+                role: row.role,
+                timestamp: row.created_at,
+                content: part.text.value,
+              },
+              row.id
+            )
+          : undefined
+      signatures.set(row.id, message ? JSON.stringify(message) : '')
+    }
+    persisted.set(id, signatures)
+  }
 }
 
 /** A numeric step is a local transcript turn, like a schedule card. Never

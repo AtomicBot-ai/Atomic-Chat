@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-622 records, 2026-05-19 → 2026-12-21.
+626 records, 2026-05-19 → 2026-12-22.
 
 ---
 
@@ -78,7 +78,15 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-09-10** — [Pin the text encoder to CPU under Metal, and restart on the CPU backend after a ggml abort](2026-09-10-pin-the-text-encoder-to-cpu-under-metal-and-restart-on-cpu-after-a-ggml-abort.md)
 - **2026-09-10** — [Curate the diffusion model catalog in atomic-chat-conf](2026-09-10-curate-the-diffusion-model-catalog-in-atomic-chat-conf.md)
 
-## Launch page & external coding agents (21)
+## Launch page & external coding agents (25)
+
+- **2026-12-22** — [Import external conversations only into Agent](2026-12-22-agent-only-history-import.md)
+
+- **2026-12-22** — [Resume imported conversations in Agent](2026-12-22-resume-imported-conversations-in-agent.md)
+
+- **2026-12-22** — [Group imported chats by working folder](2026-12-22-import-agent-projects.md)
+
+- **2026-12-22** — [Import local agent conversations as ordinary chats](2026-12-22-import-local-agent-chats.md)
 
 - **2026-10-28** — [Propagate current credentials through each external agent's native configuration](2026-10-28-propagate-current-credentials-to-external-agents.md)
 

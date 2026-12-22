@@ -8,6 +8,7 @@ import {
   AppWindow,
   Keyboard,
   MessageCircleMore,
+  History,
   FileText,
   Mic,
   Image,
@@ -109,6 +110,15 @@ const categories: SettingsEntry[] = [
       'settings:general.thinkingEffort',
       'assistants:defaultAssistantSection',
     ],
+  },
+  {
+    path: route.settings.chatHistory,
+    feature: PlatformFeature.SYSTEM_INTEGRATIONS,
+    label: 'common:settingsWindow.chatHistory',
+    Icon: History,
+    group: 'conversation',
+    aliases: 'import chat history projects codex claude code',
+    settings: ['settings:agentHistory.title'],
   },
   {
     path: '/settings/attachments',

@@ -43,6 +43,7 @@ import { Route as SettingsHardwareRouteImport } from './routes/settings/hardware
 import { Route as SettingsGeneralRouteImport } from './routes/settings/general'
 import { Route as SettingsExtensionsRouteImport } from './routes/settings/extensions'
 import { Route as SettingsConnectionsRouteImport } from './routes/settings/connections'
+import { Route as SettingsChatHistoryRouteImport } from './routes/settings/chat-history'
 import { Route as SettingsAttachmentsRouteImport } from './routes/settings/attachments'
 import { Route as SettingsAssistantRouteImport } from './routes/settings/assistant'
 import { Route as SettingsAccountRouteImport } from './routes/settings/account'
@@ -231,6 +232,11 @@ const SettingsConnectionsRoute = SettingsConnectionsRouteImport.update({
   path: '/settings/connections',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsChatHistoryRoute = SettingsChatHistoryRouteImport.update({
+  id: '/settings/chat-history',
+  path: '/settings/chat-history',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsAttachmentsRoute = SettingsAttachmentsRouteImport.update({
   id: '/settings/attachments',
   path: '/settings/attachments',
@@ -338,6 +344,7 @@ export interface FileRoutesByFullPath {
   '/settings/account': typeof SettingsAccountRouteWithChildren
   '/settings/assistant': typeof SettingsAssistantRoute
   '/settings/attachments': typeof SettingsAttachmentsRoute
+  '/settings/chat-history': typeof SettingsChatHistoryRoute
   '/settings/connections': typeof SettingsConnectionsRoute
   '/settings/extensions': typeof SettingsExtensionsRoute
   '/settings/general': typeof SettingsGeneralRoute
@@ -390,6 +397,7 @@ export interface FileRoutesByTo {
   '/settings/about': typeof SettingsAboutRoute
   '/settings/assistant': typeof SettingsAssistantRoute
   '/settings/attachments': typeof SettingsAttachmentsRoute
+  '/settings/chat-history': typeof SettingsChatHistoryRoute
   '/settings/connections': typeof SettingsConnectionsRoute
   '/settings/extensions': typeof SettingsExtensionsRoute
   '/settings/general': typeof SettingsGeneralRoute
@@ -444,6 +452,7 @@ export interface FileRoutesById {
   '/settings/account': typeof SettingsAccountRouteWithChildren
   '/settings/assistant': typeof SettingsAssistantRoute
   '/settings/attachments': typeof SettingsAttachmentsRoute
+  '/settings/chat-history': typeof SettingsChatHistoryRoute
   '/settings/connections': typeof SettingsConnectionsRoute
   '/settings/extensions': typeof SettingsExtensionsRoute
   '/settings/general': typeof SettingsGeneralRoute
@@ -499,6 +508,7 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/assistant'
     | '/settings/attachments'
+    | '/settings/chat-history'
     | '/settings/connections'
     | '/settings/extensions'
     | '/settings/general'
@@ -551,6 +561,7 @@ export interface FileRouteTypes {
     | '/settings/about'
     | '/settings/assistant'
     | '/settings/attachments'
+    | '/settings/chat-history'
     | '/settings/connections'
     | '/settings/extensions'
     | '/settings/general'
@@ -604,6 +615,7 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/assistant'
     | '/settings/attachments'
+    | '/settings/chat-history'
     | '/settings/connections'
     | '/settings/extensions'
     | '/settings/general'
@@ -658,6 +670,7 @@ export interface RootRouteChildren {
   SettingsAccountRoute: typeof SettingsAccountRouteWithChildren
   SettingsAssistantRoute: typeof SettingsAssistantRoute
   SettingsAttachmentsRoute: typeof SettingsAttachmentsRoute
+  SettingsChatHistoryRoute: typeof SettingsChatHistoryRoute
   SettingsConnectionsRoute: typeof SettingsConnectionsRoute
   SettingsExtensionsRoute: typeof SettingsExtensionsRoute
   SettingsGeneralRoute: typeof SettingsGeneralRoute
@@ -930,6 +943,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsConnectionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/chat-history': {
+      id: '/settings/chat-history'
+      path: '/settings/chat-history'
+      fullPath: '/settings/chat-history'
+      preLoaderRoute: typeof SettingsChatHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/attachments': {
       id: '/settings/attachments'
       path: '/settings/attachments'
@@ -1086,6 +1106,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsAccountRoute: SettingsAccountRouteWithChildren,
   SettingsAssistantRoute: SettingsAssistantRoute,
   SettingsAttachmentsRoute: SettingsAttachmentsRoute,
+  SettingsChatHistoryRoute: SettingsChatHistoryRoute,
   SettingsConnectionsRoute: SettingsConnectionsRoute,
   SettingsExtensionsRoute: SettingsExtensionsRoute,
   SettingsGeneralRoute: SettingsGeneralRoute,

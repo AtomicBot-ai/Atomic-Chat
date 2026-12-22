@@ -1,0 +1,381 @@
+import { useEffect, useId, useState } from 'react'
+import { invoke } from '@tauri-apps/api/core'
+import { ChevronRight } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+import { getServiceHub } from '@/hooks/useServiceHub'
+import { useThreadManagementStore } from '@/hooks/useThreadManagement'
+import { useThreads } from '@/hooks/useThreads'
+import { useTranslation } from '@/i18n/react-i18next-compat'
+import { AgentIcon } from './AgentIcon'
+import { Card } from './Card'
+
+const agents = {
+  codex: { id: 'codex', name: 'Codex' },
+  claude: { id: 'claude-code', name: 'Claude Code' },
+}
+type Source = keyof typeof agents
+type Workspace = { key: string; name: string; path: string }
+type Preview = {
+  id: string
+  imported: boolean
+  title: string
+  updated: number
+  workspace?: Workspace | null
+}
+type Destination = NonNullable<NonNullable<Thread['metadata']>['project']>
+type Listing = { chats: Preview[]; failed: number }
+type Report = {
+  threads: Thread[]
+  organized: string[]
+  skipped: number
+  failed: number
+}
+
+async function prepareProjects(chats: Preview[]) {
+  const workspaces = chats.flatMap(({ workspace }) =>
+    workspace ? [workspace] : []
+  )
+  if (!workspaces.length) return undefined
+  const folders = await getServiceHub()
+    .projects()
+    .ensureImportedProjects(workspaces)
+  useThreadManagementStore.getState().setFolders(folders)
+  const byKey = new Map(
+    folders.map((folder) => [folder.importedWorkspace, folder])
+  )
+  const projects: Record<string, Destination> = {}
+  for (const chat of chats) {
+    if (!chat.workspace) continue
+    const folder = byKey.get(chat.workspace.key)
+    if (!folder) throw new Error('Missing import destination')
+    const { id, name, updated_at } = folder
+    projects[chat.id] = { id, name, updated_at }
+  }
+  return projects
+}
+
+export default function AgentHistoryCard() {
+  const { t } = useTranslation()
+  const [source, setSource] = useState<Source>()
+  return (
+    <Card grouped title={t('settings:agentHistory.title')}>
+      {(Object.keys(agents) as Source[]).map((id) => (
+        <button
+          key={id}
+          type="button"
+          data-card-row
+          aria-haspopup="dialog"
+          className="group flex w-full items-center gap-3 text-left text-foreground cursor-pointer hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-ring"
+          onClick={() => setSource(id)}
+        >
+          <div aria-hidden="true">
+            <AgentIcon agent={agents[id]} />
+          </div>
+          <span className="min-w-0 flex-1 truncate">{agents[id].name}</span>
+          <ChevronRight
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
+          />
+        </button>
+      ))}
+      {source && (
+        <HistoryDialog source={source} close={() => setSource(undefined)} />
+      )}
+    </Card>
+  )
+}
+
+function HistoryDialog({
+  source,
+  close,
+}: {
+  source: Source
+  close: () => void
+}) {
+  const { t, i18n } = useTranslation()
+  const descriptionId = useId()
+  const [listing, setListing] = useState<Listing>()
+  const [error, setError] = useState(false)
+  const [query, setQuery] = useState('')
+  const [selected, setSelected] = useState(new Set<string>())
+  const [busy, setBusy] = useState(false)
+  const [includeProjects, setIncludeProjects] = useState(true)
+  const threadsById = useThreads((state) => state.threads)
+  const agent = agents[source].name
+
+  useEffect(() => {
+    let active = true
+    invoke<Listing>('list_agent_chats', { source }).then(
+      (result) => {
+        if (active) setListing(result)
+      },
+      () => {
+        if (active) setError(true)
+      }
+    )
+    return () => {
+      active = false
+    }
+  }, [source])
+
+  const search = query.trim().toLocaleLowerCase()
+  const hasProjects = listing?.chats.some((chat) => chat.workspace)
+  const canSelect = (chat: Preview) => {
+    if (!chat.imported) return true
+    const metadata = threadsById[chat.id]?.metadata
+    return Boolean(
+      includeProjects &&
+        chat.workspace &&
+        metadata?.kind === 'agent' &&
+        metadata.importedFrom === source &&
+        !metadata.project
+    )
+  }
+  const visible =
+    listing?.chats.filter(
+      (chat) =>
+        chat.title.toLocaleLowerCase().includes(search) ||
+        chat.workspace?.path.toLocaleLowerCase().includes(search)
+    ) ?? []
+  const groups = new Map<string, Preview[]>()
+  for (const chat of visible) {
+    const key = chat.workspace?.key ?? ''
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key)!.push(chat)
+  }
+  const available = visible.filter(canSelect)
+  const chosen =
+    listing?.chats.filter((chat) => selected.has(chat.id) && canSelect(chat)) ??
+    []
+  const all =
+    available.length > 0 && available.every(({ id }) => selected.has(id))
+  const toggle = (chats: Preview[], checked: boolean) => {
+    const next = new Set(selected)
+    for (const { id } of chats) {
+      if (checked) next.add(id)
+      else next.delete(id)
+    }
+    setSelected(next)
+  }
+
+  const submit = async () => {
+    setBusy(true)
+    try {
+      const projects = includeProjects
+        ? await prepareProjects(chosen)
+        : undefined
+      const {
+        threads,
+        failed,
+        skipped,
+        organized = [],
+      } = await invoke<Report>('import_agent_chats', {
+        source,
+        ids: chosen.map(({ id }) => id),
+        ...(projects && { projects }),
+      })
+      if (threads.length || organized.length) {
+        useThreads
+          .getState()
+          .addPersistedThreads(
+            threads,
+            Object.fromEntries(organized.map((id) => [id, projects?.[id]]))
+          )
+      }
+      const message = t(
+        organized.length
+          ? 'settings:agentHistory.organizedResult'
+          : 'settings:agentHistory.result',
+        {
+          organized: organized.length,
+          added: threads.length,
+          failed,
+          skipped,
+        }
+      )
+      if (failed) toast.warning(message)
+      else toast.success(message)
+      close()
+    } catch {
+      toast.error(t('settings:agentHistory.error'))
+      setBusy(false)
+    }
+  }
+
+  const status = error
+    ? t('settings:agentHistory.readError')
+    : !listing
+      ? t('settings:agentHistory.loading')
+      : !listing.chats.length
+        ? t('settings:agentHistory.empty', { agent })
+        : !visible.length
+          ? t('settings:agentHistory.noMatches')
+          : undefined
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !busy) close()
+      }}
+    >
+      <DialogContent
+        aria-describedby={descriptionId}
+        showCloseButton={!busy}
+        className="flex flex-col sm:max-w-xl lg:max-w-xl xl:max-w-xl"
+      >
+        <DialogHeader className="pr-5">
+          <DialogTitle>
+            {t('settings:agentHistory.from', { agent })}
+          </DialogTitle>
+          <DialogDescription>
+            <span id={descriptionId}>
+              {t('settings:agentHistory.description')}
+            </span>
+          </DialogDescription>
+        </DialogHeader>
+        {hasProjects && (
+          <label className="flex items-center justify-between gap-3 text-sm font-medium">
+            {t('settings:agentHistory.projects')}
+            <Switch
+              checked={includeProjects}
+              disabled={busy}
+              onCheckedChange={setIncludeProjects}
+            />
+          </label>
+        )}
+        <Input
+          type="search"
+          aria-label={t('settings:agentHistory.search')}
+          placeholder={t('settings:agentHistory.search')}
+          value={query}
+          disabled={busy || !listing?.chats.length}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <div
+          className="h-[38vh] min-h-24 overflow-y-auto rounded-lg border"
+          aria-busy={!listing && !error}
+        >
+          {status && (
+            <p role="status" className="p-4 text-sm text-muted-foreground">
+              {status}
+            </p>
+          )}
+          {Array.from(groups, ([key, chats]) => {
+            const workspace = chats[0].workspace
+            const selectable = chats.filter(canSelect)
+            const checked =
+              selectable.length > 0 &&
+              selectable.every((chat) => selected.has(chat.id))
+            return (
+              <div key={key}>
+                {hasProjects && (
+                  <label className="flex items-center gap-3 bg-muted px-3 py-2 text-sm font-medium">
+                    <input
+                      type="checkbox"
+                      className="size-4 shrink-0 accent-primary"
+                      checked={checked}
+                      disabled={busy || !selectable.length}
+                      ref={(node) => {
+                        if (node)
+                          node.indeterminate =
+                            !checked &&
+                            selectable.some((chat) => selected.has(chat.id))
+                      }}
+                      onChange={(e) => toggle(selectable, e.target.checked)}
+                    />
+                    <span
+                      className="min-w-0 flex-1 truncate"
+                      title={workspace?.path}
+                    >
+                      {workspace?.name ?? t('settings:agentHistory.noProject')}
+                      {workspace && (
+                        <span
+                          className="block truncate text-xs font-normal text-muted-foreground"
+                          dir="auto"
+                        >
+                          {workspace.path}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-xs tabular-nums">{chats.length}</span>
+                  </label>
+                )}
+                {chats.map((chat) => {
+                  const locked = !canSelect(chat)
+                  return (
+                    <label
+                      key={chat.id}
+                      className={`flex items-center gap-3 px-3 py-2 text-sm hover:bg-accent has-disabled:opacity-60 cursor-pointer ${hasProjects ? 'pl-7' : ''}`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="size-4 shrink-0 accent-primary"
+                        checked={locked || selected.has(chat.id)}
+                        disabled={locked || busy}
+                        onChange={(e) => toggle([chat], e.target.checked)}
+                      />
+                      <span
+                        className="min-w-0 flex-1 truncate"
+                        title={chat.title}
+                      >
+                        {chat.title}
+                      </span>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {chat.imported
+                          ? t(
+                              locked
+                                ? 'settings:agentHistory.imported'
+                                : 'settings:agentHistory.organize'
+                            )
+                          : new Date(chat.updated).toLocaleDateString(
+                              i18n.language
+                            )}
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+            )
+          })}
+        </div>
+        {!!listing?.failed && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {t('settings:agentHistory.unreadable', { total: listing.failed })}
+          </p>
+        )}
+        <DialogFooter className="flex-wrap">
+          <Button
+            className="mr-auto"
+            variant="ghost"
+            disabled={busy || !available.length}
+            onClick={() => toggle(available, !all)}
+          >
+            {all
+              ? t('settings:agentHistory.clear')
+              : t('settings:agentHistory.all', { total: available.length })}
+          </Button>
+          <Button variant="outline" disabled={busy} onClick={close}>
+            {t('settings:cancel')}
+          </Button>
+          <Button disabled={busy || !chosen.length} onClick={submit}>
+            {busy
+              ? t('settings:agentHistory.importing')
+              : t('settings:agentHistory.import', { total: chosen.length })}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

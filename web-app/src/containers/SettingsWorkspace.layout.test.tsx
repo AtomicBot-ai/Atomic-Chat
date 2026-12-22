@@ -33,9 +33,11 @@ import { Card, CardItem } from './Card'
 import { SettingsNavigation } from './SettingsMenu'
 import { SettingsProvider, SettingsWorkspace } from './SettingsWorkspace'
 import { ConnectionSettings } from '@/routes/settings/connections'
+import AgentHistoryCard from './AgentHistoryCard'
 
 vi.mock('@/lib/platform/const', () => ({
   PlatformFeatures: {
+    systemIntegrations: true,
     voiceInput: true,
     mediaGeneration: true,
     hardwareMonitoring: true,
@@ -101,6 +103,11 @@ function fixture(path = '/settings/general', compact = false) {
       }),
       createRoute({
         getParentRoute,
+        path: '/settings/chat-history',
+        component: AgentHistoryCard,
+      }),
+      createRoute({
+        getParentRoute,
         path: '/settings/connections',
         component: ConnectionSettings,
       }),
@@ -134,6 +141,19 @@ function fixture(path = '/settings/general', compact = false) {
   render(withTranslations(<RouterProvider router={router} />))
   return router
 }
+
+it('opens both import sources from Chat history under Conversations', async () => {
+  fixture()
+  const link = await screen.findByRole('link', { name: 'Chat history' })
+  expect(link.parentElement?.querySelector('h2')?.textContent).toBe(
+    'Conversations'
+  )
+  fireEvent.click(link)
+  await screen.findByRole('heading', { name: 'Chat history' })
+  screen.getByRole('heading', { name: 'Import' })
+  screen.getByRole('button', { name: 'Codex' })
+  screen.getByRole('button', { name: 'Claude Code' })
+})
 
 describe.each(['light', 'dark'] as const)('Settings in %s mode', (theme) => {
   it.each(

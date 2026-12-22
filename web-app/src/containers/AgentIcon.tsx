@@ -12,7 +12,11 @@ function IconBox({ children, bg }: { children: ReactNode; bg?: string }) {
   )
 }
 
-export function AgentIcon({ agent }: { agent: IntegrationAgent }) {
+export function AgentIcon({
+  agent,
+}: {
+  agent: Pick<IntegrationAgent, 'id' | 'name'>
+}) {
   switch (agent.id) {
     case 'claude-code':
       return (

@@ -14,6 +14,9 @@ const TAURI_ROOT = join(REPO_ROOT, 'src-tauri')
 const PLUGINS_ROOT = join(TAURI_ROOT, 'plugins')
 
 const EXPECTED_DESKTOP_ONLY = new Set([
+  // Local Codex and Claude Code transcripts live on desktop.
+  'list_agent_chats',
+  'import_agent_chats',
   // Agent threads own a desktop-only standalone pi process.
   'pi_agent_attach',
   'pi_agent_call',

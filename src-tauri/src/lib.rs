@@ -291,6 +291,8 @@ pub fn run() {
         core::account::remote::commands::account_remote_disconnect,
         core::account::remote::commands::account_remote_remove_host,
         // Threads
+        core::threads::agent_history::list_agent_chats,
+        core::threads::agent_history::import_agent_chats,
         core::threads::commands::list_threads,
         core::threads::commands::create_thread,
         core::threads::commands::modify_thread,
