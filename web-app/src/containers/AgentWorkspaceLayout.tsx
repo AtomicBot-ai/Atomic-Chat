@@ -10,16 +10,16 @@ import {
   Panel,
   PanelGroup,
   PanelResizeHandle,
-  type ImperativePanelHandle,
   type ImperativePanelGroupHandle,
 } from 'react-resizable-panels'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, useReducedMotion } from 'motion/react'
 import { SlidersHorizontal } from 'lucide-react'
-import { SidebarCollapse, SidebarExpand } from '@/components/icons/navigation'
+import { WorkspaceToggle } from '@/components/left-sidebar/WorkspaceToggle'
 import { currentDesktopPlatform } from '@/constants/integrations'
 import { useSecureEnvironments } from '@/hooks/useSecureEnvironments'
+import { shiftConversation } from '@/lib/workspace-sidebar-motion'
+import { WorkspaceSidebar } from './WorkspaceSidebar'
 import { ProjectFolderPanel } from './ProjectFolderPanel'
-import { RoundedMultiplePages } from '@/components/icons/composer'
 import type { ChatResources } from '@/lib/chat-results'
 import { ChatResultsPanel } from './ChatResultsPanel'
 import { AgentWorkspaceFiles } from './AgentWorkspaceFiles'
@@ -31,6 +31,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { ArtifactPanel } from './ArtifactPanel'
 import { WorkspaceSettingsProvider } from './chatInput/AssistantSettingsButton'
 import { RunSettingsPanel } from './RunSettingsPanel'
+import { useInterfaceSettings } from '@/hooks/useInterfaceSettings'
 import { useLeftPanel } from '@/hooks/useLeftPanel'
 import { useDesktopScreen } from '@/hooks/useMediaQuery'
 import { useTranslation } from '@/i18n/react-i18next-compat'
@@ -90,11 +91,6 @@ function ResizeHandle({
 
 const CORNER_BUTTON_CLASS =
   'flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none ring-ring transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2'
-
-const RIGHT_PANEL_TRANSITION = {
-  duration: 0.18,
-  ease: [0.23, 1, 0.32, 1] as [number, number, number, number],
-}
 
 function previewSizeFor(visible: boolean, sidebarSize: number) {
   return visible ? ((100 - sidebarSize) * 42) / 100 : 0
@@ -184,8 +180,10 @@ export function AgentWorkspaceLayout({
   const openSettings = useRunSettingsPanel((state) => state.open)
   const closeSettings = useRunSettingsPanel((state) => state.close)
   const panelGroupRef = useRef<ImperativePanelGroupHandle>(null)
-  const sidebarPanelRef = useRef<ImperativePanelHandle>(null)
   const workspaceRef = useRef<HTMLElement>(null)
+  const chatRef = useRef<HTMLDivElement>(null)
+  const appReducedMotion = useInterfaceSettings((state) => state.reduceMotion)
+  const reducedMotion = useReducedMotion() || appReducedMotion
   const sidebarWidth = useRef(useLeftPanel.getState().width)
   const previousThreadId = useRef<string | undefined>(undefined)
   const externalRootCountRef = useRef(0)
@@ -313,23 +311,30 @@ export function AgentWorkspaceLayout({
     />
   )
   const showWorkspaceControls = docked || offersRunSettingsWhenNarrow()
+  const workspaceToggleHost = useHeaderOverlay(
+    (state) => state.workspaceToggleHost
+  )
+  const resultsVisible = rightPanel === 'results'
+  const resultsInToolbar =
+    resultsAvailable && showWorkspaceControls && !!workspaceToggleHost
+  const resultsInCorner = resultsAvailable && !resultsInToolbar
   const resultsPanel = resources && (
     <ChatResultsPanel
       key={threadId}
       resources={resources}
+      toolbarClose={resultsInToolbar && docked}
       selectedId={selectedResultId}
       onSelect={useWorkspacePreviewStore.getState().selectResult}
       onClose={collapseRightPanel}
     />
   )
-  const filesToggleHost = useHeaderOverlay((state) => state.filesToggleHost)
   const showFilesToggle = showWorkspaceControls && filesAvailable
-  const filesInCorner = showFilesToggle && !filesToggleHost
+  const filesInCorner = showFilesToggle && !workspaceToggleHost
   const showCornerButtons =
     rightPanel === null &&
     (docked ? !hasPreview : showWorkspaceControls || resultsAvailable)
   const cornerButtonCount = showCornerButtons
-    ? Number(resultsAvailable) +
+    ? Number(resultsInCorner) +
       Number(filesInCorner) +
       Number(showWorkspaceControls && !settingsTrigger)
     : 0
@@ -347,10 +352,7 @@ export function AgentWorkspaceLayout({
   useLayoutEffect(() => {
     if (!isDesktop) return
 
-    if (rightPanel === null) {
-      sidebarPanelRef.current?.collapse()
-    }
-
+    const previousLayout = panelGroupRef.current?.getLayout()
     const workspaceWidth = workspaceRef.current?.getBoundingClientRect().width
     const sidebarWidthPx = cssLengthToPixels(sidebarWidth.current)
     const matchingSidebarSize =
@@ -368,37 +370,56 @@ export function AgentWorkspaceLayout({
             ? 32
             : 0
     const previewSize = previewSizeFor(hasPreview, sidebarSize)
-    panelGroupRef.current?.setLayout([
-      100 - previewSize - sidebarSize,
-      previewSize,
-      sidebarSize,
-    ])
-  }, [rightPanel, hasPreview, isDesktop])
+    const chatSize = 100 - previewSize - sidebarSize
+    if (
+      !reducedMotion &&
+      !hasPreview &&
+      previousLayout?.[1] === 0 &&
+      workspaceWidth &&
+      chatRef.current &&
+      previousLayout[0] !== chatSize
+    ) {
+      shiftConversation(
+        chatRef.current,
+        ((previousLayout[0] - chatSize) * workspaceWidth) / 200
+      )
+    }
+    panelGroupRef.current?.setLayout([chatSize, previewSize, sidebarSize])
+  }, [rightPanel, hasPreview, isDesktop, reducedMotion])
 
   const filesAction = t(
     filesVisible
       ? 'chat:agentWorkspace.closeFiles'
       : 'chat:agentWorkspace.openFiles'
   )
-  const FilesIcon = filesVisible ? SidebarCollapse : SidebarExpand
   const filesToggle = (
-    <button
-      type="button"
-      className={CORNER_BUTTON_CLASS}
-      aria-label={filesAction}
-      title={filesAction}
-      aria-expanded={filesVisible}
+    <WorkspaceToggle
+      label={filesAction}
+      expanded={filesVisible}
       onClick={filesVisible ? collapseRightPanel : () => showPanel('files')}
-    >
-      <FilesIcon size={16} className="-scale-x-100" />
-    </button>
+    />
   )
-  // Keep the control outside the sliding panel, including during its exit.
+  const resultsToggle = (
+    <WorkspaceToggle
+      ref={resultsTrigger}
+      label={t(resultsVisible ? 'chat:results.close' : 'chat:results.open')}
+      expanded={resultsVisible}
+      separateResults={showFilesToggle}
+      onClick={resultsVisible ? collapseRightPanel : () => showPanel('results')}
+    />
+  )
+  // Keep the toggles mounted while the workspace changes width.
   const toolbarToggle =
-    filesToggleHost && showFilesToggle && (!rightPanel || filesVisible)
-      ? createPortal(filesToggle, filesToggleHost)
+    workspaceToggleHost && showWorkspaceControls && rightPanel !== 'settings'
+      ? createPortal(
+          <>
+            {resultsInToolbar && resultsToggle}
+            {showFilesToggle && filesToggle}
+          </>,
+          workspaceToggleHost
+        )
       : null
-  const cornerButtons = (resultsAvailable ||
+  const cornerButtons = (resultsInCorner ||
     filesInCorner ||
     (showWorkspaceControls && !settingsTrigger)) && (
     <div
@@ -408,18 +429,7 @@ export function AgentWorkspaceLayout({
           : 'absolute top-[calc((var(--page-header-height)-2rem)/2)] right-3 z-30 flex items-center gap-2'
       }
     >
-      {resultsAvailable && (
-        <button
-          ref={resultsTrigger}
-          type="button"
-          className={CORNER_BUTTON_CLASS}
-          aria-label={t('chat:results.open')}
-          title={t('chat:results.open')}
-          onClick={() => showPanel('results')}
-        >
-          <RoundedMultiplePages className="size-4" />
-        </button>
-      )}
+      {resultsInCorner && resultsToggle}
       {showWorkspaceControls && !settingsTrigger && (
         <button
           type="button"
@@ -434,7 +444,7 @@ export function AgentWorkspaceLayout({
       {filesInCorner && filesToggle}
     </div>
   )
-  const closeFilesInPanel = filesToggleHost ? undefined : collapseRightPanel
+  const closeFilesInPanel = workspaceToggleHost ? undefined : collapseRightPanel
   const filesPanel = browserProject ? (
     <ProjectFolderPanel
       key={browserProject}
@@ -529,9 +539,11 @@ export function AgentWorkspaceLayout({
           order={1}
           defaultSize={initialChatSize}
           minSize={32}
-          className="min-w-0"
+          className="min-w-0 overflow-visible!"
         >
-          <div className="flex h-full min-w-0">{content}</div>
+          <div ref={chatRef} className="flex h-full min-w-0">
+            {content}
+          </div>
         </Panel>
         <ResizeHandle hidden={!hasPreview} />
         <Panel
@@ -560,7 +572,6 @@ export function AgentWorkspaceLayout({
           onDragging={snapRightPanelClosed}
         />
         <Panel
-          ref={sidebarPanelRef}
           id="agent-sidebar"
           order={3}
           defaultSize={initialSidebarSize}
@@ -569,24 +580,17 @@ export function AgentWorkspaceLayout({
           collapsedSize={0}
           collapsible
           onCollapse={rightPanel ? collapseRightPanel : undefined}
-          className="min-w-0 overflow-hidden"
+          className="relative z-10 min-w-0 overflow-visible!"
         >
           <AnimatePresence key={threadId} initial={false}>
             {rightPanel && (
-              <motion.div
-                key={rightPanel}
-                className="h-full"
-                initial={{ x: '100%' }}
-                animate={{ x: 0 }}
-                exit={{ x: '100%' }}
-                transition={RIGHT_PANEL_TRANSITION}
-              >
+              <WorkspaceSidebar reduced={reducedMotion}>
                 {rightPanel === 'files'
                   ? filesPanel
                   : rightPanel === 'results'
                     ? resultsPanel
                     : settingsPanel}
-              </motion.div>
+              </WorkspaceSidebar>
             )}
           </AnimatePresence>
         </Panel>

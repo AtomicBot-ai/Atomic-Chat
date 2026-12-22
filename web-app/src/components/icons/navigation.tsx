@@ -8,6 +8,7 @@ const sidebarFrame =
   'M 6.4 4 H 17.6 C 18.96 4 19.912 4 20.456 4.544 S 21 6.04 21 7.4 V 16.6 C 21 17.96 21 18.912 20.456 19.456 S 18.96 20 17.6 20 H 6.4 C 5.04 20 4.088 20 3.544 19.456 S 3 17.96 3 16.6 V 7.4 C 3 6.04 3 5.088 3.544 4.544 S 5.04 4 6.4 4 Z'
 export const SidebarCollapse = glyph(sidebarFrame, 'M8.6 4V20')
 export const SidebarExpand = glyph(sidebarFrame, 'M7.2 8V16')
+export const Results = glyph(sidebarFrame, 'M7 9H17M7 14.5H13')
 
 export const Home = glyph(
   'M3 10.1Q3 7.9 5 6.7L10 3.6Q12 2.4 14 3.6L19 6.7Q21 7.9 21 10.1V17Q21 21 17 21H7Q3 21 3 17Z',

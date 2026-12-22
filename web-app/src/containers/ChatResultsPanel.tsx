@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Code2,
   Download,
@@ -45,9 +45,11 @@ const icons = { code: Code2, image: ImageIcon, file: FileText }
 export function ChatResultsPanel({
   resources,
   onClose,
+  toolbarClose = false,
   selectedId,
   onSelect,
 }: {
+  toolbarClose?: boolean
   selectedId?: string
   onSelect?: (id: string) => void
   resources: ChatResources
@@ -59,7 +61,11 @@ export function ChatResultsPanel({
   const [localSelection, setLocalSelection] = useState(() => fallback?.id)
   const selection = selectedId ?? localSelection
   const [expandedId, setExpandedId] = useState<string>()
+  const panel = useRef<HTMLElement>(null)
   const scrollArea = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (toolbarClose) panel.current?.focus({ preventScroll: true })
+  }, [toolbarClose])
   const selected =
     resources.results.find((item) => item.id === selection) ??
     resources.inputs.find((item) => item.id === selection) ??
@@ -125,7 +131,9 @@ export function ChatResultsPanel({
 
   return (
     <aside
-      className="flex h-full min-h-0 min-w-0 flex-col bg-background"
+      ref={panel}
+      className="flex h-full min-h-0 min-w-0 flex-col bg-background outline-none"
+      tabIndex={toolbarClose ? -1 : undefined}
       aria-label={t('results.title')}
       data-chat-results
       onKeyDown={(event) => {
@@ -137,16 +145,18 @@ export function ChatResultsPanel({
     >
       <header className="flex h-[var(--page-header-height)] min-h-12 shrink-0 items-center justify-between gap-2 px-4">
         <h2 className="truncate text-sm font-medium">{t('results.title')}</h2>
-        <Button
-          autoFocus
-          size="icon-xs"
-          variant="ghost"
-          onClick={onClose}
-          aria-label={t('results.close')}
-          title={t('results.close')}
-        >
-          <X className="size-4" />
-        </Button>
+        {!toolbarClose && (
+          <Button
+            autoFocus
+            size="icon-xs"
+            variant="ghost"
+            onClick={onClose}
+            aria-label={t('results.close')}
+            title={t('results.close')}
+          >
+            <X className="size-4" />
+          </Button>
+        )}
       </header>
       <div
         ref={scrollArea}

@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react'
 import { expect, it, vi } from 'vitest'
 import { WindowTitlebar } from '@/components/left-sidebar/WindowTitlebar'
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
+import { useInterfaceSettings } from '@/hooks/useInterfaceSettings'
 import { NAVIGATION_RAIL_WIDTH, WINDOW_TITLEBAR_HEIGHT } from '@/lib/navigation'
 import {
   DEFAULT_FONT_SIZE,
@@ -22,6 +23,134 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   useNavigate: () => vi.fn(),
 }))
 
+function renderWorkspace(files: boolean) {
+  render(
+    withTranslations(
+      <SidebarProvider
+        className="app-shell"
+        style={
+          {
+            '--navigation-rail-width': NAVIGATION_RAIL_WIDTH + 'px',
+            '--window-titlebar-height': WINDOW_TITLEBAR_HEIGHT + 'px',
+          } as CSSProperties
+        }
+      >
+        <nav
+          className="navigation-rail"
+          style={{ width: NAVIGATION_RAIL_WIDTH }}
+        />
+        <WindowTitlebar section="chat" onSearch={vi.fn()} />
+        <SidebarInset>
+          <AgentWorkspaceLayout
+            piAgent={files}
+            resources={{
+              results: [
+                { id: 'demo', kind: 'code', name: 'demo.js', code: '42' },
+              ],
+              inputs: [],
+            }}
+            threadId="task"
+            workspace={{ externalRoots: [] }}
+            onAddExternal={vi.fn()}
+            refreshKey={0}
+          >
+            <div className="chat-thread flex-1" data-testid="conversation" />
+          </AgentWorkspaceLayout>
+        </SidebarInset>
+      </SidebarProvider>
+    )
+  )
+}
+
+it.each([true, false])(
+  'keeps the results toggle in the toolbar with files available: %s',
+  async (files) => {
+    await page.viewport(1280, 800)
+    seedServiceHub()
+    renderWorkspace(files)
+    await act(settle)
+    const left = screen.getByRole('button', { name: 'Toggle sidebar' })
+    const toggle = screen.getByRole('button', { name: 'Open results' })
+    const rect = toggle.getBoundingClientRect()
+    expect(rect.top).toBe(left.getBoundingClientRect().top)
+    expect(rect.width).toBe(left.getBoundingClientRect().width)
+    expect(toggle).not.toHaveAttribute('title')
+    expect(rect.right).toBe(
+      files
+        ? screen
+            .getByRole('button', { name: 'Open files sidebar' })
+            .getBoundingClientRect().left - 6
+        : 1268
+    )
+    const chat = screen.getByTestId('conversation')
+    const before = chat.clientWidth
+    const center = chat.getBoundingClientRect().left + before / 2
+    act(() => toggle.click())
+    const start = chat.getBoundingClientRect()
+    expect(start.left + start.width / 2).toBeCloseTo(center, 0)
+    await act(settle)
+    const panel = screen.getByRole('complementary', { name: 'Results' })
+    expect(panel).toHaveFocus()
+    const size = panel.getBoundingClientRect().width
+    expect(size).toBeCloseTo(before * 0.32, 0)
+    expect(screen.getByRole('button', { name: 'Close results' })).toBe(toggle)
+    expect(toggle.getBoundingClientRect().right).toBe(rect.right)
+    act(() => toggle.click())
+    expect(panel.getBoundingClientRect().width).toBeCloseTo(size, 0)
+    expect(panel.closest('[inert]')).not.toBeNull()
+    act(() => toggle.click())
+    await act(settle)
+    expect(screen.getByRole('complementary', { name: 'Results' })).toBeVisible()
+    await act(async () => {
+      await userEvent.keyboard('{Escape}')
+    })
+    await act(settle)
+    await waitFor(() => expect(toggle).toHaveFocus())
+    expect(chat.clientWidth).toBe(before)
+    if (files) {
+      const fileToggle = screen.getByRole('button', {
+        name: 'Open files sidebar',
+      })
+      await act(async () => {
+        await userEvent.click(fileToggle)
+      })
+      await act(async () => {
+        await userEvent.click(toggle)
+      })
+      expect(screen.getAllByRole('complementary')).toHaveLength(1)
+      expect(fileToggle).toHaveAttribute('aria-expanded', 'false')
+      expect(toggle).toHaveAttribute('aria-expanded', 'true')
+      await act(async () => {
+        await userEvent.click(toggle)
+      })
+    }
+  }
+)
+
+it('opens results at the final position when Reduce Motion is enabled', async () => {
+  await page.viewport(1280, 800)
+  seedServiceHub()
+  const original = useInterfaceSettings.getState().reduceMotion
+  useInterfaceSettings.setState({ reduceMotion: true })
+  try {
+    renderWorkspace(false)
+    await act(settle)
+    const chat = screen.getByTestId('conversation')
+    const left = chat.getBoundingClientRect().left
+    act(() => screen.getByRole('button', { name: 'Open results' }).click())
+    const results = screen.getByRole('complementary', { name: 'Results' })
+    expect(chat.getBoundingClientRect().left).toBe(left)
+    expect(results.getBoundingClientRect().left).toBeCloseTo(
+      chat.getBoundingClientRect().right,
+      0
+    )
+    act(() => screen.getByRole('button', { name: 'Close results' }).click())
+    await act(settle)
+  } finally {
+    act(() => useInterfaceSettings.setState({ reduceMotion: original }))
+  }
+})
+
 it.each([
   [1280, 'dark', DEFAULT_FONT_SIZE],
   [1280, 'light', XL_FONT_SIZE],
@@ -34,36 +163,7 @@ it.each([
     seedServiceHub()
     setTheme(theme)
     setFontSize(fontSize)
-    render(
-      withTranslations(
-        <SidebarProvider
-          className="app-shell"
-          style={
-            {
-              '--navigation-rail-width': NAVIGATION_RAIL_WIDTH + 'px',
-              '--window-titlebar-height': WINDOW_TITLEBAR_HEIGHT + 'px',
-            } as CSSProperties
-          }
-        >
-          <nav
-            className="navigation-rail"
-            style={{ width: NAVIGATION_RAIL_WIDTH }}
-          />
-          <WindowTitlebar section="chat" onSearch={vi.fn()} />
-          <SidebarInset>
-            <AgentWorkspaceLayout
-              piAgent
-              threadId="task"
-              workspace={{ externalRoots: [] }}
-              onAddExternal={vi.fn()}
-              refreshKey={0}
-            >
-              <div className="chat-thread flex-1" data-testid="conversation" />
-            </AgentWorkspaceLayout>
-          </SidebarInset>
-        </SidebarProvider>
-      )
-    )
+    renderWorkspace(true)
     await act(settle)
     const left = screen.getByRole('button', { name: 'Toggle sidebar' })
     const toggle = screen.getByRole('button', { name: 'Open files sidebar' })

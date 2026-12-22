@@ -14,9 +14,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import type { NavigationSection } from '@/lib/navigation'
-
-const titleButton =
-  'flex size-8 shrink-0 items-center justify-center rounded-[10px] text-muted-foreground hover:bg-sidebar-foreground/8! hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+import { titleButton } from './WorkspaceToggle'
 
 /** Sidebar controls below the native window title bar. */
 export function WindowTitlebar({
@@ -29,8 +27,8 @@ export function WindowTitlebar({
   const { t } = useTranslation()
   const mode = useChatMode((s) => s.mode)
   const searchOpen = useSearchDialog((state) => state.open)
-  const setFilesToggleHost = useHeaderOverlay(
-    (state) => state.setFilesToggleHost
+  const setWorkspaceToggleHost = useHeaderOverlay(
+    (state) => state.setWorkspaceToggleHost
   )
   const navigate = useNavigate()
   const { open, openMobile, isMobile, compact } = useSidebar()
@@ -105,7 +103,10 @@ export function WindowTitlebar({
             v{VERSION}
           </span>
         )}
-        <div ref={setFilesToggleHost} className="empty:hidden" />
+        <div
+          ref={setWorkspaceToggleHost}
+          className="flex items-center gap-1.5 empty:hidden"
+        />
       </div>
     </div>
   )
