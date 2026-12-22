@@ -150,7 +150,7 @@
 }
 
 /* Project controls share the trailing space only while visible. */
-.sidebar-project-row > a {
+.sidebar-project-row > [data-sidebar='menu-button'] {
   padding-inline: 38px 80px;
   transition-property: background-color;
 }
@@ -161,7 +161,7 @@
       :focus-within,
       :has([data-state='open'][data-sidebar='menu-action'])
     )
-    > a {
+    > [data-sidebar='menu-button'] {
     padding-inline-end: 8px;
   }
 

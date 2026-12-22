@@ -106,9 +106,6 @@ const ProjectItem = memo(function ProjectItem({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const ProjectIcon = isOpen && threads.length ? FolderOpenIcon : Folder
-  const folderIcon = <ProjectIcon size={18} className="text-muted-foreground" />
-  const iconClass =
-    'sidebar-project-icon absolute left-0 z-10 flex h-full w-9 items-center justify-center rounded-[10px]'
   const {
     attributes,
     listeners,
@@ -127,6 +124,17 @@ const ProjectItem = memo(function ProjectItem({
   const lastActivity = threads.reduce(
     (latest, thread) => Math.max(latest, (thread.updated || 0) * 1000),
     item.updated_at || 0
+  )
+  const label = (
+    <>
+      <span className="sidebar-project-icon absolute inset-y-0 left-0 flex w-9 items-center justify-center">
+        <ProjectIcon size={18} className="text-muted-foreground" />
+      </span>
+      <span data-row-name className="min-w-0 flex-1 truncate">
+        {item.name}
+      </span>
+      {nameCollides && lastActivity > 0 && <NavRowActivity at={lastActivity} />}
+    </>
   )
 
   return (
@@ -147,22 +155,6 @@ const ProjectItem = memo(function ProjectItem({
             >
               <GripVertical className="size-3.5" />
             </button>
-            {threads.length > 0 ? (
-              <CollapsibleTrigger
-                className={cn(iconClass, 'hover:bg-sidebar-foreground/8')}
-                aria-label={t(
-                  isOpen
-                    ? 'common:projects.collapseProject'
-                    : 'common:projects.expandProject'
-                )}
-              >
-                {folderIcon}
-              </CollapsibleTrigger>
-            ) : (
-              <span className={cn(iconClass, 'pointer-events-none')}>
-                {folderIcon}
-              </span>
-            )}
             <NavRowTooltip
               name={item.name}
               lastActivity={lastActivity || undefined}
@@ -172,16 +164,19 @@ const ProjectItem = memo(function ProjectItem({
                 asChild
                 isActive={isActive}
                 // The same highlight as an open chat row (ThreadList).
-                className="min-w-0 flex-1 data-[active=true]:bg-sidebar-foreground/15"
+                className="relative min-w-0 flex-1 data-[active=true]:bg-sidebar-foreground/15"
               >
-                <Link {...projectDestination(item.id, mode)}>
-                  <span data-row-name className="min-w-0 flex-1 truncate">
-                    {item.name}
-                  </span>
-                  {nameCollides && lastActivity > 0 && (
-                    <NavRowActivity at={lastActivity} />
-                  )}
-                </Link>
+                {threads.length > 0 ? (
+                  <CollapsibleTrigger
+                    aria-label={item.name}
+                    // Keep the compact sidebar open to show the revealed chats.
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    {label}
+                  </CollapsibleTrigger>
+                ) : (
+                  <Link {...projectDestination(item.id, mode)}>{label}</Link>
+                )}
               </SidebarMenuButton>
             </NavRowTooltip>
             <DropdownMenu>

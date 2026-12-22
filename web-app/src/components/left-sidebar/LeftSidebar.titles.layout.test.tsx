@@ -457,6 +457,29 @@ it('keeps Clone task and Rename in place from the first frame of the task menu',
   }
 })
 
+it('opens project chats by name and closes them by icon', async () => {
+  await page.viewport(1024, 800)
+  useThreads
+    .getState()
+    .setThreads([{ ...THREADS[0], metadata: { project: PROJECTS[2] } }])
+  render(<Shell />)
+  const folder = await screen.findByRole('button', { name: 'Misc' })
+  await settle()
+  fireEvent.click(screen.getByRole('button', { name: 'Toggle sidebar' }))
+  await settle()
+  const label = folder.querySelector<HTMLElement>('[data-row-name]')!
+  const icon = folder.querySelector<HTMLElement>('.sidebar-project-icon')!
+  expect(icon.getBoundingClientRect().right).toBeLessThanOrEqual(
+    label.getBoundingClientRect().left
+  )
+  await userEvent.click(label)
+  await screen.findByText(THREADS[0].title)
+  expect(folder).toHaveAttribute('aria-expanded', 'true')
+  await userEvent.click(icon)
+  expect(folder).toHaveAttribute('aria-expanded', 'false')
+  await waitFor(() => expect(screen.queryByText(THREADS[0].title)).toBeNull())
+})
+
 it.each(['Projects', 'Recents'])(
   'folds %s without leaving hidden links focusable',
   async (name) => {
