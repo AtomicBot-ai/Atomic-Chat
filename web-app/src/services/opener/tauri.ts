@@ -2,14 +2,16 @@
  * Tauri Opener Service - Desktop implementation
  */
 
-import { openUrl } from '@tauri-apps/plugin-opener'
 import { invoke } from '@tauri-apps/api/core'
 import { DefaultOpenerService } from './default'
 
 export class TauriOpenerService extends DefaultOpenerService {
+  // Not the plugin's `openUrl`: in the Linux AppImage it starts `xdg-open` with
+  // the bundle's libraries, and no browser appears. See
+  // src-tauri/src/core/host_opener.rs.
   async open(target: string): Promise<void> {
     try {
-      await openUrl(target)
+      await invoke('open_external_url', { url: target })
     } catch (error) {
       console.error('Error opening target in Tauri:', error)
       throw error

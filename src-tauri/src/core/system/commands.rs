@@ -298,7 +298,9 @@ pub fn open_app_directory<R: Runtime>(app: AppHandle<R>) {
             .status()
             .expect("Failed to open app directory");
     } else {
-        std::process::Command::new("xdg-open")
+        let mut command = std::process::Command::new("xdg-open");
+        crate::core::process_env::use_host_environment(&mut command);
+        command
             .arg(app_path)
             .status()
             .expect("Failed to open app directory");
@@ -319,7 +321,9 @@ pub fn open_file_explorer(path: String) {
             .status()
             .expect("Failed to open file explorer");
     } else {
-        std::process::Command::new("xdg-open")
+        let mut command = std::process::Command::new("xdg-open");
+        crate::core::process_env::use_host_environment(&mut command);
+        command
             .arg(path)
             .status()
             .expect("Failed to open file explorer");

@@ -39,7 +39,7 @@ pub(crate) const APPIMAGE_RUNTIME_ENV_VARS: &[&str] = &[
 ];
 
 #[cfg(target_os = "linux")]
-fn appimage_runtime_active() -> bool {
+pub(crate) fn appimage_runtime_active() -> bool {
     std::env::var_os("APPIMAGE").is_some() || std::env::var_os("APPDIR").is_some()
 }
 
@@ -54,6 +54,48 @@ pub(crate) fn sanitize_std_command(command: &mut std::process::Command) {
     #[cfg(target_os = "linux")]
     if appimage_runtime_active() {
         strip_appimage_std_command(command);
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = command;
+}
+
+/// `PATH` without the entries inside the mounted AppImage. AppRun puts
+/// `$APPDIR/usr/bin` first, and that folder can hold its own `xdg-open`.
+#[cfg(any(target_os = "linux", test))]
+fn path_outside_appdir(
+    path: &std::ffi::OsStr,
+    appdir: &std::path::Path,
+) -> Option<std::ffi::OsString> {
+    let entries = std::env::split_paths(path).filter(|entry| !entry.starts_with(appdir));
+    std::env::join_paths(entries).ok()
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn apply_host_environment(
+    command: &mut std::process::Command,
+    path: Option<&std::ffi::OsStr>,
+    appdir: Option<&std::path::Path>,
+) {
+    strip_appimage_std_command(command);
+    if let (Some(path), Some(appdir)) = (path, appdir) {
+        if let Some(path) = path_outside_appdir(path, appdir) {
+            command.env("PATH", path);
+        }
+    }
+}
+
+/// Like [`sanitize_std_command`], and also resolves the program itself from the
+/// host's `PATH`. For desktop launchers such as `xdg-open`, where the copy in
+/// the AppImage must not stand in for the host's.
+pub(crate) fn use_host_environment(command: &mut std::process::Command) {
+    #[cfg(target_os = "linux")]
+    if appimage_runtime_active() {
+        let appdir = std::env::var_os("APPDIR").filter(|dir| !dir.is_empty());
+        apply_host_environment(
+            command,
+            std::env::var_os("PATH").as_deref(),
+            appdir.as_deref().map(std::path::Path::new),
+        );
     }
     #[cfg(not(target_os = "linux"))]
     let _ = command;
@@ -116,4 +158,45 @@ mod tests {
         assert_runtime_keys_removed(command.as_std());
     }
 
+    /// Issue #488: `xdg-open` was found inside the AppImage and ran against
+    /// its libraries, so links did nothing.
+    #[cfg(unix)]
+    #[test]
+    fn desktop_launchers_run_from_the_host_with_the_host_environment() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let root = tempfile::tempdir().unwrap();
+        let appdir = root.path().join("AppDir");
+        let host_bin = root.path().join("host");
+        for (dir, origin) in [
+            (appdir.join("usr/bin"), "bundle"),
+            (host_bin.clone(), "host"),
+        ] {
+            std::fs::create_dir_all(&dir).unwrap();
+            let launcher = dir.join("atomic-test-open");
+            let body = format!("#!/bin/sh\necho \"{origin} [$LD_LIBRARY_PATH] $1\"\n");
+            std::fs::write(&launcher, body).unwrap();
+            std::fs::set_permissions(&launcher, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let path = std::env::join_paths([appdir.join("usr/bin"), host_bin]).unwrap();
+        let launcher = || {
+            let mut command = std::process::Command::new("atomic-test-open");
+            command
+                .arg("https://example.com")
+                .env("PATH", &path)
+                .env("LD_LIBRARY_PATH", appdir.join("usr/lib"));
+            command
+        };
+        let run = |mut command: std::process::Command| {
+            String::from_utf8(command.output().unwrap().stdout).unwrap()
+        };
+
+        let inherited = run(launcher());
+        assert!(inherited.starts_with("bundle ["), "{inherited}");
+        assert!(inherited.contains("AppDir/usr/lib"), "{inherited}");
+
+        let mut command = launcher();
+        apply_host_environment(&mut command, Some(&path), Some(&appdir));
+        assert_eq!(run(command), "host [] https://example.com\n");
+    }
 }
