@@ -3,6 +3,7 @@ import { page } from '@vitest/browser/context'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UIMessage } from 'ai'
 import { MessageItem } from './MessageItem'
+import { messageToUi } from '@/lib/pi/protocol'
 import {
   Conversation,
   ConversationContent,
@@ -25,6 +26,42 @@ vi.mock('@/hooks/useModelProvider', () => ({
 }))
 
 beforeEach(() => seedServiceHub())
+
+it('renders one plan card between the surrounding Markdown paragraphs', async () => {
+  const message = messageToUi(
+    {
+      role: 'assistant',
+      timestamp: 1,
+      atomicPlanning: true,
+      stopReason: 'stop',
+      content:
+        'Project reviewed.\n\n<proposed_plan>\n# Move to VPS\n</proposed_plan>\n\nOne caveat.',
+    },
+    'ready'
+  )!
+  const { container } = render(
+    withTranslations(
+      <MessageItem
+        message={message}
+        planPreviewId="plan:task:1"
+        isFirstMessage={false}
+        isLastMessage
+        status="ready"
+        hideActions
+      />
+    )
+  )
+  await settle()
+  const card = screen.getByRole('region', { name: 'Plan' })
+  expect(card.querySelector('.plan-excerpt')?.textContent).toBe('Move to VPS')
+  expect(container.textContent).not.toContain('proposed_plan')
+  expect(
+    screen.getByText('Project reviewed.').getBoundingClientRect().bottom
+  ).toBeLessThan(card.getBoundingClientRect().top)
+  expect(
+    screen.getByText('One caveat.').getBoundingClientRect().top
+  ).toBeGreaterThan(card.getBoundingClientRect().bottom)
+})
 
 const longText =
   '**Original reasoning**\n\n' +

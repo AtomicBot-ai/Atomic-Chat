@@ -101,6 +101,7 @@ import {
   piInterruption,
   type PiInterruption,
   piMessageTimestamp,
+  planMetadata,
   proposedPlan,
   reducePiEvent,
   type PiEvent,
@@ -460,7 +461,7 @@ function historyRow(id: string, message: UIMessage): ThreadMessage {
     completed_at: createdAt,
     status: MessageStatus.Ready,
     content: extractContentPartsFromUIMessage(message),
-    ...(proposedPlan(message) && { metadata: { proposedPlan: true } }),
+    metadata: planMetadata(message),
   }
 }
 

@@ -1,4 +1,5 @@
 import { readQuotedReply } from '@/lib/quoted-reply'
+import { planMetadata } from '@/lib/pi/protocol'
 import { messageAttachments } from '@/lib/message-attachments'
 import {
   memo,
@@ -360,7 +361,7 @@ export const MessageItem = memo(
         return renderEditor(block.key)
       }
 
-      if (planPreviewId) {
+      if (planPreviewId && block === planBlock) {
         return (
           <PlanCard key={block.key} id={planPreviewId} markdown={block.text} />
         )
@@ -383,7 +384,7 @@ export const MessageItem = memo(
       return (
         <div
           key={block.key}
-          className="w-full"
+          className={cn('w-full', planBlock && 'my-3')}
           data-chat-selectable={message.role === 'assistant' || undefined}
         >
           {message.role === 'user' ? (
@@ -599,6 +600,11 @@ export const MessageItem = memo(
       })
       return { traceBlocks, cards }
     }, [message, isRequestActive])
+
+    const plan = planPreviewId && planMetadata(message)
+    const planBlock = plan
+      ? traceBlocks.filter((block) => block.kind === 'text')[plan.planTextIndex]
+      : undefined
 
     // A message with only attachments has no text block to anchor the editor
     // to — `buildTraceBlocks` drops blank text parts — so it gets a standalone

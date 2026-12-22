@@ -132,15 +132,48 @@ function userSkillText(text: string) {
     : text
 }
 
+// Count text parts only. Reasoning and tool parts can change on restore.
+export function planMetadata(message: UIMessage) {
+  const metadata = message.metadata as
+    | { proposedPlan?: boolean; planTextIndex?: number }
+    | undefined
+  if (message.role !== 'assistant' || !metadata?.proposedPlan) return
+  return { proposedPlan: true, planTextIndex: metadata.planTextIndex ?? 0 }
+}
+
 /** Only a finalized planning response may supply the executable text. */
 export function proposedPlan(message?: UIMessage): string | undefined {
-  if (
-    message?.role !== 'assistant' ||
-    !(message.metadata as { proposedPlan?: boolean } | undefined)?.proposedPlan
-  )
-    return
-  const part = message.parts.find((part) => part.type === 'text')
-  return part?.text
+  if (!message) return
+  const plan = planMetadata(message)
+  if (plan)
+    return message.parts.filter((part) => part.type === 'text')[
+      plan.planTextIndex
+    ]?.text
+}
+
+function splitPlan(text: string) {
+  // Reject ambiguous or nested proposals, and examples inside Markdown fences.
+  if (text.match(/<\/?proposed_plan>/g)?.length !== 2) return
+  const block =
+    /^ {0,3}<proposed_plan>[ \t]*\r?\n([\s\S]*?)\r?\n {0,3}<\/proposed_plan>[ \t]*$/m.exec(
+      text
+    )
+  const markdown = block?.[1].trim()
+  if (!block || !markdown) return
+  const before = text.slice(0, block.index).trim()
+  let fence: string | undefined
+  for (const [, marker, rest] of before.matchAll(
+    /^ {0,3}(`{3,}|~{3,})(.*)$/gm
+  )) {
+    if (!fence) fence = marker
+    else if (marker.startsWith(fence) && !rest.trim()) fence = undefined
+  }
+  if (fence) return
+  const after = text.slice(block.index + block[0].length).trim()
+  return {
+    texts: [before, markdown, after].filter(Boolean),
+    planTextIndex: before ? 1 : 0,
+  }
 }
 
 export function messageToUi(
@@ -154,7 +187,7 @@ export function messageToUi(
       : (message.content ?? [])
           .map(part)
           .filter((p): p is Part => p !== undefined)
-  let plan: string | undefined
+  let planTextIndex: number | undefined
   if (
     message.role === 'assistant' &&
     message.atomicPlanning &&
@@ -165,13 +198,16 @@ export function messageToUi(
       .map((p) => p.text)
       .join('')
       .trim()
-    const block =
-      /^<proposed_plan>[^\S\n]*\n([\s\S]+?)\n<\/proposed_plan>$/.exec(text)
-    if (block && !/<\/?proposed_plan>/.test(block[1])) plan = block[1].trim()
+    const plan = splitPlan(text)
     if (plan) {
+      planTextIndex = plan.planTextIndex
       const first = parts.indexOf(visible[0])
       for (const part of visible.slice(1)) parts.splice(parts.indexOf(part), 1)
-      parts[first] = { type: 'text', text: plan }
+      parts.splice(
+        first,
+        1,
+        ...plan.texts.map((text) => ({ type: 'text' as const, text }))
+      )
     }
   }
   return {
@@ -185,7 +221,7 @@ export function messageToUi(
         : parts,
     metadata: {
       createdAt: message.timestamp,
-      ...(plan && { proposedPlan: true }),
+      ...(planTextIndex !== undefined && { proposedPlan: true, planTextIndex }),
     },
   }
 }
