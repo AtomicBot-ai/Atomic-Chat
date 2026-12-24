@@ -166,6 +166,16 @@ Desktop Agent development uses `<data>/pi-agent/` under the configured applicati
 
 Use a fresh profile and working directory for RPC smoke tests. The managed provider resolves its loopback API key from the child environment. Resume a thread with its recorded session file after changing the served model or endpoint.
 
+## Simple setup card copy
+
+To preview new labels and descriptions, set `VITE_ONBOARDING_CARD_COPY` in `web-app/.env.development.local` and restart Vite. Values are public UI text. Use the same keys and locale objects as `collections.recommended.onboarding_cards` in the managed catalog.
+
+```dotenv
+VITE_ONBOARDING_CARD_COPY='{"atomicchat/qwen4-35b-a3b-gguf":{"en":{"label":"Everyday & agents","description":"Draft emails or delegate a task to an agent."}},"strata:qwen38":{"en":{"label":"Coding","description":"Review code and write tests locally."}}}'
+```
+
+Only listed cards are overridden. Remove the variable and restart Vite to return to catalog copy. The override does not change model selection, quantization or engines.
+
 ## FastFlowLM desktop development
 
 FastFlowLM is offered by core on Windows 11/Linux x64 with AMD XDNA2. macOS can run contract and frontend checks, but cannot establish desktop NPU acceptance. Production core binaries follow `package.json` → `atomicCore.version`; the public SDK is pinned to `0.22.0`.

@@ -1,7 +1,7 @@
 {
   "$schema": "./schema.catalog.json",
   "schema_version": 1,
-  "updated_at": "2026-12-24T17:34:02.005Z",
+  "updated_at": "2026-12-24T18:37:56.946Z",
   "models": {
     "chat:AtomicChat/Qwen4-35B-A3B-GGUF:llamacpp": {
       "kind": "chat",
@@ -42142,6 +42142,146 @@
             "variant": "Q8_0"
           }
         ]
+      },
+      "onboarding_cards": {
+        "atomicchat/qwen4-35b-a3b-gguf": {
+          "en": {
+            "label": "Everyday & agents",
+            "description": "Chat, work with images and let an agent handle multi-step tasks."
+          }
+        },
+        "atomicchat/muse-glimmer-1.5-30b-gguf": {
+          "en": {
+            "label": "Reasoning",
+            "description": "Compare options, check assumptions and work through complex problems step by step."
+          }
+        },
+        "strata:qwen38": {
+          "en": {
+            "label": "Coding",
+            "description": "Write, review and debug code with a 100B+ model running on your PC."
+          }
+        },
+        "atomicchat/lfm2.5-24b-a2b-gguf": {
+          "en": {
+            "label": "Fast replies",
+            "description": "Draft messages, rewrite text and get quick answers as you work."
+          }
+        },
+        "atomicchat/lfm3-1.7b-gguf": {
+          "en": {
+            "label": "Lightweight",
+            "description": "Ask quick questions and draft short replies with little memory."
+          }
+        },
+        "liquidai/lfm2.5-1.2b-instruct-gguf": {
+          "en": {
+            "label": "Short tasks",
+            "description": "Rephrase a sentence, correct a typo or get a quick definition."
+          }
+        },
+        "liquidai/lfm2.5-2.6b-gguf": {
+          "en": {
+            "label": "Writing",
+            "description": "Polish a draft, summarize notes and adjust the tone of a message."
+          }
+        },
+        "liquidai/lfm2.5-vl-450m-gguf": {
+          "en": {
+            "label": "Images",
+            "description": "Describe a photo or ask about details in a screenshot."
+          }
+        },
+        "atomicchat/qwen3.5-4b-gguf": {
+          "en": {
+            "label": "Everyday chat",
+            "description": "Get help with daily questions, emails and short summaries."
+          }
+        },
+        "atomicchat/ling-3.0-flash-gguf": {
+          "en": {
+            "label": "Analysis",
+            "description": "Break down a problem, weigh trade-offs and plan the next steps."
+          }
+        },
+        "unsloth/nvidia-nemotron-3-super-120b-a12b-gguf": {
+          "en": {
+            "label": "Agent workflows",
+            "description": "Plan complex tasks and use tools to carry them out in stages."
+          }
+        },
+        "atomicchat/qwen3.8-27b-gguf": {
+          "en": {
+            "label": "Chat & images",
+            "description": "Ask about a screenshot, summarize a document or draft a reply."
+          }
+        },
+        "atomicchat/qwen3.8-flash-next-gguf": {
+          "en": {
+            "label": "Coding",
+            "description": "Trace a bug, review a change or write tests for your code."
+          }
+        },
+        "atomicchat/nvidia-nemotron-3.5-bolt-e4b-gguf": {
+          "en": {
+            "label": "Fast replies",
+            "description": "Get a quick answer, shorten a message or turn notes into a checklist."
+          }
+        },
+        "unsloth/gemma-4-12b-it-qat-gguf": {
+          "en": {
+            "label": "Documents & images",
+            "description": "Read charts, extract details from a screenshot and summarize reports."
+          }
+        },
+        "atomicchat/qwen3.6-27b-gguf": {
+          "en": {
+            "label": "Reasoning",
+            "description": "Break a problem into steps and check the logic behind each one."
+          }
+        },
+        "atomicchat/qwen3.6-35b-a3b-gguf": {
+          "en": {
+            "label": "Everyday & agents",
+            "description": "Plan a project, organize notes and delegate tasks to an agent."
+          }
+        },
+        "unsloth/gpt-oss-120b-gguf": {
+          "en": {
+            "label": "Complex reasoning",
+            "description": "Compare solutions, work through math problems and explain the result."
+          }
+        },
+        "atomicchat/gemma-4-e4b-it-gguf": {
+          "en": {
+            "label": "Chat & images",
+            "description": "Ask about a photo or get help drafting a short message."
+          }
+        },
+        "atomicchat/qwen3.5-9b-gguf": {
+          "en": {
+            "label": "Everyday chat",
+            "description": "Brainstorm ideas, translate a paragraph or summarize a conversation."
+          }
+        },
+        "mlx-community/qwen3.5-9b-mlx-4bit": {
+          "en": {
+            "label": "Everyday chat",
+            "description": "Brainstorm ideas, translate a paragraph or summarize a conversation."
+          }
+        },
+        "atomicchat/qwen3-coder-30b-a3b-gguf": {
+          "en": {
+            "label": "Coding",
+            "description": "Explain unfamiliar code, implement a function or fix a failing test."
+          }
+        },
+        "atomicchat/inkling-2-mini-gguf": {
+          "en": {
+            "label": "Reasoning",
+            "description": "Work through a tricky question and check each step of the solution."
+          }
+        }
       }
     },
     "atomic-prism-models": {

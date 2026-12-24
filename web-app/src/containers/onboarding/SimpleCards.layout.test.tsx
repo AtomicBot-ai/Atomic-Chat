@@ -99,7 +99,12 @@ it.each([
       card.getBoundingClientRect()
     )
     expect(cards[0].querySelector('.ob-card-tick svg')).toBeTruthy()
+    expect(cards[0].querySelector('.ob-card-purpose')?.textContent).toBe(
+      'Lightweight'
+    )
+    if (width === 1280) expect(primary.width).toBeGreaterThan(360)
     if (width >= 1024) {
+      expect(primary.height).toBeGreaterThanOrEqual(270)
       expect(primary.top).toBe(second.top)
       expect(primary.top).toBe(third.top)
       expect(second.right).toBeLessThan(primary.left)
@@ -185,6 +190,7 @@ it.each([
     expect(cards).toHaveLength(3)
     const card = cards[2]
     expectNoHorizontalOverflow(card)
+    expect(card.querySelector('.ob-card-purpose')?.textContent).toBe('Coding')
     const badge = card.querySelector<HTMLElement>('.ob-strata-badge')!
     const size = badge.nextElementSibling!
     expect(size.textContent).toBe('79.8 GB')
@@ -195,3 +201,57 @@ it.each([
       expect(card.offsetLeft).toBeGreaterThan(cards[0].offsetLeft)
   }
 )
+
+it('keeps all three use cases and setup actions visible on a short desktop', async () => {
+  await page.viewport(1024, 640)
+  setFontSize('16px')
+  setTheme('dark')
+  const rows = ['Qwen4-35B-A3B', 'Muse-Glimmer-1.5-30B', 'LFM2.5-24B-A2B'].map(
+    (name) => ({
+      ...items[0],
+      key: name,
+      title: name.replaceAll('-', ' '),
+      catalog: {
+        ...items[0].catalog,
+        model_name: 'AtomicChat/' + name + '-GGUF',
+      },
+    })
+  )
+  const { container } = render(
+    withTranslations(
+      <div className="ob-shell">
+        <main className="ob-setup">
+          <header className="ob-setup-nav">
+            <button className="ob-text">Skip setup</button>
+          </header>
+          <div
+            className="ob-content ob-model-step ob-simple"
+            data-visible="true"
+          >
+            <h1>Choose a model</h1>
+            <p className="ob-lead">
+              Recommended for this device · 24 GB RAM · 105.1 GB free storage
+            </p>
+            <SimpleCards
+              recommendations={rows}
+              local={[]}
+              selected={rows[0]}
+              icon={() => null}
+            />
+            <DeviceModels models={local} icon={() => null} />
+            <button className="ob-primary ob-start">Download · 12.45 GB</button>
+            <button className="ob-text ob-advanced-link">Advanced setup</button>
+          </div>
+        </main>
+      </div>
+    )
+  )
+  await settle(container)
+  expect(container.querySelectorAll('.ob-card-purpose')).toHaveLength(3)
+  for (const copy of container.querySelectorAll('.ob-card-description')) {
+    expect(copy.scrollHeight).toBeLessThanOrEqual(copy.clientHeight + 1)
+  }
+  expect(
+    container.querySelector('.ob-advanced-link')!.getBoundingClientRect().bottom
+  ).toBeLessThanOrEqual(640)
+})

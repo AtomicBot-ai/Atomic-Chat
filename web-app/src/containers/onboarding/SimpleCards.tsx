@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { onboardingCardCopy } from '@/lib/onboarding/card-copy'
 import { formatBytes } from '@/lib/utils'
 import { Check } from '@/components/icons/setup'
 import { Switch } from '@/components/ui/switch'
@@ -26,7 +27,7 @@ export function SimpleCards({
   selected,
   icon,
 }: Props) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const select = useOnboardingStore((state) => state.selectModelOption)
   const [editions, setEditions] = useState<Record<string, boolean>>({})
   const cards = [
@@ -56,6 +57,10 @@ export function SimpleCards({
         const option =
           (edited ? uncensored : standard) ?? standard ?? uncensored!
         const flash = option.kind === 'hardware'
+        const copy = onboardingCardCopy(
+          flash ? 'strata:qwen38' : key,
+          i18n?.language
+        )
         const label = flash
           ? 'Qwen3.8 Flash Next'
           : (standard?.title ?? option.title)
@@ -69,6 +74,7 @@ export function SimpleCards({
               onClick={() => select(option.key)}
             >
               <span className="ob-model-icon">{icon(option)}</span>
+              {copy && <span className="ob-card-purpose">{copy.label}</span>}
               <span className="ob-card-tick">
                 {active && <Check size={14} />}
               </span>
@@ -77,7 +83,8 @@ export function SimpleCards({
                 {!standard && !/uncensored/i.test(label) && ' · Uncensored'}
               </strong>
               <span className="ob-card-description">
-                {flash ? t('onboarding:model.flashNext') : option.detail}
+                {copy?.description ??
+                  (flash ? t('onboarding:model.flashNext') : option.detail)}
               </span>
             </button>
             <div className="ob-card-details">
