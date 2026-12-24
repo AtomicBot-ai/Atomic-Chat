@@ -29,6 +29,27 @@ use tokio::sync::Mutex;
 pub struct PiAgentState(Arc<Mutex<HashMap<String, Arc<Session>>>>);
 const IDLE: Duration = Duration::from_secs(15 * 60);
 
+#[cfg(any(windows, test))]
+impl PiAgentState {
+    /// Session startup and replacement hold the lock. A close during either
+    /// must keep the app alive without blocking the window event loop.
+    pub(crate) fn has_active_turn(&self) -> bool {
+        self.0.try_lock().map_or(true, |sessions| {
+            sessions.values().any(|s| !s.exited() && s.turn_active())
+        })
+    }
+}
+
+#[test]
+fn closing_during_session_startup_is_busy_until_the_registry_is_available() {
+    let state = PiAgentState::default();
+    assert!(!state.has_active_turn());
+    let starting = state.0.try_lock().unwrap();
+    assert!(state.has_active_turn());
+    drop(starting);
+    assert!(!state.has_active_turn());
+}
+
 fn binary<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
     let executable = if cfg!(windows) { "pi.exe" } else { "pi" };
     let resource = app

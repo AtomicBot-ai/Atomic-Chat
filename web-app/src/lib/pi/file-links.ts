@@ -77,7 +77,9 @@ function workspaceHref(file: WorkspaceFile) {
 // Accept local file URLs without granting file: navigation to the webview.
 // Keep the original path until the workspace check so ".." is never normalized away.
 function localHref(url: string, workspace?: AgentWorkspace) {
-  if (/^file:/i.test(url)) {
+  const fileUrl = /^file:/i.test(url)
+  const network = url.startsWith('//')
+  if (fileUrl) {
     const path = url.slice(5).replaceAll('\\', '/')
     if (/^\/\/[a-z]:\//i.test(path)) url = path.slice(2)
     else if (/^\/\/(?:localhost)?\/(?!\/)/i.test(path))
@@ -91,27 +93,40 @@ function localHref(url: string, workspace?: AgentWorkspace) {
     if (!isWindowsAgentPath(url)) return agentFileHref('')
   } else if (
     url.startsWith('#') ||
-    url.startsWith('//') ||
     (!isAbsoluteAgentPath(url) && /^[a-z][\w+.-]*:/i.test(url))
   )
     return
 
   try {
     // A verbatim prefix has a literal question mark, not a query string.
-    const path = decodeURIComponent(
-      url
-        .replace(/^\\\\\?\\UNC\\/i, '\\\\')
-        .replace(/^\\\\\?\\/, '')
-        .split(/[?#]/)[0]
+    const raw = url.replace(/^\\\\\?\\UNC\\/i, '\\\\').replace(/^\\\\\?\\/, '')
+    // A native directory may contain '#' (e.g. C#\guide.md). Keep URL
+    // fragments and queries out of file: destinations as before.
+    const windows =
+      !fileUrl &&
+      (isWindowsAgentPath(raw) ||
+        network ||
+        (!isAbsoluteAgentPath(raw) &&
+          isWindowsAgentPath(workspace?.primaryRoot?.path ?? '')))
+    const decoded = decodeURIComponent(
+      windows && raw.includes('\\')
+        ? raw.replace(/[?#][^\\/]*$/, '')
+        : raw.split(/[?#]/)[0]
     )
+    // Drop editor line/column suffixes before checking workspace boundaries.
+    const path = windows ? decoded.replace(/:\d+(?::\d+)?$/, '') : decoded
     if (path.startsWith('\\\\') && !isWindowsAgentPath(path))
       return agentFileHref('')
     const file = resolveWorkspaceFile(path, workspace)
-    if (file) return workspaceHref(file)
+    if (file) {
+      // Only a matching attached share can override a protocol-relative URL.
+      if (network && !isWindowsAgentPath(file.rootPath)) return
+      return workspaceHref(file)
+    }
   } catch {
     // Invalid percent escapes cannot be interpreted as native paths.
   }
-  return agentFileHref('')
+  if (!network) return agentFileHref('')
 }
 
 // Streamdown caches processors by plugin name and serialized options.

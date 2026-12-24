@@ -8,6 +8,8 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { comparablePath } from '@/lib/agent-file-links'
+import { useTauriDragDrop } from './chatInput/useTauriDragDrop'
 import { toast } from 'sonner'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { createDocumentAttachment, type Attachment } from '@/types/attachment'
@@ -20,6 +22,10 @@ import { ExtensionManager } from '@/lib/extension'
 import { formatAttachmentError } from '@/lib/attachmentProcessing'
 import { IconLoader2, IconPaperclip } from '@/components/icons/tabler'
 import { RemoveProjectFileDialog } from '@/containers/dialogs/RemoveProjectFileDialog'
+
+function projectPathKey(path: string) {
+  return IS_WINDOWS ? comparablePath(path).toLowerCase() : path
+}
 
 type ProjectFilesProps = {
   projectId: string
@@ -348,22 +354,21 @@ export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
       }
 
       // Filter duplicates: already indexed, or currently being ingested.
-      const existingPaths = new Set(
-        files.filter((f) => f.path).map((f) => f.path)
-      )
-      const inFlightPaths = new Set(
-        useProjectUploads.getState().inFlight[projectId] ?? []
-      )
+      const existingPaths = new Set([
+        ...files.flatMap((f) => (f.path ? [projectPathKey(f.path)] : [])),
+        ...(useProjectUploads.getState().inFlight[projectId] ?? []).map(
+          projectPathKey
+        ),
+      ])
       const duplicates: string[] = []
       const newAttachments = preparedAttachments.filter((att) => {
-        if (
-          existingPaths.has(att.path) ||
-          (att.path && inFlightPaths.has(att.path))
-        ) {
+        if (!att.path) return false
+        const key = projectPathKey(att.path)
+        if (existingPaths.has(key)) {
           duplicates.push(att.name)
           return false
         }
-        existingPaths.add(att.path)
+        existingPaths.add(key)
         return true
       })
 
@@ -459,6 +464,19 @@ export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
       pickerOpen.current = false
     }
   }
+
+  const dropZone = useRef<HTMLDivElement>(null)
+  useTauriDragDrop({
+    enabled: attachmentsEnabled,
+    target: dropZone,
+    onDragOver: () => {
+      if (!uploading) setIsDragging(true)
+    },
+    onDragLeave: () => setIsDragging(false),
+    onDrop: (paths) => {
+      if (!uploading) void processFilePaths(paths)
+    },
+  })
 
   const handleDragOver = (e: React.DragEvent) => {
     if (!e.dataTransfer.types.includes('Files')) return
@@ -627,6 +645,8 @@ export default function ProjectFiles({ projectId, lng }: ProjectFilesProps) {
             'space-y-1.5 rounded-xl transition-colors',
             isDragging && 'bg-primary/10'
           )}
+          ref={dropZone}
+          data-native-drop-target=""
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}

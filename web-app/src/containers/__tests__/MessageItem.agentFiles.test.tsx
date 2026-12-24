@@ -328,6 +328,23 @@ it('previews Windows drive links, matches the native tree and reuses tabs across
   expect(openPath).not.toHaveBeenCalled()
 })
 
+it.each([
+  [String.raw`C:\Users\Misha\My Project\C#\guide.md`, 'C#/guide.md'],
+  ['C:/Users/Misha/My%20Project/C%23/guide.md', 'C#/guide.md'],
+  ['C:/Users/Misha/My%20Project/test.ts:42', 'test.ts'],
+  ['Reports/test.ts:42:7', 'Reports/test.ts'],
+  ['test.ts#L42', 'test.ts'],
+])('opens the intended Windows file for %s', async (path, relativePath) => {
+  preview().enter('task', [windows.primaryRoot])
+  render(
+    reply('[Note](' + path + ')', [], { ...agentFiles, workspace: windows })
+  )
+  await act(async () =>
+    fireEvent.click(screen.getByRole('link', { name: 'Note' }))
+  )
+  expect(preview().tabs).toMatchObject([{ relativePath }])
+})
+
 it('only resolves UNC links to an attached share and never treats other drives as local files', async () => {
   const root = windows.externalRoots[0]
   preview().enter('task', [windows.primaryRoot, root])
@@ -338,12 +355,14 @@ it('only resolves UNC links to an attached share and never treats other drives a
     reply(
       [
         '[Network](file://office/team/docs/Guide.md)',
+        '[Share](//Office/Team/Docs/Guide.md)',
         String.raw`[UNC](\\Office\Team\Docs\Guide.md)`,
         String.raw`[Canonical](\\?\UNC\Office\Team\Docs\Guide.md)`,
         '[Other](file://office/other/docs/Guide.md)',
         '[Sibling](file://office/team/docs2/Guide.md)',
         '[Outside](file:///C:/Users/Misha/My%20Project/..%5Cprivate.md)',
         '[Wrong drive](E:/Docs/Guide.md)',
+        '[Traversal](..:42)',
       ].join(' '),
       [],
       { ...agentFiles, workspace: windows }
@@ -351,11 +370,12 @@ it('only resolves UNC links to an attached share and never treats other drives a
   )
   expect(screen.getAllByRole('link').map((n) => n.textContent)).toEqual([
     'Network',
+    'Share',
     'UNC',
     'Canonical',
   ])
   expect(container.textContent).not.toContain('[blocked]')
-  for (const name of ['Network', 'UNC', 'Canonical']) {
+  for (const name of ['Network', 'Share', 'UNC', 'Canonical']) {
     await act(async () => fireEvent.click(screen.getByRole('link', { name })))
     expect(preview().tabs).toMatchObject([
       { rootId: 'share', rootPath: root.path, relativePath: 'Guide.md' },

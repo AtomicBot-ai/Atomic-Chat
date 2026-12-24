@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-643 records, 2026-05-19 → 2026-12-24.
+644 records, 2026-05-19 → 2026-12-24.
 
 ---
 
@@ -425,8 +425,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-10** — [Throttle crashloop `model_load` failure spam client-side; confirm `model_load.status` / api 404-noise are already-fixed-pending-rollout, not code bugs (ATO-130: ATO-133 + ATO-131 + ATO-132)](2026-06-10-throttle-crashloop-model-load-failure-spam-client-side-confirm.md)
 - **2026-06-09** — [Add zero-PII Sentry crash/error tracking to both the React frontend and the Rust/Tauri desktop, gated behind `productAnalytic` (ATO-113)](2026-06-09-add-zero-pii-sentry-crash-error-tracking-to-both-the-react.md)
 
-## Packaging, installers, autostart & platform policy (40)
+## Packaging, installers, autostart & platform policy (41)
 
+- **2026-12-24** — [Keep Agent turns and engine installs alive on Windows close](2026-12-24-windows-close-during-agent-and-engine-work.md)
 - **2026-12-24** — [Check source provenance and preserve desktop contracts](2026-12-24-review-source-provenance.md)
 - **2026-12-17** — [Check the merged tree and release candidate before shipping](2026-12-17-check-candidate-integrity.md)
 

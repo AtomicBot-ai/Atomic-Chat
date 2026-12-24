@@ -772,10 +772,14 @@ pub(crate) fn close_to_tray_notice_body(
 /// running, since a hidden window is one click from coming back and a quit would lose it.
 #[cfg(target_os = "windows")]
 fn active_download_count<R: Runtime>(app: &tauri::AppHandle<R>) -> usize {
-    match app.state::<AppState>().download_manager.try_lock() {
+    let installs = app
+        .try_state::<crate::core::atomic_core::commands::AtomicCoreClient>()
+        .map_or(0, |client| client.active_installs());
+    let downloads = match app.state::<AppState>().download_manager.try_lock() {
         Ok(manager) => manager.cancel_tokens.len(),
         Err(_) => 1,
-    }
+    };
+    downloads + installs
 }
 
 fn setup_window_theme_listener<R: Runtime>(
@@ -896,7 +900,10 @@ fn setup_window_theme_listener<R: Runtime>(
         // window, so the webview stays alive for the exit grace before teardown.
         #[cfg(target_os = "windows")]
         WindowEvent::CloseRequested { api, .. } => {
-            let streams = crate::core::http::streams_in_flight();
+            let agent_busy = app_handle_clone
+                .state::<crate::core::pi_agent::PiAgentState>()
+                .has_active_turn();
+            let streams = crate::core::http::streams_in_flight() + usize::from(agent_busy);
             let downloads = active_download_count(&app_handle_clone);
             let tray_present = app_handle_clone.tray_by_id("tray").is_some();
             api.prevent_close();
@@ -913,7 +920,9 @@ fn setup_window_theme_listener<R: Runtime>(
                     );
                     crate::core::notifications::show_close_to_tray_notice_once(
                         &app_handle_clone,
-                        if scheduled {
+                        if agent_busy {
+                            "Atomic Chat keeps your Agent task open in the tray. Choose Quit in the tray menu to exit."
+                        } else if scheduled {
                             "Atomic Chat keeps running scheduled tasks in the tray. Choose Quit in the tray menu to exit."
                         } else {
                             close_to_tray_notice_body(streams, downloads)

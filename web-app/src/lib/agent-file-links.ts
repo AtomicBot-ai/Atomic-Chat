@@ -7,7 +7,7 @@ const MARKDOWN_LINK = /\[([^\]]*)\]\((https:\/\/atomic\.local\/open-file\?[^)\s]
 
 // Rust returns canonical Windows roots (e.g. \\?\C:\work), while Markdown
 // typically uses C:/work. Preserve the original root for the scoped reader.
-function comparablePath(path: string) {
+export function comparablePath(path: string) {
   return path
     .replaceAll('\\', '/')
     .replace(/^\/\/\?\/UNC\//i, '//')
