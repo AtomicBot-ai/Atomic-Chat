@@ -6,6 +6,8 @@ import {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
+  createContext,
+  useContext,
   useCallback,
   useEffect,
   useMemo,
@@ -220,7 +222,7 @@ function isSafetensorsCheckpoint(model: CatalogModel) {
 }
 
 export const Route = createFileRoute(route.hub.index as any)({
-  component: HubContent,
+  component: HubRoute,
   validateSearch: (search: Record<string, unknown>): SearchParams => ({
     source: typeof search.source === 'string' ? search.source : undefined,
     target: typeof search.target === 'string' ? search.target : undefined,
@@ -242,8 +244,49 @@ export const Route = createFileRoute(route.hub.index as any)({
 // preserves list scroll; `q` ties the offset to the search it belongs to.
 const hubScrollCache: { q: string; offset: number } = { q: '', offset: 0 }
 
-function HubContent() {
+type HubLocation = {
+  search: SearchParams
+  navigate: (options: {
+    to: string
+    search: SearchParams | ((prev: SearchParams) => SearchParams)
+    replace?: boolean
+  }) => void
+}
+
+const HubLocationContext = createContext<HubLocation | null>(null)
+function useHubLocation() {
+  const location = useContext(HubLocationContext)
+  if (!location) throw new Error('Missing Hub location')
+  return location
+}
+
+function HubRoute() {
   const navigate = useNavigate()
+  const search = Route.useSearch()
+  return (
+    <HubLocationContext.Provider value={{ search, navigate }}>
+      <HubContent />
+    </HubLocationContext.Provider>
+  )
+}
+
+// Keep search, filters and detail navigation inside the first-run window.
+// The app router only changes when the user commits a model or skips setup.
+export function EmbeddedHub() {
+  const [search, setSearch] = useState<SearchParams>({})
+  const navigate = useCallback<HubLocation['navigate']>(
+    ({ search }) => setSearch(search),
+    []
+  )
+  return (
+    <HubLocationContext.Provider value={{ search, navigate }}>
+      <HubContent />
+    </HubLocationContext.Provider>
+  )
+}
+
+function HubContent() {
+  const { navigate, search: hubSearch } = useHubLocation()
   const {
     category: categorySearchParam,
     splashJob,
@@ -251,7 +294,7 @@ function HubContent() {
     target,
     q,
     model,
-  } = Route.useSearch()
+  } = hubSearch
   const serviceHub = useServiceHub()
   const decisionApiSupported = serviceHub.decision().isSupported()
   const embeddingApiSupported = serviceHub.embedding().isSupported()
@@ -404,6 +447,12 @@ function HubContent() {
   if (category === 'drafters')
     return (
       <DraftersHub
+        onViewModel={(repo) =>
+          navigate({
+            to: route.hub.index,
+            search: { model: repo, repo, engine: 'gguf' },
+          })
+        }
         tabs={categoryTabs}
         source={source}
         target={target}
@@ -454,8 +503,9 @@ function HubContent() {
 }
 
 function DecisionHubContent({ categoryTabs }: { categoryTabs?: ReactNode }) {
-  const navigate = useNavigate()
-  const { q: querySearchParam, model: modelSearchParam } = Route.useSearch()
+  const { navigate, search: hubSearch } = useHubLocation()
+  const { q: querySearchParam, model: modelSearchParam } =
+    hubSearch
   const [query, setQuery] = useState(querySearchParam ?? getHubSearchQuery())
 
   const changeQuery = useCallback(
@@ -500,8 +550,9 @@ function DecisionHubContent({ categoryTabs }: { categoryTabs?: ReactNode }) {
 }
 
 function EmbeddingHubContent({ categoryTabs }: { categoryTabs?: ReactNode }) {
-  const navigate = useNavigate()
-  const { q: querySearchParam, model: modelSearchParam } = Route.useSearch()
+  const { navigate, search: hubSearch } = useHubLocation()
+  const { q: querySearchParam, model: modelSearchParam } =
+    hubSearch
   const [query, setQuery] = useState(querySearchParam ?? getHubSearchQuery())
 
   const changeQuery = useCallback(
@@ -546,8 +597,9 @@ function EmbeddingHubContent({ categoryTabs }: { categoryTabs?: ReactNode }) {
 }
 
 function VoiceHubContent({ categoryTabs }: { categoryTabs?: ReactNode }) {
-  const navigate = useNavigate()
-  const { q: querySearchParam, model: modelSearchParam } = Route.useSearch()
+  const { navigate, search: hubSearch } = useHubLocation()
+  const { q: querySearchParam, model: modelSearchParam } =
+    hubSearch
   const [query, setQuery] = useState(querySearchParam ?? getHubSearchQuery())
 
   const changeQuery = useCallback(
@@ -592,8 +644,9 @@ function VoiceHubContent({ categoryTabs }: { categoryTabs?: ReactNode }) {
 }
 
 function AudioHubContent({ categoryTabs }: { categoryTabs?: ReactNode }) {
-  const navigate = useNavigate()
-  const { q: querySearchParam, model: modelSearchParam } = Route.useSearch()
+  const { navigate, search: hubSearch } = useHubLocation()
+  const { q: querySearchParam, model: modelSearchParam } =
+    hubSearch
   const [query, setQuery] = useState(querySearchParam ?? getHubSearchQuery())
 
   const changeQuery = useCallback(
@@ -646,8 +699,9 @@ function MediaHubContent({
   onFindLoras?: (source: string) => void
   categoryTabs?: ReactNode
 }) {
-  const navigate = useNavigate()
-  const { q: querySearchParam, model: modelSearchParam } = Route.useSearch()
+  const { navigate, search: hubSearch } = useHubLocation()
+  const { q: querySearchParam, model: modelSearchParam } =
+    hubSearch
   // One search box for every category: switching keeps what was typed.
   const [query, setQuery] = useState(querySearchParam ?? getHubSearchQuery())
 
@@ -702,7 +756,7 @@ function ChatHub({
   onFindLoras?: (source: string) => void
 }) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
+  const { navigate, search: hubSearch } = useHubLocation()
   const serviceHub = useServiceHub()
   const listScrollRef = useRef<HTMLDivElement>(null)
   const huggingfaceToken = useGeneralSetting((state) => state.huggingfaceToken)
@@ -714,7 +768,7 @@ function ChatHub({
     engine: engineSearchParam,
     provider: providerSearchParam,
     installed: installedSearchParam,
-  } = Route.useSearch()
+  } = hubSearch
 
   const linkedRepo =
     modelSearchParam && repoSearchParam === modelSearchParam

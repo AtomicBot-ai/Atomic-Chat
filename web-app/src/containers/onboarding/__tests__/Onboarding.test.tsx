@@ -123,8 +123,10 @@ describe('first-run flow', () => {
     }
   })
 
-  it('starts on models, goes back from engines, then hands off once', () => {
+  it('resumes an older engine step, goes back and hands off once', () => {
+    useOnboardingStore.getState().begin('model_engine', 'engine')
     render(<Onboarding />)
+    fireEvent.click(screen.getByText('onboarding:back'))
     expect(screen.getByRole('heading', { name: 'model step' })).toHaveFocus()
     fireEvent.click(screen.getByText('pick a model'))
     expect(

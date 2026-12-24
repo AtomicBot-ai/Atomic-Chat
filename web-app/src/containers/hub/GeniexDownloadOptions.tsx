@@ -1,3 +1,5 @@
+import type { HardwareModel } from '@/lib/onboarding/hardware-models'
+import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useNavigate } from '@tanstack/react-router'
 import { IconX } from '@tabler/icons-react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react'
@@ -204,6 +206,7 @@ function GgufOptions({
             >
               <Action
                 key={selected}
+                entry={{ provider: PROVIDER, model: fields, device: selected }}
                 modelId={fields.model_id}
                 downloaded={downloaded}
                 verdict={verdicts[selected]}
@@ -290,6 +293,7 @@ function BundleOptions({
         <ActionColumn trash={downloaded ? <DeleteModelAction modelId={variant.id} provider={PROVIDER} /> : null}>
           <Action
             key={variant.id}
+            entry={{ provider: PROVIDER, model: fields, variant }}
             modelId={variant.id}
             downloaded={downloaded}
             verdict={verdict}
@@ -338,6 +342,7 @@ function VerdictLine({ entry, downloaded }: { entry: Verdict | undefined; downlo
 }
 
 function Action({
+  entry,
   modelId,
   downloaded,
   verdict,
@@ -345,6 +350,7 @@ function Action({
   gated,
   install,
 }: {
+  entry: HardwareModel
   modelId: string
   downloaded: boolean
   verdict: Verdict | undefined
@@ -357,6 +363,29 @@ function Action({
   const { t } = useTranslation()
   const navigate = useNavigate()
 
+  const setup = useHubSetup()
+  if (setup) {
+    const allowed =
+      downloaded ||
+      (!!verdict &&
+        'verdict' in verdict &&
+        [
+          'ok',
+          'engine-not-installed',
+          'accelerator-not-prepared',
+          'requires-newer-engine',
+          'engine-update-required',
+        ].includes(verdict.verdict))
+    return (
+      <Button
+        size="sm"
+        disabled={!allowed || (!downloaded && gated)}
+        onClick={() => setup.hardware(entry, downloaded)}
+      >
+        {t(downloaded ? 'hub:useModel' : 'hub:download')}
+      </Button>
+    )
+  }
   if (downloaded) return <NewChatButton modelId={modelId} />
   if (!verdict || 'error' in verdict) return null
   if (verdict.verdict === 'engine-not-installed') {
@@ -482,7 +511,19 @@ function NewChatButton({ modelId }: { modelId: string }) {
   const navigate = useNavigate()
   const serviceHub = useServiceHub()
 
+  const setup = useHubSetup()
   const newChat = useCallback(() => {
+    if (setup)
+      return setup.pick({
+        choice: {
+          source: 'library',
+          modelId,
+          provider: PROVIDER,
+          matchIds: [modelId],
+          title: modelId,
+        },
+        engines: [{ id: PROVIDER, description: PROVIDER }],
+      })
     useModelProvider.getState().selectModelProvider(PROVIDER, modelId)
     switchToModel({ modelId, providerName: PROVIDER, serviceHub }).catch((error) => {
       console.error('[GeniexDownloadOptions] switchToModel failed:', error)
@@ -492,7 +533,7 @@ function NewChatButton({ modelId }: { modelId: string }) {
       params: {},
       search: { threadModel: { id: modelId, provider: PROVIDER } },
     })
-  }, [modelId, navigate, serviceHub])
+  }, [modelId, navigate, serviceHub, setup])
 
   return (
     <Button size="sm" onClick={newChat}>

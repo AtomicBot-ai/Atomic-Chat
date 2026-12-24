@@ -51,6 +51,7 @@ export type DownloadRowProps = {
    * has simply not started, for the full ~60s the ladders take.
    */
   stage?: DownloadRowStage
+  queued?: boolean
   paused?: boolean
   /** Pause/resume is offered only for resumable (GGUF) transfers. */
   pausable?: boolean
@@ -83,6 +84,7 @@ export function DownloadProgressRow({
   total,
   bytesPerSecond,
   stage,
+  queued,
   paused,
   pausable,
   onOpen,
@@ -103,11 +105,13 @@ export function DownloadProgressRow({
     (quant && !label.toLowerCase().includes(quant.toLowerCase()) ? quant : null)
   // The panel is narrow: a running transfer's line is its size and estimate,
   // the icon, the bar and Pause already say it is downloading.
-  const line = formatDownloadStatusLine(
-    t,
-    { current, total, bytesPerSecond, stage, paused },
-    { runningWord: false }
-  )
+  const line = queued
+    ? t('onboarding:download.queued')
+    : formatDownloadStatusLine(
+        t,
+        { current, total, bytesPerSecond, stage, paused },
+        { runningWord: false }
+      )
   const preparing = !paused && isStrataPreparation(stage)
   const percent =
     total > 0 && !preparing && Number.isFinite(progress)

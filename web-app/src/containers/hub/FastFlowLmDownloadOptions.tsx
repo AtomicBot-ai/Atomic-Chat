@@ -1,3 +1,4 @@
+import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { isFastFlowLmInstallFinished } from '@/lib/fastflowlm/install-state'
 import { listen } from '@tauri-apps/api/event'
 import { useEffect, useState, type Ref } from 'react'
@@ -37,6 +38,7 @@ export function FastFlowLmDownloadOptions({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const serviceHub = useServiceHub()
+  const setup = useHubSetup()
   const fields = model.fastflowlm
   const id = fields?.variant_id ?? model.model_name.replace(/^fastflowlm\//, '')
   const taskId = fastFlowLmDownloadId(id)
@@ -204,6 +206,21 @@ export function FastFlowLmDownloadOptions({
           <Button variant="outline" onClick={() => void cancelFastFlowLmDownload(taskId).catch((e) => setError(String(e)))}>
             {t('common:cancelDownload')}{' '}
             {progress === undefined ? '' : `${Math.round(progress * 100)}%`}
+          </Button>
+        ) : setup &&
+          fields &&
+          journalKnown &&
+          (installed || requiresSetup || verdict?.verdict === 'ok') ? (
+          <Button
+            disabled={!installed && !!fields.gated && !token}
+            onClick={() =>
+              setup.hardware(
+                { provider: 'fastflowlm', descriptor: fields },
+                installed
+              )
+            }
+          >
+            {t(installed ? 'hub:useModel' : 'hub:download')}
           </Button>
         ) : journalKnown && installed && !resumable && provider ? (
           <>

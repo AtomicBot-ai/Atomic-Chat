@@ -1,3 +1,5 @@
+import { useHubSetup } from '@/containers/onboarding/SetupContext'
+import { HubSetupAction } from '@/containers/onboarding/HubSetupAction'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
 import { MlxModelDownloadAction } from '@/containers/MlxModelDownloadAction'
@@ -58,7 +60,10 @@ export function DownloadOptionsSelect({
 }: DownloadOptionsSelectProps) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const setup = useHubSetup()
+  const [selectedId, setSelectedId] = useState<string | null>(
+    () => setup?.quants.get(model.model_name) ?? null
+  )
   const sectionRef = useRef<HTMLElement>(null)
 
   const returnToDownloadAction = () => {
@@ -108,10 +113,9 @@ export function DownloadOptionsSelect({
       }),
     [model]
   )
-  const selected =
-    model.quants?.find((quant) => quant.model_id === selectedId) ??
-    installedQuant ??
-    defaultQuant
+  const explicit = model.quants?.find((quant) => quant.model_id === selectedId)
+  const missingSelection = setup && selectedId && !explicit
+  const selected = explicit ?? installedQuant ?? defaultQuant
   useEffect(() => {
     onQuantChange?.(selected?.model_id)
   }, [onQuantChange, selected?.model_id])
@@ -171,11 +175,20 @@ export function DownloadOptionsSelect({
               </span>
             )}
           </div>
-          <MlxModelDownloadAction
-            model={model}
-            deletable
-            warnTooLarge={fit === 'no'}
-          />
+          {setup ? (
+            <HubSetupAction
+              key={model.model_name}
+              model={model}
+              size={sizeText}
+              warn={fit === 'no'}
+            />
+          ) : (
+            <MlxModelDownloadAction
+              model={model}
+              deletable
+              warnTooLarge={fit === 'no'}
+            />
+          )}
         </div>
       </section>
     )
@@ -234,26 +247,40 @@ export function DownloadOptionsSelect({
             warning: the estimate is size against memory, not a measurement.
             An installed quant never warns — its button is "New chat".
             One group, so a "Requires PrismML" badge wraps with its button. */}
-        <div className="flex shrink-0 items-center gap-3">
-          {atomicAvailable && atomicFile && (
-            <AtomicEngineAction
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
+          {missingSelection ? (
+            <span role="alert">{t('onboarding:missingQuant')}</span>
+          ) : setup ? (
+            <HubSetupAction
               key={selected.path}
-              modelIds={quantModelIds(model, selected.model_id)}
-              primary={atomicSelected}
+              model={model}
+              variant={selected}
+              size={selectedSize}
+              warn={fitKnown && selectedFit === 'no'}
             />
+          ) : (
+            <>
+              {atomicAvailable && atomicFile && (
+                <AtomicEngineAction
+                  key={selected.path}
+                  modelIds={quantModelIds(model, selected.model_id)}
+                  primary={atomicSelected}
+                />
+              )}
+              <ModelDownloadAction
+                downloadOnly={atomicSelected}
+                variant={selected}
+                model={model}
+                asButton
+                deletable
+                warnTooLarge={fitKnown && selectedFit === 'no'}
+              />
+            </>
           )}
-          <ModelDownloadAction
-            downloadOnly={atomicSelected}
-            variant={selected}
-            model={model}
-            asButton
-            deletable
-            warnTooLarge={fitKnown && selectedFit === 'no'}
-          />
         </div>
       </div>
 
-      {atomicSelected && !atomicFile && (
+      {!setup && atomicSelected && !atomicFile && (
         <p className="mt-2 text-xs text-muted-foreground">
           {t('hub:atomicEngineDownloadOnly')}
         </p>
@@ -268,6 +295,7 @@ export function DownloadOptionsSelect({
                 <button
                   type="button"
                   onClick={() => {
+                    setup?.quants.set(model.model_name, quant.model_id)
                     setSelectedId(quant.model_id)
                     setExpanded(false)
                     returnToDownloadAction()

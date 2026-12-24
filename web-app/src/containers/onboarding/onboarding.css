@@ -109,7 +109,7 @@
   --ob-bar-shadow: 0 -10px 28px #101211aa, 0 6px 20px #0003;
 }
 
-/* Setup owns the whole window, including the macOS drag region. */
+/* Setup replaces the main toolbar. Its own navigation is the drag region. */
 .ob-shell {
   position: fixed;
   inset: 0;
@@ -122,16 +122,6 @@
   color: var(--ob-text);
   font-family: var(--font-sans);
   font-size: calc(var(--font-size-base) * 0.875);
-}
-
-.ob-shell-titlebar {
-  padding-top: var(--window-titlebar-height, 42px);
-}
-.ob-titlebar {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 40;
-  height: var(--window-titlebar-height, 42px);
 }
 
 @layer base {
@@ -787,5 +777,360 @@
   .ob-radio::after,
   .ob-primary {
     transition: none;
+  }
+}
+
+.ob-setup {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.ob-setup-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--window-titlebar-height, 48px);
+  padding: 4px 16px;
+  flex: none;
+}
+.ob-setup-nav .ob-text:last-child {
+  margin-left: auto;
+}
+.ob-shell .ob-setup > [data-visible='false'] {
+  display: none;
+}
+.ob-hub {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  background: var(--background);
+  color: var(--foreground);
+}
+.ob-setup .ob-hub > .h-svh {
+  height: 100%;
+}
+.ob-setup > .ob-content {
+  margin-inline: auto;
+  width: min(100%, 1060px);
+  padding: 24px clamp(16px, 4vw, 48px) 48px;
+}
+.ob-setup .ob-simple {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  container-type: inline-size;
+  scrollbar-gutter: stable both-edges;
+}
+.ob-simple > * {
+  flex: none;
+  max-width: 100%;
+}
+.ob-simple h1 {
+  margin-top: auto;
+  margin-bottom: 10px;
+  text-align: center;
+}
+.ob-simple .ob-lead {
+  text-align: center;
+  max-width: 100%;
+}
+.ob-simple > :last-child {
+  margin-bottom: auto;
+}
+.ob-simple > .ob-model-list {
+  width: 100%;
+  max-width: 760px;
+}
+.ob-local {
+  container-type: inline-size;
+  /* Keep the actions below the list in view when the user expands it. */
+  scroll-margin-bottom: 144px;
+  width: 100%;
+  margin-top: 16px;
+  border: 1px solid var(--ob-line);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--ob-surface) 50%, transparent);
+}
+.ob-cards[data-count='1'] + .ob-local {
+  max-width: 380px;
+}
+.ob-cards[data-count='2'] + .ob-local {
+  max-width: 760px;
+}
+.ob-local-toggle,
+.ob-local-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  text-align: left;
+  font-weight: 500;
+}
+.ob-local-toggle {
+  border-radius: inherit;
+  padding: 12px 18px;
+  min-height: 48px;
+}
+.ob-local-toggle > span:not(.ob-local-choice) {
+  flex: none;
+}
+.ob-local-toggle > svg {
+  flex: none;
+  color: var(--ob-muted);
+}
+.ob-local-toggle > svg:last-child {
+  margin-left: auto;
+}
+.ob-local-toggle[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+.ob-local-count {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--ob-secondary);
+  color: var(--ob-muted);
+  font-size: 0.875em;
+  font-variant-numeric: tabular-nums;
+}
+.ob-local-choice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  min-width: 0;
+  color: var(--ob-focus);
+}
+.ob-local-toggle .ob-local-choice + svg:last-child {
+  margin-left: 0;
+}
+.ob-local-choice svg {
+  flex: none;
+}
+.ob-local-choice span,
+.ob-local-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ob-local-list {
+  border-top: 1px solid var(--ob-line);
+  max-height: min(28vh, 248px);
+  overflow-y: auto;
+  padding: 6px;
+}
+.ob-local-item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto 16px;
+  border-radius: 9px;
+  min-height: 46px;
+  padding: 9px 12px;
+}
+.ob-local-logo {
+  display: grid;
+  place-items: center;
+  color: var(--ob-muted);
+}
+.ob-local-logo .ob-model-logo {
+  width: 22px;
+  height: 22px;
+}
+.ob-local-meta {
+  color: var(--ob-muted);
+  font-size: 0.9em;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.ob-local-toggle:hover,
+.ob-local-item:hover {
+  background: var(--ob-secondary-hover);
+}
+.ob-local-item[aria-pressed='true'] {
+  background: var(--ob-selected);
+}
+.ob-local-item > svg {
+  color: var(--ob-focus);
+}
+.ob-local .ob-local-item:focus-visible {
+  outline-offset: -2px;
+}
+@container (max-width: 760px) {
+  .ob-simple .ob-local,
+  .ob-cards[data-count] + .ob-local {
+    max-width: 550px;
+  }
+}
+@container (max-width: 560px) {
+  .ob-local-item {
+    grid-template-columns: 24px minmax(0, 1fr) 16px;
+    row-gap: 2px;
+  }
+  .ob-local-logo,
+  .ob-local-item > svg {
+    grid-row: 1 / 3;
+  }
+  .ob-local-item > svg {
+    grid-column: 3;
+  }
+  .ob-local-meta {
+    grid-column: 2;
+  }
+}
+.ob-simple .ob-model-list {
+  gap: 8px;
+}
+.ob-simple .ob-start {
+  margin-top: 32px;
+  min-width: min(100%, 232px);
+  border-radius: 999px;
+}
+.ob-simple .ob-advanced-link {
+  margin-top: 12px;
+  color: var(--ob-focus);
+}
+.ob-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  gap: 16px;
+}
+.ob-cards[data-count='2'] {
+  max-width: 760px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ob-cards[data-count='1'] {
+  max-width: 380px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ob-card {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--ob-surface);
+  border: 1px solid var(--ob-surface-line);
+}
+.ob-card:hover {
+  border-color: var(--ob-surface-hover-line);
+}
+.ob-card[data-active='true'] {
+  border-color: var(--ob-selected-line);
+  box-shadow: inset 0 0 0 1px var(--ob-selected-line);
+  background: var(--ob-selected);
+}
+.ob-card-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  text-align: left;
+  min-width: 0;
+}
+.ob-card-pick::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.ob-card-tick {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--ob-subtle);
+}
+.ob-card[data-active='true'] .ob-card-tick {
+  background: var(--ob-primary);
+  border-color: var(--ob-primary-line);
+  color: var(--ob-primary-text);
+}
+.ob-card-pick strong,
+.ob-card-description {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+.ob-card-pick strong {
+  margin-top: 8px;
+  font-size: calc(var(--font-size-base) * 1.125);
+}
+.ob-card-description {
+  color: var(--ob-muted);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ob-card-details {
+  border-top: 1px solid var(--ob-surface-line);
+  padding-top: 16px;
+  display: flex;
+  align-items: center;
+  margin-top: auto;
+  min-height: 40px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ob-card-details > span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.ob-edition {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.ob-edition [data-state='checked'][data-slot='switch'] {
+  background: var(--ob-focus);
+}
+.ob-edition [data-state='unchecked'][data-slot='switch'] {
+  background: var(--ob-subtle);
+}
+.ob-pick-engine .ob-model-list {
+  max-width: 560px;
+}
+
+@container (max-width: 760px) {
+  .ob-cards,
+  .ob-cards[data-count] {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 550px;
+    gap: 10px;
+  }
+  .ob-card {
+    padding: 16px;
+    gap: 12px;
+  }
+  .ob-card-pick {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+  .ob-card-pick .ob-model-icon {
+    grid-row: 1 / 3;
+  }
+  .ob-card-tick {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .ob-card-pick strong {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+  }
+  .ob-card-description {
+    grid-column: 2 / -1;
+  }
+  .ob-card-details {
+    min-height: 0;
+    border: 0;
+    padding: 0 0 0 51px;
   }
 }

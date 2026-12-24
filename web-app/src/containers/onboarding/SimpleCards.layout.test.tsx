@@ -1,0 +1,131 @@
+import { fireEvent, render } from '@testing-library/react'
+import { page } from '@vitest/browser/context'
+import { it, expect } from 'vitest'
+import {
+  expectNoHorizontalOverflow,
+  setFontSize,
+  setTheme,
+  settle,
+  withTranslations,
+} from '@/test/layout'
+import { DeviceModels } from './DeviceModels'
+import { SimpleCards } from './SimpleCards'
+import type { DownloadOption } from './useModelOptions'
+import './onboarding.css'
+
+const items = [
+  'LFM3-1.7B',
+  'LFM3-1.7B-Uncensored',
+  'Qwen-Local-GGUF-Long-Context-Instruction-Tuned-Q4_K_M',
+  'Mistral',
+  'Qwen-Local-GGUF-Long-Context-Instruction-Tuned-Q4_K_M-Uncensored',
+  'Mistral-Uncensored',
+].map(
+  (name) =>
+    ({
+      key: name,
+      title: name,
+      detail: 'Reasoning and multi-step tasks for a long conversation',
+      sizeLabel: '12.45 GB',
+      catalog: { model_name: 'AtomicChat/' + name + '-GGUF' },
+    }) as DownloadOption
+)
+
+const local = Array.from({ length: 24 }, (_, index) => ({
+  kind: 'library' as const,
+  key: 'local-' + index,
+  title: 'Qwen4 35B A3B Uncensored AD Long Context Instruction Tuned ' + index,
+  matchIds: ['model-Q4_K_M'],
+  provider: 'llamacpp-upstream',
+  modelId: 'id-' + index,
+  iconSrc: null,
+  detail: 'General-purpose chat and writing',
+}))
+
+it.each([
+  [1024, '20px', 'dark'],
+  [1280, '13px', 'light'],
+  [544, '20px', 'light'],
+  [480, '13px', 'dark'],
+] as const)(
+  'fits the recommendations and edition switch at %i with %s in %s',
+  async (width, font, theme) => {
+    await page.viewport(width, 800)
+    setFontSize(font)
+    setTheme(theme)
+    const { container } = render(
+      withTranslations(
+        <div className="ob-shell">
+          <main className="ob-setup">
+            <header className="ob-setup-nav">
+              <button className="ob-text">Skip setup</button>
+            </header>
+            <div
+              className="ob-content ob-model-step ob-simple"
+              data-visible="true"
+            >
+              <h1>Choose a model</h1>
+              <p className="ob-lead">Recommended · 16 GB RAM · 80 GB free</p>
+              <SimpleCards
+                recommendations={items}
+                selected={items[0]}
+                local={[]}
+                icon={() => null}
+              />
+              <DeviceModels
+                models={local}
+                picked={local[1]}
+                icon={() => null}
+              />
+              <button className="ob-primary ob-start">
+                Download · 12.45 GB
+              </button>
+              <button className="ob-text ob-advanced-link">
+                Advanced setup
+              </button>
+            </div>
+          </main>
+        </div>
+      )
+    )
+    await settle(container)
+    const cards = Array.from(
+      container.querySelectorAll<HTMLElement>('.ob-card')
+    )
+    expect(cards).toHaveLength(3)
+    expectNoHorizontalOverflow(container.querySelector('.ob-simple')!)
+    for (const card of cards) expectNoHorizontalOverflow(card)
+    const [a, b] = cards.map((card) => card.getBoundingClientRect())
+    if (width >= 1024) expect(a.top).toBe(b.top)
+    else expect(a.bottom).toBeLessThan(b.top)
+    const switches = container.querySelectorAll<HTMLElement>('[role=switch]')
+    expect(switches).toHaveLength(3)
+    for (const toggle of switches) {
+      toggle.scrollIntoView({ block: 'nearest' })
+      const rect = toggle.getBoundingClientRect()
+      expect(
+        toggle.contains(document.elementFromPoint(rect.x + 4, rect.y + 6))
+      ).toBe(true)
+    }
+    const toggleList =
+      container.querySelector<HTMLButtonElement>('.ob-local-toggle')!
+    const list = container.querySelector<HTMLElement>('.ob-local-list')!
+    const action = container.querySelector<HTMLElement>('.ob-start')!
+    expect(list.hidden).toBe(true)
+    expectNoHorizontalOverflow(toggleList)
+    if (width >= 1024)
+      expect(action.getBoundingClientRect().bottom).toBeLessThan(800)
+    fireEvent.click(toggleList)
+    await settle(container)
+    expect(list.hidden).toBe(false)
+    expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
+    expect(list.clientHeight).toBeLessThanOrEqual(256)
+    expectNoHorizontalOverflow(list)
+    const item = list.querySelector<HTMLElement>('.ob-local-item')!
+    expect(item.offsetHeight).toBeLessThan(84)
+    expect(action.getBoundingClientRect().bottom).toBeLessThan(800)
+    expect(toggleList.getBoundingClientRect().top).toBeGreaterThan(0)
+    fireEvent.click(toggleList)
+    expect(list.hidden).toBe(true)
+  }
+)

@@ -1,3 +1,4 @@
+import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useNavigate } from '@tanstack/react-router'
 import { IconExternalLink } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
@@ -88,7 +89,13 @@ export function LocalEmbeddingModelDetailPanel({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const documentSearch = model.id === EMBEDDING_MODEL_ID
-  const openProvider = () => {
+  const setup = useHubSetup()
+  const openProvider = (download = false) => {
+    if (setup)
+      return setup.open('provider', {
+        providerName: EMBEDDING_ENGINE,
+        download,
+      })
     void navigate({
       to: route.settings.providers,
       params: { providerName: EMBEDDING_ENGINE },
@@ -119,7 +126,7 @@ export function LocalEmbeddingModelDetailPanel({
           variant="outline"
           size="sm"
           className="shrink-0"
-          onClick={openProvider}
+          onClick={() => openProvider()}
         >
           {t('hub:open')}
         </Button>
@@ -181,7 +188,13 @@ function ModelPanel({
       ? t('settings:embedding.multilingual')
       : model.languages.toUpperCase()
 
-  const openProvider = () => {
+  const setup = useHubSetup()
+  const openProvider = (download = false) => {
+    if (setup)
+      return setup.open('provider', {
+        providerName: EMBEDDING_ENGINE,
+        download,
+      })
     void navigate({
       to: route.settings.providers,
       params: { providerName: EMBEDDING_ENGINE },
@@ -244,7 +257,11 @@ function ModelPanel({
             <DownloadSize model={model} />
           </span>
           <span className="ml-auto flex shrink-0 items-center">
-            <EmbeddingModelCard model={model} onOpen={openProvider} />
+            <EmbeddingModelCard
+              model={model}
+              onOpen={() => openProvider()}
+              onDownloadStarted={setup ? () => openProvider(true) : undefined}
+            />
           </span>
         </div>
         {readiness.kind === 'needs_update' && (

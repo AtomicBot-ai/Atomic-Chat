@@ -38,7 +38,11 @@ import type {
 } from '@/services/foundry-local/types'
 import { fetchGeniexList } from '@/services/geniex/curated'
 import { checkGeniexModel, geniexAccelerators } from '@/services/geniex/core'
-import type { GeniexHubModel, GeniexHubVariant } from '@/services/geniex/types'
+import type {
+  GeniexDevice,
+  GeniexHubModel,
+  GeniexHubVariant,
+} from '@/services/geniex/types'
 import { LITERT_LM_NPUS } from '@/services/litert-lm/types'
 import { fetchLiteRtLmList } from '@/services/litert-lm/curated'
 import {
@@ -57,7 +61,12 @@ export type HardwareModel =
   | SplashChoice
   | { provider: 'strata'; descriptor: StrataModelDescriptor }
   | { provider: 'fastflowlm'; descriptor: FastFlowLmDefinition }
-  | { provider: 'geniex'; model: GeniexHubModel; variant?: GeniexHubVariant }
+  | {
+      provider: 'geniex'
+      model: GeniexHubModel
+      device?: GeniexDevice
+      variant?: GeniexHubVariant
+    }
   | {
       provider: 'litert-lm'
       model: LiteRtLmHubModel
@@ -245,7 +254,7 @@ export function checkHardwareModel(entry: HardwareModel, installed = false) {
       )
     case 'geniex':
       return checkGeniexModel({
-        device: 'npu',
+        device: entry.device ?? 'npu',
         plugin: entry.variant ? 'qairt' : 'llama_cpp',
         ...(entry.variant && {
           chip: entry.variant.chip,
@@ -254,13 +263,13 @@ export function checkHardwareModel(entry: HardwareModel, installed = false) {
       })
     case 'litert-lm':
       return checkLiteRtLmModel({
-        backend: 'npu',
-        npu: entry.variant.npu,
+        backend: entry.variant.backend,
+        ...(entry.variant.npu && { npu: entry.variant.npu }),
         min_runtime_version: entry.variant.min_runtime_version,
       })
     case 'foundry-local':
       return checkFoundryLocalVariant({
-        device: 'npu',
+        device: entry.variant.device,
         execution_provider: entry.variant.execution_provider,
       })
   }

@@ -443,7 +443,7 @@ vi.mock('@/stores/model-catalog-store', () => ({
     selector({ catalog: [], index: null }),
 }))
 
-import { Route } from '../index'
+import { EmbeddedHub, Route } from '../index'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useModelCompatibilityStore } from '@/stores/model-compatibility-store'
 import { HUB_FILTERS_STORAGE_KEY, serializeHubFilters } from '@/lib/hub-filters'
@@ -1981,6 +1981,16 @@ describe('/hub route', () => {
         screen.getByTestId(`hub-category-workflow-option-${category}`)
       )
     }
+
+    it('keeps category navigation inside the embedded first-run Hub', async () => {
+      mocks.mediaSupported = true
+      mocks.search = { category: 'video' }
+      render(<EmbeddedHub />)
+      expect(picker()).toHaveAttribute('data-mode', 'chat')
+      await pick('image')
+      expect(screen.getByTestId('media-hub')).toBeInTheDocument()
+      expect(mocks.navigate).not.toHaveBeenCalled()
+    })
 
     it('stays the chat catalog without the media engine, when the URL asks for images', () => {
       mocks.search = { category: 'image' }

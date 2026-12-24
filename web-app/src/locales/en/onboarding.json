@@ -1,4 +1,9 @@
 {
+  "advancedSetup": "Advanced setup",
+  "simpleSetup": "Back to simple setup",
+  "missingQuant": "This file is no longer available. Choose another quantization.",
+  "noEngine": "No compatible engine is available for this file.",
+  "recommendedEngine": "Recommended",
   "back": "Back",
   "skipSetup": "Skip setup",
   "continue": "Continue",

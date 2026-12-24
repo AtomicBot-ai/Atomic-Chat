@@ -1,3 +1,4 @@
+import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useNavigate } from '@tanstack/react-router'
@@ -25,11 +26,13 @@ import {
 } from '@/services/drafters'
 
 function DrafterRows({
+  onViewModel,
   rows,
   inventory,
   refresh,
   source,
 }: {
+  onViewModel?: (repo: string) => void
   rows: Drafter[]
   inventory: DrafterInventory
   refresh: () => void
@@ -38,6 +41,7 @@ function DrafterRows({
   const { t } = useTranslation()
   const [error, setError] = useState('')
   const navigate = useNavigate()
+  const setup = useHubSetup()
   const mounted = useRef(false)
   useEffect(() => {
     mounted.current = true
@@ -91,6 +95,19 @@ function DrafterRows({
       } catch (error) {
         if (previous !== drafterId) await drafters.select(modelId, previous)
         throw error
+      }
+      if (mounted.current && setup) {
+        setup.pick({
+          choice: {
+            modelId,
+            title: modelId,
+            provider,
+            source: 'library',
+            matchIds: [modelId],
+          },
+          engines: [{ id: provider, description: 'bundled' }],
+        })
+        return
       }
       if (mounted.current)
         await navigate({
@@ -160,6 +177,7 @@ function DrafterRows({
                       if (modelId) void action(id, () => newChat(modelId, id))
                       else {
                         const repo = drafterModelRepo(row.target, source)
+                        if (onViewModel) return onViewModel(repo)
                         void navigate({
                           to: route.hub.index,
                           search: { model: repo, repo, engine: 'gguf' },
@@ -198,6 +216,7 @@ function DrafterRows({
 }
 
 export function DraftersHub({
+  onViewModel,
   tabs,
   source,
   target,
@@ -206,6 +225,7 @@ export function DraftersHub({
   onClear,
   onTarget,
 }: {
+  onViewModel?: (repo: string) => void
   tabs: ReactNode
   source?: string
   target?: string
@@ -362,6 +382,7 @@ export function DraftersHub({
         )}
         {result.results.length > 0 ? (
           <DrafterRows
+            onViewModel={onViewModel}
             rows={result.results}
             source={source}
             inventory={inv.value}

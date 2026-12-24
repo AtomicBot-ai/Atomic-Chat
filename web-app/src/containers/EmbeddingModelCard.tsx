@@ -197,10 +197,12 @@ export function LocalEmbeddingModelActions({
 const EmbeddingModelCard = memo(function EmbeddingModelCard({
   model,
   onOpen,
+  onDownloadStarted,
   startBlocked = false,
 }: {
   model: EmbeddingCatalogModel
   onOpen?: () => void
+  onDownloadStarted?: () => void
   startBlocked?: boolean
 }) {
   const { t } = useTranslation()
@@ -260,7 +262,10 @@ const EmbeddingModelCard = memo(function EmbeddingModelCard({
         variant="outline"
         size="sm"
         className="w-24 justify-center"
-        onClick={() => void download()}
+        onClick={() => {
+          void download()
+          onDownloadStarted?.()
+        }}
       >
         {t('hub:download')}
       </Button>

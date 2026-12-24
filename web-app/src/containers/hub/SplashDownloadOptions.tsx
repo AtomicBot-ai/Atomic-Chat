@@ -1,3 +1,4 @@
+import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
@@ -114,6 +115,7 @@ export function SplashDownloadOptions({ model, savedJob }: {
   const token = useGeneralSetting((state) => state.huggingfaceToken)
   const active = useEngineVersionsStore((state) => state.engines.splash?.active)
   const providers = useModelProvider((state) => state.providers)
+  const setup = useHubSetup()
   const profiles = model.splashProfiles
   const [catalog, setCatalog] = useState<SplashCatalogCollection>()
   const [packageId, selectPackage] = useState<string>()
@@ -326,6 +328,17 @@ export function SplashDownloadOptions({ model, savedJob }: {
     const check = await checkSplashBinding(binding)
     if (check.disk.transfer_bytes > 0) throw new Error(t('hub:splash.sourcesMissing'))
     const modelId = binding.launch_id ?? binding.model_id
+    if (setup)
+      return setup.pick({
+        choice: {
+          modelId,
+          title: modelId,
+          provider: 'splash',
+          source: 'library',
+          matchIds: [modelId],
+        },
+        engines: [{ id: 'splash', description: 'splash' }],
+      })
     await switchToModel({ modelId, providerName: 'splash', serviceHub })
     useModelProvider.getState().selectModelProvider('splash', modelId)
     await navigate({
@@ -360,6 +373,19 @@ export function SplashDownloadOptions({ model, savedJob }: {
     const newPlan = replaceVersion ? { ...plan, replace_version: replaceVersion } : job ? undefined : plan
     const id = newPlan ? crypto.randomUUID() : job?.id
     if (!id) return
+    if (setup && !job && !replaceVersion && !approved && sources && sources[0]) {
+      setup.hardware(
+        {
+          provider: 'splash',
+          plan,
+          jobId: id,
+          gated: sources.some(({ access }) => access !== 'public'),
+          target: { repo: sources[0].repo, revision: sources[0].revision },
+        },
+        false
+      )
+      return
+    }
     submittingRef.current = true
     setSubmitting(true)
     setProblem(undefined)
@@ -738,6 +764,10 @@ export function SplashDownloadOptions({ model, savedJob }: {
               </Button>
             )}
           </>
+        ) : setup && !active && !job && !savedJob && canAcquire ? (
+          <Button disabled={busy || submitting} onClick={() => void acquire()}>
+            {t('hub:download')}
+          </Button>
         ) : !active ? (
           <Button disabled={busy} onClick={() => void act(installEngine)}>
             {t('hub:splash.installEngine')}

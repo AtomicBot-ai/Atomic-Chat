@@ -1,4 +1,9 @@
 {
+  "advancedSetup": "Configuration avancée",
+  "simpleSetup": "Retour à la configuration simple",
+  "missingQuant": "Ce fichier est indisponible. Choisissez une autre quantification.",
+  "noEngine": "Aucun moteur compatible avec ce fichier.",
+  "recommendedEngine": "Recommandé",
   "back": "Retour",
   "skipSetup": "Passer la configuration",
   "continue": "Continuer",

@@ -1,3 +1,7 @@
+import { useOnboardingStore } from '@/stores/onboarding-store'
+import { AUDIO_ENGINE_ID } from '@/services/audio/types'
+import { diffusionDownloadTaskId } from '@/lib/diffusion/models'
+import { getProviderTitle } from '@/lib/utils'
 import { showDownloadAccessError } from '@/lib/downloadAccessError'
 import { isStrataTaskId } from '@/services/strata/install'
 import { collectUnusedSplashDrafts, isSplashJobTask, listSplashJobs, splashJobIdFromTask, splashJobTask, type SplashJob } from '@/services/splash/install'
@@ -1034,6 +1038,14 @@ export function DownloadManagement({
     [serviceHub]
   )
 
+  const engineSetup = useOnboardingStore((s) => s.engineSetup)
+  const pending = useOnboardingStore((s) => s.choice?.pendingDownload)
+  const installingAudio = useAudioGenerationStore((s) => s.engineInstall?.inFlight)
+  const mediaJob = useOnboardingStore((s) =>
+    s.jobs.find(
+      (j) => j.kind !== 'chat' && (j.phase === 'queued' || j.phase === 'running')
+    )
+  )
   const panelItems = useMemo<DownloadRowProps[]>(() => {
     const rows: DownloadRowProps[] = []
 
@@ -1060,8 +1072,42 @@ export function DownloadManagement({
       })
     }
 
+    // The dependency can hold a model before its first transfer event.
+    // These are view-only rows. Never register them as real downloads.
+    const showEngine = (provider: string) => {
+      const name = getProviderTitle(provider)
+      if (!rows.some((r) => r.kind === 'engine' && r.name === name))
+        rows.push({
+          kind: 'engine',
+          id: 'setup-engine-' + provider,
+          name,
+          progress: 0,
+          current: 0,
+          total: 0,
+        })
+    }
+    const showQueued = (id: string, name: string) => {
+      if (!rows.some((r) => r.id === id))
+        rows.push({ id, name, queued: true, progress: 0, current: 0, total: 0 })
+    }
+    if (engineSetup?.status === 'running' && engineSetup.option.install) {
+      showEngine(engineSetup.option.id)
+      if (pending) showQueued(pending.taskId, pending.title)
+    }
+    if (mediaJob?.artifactId) {
+      const id = diffusionDownloadTaskId(mediaJob.artifactId)
+      if (mediaJob.taskId !== id) {
+        showEngine('sd-cpp')
+        if (mediaJob.modelTitle) showQueued(id, mediaJob.modelTitle)
+      }
+    }
+    if (mediaJob?.kind === 'audio' && installingAudio) showEngine(AUDIO_ENGINE_ID)
     return rows
   }, [
+    engineSetup,
+    pending,
+    mediaJob,
+    installingAudio,
     downloadProcesses,
     pausedDownloads,
     handlePauseDownload,

@@ -22,6 +22,7 @@ import {
 } from '@/stores/onboarding-store'
 
 type NavigateTo = {
+  params?: { providerName: string }
   to: string
   replace?: boolean
   search?: Record<string, unknown>
@@ -30,6 +31,10 @@ type NavigateTo = {
 /** Where each handoff lands. */
 export const HANDOFF_ROUTES: Record<OnboardingDestination, string> = {
   chat: route.home,
+  images: route.images.index,
+  video: route.videos.index,
+  audio: route.audios.index,
+  provider: route.settings.providers,
   endpoint: route.settings.local_api_server,
   agents: route.api.index,
 }
@@ -88,9 +93,13 @@ export function handOffOnboarding({
   destination,
   stepReached,
   navigate,
+  providerName,
+  downloadStarted,
   importRest,
 }: {
   destination: OnboardingDestination
+  providerName?: string
+  downloadStarted?: boolean
   stepReached: OnboardingStepId
   navigate: (to: NavigateTo) => unknown
   /** Adds the other models found on disk to the library, quietly. */
@@ -98,11 +107,16 @@ export function handOffOnboarding({
 }): void {
   const store = useOnboardingStore.getState()
   const models = useModelProvider.getState()
-  const exitPath = exitPathOf({
-    choice: store.choice,
-    jobs: store.jobs,
-    clouds: store.clouds,
-  })
+  const studio = ['images', 'video', 'audio', 'provider'].includes(destination)
+  const exitPath = downloadStarted
+    ? 'download_started'
+    : studio
+      ? 'imported'
+      : exitPathOf({
+          choice: store.choice,
+          jobs: store.jobs,
+          clouds: store.clouds,
+        })
   const cloud =
     exitPath === 'cloud_provider'
       ? cloudExitOf(store.clouds, models.providers)
@@ -125,7 +139,7 @@ export function handOffOnboarding({
       localStorageKey.lastUsedModel,
       JSON.stringify({ provider: ready.provider, model: ready.modelId })
     )
-  } else if (!target || store.engineProvider) {
+  } else if (!studio && (!target || store.engineProvider)) {
     // Leaving with nothing chosen: keep startup preload from putting the
     // first installed model in the picker behind the user's back.
     useModelLoad.getState().deferModelSelection()
@@ -168,6 +182,7 @@ export function handOffOnboarding({
 
   void navigate({
     to: HANDOFF_ROUTES[destination],
+    ...(providerName && { params: { providerName } }),
     replace: true,
     search:
       destination === 'chat' && ready

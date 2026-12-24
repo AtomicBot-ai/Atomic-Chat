@@ -1,5 +1,21 @@
-import { useEffect, useRef } from 'react'
-import { ArrowRight } from '@/components/icons/setup'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
+import { ArrowLeft } from '@/components/icons/setup'
+import {
+  activateOnboardingEngine,
+  installOnboardingEngine,
+} from '@/lib/onboarding/install-engine'
+import {
+  recommendedLlama,
+  resolveEngines,
+} from '@/lib/onboarding/resolve-engines'
+import { hardwareModelInfo } from '@/lib/onboarding/hardware-models'
+import {
+  SetupContext,
+  type SetupActions,
+  type SetupSelection,
+} from './SetupContext'
+import { SetupEnginePicker } from './SetupEnginePicker'
 import { useNavigate } from '@tanstack/react-router'
 import { localStorageKey } from '@/constants/localStorage'
 import { useTranslation } from '@/i18n/react-i18next-compat'
@@ -17,18 +33,33 @@ import { EngineStep } from './steps/EngineStep'
 import { ModelStep } from './steps/ModelStep'
 import './onboarding.css'
 
+const Hub = lazy(async () => ({
+  default: (await import('@/routes/hub/index')).EmbeddedHub,
+}))
+
 export function Onboarding() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const phase = useOnboardingStore((state) => state.phase)
   const saved = useOnboardingStore((state) => state.step)
-  const step = saved === 'engine' ? 'engine' : 'model'
+  const [mode, setMode] = useState<'simple' | 'advanced'>('simple')
+  const [visited, setVisited] = useState(false)
+  const [selection, setSelection] = useState<SetupSelection | null>(null)
+  const [quants] = useState(() => new Map<string, string>())
+  const [busy, setBusy] = useState(false)
+  const llama = useRef<ReturnType<typeof recommendedLlama> | null>(null)
+  // Older versions could leave a transfer running before the engine step.
+  const [resuming] = useState(
+    () => saved === 'engine' || useOnboardingStore.getState().jobs.length > 0
+  )
+  const step = saved === 'engine' || selection ? 'engine' : 'model'
   const index = step === 'model' ? 1 : 2
   const content = useRef<HTMLDivElement>(null)
   const shownAt = useRef(0)
 
   useEffect(() => {
     const run = useOnboardingStore.getState()
+    llama.current ??= recommendedLlama()
     if (run.phase === 'idle') run.begin(ONBOARDING_FLOW, 'model')
     if (run.phase === 'handedOff') run.reopen()
   }, [])
@@ -47,8 +78,12 @@ export function Onboarding() {
       useOnboardingStore.getState().startedAt ?? shownAt.current,
       ONBOARDING_FLOW
     )
-    content.current?.querySelector('h1')?.focus()
-  }, [step, index, phase])
+    content.current
+      ?.querySelector<HTMLElement>(
+        '[data-visible=true] h1, [data-visible=true] input[type=search]'
+      )
+      ?.focus()
+  }, [step, index, phase, mode])
 
   const leave = (action: string) => {
     captureOnboardingStepLeft({
@@ -73,30 +108,183 @@ export function Onboarding() {
         : 'done'
     )
     localStorage.removeItem('llama_cpp_better_backend_recommendation')
-    handOffOnboarding({ destination: 'chat', stepReached: 'engine', navigate })
+    handOffOnboarding({
+      destination: 'chat',
+      stepReached: step,
+      navigate,
+      downloadStarted:
+        useOnboardingStore.getState().choice?.source === 'download' ||
+        undefined,
+    })
   }
 
+  const start = ({ choice, engines }: SetupSelection) => {
+    const engine = engines[0]
+    const run = useOnboardingStore.getState()
+    if (!engine || run.phase !== 'active') return
+    run.choose(
+      engine.managedRevision || engine.description === 'managed'
+        ? { ...choice, provider: engine.id }
+        : choice
+    )
+    if (engine.install || engine.hardwareModel || engine.managedRevision) {
+      void installOnboardingEngine(engine, t)
+      finish(engine.id, 'install_' + engine.id)
+    } else {
+      activateOnboardingEngine(engine.id)
+      finish(engine.id, 'use_' + engine.id)
+    }
+  }
+
+  const simpleStart = async (action?: string) => {
+    const { choice } = useOnboardingStore.getState()
+    if (resuming) return advance(action)
+    if (!choice) return
+    if (busy) return
+    setBusy(true)
+    try {
+      const engines = await resolveEngines(
+        choice,
+        true,
+        llama.current ?? recommendedLlama()
+      )
+      const current = useOnboardingStore.getState()
+      if (current.phase !== 'active' || current.choice !== choice) return
+      if (engines.length) start({ choice, engines })
+      else toast.error(t('onboarding:noEngine'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const setup: SetupActions = {
+    quants,
+    pick: (pick) => {
+      if (pick.engines.length === 1) return start(pick)
+      if (!pick.engines.length) return
+      leave('choose_engine')
+      setSelection(pick)
+    },
+    hardware: (entry, installed) => {
+      const { id, name } = hardwareModelInfo(entry)
+      start({
+        choice: {
+          source: installed ? 'library' : 'download',
+          provider: entry.provider,
+          modelId: id,
+          title: name,
+          matchIds: [id],
+        },
+        engines: [
+          {
+            id: entry.provider,
+            description: entry.provider,
+            hardwareModel: entry,
+          },
+        ],
+      })
+    },
+    open: (destination, { job, download, providerName }) => {
+      const run = useOnboardingStore.getState()
+      if (run.phase !== 'active') return
+      leave(download ? 'download' : 'open')
+      run.choose(null)
+      if (job) run.enqueue(job)
+      handOffOnboarding({
+        destination,
+        providerName,
+        downloadStarted: download,
+        stepReached: step,
+        navigate,
+      })
+    },
+  }
+
+  const skip = () => {
+    const run = useOnboardingStore.getState()
+    if (run.phase !== 'active') return
+    leave('skip_setup')
+    if (!resuming) run.choose(null)
+    handOffOnboarding({ destination: 'chat', stepReached: step, navigate })
+  }
+  const advanced = mode === 'advanced'
+  const picking = step === 'engine'
   return (
-    <div
-      className={cn('ob-shell', IS_MACOS && 'ob-shell-titlebar')}
-      data-testid="onboarding"
-    >
-      {IS_MACOS && <div className="ob-titlebar" data-tauri-drag-region />}
-      <main className="ob-main">
-        <DownloadStrip />
-        <div
-          ref={content}
-          className={cn(
-            'ob-content ob-model-step',
-            step === 'engine' && 'ob-engine-step'
-          )}
+    <div className="ob-shell" data-testid="onboarding">
+      <main className="ob-setup" ref={content}>
+        <header
+          className="ob-setup-nav"
+          data-tauri-drag-region={IS_MACOS || undefined}
         >
-          <p className="sr-only">
-            {t('onboarding:progress', { index, count: 2 })}
-          </p>
-          {step === 'model' ? (
-            <ModelStep next={advance} />
-          ) : (
+          {advanced && (
+            <button
+              type="button"
+              className="ob-text"
+              onClick={() => {
+                leave('back')
+                if (selection) setSelection(null)
+                else setMode('simple')
+              }}
+            >
+              <ArrowLeft size={16} />
+              {t(selection ? 'onboarding:back' : 'onboarding:simpleSetup')}
+            </button>
+          )}
+          <button
+            type="button"
+            className="ob-text"
+            data-testid="onboarding-skip"
+            onClick={skip}
+          >
+            {t('onboarding:skipSetup')}
+          </button>
+        </header>
+        {resuming && <DownloadStrip />}
+        {(!resuming || !picking) && (
+          <div
+            className={cn('ob-content ob-model-step', !resuming && 'ob-simple')}
+            data-visible={!advanced && !picking}
+            inert={busy}
+            aria-busy={busy}
+          >
+            <ModelStep
+              next={simpleStart}
+              onAdvanced={
+                resuming
+                  ? undefined
+                  : () => {
+                      leave('advanced')
+                      setVisited(true)
+                      setMode('advanced')
+                    }
+              }
+            />
+          </div>
+        )}
+        {visited && (
+          <div className="ob-hub" data-visible={advanced && !picking}>
+            <SetupContext.Provider value={setup}>
+              <Suspense fallback={<p role="status">{t('common:loading')}</p>}>
+                <Hub />
+              </Suspense>
+            </SetupContext.Provider>
+          </div>
+        )}
+        {selection && (
+          <div
+            className="ob-content ob-simple ob-pick-engine"
+            data-visible="true"
+          >
+            <SetupEnginePicker
+              selection={selection}
+              start={(engine) => start({ ...selection, engines: [engine] })}
+            />
+          </div>
+        )}
+        {saved === 'engine' && (
+          <div
+            className="ob-content ob-model-step ob-engine-step"
+            data-visible="true"
+          >
             <EngineStep
               finish={finish}
               back={() => {
@@ -104,22 +292,7 @@ export function Onboarding() {
                 useOnboardingStore.getState().goTo('model')
               }}
             />
-          )}
-        </div>
-        {step === 'model' && (
-          <footer className="ob-footer">
-            <div className="ob-footer-row">
-              <button
-                type="button"
-                data-testid="onboarding-skip"
-                className="ob-text"
-                onClick={() => advance('skip_model')}
-              >
-                {t('onboarding:skipModel')}
-                <ArrowRight size={15} />
-              </button>
-            </div>
-          </footer>
+          </div>
         )}
       </main>
     </div>

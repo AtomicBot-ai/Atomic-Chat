@@ -190,6 +190,142 @@ describe('model step', () => {
     useOnboardingStore.getState().begin('full', 'model')
   })
 
+  it('combines editions, changes the download and keeps local files separate in Simple', () => {
+    const uncensored = download({
+      key: 'edited',
+      title: 'Qwen3.5 4B Uncensored',
+      sizeLabel: '3.8 GB',
+      taskId: 'Qwen3.5-4B-Uncensored-Q6_K',
+      catalog: { ...catalog, model_name: 'unsloth/Qwen3.5-4B-Uncensored-GGUF' },
+      variant: {
+        model_id: 'Qwen3.5-4B-Uncensored-Q6_K',
+        path: 'edited.gguf',
+      } as ModelQuant,
+      matchIds: ['Qwen3.5-4B-Uncensored-Q6_K'],
+    })
+    const local: ModelOption = {
+      kind: 'library',
+      modelId: download().taskId,
+      matchIds: download().matchIds,
+      key: 'library:qwen',
+      provider: download().provider,
+      title: 'On disk',
+      iconSrc: null,
+      detail: 'Installed',
+    }
+    withOptions({
+      recommended: [download(), uncensored],
+      onDevice: [local],
+      huggingFace: [fromHub],
+    })
+    const advanced = vi.fn()
+    const { container } = render(
+      <ModelStep next={next} onAdvanced={advanced} />
+    )
+    expect(container.querySelectorAll('.ob-card')).toHaveLength(1)
+    expect(screen.queryByText(fromHub.title)).toBeNull()
+    const toggle = screen.getByRole('button', {
+      name: /onboarding:model.onDevice/,
+    })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveTextContent('1')
+    expect(screen.queryByText('On disk')).toBeNull()
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(screen.getByRole('button', { name: /On disk/ }))
+    fireEvent.click(toggle)
+    expect(toggle).toHaveTextContent('On disk')
+    fireEvent.click(toggle)
+    expect(screen.getByRole('button', { name: /On disk/ })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    expect(screen.getByText('hub:useModel')).toBeEnabled()
+    fireEvent.click(screen.getByRole('switch'))
+    fireEvent.click(
+      screen.getByRole('button', { name: /hub:download.*3.8 GB/ })
+    )
+    expect(
+      useOnboardingStore.getState().choice?.pendingDownload?.variant?.path
+    ).toBe('edited.gguf')
+    expect(mocks.startGguf).not.toHaveBeenCalled()
+    expect(next).toHaveBeenCalledWith('download')
+  })
+
+  it('shows a switch on each pinned Uncensored card and uses the selected regular file', () => {
+    const make = (name: string, edited: boolean) => {
+      const repo =
+        'AtomicChat/' + name + (edited ? '-Uncensored' : '') + '-GGUF'
+      const taskId = repo + '-Q4_K_M'
+      return download({
+        key: repo,
+        title: name,
+        taskId,
+        catalog: { ...catalog, model_name: repo },
+        variant: { model_id: taskId, path: repo + '/model.gguf' } as ModelQuant,
+        matchIds: [taskId],
+      })
+    }
+    const names = ['Inkling-2-Mini', 'Qwen4-35B-A3B', 'LFM2.5-24B-A2B']
+    withOptions({ recommended: names.map((name) => make(name, true)) })
+    mocks.options.editions = names.map((name) => make(name, false))
+    render(<ModelStep next={next} onAdvanced={vi.fn()} />)
+    const switches = screen.getAllByRole('switch')
+    expect(switches).toHaveLength(3)
+    for (const toggle of switches) expect(toggle).toBeChecked()
+    fireEvent.click(switches[1])
+    expect(switches[1]).not.toBeChecked()
+    expect(switches[0]).toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: /hub:download/ }))
+    expect(
+      useOnboardingStore.getState().choice?.pendingDownload?.variant?.path
+    ).toBe('AtomicChat/Qwen4-35B-A3B-GGUF/model.gguf')
+  })
+
+  it('keeps the MLX SNAC audio codec out of the local chat choices', () => {
+    const id = 'mlx-community/snac_24khz'
+    withOptions({
+      onDevice: [
+        {
+          kind: 'library',
+          modelId: id,
+          key: id,
+          provider: 'mlx',
+          matchIds: [id],
+          title: 'Snac 24khz',
+          iconSrc: null,
+          detail: '',
+        },
+      ],
+    })
+    render(<ModelStep next={next} onAdvanced={vi.fn()} />)
+    expect(screen.queryByText('onboarding:model.onDevice')).toBeNull()
+  })
+
+  it('does not show an edition switch for a single edition and reuses an installed file', () => {
+    const file = download()
+    withOptions({
+      recommended: [file],
+      onDevice: [
+        {
+          kind: 'library',
+          modelId: file.taskId,
+          matchIds: file.matchIds,
+          key: 'local',
+          provider: file.provider,
+          title: 'On disk',
+          iconSrc: null,
+          detail: 'Installed',
+        },
+      ],
+    })
+    render(<ModelStep next={next} onAdvanced={vi.fn()} />)
+    expect(screen.queryByRole('switch')).toBeNull()
+    fireEvent.click(screen.getByText('hub:useModel'))
+    expect(useOnboardingStore.getState().choice?.source).toBe('library')
+    expect(mocks.startGguf).not.toHaveBeenCalled()
+  })
+
   it('offers Strata first and defers the ordinary GGUF transfer until the engine is chosen', async () => {
     withOptions({})
     const descriptor = strataCatalogRows(strataFixture)[0]!.strata!

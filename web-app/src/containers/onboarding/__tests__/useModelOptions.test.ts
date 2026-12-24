@@ -132,6 +132,35 @@ describe('model step options', () => {
     }))
   })
 
+  it('keeps an installed recommendation in Simple without filling spare slots from Hub', async () => {
+    const name = 'AtomicChat/Qwen3.5-4B-GGUF'
+    const model = gguf(name, 2.5)
+    mocks.recommended = [{ rec: { modelName: name, fromTier: true }, model }]
+    mocks.picks = [
+      {
+        pick: { model_name: 'Other/Mistral-GGUF' },
+        model: gguf('Other/Mistral-GGUF', 2),
+      },
+    ]
+    mocks.sources = [gguf('Other/Third-GGUF', 1, { tags: ['chat'] })]
+    useModelProvider.setState({
+      providers: [
+        {
+          provider: 'llamacpp-upstream',
+          active: true,
+          models: [{ id: model.quants![0].model_id }],
+        },
+      ],
+    } as never)
+    const { result } = renderHook(() => useModelOptions({ simple: true }))
+    await waitFor(() => expect(result.current.ready).toBe(true))
+    expect(result.current.recommended.map((o) => o.catalog.model_name)).toEqual(
+      [name]
+    )
+    expect(result.current.onDevice).toHaveLength(1)
+    expect(result.current.huggingFace).toHaveLength(0)
+  })
+
   it.each([48, 64, 128])(
     'shows exactly two pinned RTX Spark rows at %i GiB',
     async (memory) => {

@@ -18,6 +18,7 @@ import {
 } from '@/hooks/useHardwareTier'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useModelSources } from '@/hooks/useModelSources'
+import { catalogChatModel } from '@/services/models/hf-catalog'
 import { useResolvedRecommendedModels } from '@/hooks/useResolvedRecommendedModels'
 import { useStaffPicks } from '@/hooks/useStaffPicks'
 import { useTranslation } from '@/i18n/react-i18next-compat'
@@ -35,6 +36,8 @@ import {
   estimatedMemoryGb,
   findPinnedQuant,
   parseFileSizeToBytes,
+  pickDownloadQuant,
+  quantLabel,
   residentWeightBytes,
 } from '@/lib/model-card'
 import {
@@ -157,6 +160,7 @@ function downloadOption(
     detail,
     iconSrc,
     quant,
+    file,
     mmprojQuant,
     bestFit,
     profile,
@@ -166,6 +170,7 @@ function downloadOption(
     detail: string
     iconSrc: string | null
     quant?: string
+    file?: ModelQuant
     mmprojQuant?: string
     bestFit: boolean
     profile: HardwareProfile | null
@@ -177,7 +182,7 @@ function downloadOption(
     ? null
     : quant
       ? (findPinnedQuant(catalog.quants, quant) ?? null)
-      : pickPreferredVariant(catalog)
+      : (file ?? pickPreferredVariant(catalog))
   if (!isMlx && !variant) return null
   const mmproj = isMlx
     ? undefined
@@ -264,9 +269,11 @@ function downloadOption(
  */
 export function useModelOptions({
   keepRecommendation = false,
+  simple = false,
 }: {
   /** The user picked a model: a late tier must not reshuffle the list. */
   keepRecommendation?: boolean
+  simple?: boolean
 } = {}) {
   const { t } = useTranslation()
   const tagline = useCallback(
@@ -356,7 +363,7 @@ export function useModelOptions({
   const recommendedItems = useResolvedRecommendedModels(sources, tier, profile)
   const staffPickItems = useStaffPicks(sources, 'gguf')
 
-  const library = useMemo<ModelOption[]>(
+  const library = useMemo(
     () =>
       providers
         .filter(
@@ -380,7 +387,7 @@ export function useModelOptions({
     [providers, tagline]
   )
 
-  const detected = useMemo<ModelOption[]>(
+  const detected = useMemo(
     () =>
       (candidates ?? [])
         .filter((candidate) => candidate.runnable)
@@ -441,12 +448,13 @@ export function useModelOptions({
         recommendation: true,
         profile,
       })
-      return option && !onDisk(option) ? option : null
+      return option && (simple || !onDisk(option)) ? option : null
     }
 
     const tier = recommendedItems.filter(({ rec }) => rec.fromTier)
-    if (profile?.sparkMemory) {
+    if (profile?.sparkMemory || (simple && tier.length < RECOMMENDED_ROWS)) {
       return tier
+        .slice(0, RECOMMENDED_ROWS)
         .map(pinnedOption)
         .filter((row): row is Row => row !== null)
         .map((row, position) => ({
@@ -538,12 +546,82 @@ export function useModelOptions({
       source: 'recommended' as const,
       position,
     }))
-  }, [recommendedItems, staffPickItems, library, profile, describe, tagline])
+  }, [
+    recommendedItems,
+    staffPickItems,
+    library,
+    profile,
+    describe,
+    tagline,
+    simple,
+  ])
+
+  // The tier selects cards. Its three slots need not list both editions.
+  // Never borrow a revision, file URL or projector from the other repository.
+  const editions = useMemo<DownloadOption[]>(() => {
+    if (!simple || profile?.sparkMemory) return []
+    const pinned = new Set(
+      recommended.map((row) => row.catalog.model_name.toLowerCase())
+    )
+    return recommended.flatMap((row): DownloadOption[] => {
+      const repo = row.catalog.model_name
+      if (
+        !isAtomicChatRepo(row.catalog) ||
+        !row.variant ||
+        !/-GGUF$/i.test(repo)
+      )
+        return []
+      const other = /-Uncensored-GGUF$/i.test(repo)
+        ? repo.replace(/-Uncensored-GGUF$/i, '-GGUF')
+        : repo.replace(/-GGUF$/i, '-Uncensored-GGUF')
+      if (pinned.has(other.toLowerCase())) return []
+      // The unified catalog keeps llama.cpp files separate from Atomic Engine
+      // cards of the same name. The Hub is a fallback for newer releases.
+      const model =
+        catalogChatModel(other) ??
+        sources.find((m) => m.model_name.toLowerCase() === other.toLowerCase())
+      if (!model || model.is_mlx || !model.quants?.length) return []
+      const pin = recommendedItems.find(
+        ({ rec }) => rec.modelName === repo
+      )?.rec
+      // Standard Qwen4 publishes IQ2_XS as IQ2_XS-PLE. Keep the actual
+      // file ID and resident weight estimate when matching that packaging.
+      const wanted =
+        pin?.quant ?? quantLabel(row.variant.model_id.replace(/-PLE$/i, ''))
+      const sameQuant =
+        findPinnedQuant(model.quants, wanted) ??
+        model.quants.find((q) =>
+          q.model_id.toUpperCase().endsWith('-' + wanted.toUpperCase() + '-PLE')
+        )
+      const makeOption = (file?: ModelQuant) =>
+        file &&
+        downloadOption(model, {
+          file,
+          mmprojQuant: pin?.mmprojQuant,
+          title: prettyModelName(model.model_name),
+          detail: describe(model),
+          iconSrc: row.iconSrc,
+          bestFit: row.bestFit,
+          profile,
+          recommendation: true,
+        })
+      const option =
+        makeOption(sameQuant) ??
+        makeOption(
+          pickDownloadQuant(
+            model,
+            memoryCeilingBytes(profile) || FALLBACK_MEMORY_BYTES
+          )
+        )
+      if (!option || option.provider !== row.provider) return []
+      return [{ ...option, position: row.position, source: row.source }]
+    })
+  }, [simple, profile, recommended, recommendedItems, sources, describe])
 
   // Rank before deduplication and the row cap so a fitting AtomicChat upload
   // wins even when a community upload of the same model has more downloads.
   const huggingFace = useMemo<DownloadOption[]>(() => {
-    if (profile?.sparkMemory) return []
+    if (simple || profile?.sparkMemory) return []
     const inLibrary = new Set(library.flatMap((option) => option.matchIds))
     const offered = new Set(
       recommended.map((option) => option.catalog.model_name.toLowerCase())
@@ -590,7 +668,7 @@ export function useModelOptions({
       })
     }
     return rows
-  }, [sources, recommended, library, profile, describe])
+  }, [sources, recommended, library, profile, describe, simple])
 
   const [freeBytes, setFreeBytes] = useState<number | null>(null)
   useEffect(() => {
@@ -622,6 +700,7 @@ export function useModelOptions({
     detected,
     library,
     recommended,
+    editions,
     huggingFace,
     freeBytes,
     device,

@@ -16,6 +16,8 @@ import {
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { describeHardware, type HardwareProfile } from '@/lib/hardware-tier'
+import { recommendationCards } from '@/lib/onboarding/recommendation-cards'
+import { quantLabel } from '@/lib/model-card'
 import { unifiedChatModels } from '@/services/models/hf-catalog'
 import type { RegistryManifest } from '@/services/recommended-models-registry'
 import type { CatalogModel } from '@/services/models/types'
@@ -200,6 +202,41 @@ describe('model step options, as the old setup screen proved them', () => {
       'AtomicChat/Qwen3.5-4B-GGUF',
     ])
   })
+
+  it.each([16, 24, 32, 48, 64, 96])(
+    'resolves all three edition pairs from the catalog at %i GiB on Mac',
+    async (size) => {
+      const profile = describeHardware({
+        os_type: 'macos',
+        cpu: { arch: 'arm64' },
+        total_memory: size * 1024,
+        gpus: [],
+      })!
+      mocks.profile = profile
+      const configured = useCatalogTier(profile.tier)
+      const { result } = renderHook(() => useModelOptions({ simple: true }))
+      await waitFor(() => expect(result.current.ready).toBe(true))
+      const { recommended, editions } = result.current
+      const pairs = recommendationCards([...recommended, ...editions])
+      expect(pairs).toHaveLength(3)
+      expect(recommended.map((row) => row.catalog.model_name)).toEqual(
+        configured.map((entry) => entry.model_name)
+      )
+      for (const [i, pair] of pairs.entries()) {
+        expect(pair.standard?.variant?.path, pair.key).toBeTruthy()
+        expect(pair.uncensored?.variant?.path, pair.key).toBeTruthy()
+        expect(pair.standard!.taskId).not.toBe(pair.uncensored!.taskId)
+        for (const row of [pair.standard!, pair.uncensored!]) {
+          expect(row.variant!.path).toContain(row.catalog.model_name)
+          expect(quantLabel(row.taskId.replace(/-PLE$/, ''))).toBe(
+            configured[i].quant
+          )
+          if (configured[i].mmproj_quant)
+            expect(row.mmprojPath).toContain(row.catalog.model_name)
+        }
+      }
+    }
+  )
 
   it('offers the three pinned downloads in order for every nominal desktop tier', async () => {
     const profiles = {
