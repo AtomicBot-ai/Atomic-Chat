@@ -1,6 +1,6 @@
 .chat-thread {
   --column-width: min(48rem, calc(100% - clamp(16px, 100vw - 640px, 20%)));
-  font-size: calc(var(--home-type) * 0.875);
+  font-size: var(--text-body);
 }
 
 .thread-composer {
@@ -119,14 +119,14 @@
   border-radius: 14px;
   padding: 5px;
   box-shadow: 0 4px 20px rgb(0 0 0 / 10%);
-  font-family: -apple-system, system-ui, 'Segoe UI', AtomicEmoji, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .chat-action-menu [role^='menuitem'] {
   min-height: 34px;
   padding: 6px 10px;
   border-radius: 9px;
-  font-size: calc(min(20px, var(--font-size-base) + 3px) * 0.875);
+  font-size: var(--text-sm);
   gap: 10px;
 }
 
@@ -157,7 +157,7 @@
   padding: 3px 8px;
   border-radius: 9px;
   text-align: start;
-  font-size: clamp(13px, var(--font-size-base), 17px);
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 

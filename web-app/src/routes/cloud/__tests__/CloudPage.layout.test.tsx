@@ -150,8 +150,8 @@ type PageLayout = 'list-detail' | 'side-by-side'
 
 /**
  * The page beside the open sidebar is 708 px at a 1024 px window and 964 px
- * at 1280. Two panes need about 58em of the page's own text (812 px at
- * Medium, 1015 px at Extra Large), so only 1280 at Medium keeps both.
+ * at 1280. Two panes need about 58em of the page's own text (754 px at
+ * Medium, 942.5 px at Extra Large), so 1280 keeps both at either size.
  */
 const CASES: {
   width: number
@@ -159,12 +159,11 @@ const CASES: {
   theme: 'light' | 'dark'
   layout: PageLayout
 }[] = [
-  // 58em of 13px Medium text fits beside the list at 1024 px.
   {
     width: 1024,
     fontSize: DEFAULT_FONT_SIZE,
     theme: 'light',
-    layout: 'side-by-side',
+    layout: 'list-detail',
   },
   { width: 1024, fontSize: XL_FONT_SIZE, theme: 'dark', layout: 'list-detail' },
   {
@@ -173,7 +172,7 @@ const CASES: {
     theme: 'light',
     layout: 'side-by-side',
   },
-  { width: 1280, fontSize: XL_FONT_SIZE, theme: 'dark', layout: 'list-detail' },
+  { width: 1280, fontSize: XL_FONT_SIZE, theme: 'dark', layout: 'side-by-side' },
 ]
 const LIST_DETAIL = CASES.filter((c) => c.layout === 'list-detail')
 const SIDE_BY_SIDE = CASES.filter((c) => c.layout === 'side-by-side')

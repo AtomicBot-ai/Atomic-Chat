@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, type MouseEvent } from 'react'
 import { convertFileSrc } from '@tauri-apps/api/core'
-import { IconCircleCheckFilled, IconMovie } from '@tabler/icons-react'
+import { IconCircleCheckFilled, IconMovie } from '@/components/icons/tabler'
 
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { formatSeconds } from '@/lib/video/duration'

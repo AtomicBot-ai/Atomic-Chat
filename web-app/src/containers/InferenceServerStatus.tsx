@@ -13,7 +13,7 @@
  *    being inferred from the colour of a dot.
  */
 import { isManagedProvider } from '@/lib/managed-engines'
-import { IconAlertTriangle } from '@tabler/icons-react'
+import { IconAlertTriangle } from '@/components/icons/tabler'
 import { useNavigate } from '@tanstack/react-router'
 import { useMemo } from 'react'
 

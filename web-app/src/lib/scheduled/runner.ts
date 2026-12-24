@@ -31,6 +31,8 @@ import {
   type Task,
   type TaskResult,
 } from './store'
+import { resolveAgentWorkspaceRoot } from '@/services/agent/tauri'
+import { captureReport } from './report'
 import { counterStep, executionPrompt } from './execution'
 
 function occupied() {
@@ -141,11 +143,20 @@ async function execute(task: Task, run: Run) {
   let threadId = run.threadId ?? undefined
   let status: Run['status'] = 'interrupted'
   let error: string | undefined
+  let folderUnavailable = false
   let result: TaskResult | undefined
   if (run.status === 'queued') await schedules({ kind: 'claim', runId: run.id })
   try {
     if (run.status === 'queued') {
       const step = await counterStep(task)
+      if (d.cwd && !step) {
+        try {
+          await resolveAgentWorkspaceRoot(d.cwd)
+        } catch {
+          folderUnavailable = true
+          throw Error(i18n.t('chat:scheduled.lostFolder'))
+        }
+      }
       threadId = await prepareThread(task, !!step)
       await schedules({
         kind: 'progress',
@@ -179,17 +190,26 @@ async function execute(task: Task, run: Run) {
     status = 'failed'
     error = String(reason)
   }
-  if (status === 'completed' && !result && threadId && !d.newChat) {
-    const last = usePiStore.getState().threads[threadId]?.messages.at(-1)
-    const text = last?.parts
-      ?.filter((part) => part.type === 'text')
-      .map((part) => part.text)
-      .join('\n')
-      .trim()
-    if (text)
-      result = { kind: 'text', value: Array.from(text).slice(0, 2048).join('') }
-  }
-  await schedules({ kind: 'progress', runId: run.id, status, error, result })
+  const report =
+    status === 'completed' && threadId
+      ? result?.kind === 'counter'
+        ? { text: String(result.value), files: [] }
+        : captureReport(usePiStore.getState().threads[threadId]?.messages ?? [])
+      : undefined
+  if (report?.text && !result && !d.newChat)
+    result = {
+      kind: 'text',
+      value: Array.from(report.text).slice(0, 2048).join(''),
+    }
+  await schedules({
+    kind: 'progress',
+    runId: run.id,
+    status,
+    error,
+    result,
+    report,
+    folderUnavailable,
+  })
   const watching = !!threadId && isPageOnScreen('/agent/' + threadId)
   if (threadId && !watching) useThreadReadStatus.getState().markUnread(threadId)
   if (d.notify === 'all' || (d.notify === 'errors' && status !== 'completed'))

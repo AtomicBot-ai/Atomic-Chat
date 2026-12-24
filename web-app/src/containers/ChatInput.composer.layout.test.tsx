@@ -1,13 +1,17 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { page } from '@vitest/browser/context'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { page, userEvent } from '@vitest/browser/context'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ChatInput from './ChatInput'
+import { PlanReviewProvider } from './PlanReview'
+import { PlanCard } from './PlanCard'
 import { TaskComposer } from './TaskComposer'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import i18n from '@/i18n/setup'
 import { useMCPServers } from '@/hooks/useMCPServers'
+import { useInterfaceSettings } from '@/hooks/useInterfaceSettings'
 import { useThreads } from '@/hooks/useThreads'
 import { usePrompt } from '@/hooks/usePrompt'
+import { enteringAgentFromComposer } from '@/lib/pi/composer-switch'
 import { seedServiceHub } from '@/test/service-hub'
 import {
   expectNoHorizontalOverflow,
@@ -25,10 +29,11 @@ vi.mock('motion/react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion/react')>()),
   useReducedMotion: () => motionPrefs.reduced,
 }))
+const navigate = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useRouter: () => ({ navigate: vi.fn() }),
-  useNavigate: () => vi.fn(),
+  useNavigate: () => navigate,
 }))
 vi.mock('@/hooks/useTools', () => ({ useTools: vi.fn() }))
 vi.mock('@/hooks/useAgentSkills', () => ({
@@ -82,7 +87,7 @@ vi.mock('@/containers/DropdownPlugins', () => ({
   }: Pick<
     React.ComponentProps<typeof import('./DropdownPlugins').default>,
     'children'
-  >) => children(false, 0, 0),
+  >) => children(false, 0),
 }))
 vi.mock('@/containers/ReplyModelGate', () => ({ ReplyModelGate: () => null }))
 vi.mock('@/components/TokenCounter', () => ({ TokenCounter: () => null }))
@@ -130,6 +135,153 @@ const cases = [1280, 1024, 360].flatMap((width) =>
 )
 
 describe('Composer toolbar and Send reveal (Chromium)', () => {
+  it('restores a keyboard selection and resumes only the task just left', async () => {
+    const chat = withTranslations(
+      <ChatInput key="chat" standardLayout startView="new" initialMessage />
+    )
+    const agent = withTranslations(<TaskComposer key="agent" />)
+    const view = render(chat)
+    await typeMessage('Review just this folder')
+    const editor = () => screen.getByTestId('chat-input') as HTMLTextAreaElement
+    const radio = (name: string) => screen.getByRole('radio', { name })
+    await act(settle)
+    editor().setSelectionRange(7, 11)
+    act(() => radio('Chat').focus())
+    // Radix moves focus in a timer and checks that the arrow is still down.
+    await userEvent.keyboard('{ArrowRight>}')
+    try {
+      await waitFor(() => expect(navigate).toHaveBeenLastCalledWith({ to: '/agent' }))
+    } finally {
+      await userEvent.keyboard('{/ArrowRight}')
+    }
+    expect(enteringAgentFromComposer()).toBe(false)
+    view.rerender(agent)
+    expect(editor()).toHaveFocus()
+    expect(
+      editor().value.substring(editor().selectionStart, editor().selectionEnd)
+    ).toBe('just')
+    await userEvent.click(radio('Chat'))
+    view.rerender(chat)
+    expect(editor()).toHaveFocus()
+    await userEvent.click(radio('Agent'))
+    expect(enteringAgentFromComposer()).toBe(true)
+    view.rerender(agent)
+    expect(editor()).toHaveValue('Review just this folder')
+  })
+
+  it('replaces only the last example and asks for a missing folder without submitting', async () => {
+    const open = vi.fn().mockResolvedValue(null)
+    seedServiceHub({ dialog: { open, save: vi.fn() } })
+    const submit = vi.fn()
+    useAgentMode.getState().removeThread('pi-agent-home')
+    render(
+      withTranslations(
+        <ChatInput
+          standardLayout
+          startView="new"
+          mode="agent"
+          composerKey="pi-agent-home"
+          onSubmit={submit}
+        />
+      )
+    )
+    await typeMessage('Keep my instructions')
+    const input = screen.getByTestId('chat-input')
+    const choose = async (label: string) => {
+      await userEvent.click(screen.getByRole('button', { name: 'Examples' }))
+      await userEvent.click(await screen.findByRole('menuitem', { name: label }))
+      await waitFor(() => expect(input).toHaveFocus())
+    }
+    await choose('Summarize a folder')
+    expect(input).toHaveValue(
+      'Keep my instructions\nSummarize this folder and highlight key files.'
+    )
+    await waitFor(() =>
+      expect(open).toHaveBeenCalledWith({ directory: true, multiple: false })
+    )
+    act(() => useAgentMode.getState().setWorkingDir('pi-agent-home', '/chosen'))
+    await choose('Review this week’s changes')
+    await choose('Review this week’s changes')
+    expect(input).toHaveValue(
+      'Keep my instructions\nReview this week’s changes and save a summary as weekly-review.md.'
+    )
+    expect(open).toHaveBeenCalledTimes(1)
+    expect(submit).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [1024, '13px', 'light', 574, 'standard'],
+    [1280, XL_FONT_SIZE, 'dark', 632, 'standard'],
+    [1024, XL_FONT_SIZE, 'dark', 304, 'standard'],
+    [1280, '13px', 'light', 500, 'compact'],
+    [1024, XL_FONT_SIZE, 'dark', 334, 'compact'],
+  ] as const)(
+    'fits the start actions at %s / %s / %s in %s px (%s)',
+    async (width, font, theme, available, composerLayout) => {
+      await page.viewport(width, 800)
+      setFontSize(font)
+      setTheme(theme)
+      motionPrefs.reduced = true
+      useInterfaceSettings.setState({ composerLayout })
+      useAgentMode
+        .getState()
+        .setWorkingDir(
+          'pi-agent-home',
+          '/pictures/' + 'long-folder-name'.repeat(12)
+        )
+      const view = render(
+        withTranslations(
+          <div
+            className="chat-start"
+            style={{ width: available, marginLeft: 290 }}
+          >
+            <TaskComposer />
+          </div>
+        )
+      )
+      try {
+        await typeMessage('Which files changed?')
+        await settle()
+        const group = screen.getByRole('radiogroup', {
+          name: 'Conversation mode',
+        })
+        expect(screen.getByRole('radio', { name: 'Agent' })).toHaveAttribute(
+          'aria-checked',
+          'true'
+        )
+        const field = group.closest<HTMLElement>('[data-start-field]')!
+        const actions = field.querySelector<HTMLElement>('.home-actions')!
+        const bounds = (el: Element) => el.getBoundingClientRect()
+        expectNoHorizontalOverflow(field)
+        expectNoHorizontalOverflow(actions)
+        expect(
+          bounds(screen.getByTestId('chat-input')).bottom
+        ).toBeLessThanOrEqual(bounds(actions).top)
+        const buttons = Array.from(actions.querySelectorAll('button')).filter(
+          (b) => bounds(b).width
+        )
+        expect(buttons.length).toBeGreaterThanOrEqual(7)
+        for (const [index, button] of buttons.entries()) {
+          expect(bounds(button).right).toBeLessThanOrEqual(bounds(field).right)
+          if (index)
+            expect(bounds(button).left).toBeGreaterThanOrEqual(
+              bounds(buttons[index - 1]).right - 0.5
+            )
+        }
+        expect(bounds(group).right).toBeLessThanOrEqual(
+          bounds(screen.getByTestId('voice-toggle')).left
+        )
+        expect(
+          bounds(screen.getByRole('button', { name: 'Examples' })).right
+        ).toBeLessThanOrEqual(bounds(group).left)
+      } finally {
+        view.unmount()
+        useAgentMode.getState().removeThread('pi-agent-home')
+        useInterfaceSettings.setState({ composerLayout: 'standard' })
+      }
+    }
+  )
+
   it.each(['16px', XL_FONT_SIZE])(
     'sizes empty lines to the input font at %s',
     async (size) => {
@@ -146,48 +298,43 @@ describe('Composer toolbar and Send reveal (Chromium)', () => {
   )
 
   it.each([360, 1280])(
-    'keeps the plan decision inside the editable composer at %s px',
+    'keeps plan actions above the composer and respects pending edits at %s px',
     async (width) => {
       await page.viewport(width, 800)
       setFontSize(XL_FONT_SIZE)
-      const onExecute = vi.fn()
-      const onSkip = vi.fn()
-      const composer = (show: boolean) =>
-        withTranslations(
+      const execute = vi.fn()
+      const threadId = 'decision-' + width
+      const id = 'plan:' + threadId + ':1'
+      function Review() {
+        const prompt = usePrompt(s => s.getDraft(threadId))
+        const skipped = useAgentMode(s => s.planReviews[threadId]?.[id]?.skipped)
+        return (
           <div style={{ maxWidth: width - 32 }}>
-            <ChatInput
-              mode="agent"
-              composerKey="decision"
-              planDecision={show ? { onExecute, onSkip } : undefined}
-            />
+            <PlanReviewProvider threadId={threadId} activeId={id} locked={false} hasInput={Boolean(prompt)} execute={execute}>
+              <PlanCard id={id} markdown="# Check documents" />
+              <ChatInput mode="agent" composerKey={threadId} reviewingPlan={!skipped} />
+            </PlanReviewProvider>
           </div>
         )
-      const view = render(composer(false))
+      }
+      useAgentMode.getState().removeThread(threadId)
+      usePrompt.getState().clearDraft(threadId)
+      render(withTranslations(<Review />))
       await settle()
       const input = screen.getByTestId('chat-input')
       const shell = input.closest<HTMLElement>('[data-drop-zone]')!
-      const regularHeight = shell.getBoundingClientRect().height
-      view.rerender(composer(true))
-      await settle()
-      const choice = within(shell).getByRole('button', { name: 'Execute plan' })
-      expect(shell.getBoundingClientRect().height).toBeGreaterThan(
-        regularHeight
-      )
+      const choice = screen.getByRole('button', { name: 'Execute plan' })
       expect(choice.getBoundingClientRect().bottom).toBeLessThanOrEqual(
         input.getBoundingClientRect().top
       )
-      expect(input).toHaveAttribute(
-        'placeholder',
-        'Describe what you’d like to change…'
-      )
+      expect(input).toHaveAttribute('placeholder', 'Describe what you’d like to change…')
       expectNoHorizontalOverflow(shell)
       fireEvent.click(choice)
-      expect(onExecute).toHaveBeenCalledOnce()
+      expect(execute).toHaveBeenCalledOnce()
       await typeMessage('Change the verification step')
       expect(choice).toBeDisabled()
-      fireEvent.click(within(shell).getByRole('button', { name: 'Skip' }))
-      expect(onSkip).toHaveBeenCalledOnce()
-      view.rerender(composer(false))
+      fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
+      expect(screen.getByRole('button', {name:'Review again'})).toBeVisible()
       expect(input).toHaveValue('Change the verification step')
       expect(screen.queryByRole('button', { name: 'Execute plan' })).toBeNull()
     }

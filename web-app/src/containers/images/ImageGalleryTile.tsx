@@ -1,6 +1,6 @@
 import { memo, type MouseEvent } from 'react'
 import { convertFileSrc } from '@tauri-apps/api/core'
-import { IconCircleCheckFilled } from '@tabler/icons-react'
+import { IconCircleCheckFilled } from '@/components/icons/tabler'
 
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { cn } from '@/lib/utils'

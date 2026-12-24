@@ -4,7 +4,7 @@ import {
   IconMicrophone,
   IconMicrophoneOff,
   IconPlayerStopFilled,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'

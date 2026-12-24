@@ -257,8 +257,12 @@ it.each([
     await settle()
     const bounds = dialog.getBoundingClientRect()
     const anchor = trigger.getBoundingClientRect()
+    const frame = dialog.querySelector('.atomic-menu-callout-frame')!
+    expect(frame.querySelector('path')?.getAttribute('d')).toBeTruthy()
+    expect(getComputedStyle(frame).stroke).toBe('rgba(0, 0, 0, 0)')
+    expect(dialog.querySelector('.composer-menu-pointer')).toBeNull()
     const pointer = dialog
-      .querySelector('.composer-menu-pointer')!
+      .querySelector('.atomic-menu-callout-anchor')!
       .getBoundingClientRect()
     expect(bounds.width).toBeCloseTo(Math.min(width - 24, 448), 0)
     expect(bounds.top).toBeGreaterThanOrEqual(11)

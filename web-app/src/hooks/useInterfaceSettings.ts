@@ -3,7 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import { localStorageKey } from '@/constants/localStorage'
 import { useTheme } from './useTheme'
 
-export type FontSize = '12px' | '13px' | '16px' | '20px'
+export type FontSize = '14px' | '16px' | '18px' | '20px'
 
 //* Single preset: neutral sidebar without the purple/brand accent (--primary from index.css)
 const ACCENT_THUMB = '#737373'
@@ -32,6 +32,16 @@ const applyAccentColorToDOM = (colorValue: string, isDark: boolean) => {
 type ComposerLayout = 'standard' | 'compact'
 
 interface InterfaceSettingsState {
+  fontFamily: 'system' | 'swiss'
+  setFontFamily: (value: 'system' | 'swiss') => void
+  swissAlternateA: boolean
+  setSwissAlternateA: (value: boolean) => void
+  swissAlternateAsterisk: boolean
+  setSwissAlternateAsterisk: (value: boolean) => void
+  keepTabsOnClose: boolean
+  setKeepTabsOnClose: (value: boolean) => void
+  confirmQuit: boolean
+  setConfirmQuit: (value: boolean) => void
   composerLayout: ComposerLayout
   reduceMotion: boolean
   reduceTransparency: boolean
@@ -50,31 +60,39 @@ type InterfaceSettingsPersistedSlice = Omit<
   | 'resetInterface'
   | 'setFontSize'
   | 'setAccentColor'
+  | 'setFontFamily'
+  | 'setSwissAlternateA'
+  | 'setSwissAlternateAsterisk'
+  | 'setKeepTabsOnClose'
+  | 'setConfirmQuit'
   | 'setComposerLayout'
   | 'setReduceMotion'
   | 'setReduceTransparency'
 >
 
 export const fontSizeOptions = [
-  { label: 'Small', value: '12px' as FontSize },
-  { label: 'Medium', value: '13px' as FontSize },
-  { label: 'Large', value: '16px' as FontSize },
+  { label: 'Small', value: '14px' as FontSize },
+  { label: 'Medium', value: '16px' as FontSize },
+  { label: 'Large', value: '18px' as FontSize },
   { label: 'Extra Large', value: '20px' as FontSize },
 ]
 
 // Default interface settings
-const defaultFontSize: FontSize = '13px'
+const defaultFontSize: FontSize = '16px'
 
-/**
- * Version 1 of the stored settings made the default type a fifth smaller.
- * A size saved before it moves to the option that now carries its label;
- * `15px` was Medium before that.
- */
+/** Keep the chosen size label when moving older saved settings to the
+ * readable scale. Version 1 made Medium 13px; version 2 restores it to 16px. */
 const VERSION_0_FONT_SIZES: Record<string, FontSize> = {
-  '14px': '12px',
-  '15px': '13px',
-  '16px': '13px',
-  '18px': '16px',
+  '14px': '14px',
+  '15px': '16px',
+  '16px': '16px',
+  '18px': '18px',
+  '20px': '20px',
+}
+const VERSION_1_FONT_SIZES: Record<string, FontSize> = {
+  '12px': '14px',
+  '13px': '16px',
+  '16px': '18px',
   '20px': '20px',
 }
 
@@ -82,6 +100,7 @@ const VERSION_0_FONT_SIZES: Record<string, FontSize> = {
 export function migrateFontSize(saved: unknown, version: number): FontSize {
   if (typeof saved !== 'string') return defaultFontSize
   if (version < 1) return VERSION_0_FONT_SIZES[saved] ?? defaultFontSize
+  if (version < 2) return VERSION_1_FONT_SIZES[saved] ?? defaultFontSize
   return fontSizeOptions.some((option) => option.value === saved)
     ? (saved as FontSize)
     : defaultFontSize
@@ -89,6 +108,11 @@ export function migrateFontSize(saved: unknown, version: number): FontSize {
 
 const createDefaultInterfaceValues = (): InterfaceSettingsPersistedSlice => {
   return {
+    fontFamily: 'system',
+    swissAlternateA: true,
+    swissAlternateAsterisk: true,
+    keepTabsOnClose: true,
+    confirmQuit: true,
     composerLayout: 'standard',
     reduceMotion: false,
     reduceTransparency: false,
@@ -107,6 +131,11 @@ export const useInterfaceSettings = create<InterfaceSettingsState>()(
       const defaultState = createDefaultInterfaceValues()
       return {
         ...defaultState,
+        setFontFamily: (fontFamily) => set({ fontFamily }),
+        setSwissAlternateA: (swissAlternateA) => set({ swissAlternateA }),
+        setSwissAlternateAsterisk: (swissAlternateAsterisk) => set({ swissAlternateAsterisk }),
+        setKeepTabsOnClose: (keepTabsOnClose) => set({ keepTabsOnClose }),
+        setConfirmQuit: (confirmQuit) => set({ confirmQuit }),
         setComposerLayout: (composerLayout) => set({ composerLayout }),
         setReduceMotion: (reduceMotion) => set({ reduceMotion }),
         setReduceTransparency: (reduceTransparency) =>
@@ -148,7 +177,7 @@ export const useInterfaceSettings = create<InterfaceSettingsState>()(
     {
       name: localStorageKey.settingInterface,
       storage: interfaceStorage,
-      version: 1,
+      version: 2,
       migrate: (persisted, version) => {
         const state = (persisted ??
           {}) as Partial<InterfaceSettingsPersistedSlice>
@@ -160,7 +189,12 @@ export const useInterfaceSettings = create<InterfaceSettingsState>()(
       // Apply settings when hydrating from storage
       onRehydrateStorage: () => (state) => {
         if (state) {
-          state.fontSize = migrateFontSize(state.fontSize, 1)
+          state.fontSize = migrateFontSize(state.fontSize, 2)
+          state.fontFamily = state.fontFamily === 'swiss' ? 'swiss' : 'system'
+          state.swissAlternateA = state.swissAlternateA !== false
+          state.swissAlternateAsterisk = state.swissAlternateAsterisk !== false
+          state.keepTabsOnClose = state.keepTabsOnClose !== false
+          state.confirmQuit = state.confirmQuit !== false
 
           // Migrate accent: if the saved preset no longer exists — apply the only one
           const colorExists = ACCENT_COLORS.some(

@@ -13,7 +13,7 @@ import {
 import { extractModelName } from '@/lib/models'
 import { cn, sanitizeModelId } from '@/lib/utils'
 import { CatalogModel, ModelQuant } from '@/services/models/types'
-import { IconX } from '@tabler/icons-react'
+import { IconX } from '@/components/icons/tabler'
 import { DownloadEvent, DownloadState, events } from '@janhq/core'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'

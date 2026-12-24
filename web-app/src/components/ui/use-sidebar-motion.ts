@@ -17,10 +17,10 @@ function sampleSpring(from: number, to: number, velocity: number) {
     keyframes: [from, to],
     velocity,
     mass: 1,
-    stiffness: to ? 440 : 210,
-    damping: to ? 40 : 29,
+    stiffness: to ? 490 : 560,
+    damping: to ? 40 : 44,
     restDelta: 0.1,
-    restSpeed: 1,
+    restSpeed: 4,
   })
   const values: number[] = []
   for (let frame = 0; frame < 180; frame++) {
@@ -44,9 +44,13 @@ function animateSidebar(
   if (Math.abs(to - from) < 0.1) return null
   const values = sampleSpring(from, to, velocity)
   const edges = values.map((value) => Math.min(width, Math.max(0, value)))
+  // WebKit can resolve the start of independent animations at different
+  // times. Keep the panel, sheet, shadow and labels on one timeline tick.
+  const start = document.timeline?.currentTime
   const animations: Animation[] = []
   const play = (element: HTMLElement, frames: Keyframe[]) => {
     const animation = element.animate(frames, (values.length - 1) * step)
+    if (start != null) animation.startTime = start
     animations.push(animation)
     return animation
   }
@@ -64,10 +68,16 @@ function animateSidebar(
     })
   )
   if (!fromPeek) {
-    // Fade labels before the moving edge leaves only fragments of text.
-    const fade = edges.map((edge) => ({
-      opacity: Math.max(0, (edge / width - 0.7) / 0.3) ** 1.5,
-    }))
+    // Limit label travel to 12px within the shrinking clip. At the point
+    // where the logo reaches the rail it has already faded completely.
+    const fade = edges.map((edge) => {
+      const travel = width - edge
+      const progress = Math.min(1, travel / (width * 0.3))
+      return {
+        opacity: (1 - progress) ** 1.5,
+        transform: `translateX(${travel - 12 * progress}px)`,
+      }
+    })
     for (const region of panel.querySelectorAll<HTMLElement>(
       '[data-sidebar="sidebar"] > :is([data-sidebar="header"], [data-sidebar="content"], [data-sidebar="footer"])'
     ))
@@ -76,37 +86,23 @@ function animateSidebar(
 
   if (!options.compact) {
     const main = root.querySelector<HTMLElement>(':scope > main')
-    // Layout already has its final width. Only the centre moves during playback.
-    if (main)
+    if (main) {
       play(
         main,
-        edges.map((edge) => ({ transform: `translateX(${(edge - to) / 2}px)` }))
-      )
-    const gear = root.querySelector<HTMLElement>('.sidebar-gear')
-    if (gear) {
-      const target = gear.getBoundingClientRect()
-      gear.toggleAttribute('data-docked', !options.open)
-      const other = gear.getBoundingClientRect()
-      gear.toggleAttribute('data-docked', options.open)
-      const dx = other.x + other.width / 2 - target.x - target.width / 2
-      const dy = other.y + other.height / 2 - target.y - target.height / 2
-      play(
-        gear,
-        edges.map((edge) => {
-          const remaining = Math.abs(to - edge) / width
-          return {
-            transform: `translate(${dx * remaining}px, ${dy * remaining}px)`,
-          }
-        })
+        edges.map((edge) => ({
+          transform: `translateX(${(edge - to) / 2}px)`,
+        }))
       )
     }
   }
   root.dataset.sidebarAnimating = options.compact ? 'overlay' : 'docked'
   const stop = () => {
+    if (!motion.onfinish) return
     motion.onfinish = null
     for (const animation of animations) animation.cancel()
     delete root.dataset.sidebarAnimating
     window.removeEventListener('resize', stop)
+    window.dispatchEvent(new Event('atomic:sidebar-motion-end'))
   }
   window.addEventListener('resize', stop)
   motion.onfinish = stop

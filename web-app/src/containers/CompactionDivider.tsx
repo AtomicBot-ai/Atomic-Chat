@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { IconChevronRight } from '@tabler/icons-react'
+import { IconChevronRight } from '@/components/icons/tabler'
 
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import {

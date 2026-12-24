@@ -1,5 +1,8 @@
 //! Project local JSONL records onto visible text. Never carry over tool payloads,
 //! model instructions, hidden reasoning, file references or runtime permissions.
+mod copilot;
+mod pi;
+
 use super::Source;
 use crate::core::system::windows_path::strip_verbatim_prefix;
 use serde::Serialize;
@@ -10,6 +13,8 @@ use std::{
     io::{self, BufRead, BufReader, Read},
     path::Path,
 };
+
+const MAX_TEXT: usize = 64 * 1024 * 1024;
 
 #[derive(Serialize)]
 pub(super) struct Workspace {
@@ -34,6 +39,10 @@ fn workspace(source: Source, row: &Value) -> Option<Workspace> {
         }
         _ => return None,
     };
+    project(path)
+}
+
+fn project(path: &str) -> Option<Workspace> {
     if path.chars().any(char::is_control) {
         return None;
     }
@@ -106,7 +115,9 @@ pub(super) fn windows_workspace(raw: &str, home: Option<&str>) -> Option<Workspa
     })
 }
 
+#[derive(Default)]
 pub(super) struct Transcript {
+    pub title: Option<String>,
     pub workspace: Option<Workspace>,
     pub turns: Vec<Turn>,
 }
@@ -115,6 +126,14 @@ pub(super) struct Turn {
     pub user: bool,
     pub text: String,
     pub time: i64,
+}
+
+fn timestamp(row: &Value, fallback: i64) -> i64 {
+    row["timestamp"]
+        .as_str()
+        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+        .map(|t| t.timestamp_millis())
+        .unwrap_or(fallback)
 }
 
 pub(super) fn records(path: &Path, mut visit: impl FnMut(&Value) -> bool) -> io::Result<()> {
@@ -248,6 +267,12 @@ pub(super) fn read(
     preview: bool,
     fallback: i64,
 ) -> io::Result<Transcript> {
+    let message = match source {
+        Source::Pi => return pi::read(path, preview, fallback),
+        Source::Copilot => return copilot::read(path, preview, fallback),
+        Source::Codex => codex,
+        Source::Claude => claude,
+    };
     let mut group = None;
     let mut turns = Vec::new();
     // A resumed session may span Codex versions. Select the stream per task
@@ -273,11 +298,7 @@ pub(super) fn read(
         if preview && group.is_none() {
             group = workspace(source, row);
         }
-        let message = match source {
-            Source::Codex => codex(row),
-            Source::Claude => claude(row),
-        };
-        let Some((stream, user, body)) = message else {
+        let Some((stream, user, body)) = message(row) else {
             return true;
         };
         if body.trim().is_empty() || (preview && !user) {
@@ -290,11 +311,7 @@ pub(super) fn read(
         }
         *preferred = stream;
         bytes += body.len();
-        let time = row["timestamp"]
-            .as_str()
-            .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
-            .map(|t| t.timestamp_millis())
-            .unwrap_or(fallback);
+        let time = timestamp(row, fallback);
         turns.push((
             task,
             stream,
@@ -304,9 +321,9 @@ pub(super) fn read(
                 time,
             },
         ));
-        !preview && bytes <= 64 * 1024 * 1024
+        !preview && bytes <= MAX_TEXT
     })?;
-    if bytes > 64 * 1024 * 1024 {
+    if bytes > MAX_TEXT {
         return Err(io::ErrorKind::InvalidData.into());
     }
     let turns = turns
@@ -316,6 +333,7 @@ pub(super) fn read(
         })
         .collect();
     Ok(Transcript {
+        title: None,
         workspace: group,
         turns,
     })

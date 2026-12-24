@@ -10,8 +10,8 @@ vi.mock('@/components/ui/tooltip', () => ({
   TooltipTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
 
-// Mock Tabler icons
-vi.mock('@tabler/icons-react', () => ({
+// Resolve the capability mappings through the shared icon module.
+vi.mock('@/components/icons/tabler', () => ({
   IconEye: () => <div data-testid="icon-eye">Eye Icon</div>,
   IconTool: () => <div data-testid="icon-tool">Tool Icon</div>,
   IconBulb: () => <div data-testid="icon-bulb">Bulb Icon</div>,

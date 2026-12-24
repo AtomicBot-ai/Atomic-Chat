@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useWorkspacePreviewStore } from './workspace-preview-store'
+import {
+  useWorkspacePreviewStore,
+  workspaceRootKey,
+} from './workspace-preview-store'
 
 describe('useWorkspacePreviewStore', () => {
   beforeEach(() => {
@@ -157,4 +160,37 @@ describe('useWorkspacePreviewStore', () => {
       'file:external:README.md'
     )
   })
+})
+
+it('keeps hidden tabs and disclosure choices per task and prunes replaced roots', () => {
+  const state = useWorkspacePreviewStore.getState
+  state().clearViews()
+  const root = { rootId: 'id', path: '/project' }
+  const key = workspaceRootKey(root)
+  state().enter('task', [root])
+  state().setPanel('files')
+  state().rememberFolder(key, 'src', true)
+  const file = {
+    rootId: root.rootId,
+    rootPath: root.path,
+    relativePath: 'notes.md',
+  }
+  state().openFile(file)
+  state().setPreviewVisible(false)
+  state().leave('task')
+  state().enter('other', [root])
+  expect(state().folders).toEqual({})
+  state().leave('other')
+  state().enter('task', [root])
+  expect(state().preview).toBe('hidden')
+  expect(state().folders[key].src).toBe(true)
+  state().openFile(file)
+  expect(state().tabs).toHaveLength(1)
+  expect(state().preview).toBe('front')
+  state().enter('task', [{ ...root, path: '/replacement' }])
+  state().openFile(file)
+  expect(state().tabs).toEqual([])
+  expect(state().folders).toEqual({})
+  state().openFile({ ...file, rootPath: '/replacement' })
+  expect(state().tabs[0]).toMatchObject({ rootPath: '/replacement' })
 })

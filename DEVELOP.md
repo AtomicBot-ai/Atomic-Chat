@@ -73,6 +73,14 @@ yarn dev
 - Edit code in `web-app/` — Vite picks up the changes (hot reload), no restart needed.
 - When you edit Rust in `src-tauri/`, Tauri rebuilds and restarts the app on save.
 
+### Design system
+
+Open [Component review](http://localhost:1420/design-system.html) while Vite is running.
+To start only the web UI, run `yarn workspace @janhq/web-app vite` from the repository root.
+The page uses temporary settings and sample data. Try the controls, search the
+Iconoir catalog, or share a [dark, 20 px view](http://localhost:1420/design-system.html?theme=dark&size=20px).
+The desktop bundle does not include this development page.
+
 **When you are done:** close the Atomic Chat window, then press **Ctrl+C** once in the terminal. That way both Vite and Tauri shut down predictably, without extra messages about a stopped service.
 
 ---

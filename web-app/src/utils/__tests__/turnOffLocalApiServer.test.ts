@@ -20,7 +20,8 @@ const {
   stopDecision: vi.fn(),
 }))
 
-vi.mock('@/utils/localApiServerControl', () => ({
+vi.mock('@/utils/localApiServerControl', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/localApiServerControl')>()),
   setLocalApiServerRunning: setRunning,
   hasResidentMediaModel: mediaResident,
   hasResidentEmbeddingModel: embeddingResident,

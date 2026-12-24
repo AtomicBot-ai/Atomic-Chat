@@ -55,11 +55,7 @@ export function ConversationHome({
       refreshKey={0}
     >
       <div className="chat-home flex h-full w-full min-w-0 flex-col">
-        <ConversationHeader
-          mode={piAgent ? 'agent' : 'chat'}
-          showModeSwitch={Boolean(project)}
-          projectId={project?.id}
-        >
+        <ConversationHeader mode={piAgent ? 'agent' : 'chat'}>
           {!project && <ConversationTabs mode={piAgent ? 'agent' : 'chat'} />}
         </ConversationHeader>
         <ChatStart projectName={project?.name} agent={piAgent}>
@@ -96,36 +92,48 @@ export function ChatStart({
     agent ? 'agent' : 'chat'
   )
 
-  const title =
-    projectName !== undefined
-      ? agent
-        ? t('chat:agentHeadings.project', { name: projectName })
-        : projectName
-      : t(`chat:${agent ? agentKey : chatKey}`)
-  const parts =
-    agent && projectName === undefined && agentKey === 'agentMode.agent'
-      ? ['', title]
-      : agent
-        ? splitAgentHeading(title)
-        : [title]
+  const project = projectName !== undefined
+  const chatTitle = project ? projectName : t(`chat:${chatKey}`)
+  const agentTitle = project
+    ? t('chat:agentHeadings.project', { name: projectName })
+    : t(`chat:${agentKey}`)
+  const [before, accent, after] = !project && agentKey === 'agentMode.agent'
+    ? ['', agentTitle]
+    : splitAgentHeading(agentTitle)
+  const agentLabel = (
+    <>
+      {before}
+      {accent && <span className="agent-heading-accent">{accent}</span>}
+      {after}
+    </>
+  )
   return (
-    <div className="chat-start flex min-h-0 flex-1 flex-col overflow-y-auto px-3">
-      <div className="mx-auto w-full max-w-3xl shrink-0 md:w-4/5 xl:w-4/6">
+    <div
+      className="chat-start flex min-h-0 flex-1 flex-col overflow-y-auto px-3"
+      data-home-start={projectName === undefined || undefined}
+    >
+      <div className="chat-start-column mx-auto w-full shrink-0 md:w-4/5 xl:w-4/6">
         <div className="chat-introduction">
-          <img
-            className="ml-px mb-[14px] brightness-0 dark:invert"
-            src="/images/transparent-logo.png"
-            width={36}
-            height={36}
-            alt="Atomic Chat"
-          />
-          <h1 ref={setHeading} className="truncate" title={parts.join('')}>
-            {parts[0]}
-            {parts[1] && (
-              <span className="agent-heading-accent">{parts[1]}</span>
-            )}
-            {parts[2]}
-          </h1>
+          <div className="home-heading flex min-w-0 flex-1 items-center gap-2.5">
+            <img
+              className="home-introduction-mark shrink-0"
+              src="/images/transparent-logo.png"
+              width={projectName === undefined ? 32 : 28}
+              height={projectName === undefined ? 32 : 28}
+              alt="Atomic Chat"
+            />
+            <h1
+              className={projectName ? 'min-w-0 flex-1 wrap-anywhere' : 'min-w-0 flex-1 truncate'}
+              ref={setHeading}
+            >
+              {project ? (agent ? agentLabel : chatTitle) : (
+                <>
+                  <span className="home-title-line" aria-hidden={agent}>{chatTitle}</span>
+                  <span className="home-title-line" aria-hidden={!agent}>{agentLabel}</span>
+                </>
+              )}
+            </h1>
+          </div>
         </div>
         {children}
       </div>

@@ -89,7 +89,7 @@ pub async fn pi_agent_start<R: Runtime>(
             crate::core::chat_exec::workdir::ensure_chat_workdir(&data, &request.thread_id)?.root;
     }
     if !request.disable_skills {
-        request.skills = bridge::enabled_skills(&data, &request.connectors)?;
+        request.skills = bridge::enabled_skills(&data, &request.connectors, &request.muted_skills)?;
         if request.scheduled || request.plan_mode {
             request.skills.retain(|skill| skill.guidance.is_none());
         }

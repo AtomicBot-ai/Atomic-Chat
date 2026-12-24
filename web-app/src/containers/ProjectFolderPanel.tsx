@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import {
   ChevronRight,
   File,
@@ -6,7 +6,7 @@ import {
   FolderPlus,
   PanelRight,
   RefreshCw,
-} from 'lucide-react'
+} from '@/components/icons/lucide'
 import { Button } from '@/components/ui/button'
 import { useAgentMode, type AgentWorkspaceRoot } from '@/hooks/useAgentMode'
 import { getServiceHub } from '@/hooks/useServiceHub'
@@ -16,7 +16,13 @@ import {
   listAgentWorkspace,
   resolveAgentWorkspaceRoot,
 } from '@/services/agent/tauri'
-import { useWorkspacePreviewStore } from '@/stores/workspace-preview-store'
+import { workspacePath } from '@/lib/agent-path'
+import { useWorkspacePathHint } from './useWorkspacePathHint'
+import { WorkspaceFilename } from './WorkspacePath'
+import {
+  workspaceRootKey,
+  useWorkspacePreviewStore,
+} from '@/stores/workspace-preview-store'
 import type { AgentWorkspaceEntry } from '@/types/agent'
 import './ProjectFolderPanel.css'
 
@@ -31,17 +37,24 @@ function Directory({
   name = root.name,
   depth = 0,
   selected,
+  recovery,
 }: {
   root: AgentWorkspaceRoot
   path?: string
   name?: string
   depth?: number
   selected?: string
+  recovery?: ReactNode
 }) {
   const { t } = useTranslation('chat')
   const containsSelection =
     selected?.startsWith(path + '/') || selected?.startsWith(path + '\\')
-  const [expanded, setExpanded] = useState(!path || Boolean(containsSelection))
+  const rootKey = workspaceRootKey(root)
+  const [expanded, setExpanded] = useState(
+    () =>
+      useWorkspacePreviewStore.getState().folders[rootKey]?.[path] ??
+      (!path || Boolean(containsSelection))
+  )
   useEffect(() => {
     if (selected && (!path || containsSelection)) setExpanded(true)
   }, [selected, path, containsSelection])
@@ -81,10 +94,14 @@ function Directory({
         type="button"
         className="workspace-tree-row w-full"
         aria-expanded={expanded}
-        title={path || root.path}
+        data-workspace-path
+        title={workspacePath(root.path, path)}
         style={{ paddingInlineStart: indent(depth) }}
         onClick={() => {
           if (entries === null) setEntries(undefined)
+          useWorkspacePreviewStore
+            .getState()
+            .rememberFolder(rootKey, path, !expanded)
           setExpanded(!expanded)
         }}
       >
@@ -92,6 +109,11 @@ function Directory({
         <Folder className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="truncate">{name}</span>
       </button>
+      {!path && (
+        <p className="px-2 pb-1 ps-12 text-xs text-muted-foreground wrap-anywhere">
+          {t('agentWorkspace.private')}
+        </p>
+      )}
       <div
         className="project-folder-branch"
         data-root-branch={!path || undefined}
@@ -111,6 +133,7 @@ function Directory({
                   : t('common:loading')}
             </p>
           )}
+          {expanded && entries === null && recovery}
           {entries?.map((entry) =>
             entry.kind === 'directory' ? (
               <Directory
@@ -125,7 +148,8 @@ function Directory({
               <button
                 type="button"
                 key={entry.path}
-                title={entry.path}
+                data-workspace-path
+                title={workspacePath(root.path, entry.path)}
                 className="workspace-tree-row w-full disabled:opacity-50"
                 style={{ paddingInlineStart: indent(depth + 1) }}
                 disabled={entry.kind !== 'file'}
@@ -143,7 +167,7 @@ function Directory({
                   className="size-4 shrink-0 text-muted-foreground"
                   aria-hidden
                 />
-                <span className="truncate">{entry.name}</span>
+                <WorkspaceFilename name={entry.name} />
               </button>
             )
           )}
@@ -159,17 +183,22 @@ function indent(depth: number) {
 
 export function ProjectFolderPanel({
   projectId,
+  tools,
   onClose,
 }: {
   projectId: string
+  tools?: ReactNode
   onClose?: () => void
 }) {
   const { t } = useTranslation('chat')
+  const { events, hint } = useWorkspacePathHint()
   const key = projectBrowserKey(projectId)
   const root = useAgentMode((state) => state.workspaces[key]?.primaryRoot)
   const selected = useWorkspacePreviewStore((state) => {
     const active = state.tabs.find((tab) => tab.id === state.activeTabId)
-    return active?.kind === 'file' && active.rootId === root?.rootId
+    return active?.kind === 'file' &&
+      active.rootId === root?.rootId &&
+      active.rootPath === root.path
       ? active.relativePath
       : undefined
   })
@@ -201,7 +230,7 @@ export function ProjectFolderPanel({
       if (!active.current || typeof path !== 'string') return
       const next = await resolveAgentWorkspaceRoot(path)
       if (!active.current) return
-      if (root && root.rootId !== next.rootId) {
+      if (root && (root.rootId !== next.rootId || root.path !== next.path)) {
         const preview = useWorkspacePreviewStore.getState()
         for (const tab of preview.tabs) {
           if (tab.kind === 'file' && tab.rootId === root.rootId)
@@ -218,6 +247,7 @@ export function ProjectFolderPanel({
   }
   return (
     <aside
+      {...events}
       className="project-folder-panel flex h-full min-w-0 flex-col overflow-hidden"
       aria-label={t('agentWorkspace.projectFiles')}
     >
@@ -246,6 +276,7 @@ export function ProjectFolderPanel({
         >
           <PickerIcon className="size-4" />
         </Button>
+        {tools}
         {onClose && (
           <Button
             variant="ghost"
@@ -258,6 +289,7 @@ export function ProjectFolderPanel({
           </Button>
         )}
       </header>
+      {hint}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
         {error && (
           <p role="alert" className="p-2 text-sm text-muted-foreground">
@@ -266,7 +298,17 @@ export function ProjectFolderPanel({
         )}
         {root ? (
           <Directory
-            key={root.rootId + ':' + revision}
+            key={workspaceRootKey(root) + ':' + revision}
+            recovery={
+              <Button
+                variant="link"
+                size="sm"
+                onClick={choose}
+                disabled={choosing}
+              >
+                {t('agentWorkspace.choose')}
+              </Button>
+            }
             root={root}
             selected={selected}
           />

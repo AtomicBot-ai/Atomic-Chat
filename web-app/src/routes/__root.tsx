@@ -1,3 +1,4 @@
+import { DesktopWindowSession } from '@/containers/DesktopWindowSession'
 import { createRootRoute, Outlet, useRouterState } from '@tanstack/react-router'
 // import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 
@@ -134,6 +135,7 @@ const AppLayout = () => {
         insetOffset={NAVIGATION_RAIL_WIDTH}
         minInsetWidth={MIN_PAGE_WIDTH}
       >
+        {IS_TAURI && (IS_MACOS || IS_WINDOWS || IS_LINUX) && <DesktopWindowSession />}
         <AnalyticProvider />
         {!onOnboarding && <KeyboardShortcutsProvider />}
         <DialogAppUpdater />
@@ -202,22 +204,11 @@ const AppLayout = () => {
   )
 }
 
-const LogsLayout = () => {
-  return (
-    <Fragment>
-      <main className="relative h-svh text-sm antialiased select-text bg-app">
-        <div className="flex h-full">
-          {/* Main content panel */}
-          <div className="h-full flex w-full">
-            <div className="bg-background text-foreground border w-full overflow-hidden">
-              <Outlet />
-            </div>
-          </div>
-        </div>
-      </main>
-    </Fragment>
-  )
-}
+const LogsLayout = () => (
+  <main className="h-svh overflow-hidden bg-background text-foreground text-sm antialiased">
+    <Outlet />
+  </main>
+)
 
 function RootLayout() {
   const getInitialLayoutType = () => {
@@ -225,7 +216,7 @@ function RootLayout() {
     return (
       pathname === route.localApiServerlogs ||
       (pathname === route.systemMonitor &&
-        new URLSearchParams(window.location.search).get('section') !== 'settings') ||
+        new URLSearchParams(window.location.search).get('window') === 'standalone') ||
       pathname === route.appLogs
     )
   }

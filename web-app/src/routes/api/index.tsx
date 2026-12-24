@@ -1,6 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { CircleHelp } from 'lucide-react'
+import { CircleHelp } from '@/components/icons/lucide'
 
+import { useSidebarDocked } from '@/components/ui/sidebar'
+import { useServerPower } from '@/containers/ServerControlPanel'
 import { route } from '@/constants/routes'
 import { ServerActivityPanel } from '@/containers/server/ServerActivityPanel'
 import { ServerAgents } from '@/containers/server/ServerAgents'
@@ -17,7 +19,28 @@ export const Route = createFileRoute(route.api.index as any)({
   component: ServerOverviewPage,
 })
 
+function OverviewPower() {
+  const { t } = useTranslation()
+  const { control, power, powerLabel, busy, waitingForModel } = useServerPower()
+  return (
+    <ServerButton
+      primary={!control.isRunning}
+      disabled={busy || waitingForModel}
+      aria-busy={busy}
+      onClick={power}
+      title={
+        waitingForModel
+          ? t('onboarding-server:guide.stillDownloading')
+          : undefined
+      }
+    >
+      {powerLabel}
+    </ServerButton>
+  )
+}
+
 export function ServerOverviewPage() {
+  const docked = useSidebarDocked()
   const { t } = useTranslation()
   const guideVisible = useSetupGuideVisible()
   const guide = useServerSetup((state) => state.guide)
@@ -30,14 +53,21 @@ export function ServerOverviewPage() {
       layout="wide"
       title={t('common:navigation.overview')}
       actions={
-        !guideVisible && (
-          <ServerButton
-            className="sp-overview-action"
-            onClick={() => openGuide()}
-          >
-            <CircleHelp size={15} />
-            {t('api:overview.guideMe')}
-          </ServerButton>
+        (!guideVisible || !docked) && (
+          <>
+            {!guideVisible && (
+              <ServerButton
+                className="sp-overview-action"
+                onClick={() => openGuide()}
+              >
+                <CircleHelp size={15} />
+                {t('api:overview.guideMe')}
+              </ServerButton>
+            )}
+            {!docked && PlatformFeatures[PlatformFeature.LOCAL_API_SERVER] && (
+              <OverviewPower />
+            )}
+          </>
         )
       }
     >

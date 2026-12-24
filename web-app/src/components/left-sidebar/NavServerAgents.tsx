@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight } from '@/components/icons/lucide'
 import { useSidebar } from '@/components/ui/sidebar'
 import { route } from '@/constants/routes'
 import { SERVER_AGENTS } from '@/constants/integrations'

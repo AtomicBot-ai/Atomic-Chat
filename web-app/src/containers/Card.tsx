@@ -47,8 +47,7 @@ export function CardItem({
         }
         tabIndex={settings ? -1 : undefined}
         className={cn(
-          'flex justify-between mt-3 first:mt-0 border-b border-border/40 pb-3 last:border-none last:pb-0 gap-5',
-          descriptionOutside && 'border-0',
+          'flex justify-between mt-3 first:mt-0 pb-3 last:pb-0 gap-5',
           align === 'start' && 'items-start',
           align === 'center' && 'items-center',
           align === 'end' && 'items-end',
@@ -109,7 +108,7 @@ export function Card({
       id={id}
       data-custom-settings-card={customContent ? 'true' : undefined}
       className={cn(
-        'content-card px-4 py-3.5 text-muted-foreground w-full min-w-0 border border-border bg-card rounded-xl',
+        'content-card px-4 py-3.5 text-muted-foreground w-full min-w-0 bg-card rounded-xl',
         className
       )}
     >

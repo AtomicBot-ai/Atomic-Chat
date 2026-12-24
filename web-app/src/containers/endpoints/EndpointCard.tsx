@@ -31,9 +31,9 @@ type EndpointCardProps = {
   onConnectMedia: () => void
   onPing: () => void
   /** Absent for a provider the account manages: its address and key are kept for it. */
-  onConfigure?: () => void
+  onConfigure?: React.MouseEventHandler<HTMLButtonElement>
   /** Absent for a provider the catalogue ships: only one's own can go. */
-  onRemove?: () => void
+  onRemove?: React.MouseEventHandler<HTMLButtonElement>
   /** The endpoint's model cards, shown while expanded; none, no toggle. */
   children?: ReactNode
 }

@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AgentWorkspacePreview } from './AgentWorkspacePreview'
 import { useWorkspacePreviewStore } from '@/stores/workspace-preview-store'
 import { seedServiceHub } from '@/test/service-hub'
-import { readAgentWorkspaceText } from '@/services/agent/tauri'
+import { statAgentWorkspaceFile, readAgentWorkspaceText } from '@/services/agent/tauri'
 
 vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tauri-apps/api/core')>()),
@@ -61,6 +61,26 @@ describe('AgentWorkspacePreview', () => {
     useWorkspacePreviewStore.getState().reset()
   })
 
+  it('reloads a changed file on request and clears stale content after removal', async () => {
+    const stat = vi.mocked(statAgentWorkspaceFile)
+    const file = { path: 'report.txt', absolutePath: '/workspace/report.txt', extension: 'txt', size: 5 }
+    stat.mockResolvedValueOnce({ ...file, modifiedMs: 1 })
+    openFile(file.path)
+    render(<AgentWorkspacePreview showFileActions />)
+    expect(await screen.findByText('hello')).toBeVisible()
+    stat.mockResolvedValueOnce({ ...file, modifiedMs: 2 })
+    fireEvent.focus(window)
+    expect(await screen.findByText('chat:pi.fileChanged')).toBeVisible()
+    expect(screen.getByText('hello')).toBeVisible()
+    vi.mocked(readAgentWorkspaceText).mockResolvedValueOnce({path:file.path,content:'fresh',truncated:false})
+    fireEvent.click(screen.getByRole('button',{name:'chat:pi.reloadFile'}))
+    expect(await screen.findByText('fresh')).toBeVisible()
+    stat.mockRejectedValueOnce(new Error('missing'))
+    fireEvent.focus(window)
+    expect(await screen.findByText('chat:pi.fileUnavailable')).toBeVisible()
+    expect(screen.queryByText('fresh')).toBeNull()
+  })
+
   it('renders Markdown and copies its exact source from the preview', async () => {
     const content = '# Plan\n\n- item\n'
     vi.mocked(readAgentWorkspaceText).mockResolvedValueOnce({
@@ -106,6 +126,10 @@ describe('AgentWorkspacePreview', () => {
     openFile('data.json')
     render(<AgentWorkspacePreview />)
     const copy = await screen.findByRole('button', { name: 'common:copy' })
+    expect(document.querySelector('details')).toHaveTextContent('item')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat:workspacePreview.code' })
+    )
     expect(document.querySelector('pre')?.textContent).toBe(content)
     fireEvent.click(copy)
     expect(writeText).toHaveBeenCalledWith(content)

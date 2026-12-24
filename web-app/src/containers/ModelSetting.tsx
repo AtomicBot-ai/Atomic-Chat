@@ -1,6 +1,6 @@
 import { activeSparkProfile } from '@/lib/active-spark'
 import { SparkSettings } from './SparkSettings'
-import { IconSettings } from '@tabler/icons-react'
+import { IconSettings } from '@/components/icons/tabler'
 import debounce from 'lodash.debounce'
 import { useEffect, useMemo } from 'react'
 

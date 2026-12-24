@@ -1,60 +1,133 @@
-import * as React from "react"
-import * as TooltipPrimitive from "@radix-ui/react-tooltip"
+import './atomic-controls.css'
+import * as React from 'react'
+import * as TooltipPrimitive from '@radix-ui/react-tooltip'
+import {
+  TooltipSurfaceProvider,
+  useTooltipPointerInput,
+  useTooltipPresentation,
+} from './tooltip-surface'
+import { cn } from '@/lib/utils'
+import { shortcutKeys } from '@/lib/shortcuts/display'
+import type { ShortcutAction } from '@/lib/shortcuts'
 
-import { cn } from "@/lib/utils"
-
+const TooltipScope = React.createContext(false)
 function TooltipProvider({
-  delayDuration = 0,
+  delayDuration = 300,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
   return (
-    <TooltipPrimitive.Provider
-      data-slot="tooltip-provider"
-      delayDuration={delayDuration}
+    <TooltipSurfaceProvider>
+      <TooltipScope.Provider value={true}>
+        <TooltipPrimitive.Provider
+          data-slot="tooltip-provider"
+          delayDuration={delayDuration}
+          skipDelayDuration={300}
+          disableHoverableContent
+          {...props}
+        />
+      </TooltipScope.Provider>
+    </TooltipSurfaceProvider>
+  )
+}
+function Tooltip(props: React.ComponentProps<typeof TooltipPrimitive.Root>) {
+  const hasProvider = React.useContext(TooltipScope)
+  const root = <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+  return hasProvider ? root : <TooltipProvider>{root}</TooltipProvider>
+}
+function TooltipTrigger({
+  keyboardFocusOnly,
+  onFocus,
+  ...props
+}: React.ComponentProps<typeof TooltipPrimitive.Trigger> & {
+  keyboardFocusOnly?: boolean
+}) {
+  const wasPointerInput = useTooltipPointerInput()
+  return (
+    <TooltipPrimitive.Trigger
+      data-slot="tooltip-trigger"
       {...props}
+      onFocus={(event) => {
+        onFocus?.(event)
+        if (keyboardFocusOnly && wasPointerInput?.()) event.preventDefault()
+      }}
     />
   )
 }
-
-function Tooltip({
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Root>) {
+export function TooltipShortcut({ keys }: { keys: string[] }) {
   return (
-    <TooltipProvider>
-      <TooltipPrimitive.Root data-slot="tooltip" {...props} />
-    </TooltipProvider>
+    <span className="atomic-tooltip-shortcut" aria-label={keys.join(' ')}>
+      {keys.map((key, index) => (
+        <kbd key={`${key}-${index}`}>{key}</kbd>
+      ))}
+    </span>
   )
 }
-
-function TooltipTrigger({
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
-}
-
 function TooltipContent({
   className,
-  sideOffset = 0,
+  sideOffset = 8,
   children,
-  showArrow = true,
+  showArrow = false,
+  shortcut,
+  style,
+  ref,
   ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Content> & { showArrow?: boolean }) {
+}: React.ComponentProps<typeof TooltipPrimitive.Content> & {
+  showArrow?: boolean
+  shortcut?: ShortcutAction
+}) {
+  const content = shortcut ? (
+    <div className="atomic-tooltip-label">
+      <span>{children}</span>
+      <TooltipShortcut keys={shortcutKeys(shortcut)} />
+    </div>
+  ) : (
+    children
+  )
+  const appearance = cn(
+    'atomic-tooltip z-50 w-fit max-w-80 origin-(--radix-tooltip-content-transform-origin)',
+    className
+  )
+  const measure = useTooltipPresentation({
+    children: content,
+    className: appearance,
+    style,
+  })
+  const composedRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      measure(node)
+      if (typeof ref === 'function') {
+        const cleanup = ref(node)
+        if (typeof cleanup === 'function')
+          return () => {
+            measure(null)
+            cleanup()
+          }
+      } else if (ref) ref.current = node
+    },
+    [measure, ref]
+  )
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
+        data-tooltip-source=""
+        ref={composedRef}
         sideOffset={sideOffset}
-        className={cn(
-          "bg-foreground text-background animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 w-fit origin-(--radix-tooltip-content-transform-origin) rounded-md px-3 py-1.5 text-xs text-balance",
-          className
-        )}
+        collisionPadding={8}
+        style={style}
+        className={appearance}
         {...props}
       >
-        {children}
-        {showArrow && <TooltipPrimitive.Arrow className="bg-foreground fill-foreground z-50 size-2.5 translate-y-[calc(-50%-2px)] rotate-45 rounded-[2px]" />}
+        {content}
+        {showArrow && (
+          <TooltipPrimitive.Arrow
+            className="atomic-tooltip-arrow"
+            width={10}
+            height={5}
+          />
+        )}
       </TooltipPrimitive.Content>
     </TooltipPrimitive.Portal>
   )
 }
-
 export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }

@@ -1,4 +1,4 @@
-import { ArrowRight, Server, Terminal } from 'lucide-react'
+import { ArrowRight, Server, Terminal } from '@/components/icons/lucide'
 
 import { isServableEngine } from '@/containers/server/ServerModelPicker'
 import { useAppState } from '@/hooks/useAppState'

@@ -19,7 +19,7 @@ export function RemoteAccessPage() {
   const control = useLocalApiServerControl()
 
   return (
-    <ServerPage title={t('settings:remoteLan.pageTitle')}>
+    <ServerPage className="management-page" compact title={t('settings:remoteLan.pageTitle')}>
       <RemoteLanSection server={control} />
     </ServerPage>
   )

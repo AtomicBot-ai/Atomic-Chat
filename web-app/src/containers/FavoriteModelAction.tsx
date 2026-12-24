@@ -1,4 +1,4 @@
-import { IconStar, IconStarFilled } from '@tabler/icons-react'
+import { IconStar, IconStarFilled } from '@/components/icons/tabler'
 import { useFavoriteModel } from '@/hooks/useFavoriteModel'
 import { Button } from '@/components/ui/button'
 

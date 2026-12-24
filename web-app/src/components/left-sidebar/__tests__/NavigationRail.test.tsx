@@ -6,6 +6,7 @@ const location = vi.hoisted(() => ({ pathname: '/' }))
 
 vi.mock('@tanstack/react-router', () => ({
   useLocation: () => location,
+  useNavigate: () => vi.fn(),
   Link: ({
     children,
     to,
@@ -90,10 +91,12 @@ describe('NavigationRail help menu', () => {
     const user = userEvent.setup()
     render(<NavigationRail section="chat" />)
 
+    await user.click(screen.getByTestId('rail-account'))
     await user.click(
       screen.getByRole('button', { name: 'common:navigation.help' })
     )
 
+    await screen.findByTestId('help-chat-with-us')
     const items = (await screen.findAllByRole('button')).filter((button) =>
       button.closest('[data-slot="popover-content"]')
     )
@@ -114,6 +117,7 @@ describe('NavigationRail help menu', () => {
     const user = userEvent.setup()
     render(<NavigationRail section="chat" />)
 
+    await user.click(screen.getByTestId('rail-account'))
     await user.click(
       screen.getByRole('button', { name: 'common:navigation.help' })
     )
@@ -183,7 +187,7 @@ describe('NavigationRail account item', () => {
     const item = screen.getByTestId('rail-account')
     await waitFor(() => expect(account.status).toHaveBeenCalled())
     expect(item).toHaveAttribute('aria-label', 'common:navigation.signIn')
-    expect(item.querySelector('.lucide-circle-user-round')).not.toBeNull()
+    expect(item.querySelector('[data-iconoir="profile-circle"]')).not.toBeNull()
     expect(screen.queryByTestId('account-avatar')).not.toBeInTheDocument()
   })
 
@@ -202,7 +206,7 @@ describe('NavigationRail account item', () => {
       screen.getByRole('link', { name: 'common:navigation.account' })
     ).toHaveAttribute('href', '/settings/account')
     expect(item).toHaveAttribute('aria-label', 'common:navigation.account')
-    expect(item.querySelector('.lucide-circle-user-round')).toBeNull()
+    expect(item.querySelector('[data-iconoir="profile-circle"]')).toBeNull()
   })
 
   it('keeps Settings active while Account is open', async () => {

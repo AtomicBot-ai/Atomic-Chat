@@ -13,7 +13,7 @@
  */
 import { useState, type ReactElement } from 'react'
 
-import { IconCircleCheck, IconCircleX, IconLoader2 } from '@tabler/icons-react'
+import { IconCircleCheck, IconCircleX, IconLoader2 } from '@/components/icons/tabler'
 
 import {
   Tooltip,

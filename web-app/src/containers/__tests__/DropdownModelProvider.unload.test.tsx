@@ -149,6 +149,88 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+describe('Local API Server after a manual unload', () => {
+  const stopServer = vi.fn()
+  beforeEach(() => {
+    vi.stubGlobal('core', { api: { stopServer } })
+    useAppState.getState().setServerStatus('running')
+    select('llamacpp-upstream')
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const unload = () =>
+    unloadModelByUser({
+      providerName: 'llamacpp-upstream',
+      modelId: model.id,
+      serviceHub: hub,
+    })
+
+  it('stops the listener and updates the Server tab after the last model', async () => {
+    useLocalApiServer.setState({ enableOnStartup: true })
+    render(<DropdownModelProvider />)
+    fireEvent.click(indicator()!)
+    await waitFor(() => expect(stopServer).toHaveBeenCalledTimes(1))
+    expect(useAppState.getState().serverStatus).toBe('stopped')
+    expect(useAppState.getState().activeModels).toEqual([])
+    expect(useLocalApiServer.getState().enableOnStartup).toBe(true)
+  })
+
+  it.each(['chat', 'diffusion', 'embedding', 'decision'] as const)(
+    'keeps the listener for another %s model',
+    async (kind) => {
+      if (kind === 'chat') loaded.set('mlx', ['other'])
+      else
+        Object.assign(hub, {
+          [kind]: () => ({
+            isSupported: () => true,
+            getStatus: async () => ({
+              enabled: true,
+              state: 'ready',
+              configured: true,
+              model: { state: 'loaded' },
+            }),
+          }),
+        })
+      await unload()
+      expect(stopServer).not.toHaveBeenCalled()
+      expect(useAppState.getState().serverStatus).toBe('running')
+    }
+  )
+
+  it('keeps the listener if the engine inventory is unavailable', async () => {
+    vi.mocked(models.getActiveModels).mockRejectedValueOnce(new Error('busy'))
+    await unload()
+    expect(stopServer).not.toHaveBeenCalled()
+    expect(useAppState.getState().serverStatus).toBe('running')
+    expect(useModelProvider.getState().selectedModel).toBeNull()
+  })
+
+  it('keeps the listener if another load starts while checking other models', async () => {
+    Object.assign(hub, {
+      decision: () => ({
+        isSupported: () => true,
+        getStatus: async () => {
+          useAppState.setState({ loadingModel: true })
+          return { enabled: false }
+        },
+      }),
+    })
+    await unload()
+    expect(stopServer).not.toHaveBeenCalled()
+    expect(useAppState.getState().loadingModel).toBe(true)
+    expect(useAppState.getState().serverStatus).toBe('running')
+  })
+
+  it('keeps Stop available if the listener could not be stopped', async () => {
+    stopServer.mockRejectedValueOnce(new Error('stop failed'))
+    await expect(unload()).rejects.toThrow('stop failed')
+    expect(useAppState.getState().serverStatus).toBe('running')
+    expect(useAppState.getState().activeModels).toEqual([])
+  })
+})
+
 describe.each(localProviders)('explicit unload from %s', (provider) => {
   it.each([false, true])(
     'clears the composer and retains a selectable download (preload=%s)',

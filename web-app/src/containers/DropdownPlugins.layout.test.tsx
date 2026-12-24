@@ -47,6 +47,58 @@ describe('Plugins connector icon geometry', () => {
     })
   })
 
+  it('keeps task search and management visible while filtering a long list', async () => {
+    await page.viewport(1024, 620)
+    setFontSize('20px')
+    const manage = vi.fn()
+    const skills = Array.from({ length: 24 }, (_, i) => ({
+      name: 'audio-transcribe-very-long-custom-skill-name-' + i,
+      description: 'Transcribe speech',
+      enabled: true,
+      compatible: true,
+      reserved: false,
+      error: null,
+      dangerous: false,
+      requiresTools: [],
+      requiresScripts: [],
+      unavailableReasons: [],
+      platforms: null,
+      version: '1',
+    }))
+    render(
+      withTranslations(
+        <div className="flex h-screen items-end p-3">
+          <DropdownPlugins
+            agent
+            packageScope="task"
+            skills={skills}
+            onManage={manage}
+            onSkills={vi.fn()}
+            onUse={vi.fn()}
+          >
+            {(_, count) => <button>Tools {count}</button>}
+          </DropdownPlugins>
+        </div>
+      )
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Tools 24' }))
+    const input = await screen.findByRole('searchbox')
+    await settle()
+    expect(input).toHaveFocus()
+    await userEvent.keyboard('audio')
+    await settle()
+    expect(input).toHaveValue('audio')
+    const menu = screen.getByRole('menu')
+    const footer = screen.getByText('Manage tools')
+    expectNoHorizontalOverflow(menu)
+    expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      menu.getBoundingClientRect().bottom
+    )
+    expect(input.getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
+    await userEvent.click(screen.getByText(/Search packages for/))
+    expect(manage).toHaveBeenCalledWith({ page: 'packages', query: 'audio' })
+  })
+
   for (const width of [1024, 1280]) {
     it(`expands Packages with the keyboard at ${width}px`, async () => {
       await page.viewport(width, 800)
@@ -117,7 +169,19 @@ describe('Plugins connector icon geometry', () => {
           })
 
           expect(menu).toHaveClass('w-72', 'min-w-72', 'composer-menu')
-          expect(menu.querySelector('.composer-menu-pointer')).toBeVisible()
+          expect(menu.querySelector('.atomic-menu-callout-frame')).toBeVisible()
+          expect(
+            menu
+              .querySelector('.atomic-menu-callout-frame path')
+              ?.getAttribute('d')
+          ).toBeTruthy()
+          for (const gap of menu.querySelectorAll(
+            '[data-slot="drop-drawer-separator"]'
+          )) {
+            expect(getComputedStyle(gap).backgroundColor).toBe(
+              'rgba(0, 0, 0, 0)'
+            )
+          }
           const scroller = menu.querySelector<HTMLElement>('.max-h-72')!
           expect(scroller).toHaveClass(
             'overflow-y-auto',

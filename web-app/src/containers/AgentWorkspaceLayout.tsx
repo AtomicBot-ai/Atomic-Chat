@@ -13,7 +13,7 @@ import {
   type ImperativePanelGroupHandle,
 } from 'react-resizable-panels'
 import { AnimatePresence, useReducedMotion } from 'motion/react'
-import { SlidersHorizontal } from 'lucide-react'
+import { Eye, SlidersHorizontal } from '@/components/icons/lucide'
 import { WorkspaceToggle } from '@/components/left-sidebar/WorkspaceToggle'
 import { currentDesktopPlatform } from '@/constants/integrations'
 import { useSecureEnvironments } from '@/hooks/useSecureEnvironments'
@@ -32,7 +32,6 @@ import { ArtifactPanel } from './ArtifactPanel'
 import { WorkspaceSettingsProvider } from './chatInput/AssistantSettingsButton'
 import { RunSettingsPanel } from './RunSettingsPanel'
 import { useInterfaceSettings } from '@/hooks/useInterfaceSettings'
-import { useLeftPanel } from '@/hooks/useLeftPanel'
 import { useDesktopScreen } from '@/hooks/useMediaQuery'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useArtifactStore } from '@/stores/artifact-store'
@@ -56,20 +55,30 @@ type AgentWorkspaceLayoutProps = {
   refreshKey: number
   isGenerating?: boolean
   workspacePicker?: ReactNode
+  recovery?: ReactNode
   piAgent?: boolean
   resources?: ChatResources
   filesEnabled?: boolean
 }
 
-// The 3-panel workspace layout is now universal — every thread runs on the
-// agent engine; only small screens fall back to a plain main.
-function shouldUseAgentWorkspaceLayout(isDesktop: boolean): boolean {
-  return isDesktop
+function useWorkspaceWidth(
+  ref: React.RefObject<HTMLElement | null>,
+  enabled: boolean
+) {
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!enabled || !element) return
+    const measure = () => setWidth(element.getBoundingClientRect().width)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [enabled, ref])
+  return width
 }
 
-// A desktop window narrower than the workspace layout — a chat opened in a
-// new window starts at 1000px — still offers run settings, over the chat
-// (F-03). Phones keep the plain layout they had.
 function offersRunSettingsWhenNarrow(): boolean {
   return !isPlatformIOS() && !isPlatformAndroid()
 }
@@ -96,23 +105,8 @@ function previewSizeFor(visible: boolean, sidebarSize: number) {
   return visible ? ((100 - sidebarSize) * 42) / 100 : 0
 }
 
-function closePreview() {
-  useWorkspacePreviewStore.getState().reset()
-  useArtifactStore.getState().close()
-}
-
-function cssLengthToPixels(value: string): number | undefined {
-  const match = value.trim().match(/^([\d.]+)(px|rem)$/)
-  if (!match) return undefined
-
-  const amount = Number(match[1])
-  if (!Number.isFinite(amount)) return undefined
-  if (match[2] === 'px') return amount
-
-  const rootFontSize = Number.parseFloat(
-    window.getComputedStyle(document.documentElement).fontSize
-  )
-  return amount * (Number.isFinite(rootFontSize) ? rootFontSize : 16)
+function hidePreview() {
+  useWorkspacePreviewStore.getState().setPreviewVisible(false)
 }
 
 export function AgentWorkspaceLayout({
@@ -126,11 +120,13 @@ export function AgentWorkspaceLayout({
   resources,
   filesEnabled = true,
   workspacePicker,
+  recovery,
   piAgent = false,
 }: AgentWorkspaceLayoutProps) {
   const { t } = useTranslation()
   const isDesktop = useDesktopScreen()
-  const hasPreview = useWorkspacePreviewStore(
+  const preview = useWorkspacePreviewStore((state) => state.preview)
+  const hasTabs = useWorkspacePreviewStore(
     (state) => state.threadId === threadId && state.tabs.length > 0
   )
   const activeTab = useWorkspacePreviewStore((state) =>
@@ -181,15 +177,18 @@ export function AgentWorkspaceLayout({
   const closeSettings = useRunSettingsPanel((state) => state.close)
   const panelGroupRef = useRef<ImperativePanelGroupHandle>(null)
   const workspaceRef = useRef<HTMLElement>(null)
+  const docked = isDesktop || (filesAvailable && offersRunSettingsWhenNarrow())
+  const width = useWorkspaceWidth(workspaceRef, docked)
+  const shared = width > 0 && width <= 990
+  const full = shared && width <= 620
   const chatRef = useRef<HTMLDivElement>(null)
   const appReducedMotion = useInterfaceSettings((state) => state.reduceMotion)
   const reducedMotion = useReducedMotion() || appReducedMotion
-  const sidebarWidth = useRef(useLeftPanel.getState().width)
   const previousThreadId = useRef<string | undefined>(undefined)
   const externalRootCountRef = useRef(0)
 
   useEffect(() => {
-    if (!isDesktop) {
+    if (!docked) {
       useWorkspacePreviewStore.getState().removeArtifact()
       return
     }
@@ -198,7 +197,7 @@ export function AgentWorkspaceLayout({
     } else {
       useWorkspacePreviewStore.getState().removeArtifact()
     }
-  }, [artifactOpen, artifactTitle, isDesktop])
+  }, [artifactOpen, artifactTitle, docked])
 
   const projectRoot = useAgentMode((state) =>
     browserProject
@@ -241,24 +240,47 @@ export function AgentWorkspaceLayout({
     if (externalCount > externalRootCountRef.current) {
       externalRootCountRef.current = externalCount
       closeSettings()
-      setLocalPanel('files')
+      setLocalPanel('files', !shared)
       return
     }
     externalRootCountRef.current = externalCount
-  }, [threadId, workspace.externalRoots, closeSettings, setLocalPanel])
+  }, [threadId, workspace.externalRoots, closeSettings, setLocalPanel, shared])
 
   // The thread's files and results share the right column with run settings.
-  const filesVisible = filesAvailable && localPanel === 'files'
-  const rightPanel = filesVisible
-    ? 'files'
-    : resultsAvailable && localPanel === 'results'
-      ? 'results'
-      : settingsOpen
-        ? 'settings'
-        : null
+  const panel =
+    filesAvailable && localPanel === 'files'
+      ? 'files'
+      : resultsAvailable && localPanel === 'results'
+        ? 'results'
+        : settingsOpen
+          ? 'settings'
+          : null
+  // Keep the underlying panel choice when a file temporarily takes its column.
+  const hasPreview =
+    hasTabs &&
+    preview !== 'hidden' &&
+    !(shared && panel && (preview === 'behind' || panel === 'settings'))
+  const rightPanel = shared && hasPreview ? null : panel
+  const filesVisible = rightPanel === 'files'
+  const overlay = full && (hasPreview || filesVisible)
+  useLayoutEffect(() => {
+    if (preview === 'behind' && !shared && width > 0) {
+      useWorkspacePreviewStore.getState().setPreviewVisible(true)
+    }
+  }, [preview, shared, width])
+
+  useLayoutEffect(() => {
+    if (!overlay) return
+    const target = workspaceRef.current?.querySelector<HTMLElement>(
+      hasPreview
+        ? '.workspace-full-panel [role="tab"][aria-selected="true"]'
+        : '.workspace-full-panel aside button:not(:disabled)'
+    )
+    target?.focus({ preventScroll: true })
+  }, [overlay, hasPreview])
   const showPanel = (panel: 'files' | 'results') => {
     closeSettings()
-    setLocalPanel(panel)
+    setLocalPanel(panel, !shared)
   }
   const showSettings = () => {
     setLocalPanel(null)
@@ -271,7 +293,13 @@ export function AgentWorkspaceLayout({
     setLocalPanel(null)
     if (settingsOpen) closeSettings()
   }
-  const rightPanelMinSize = rightPanel === 'files' ? 16 : 20
+  const percent = (pixels: number) => (pixels / width) * 100
+  const rightPanelMaxSize = shared && filesVisible ? 45 : 40
+  const rightPanelMinSize = filesVisible
+    ? width
+      ? Math.min(40, percent(210))
+      : 16
+    : 20
   const snapRightPanelClosed = (dragging: boolean) => {
     if (dragging || rightPanel === null) return
     const size = panelGroupRef.current?.getLayout()[2]
@@ -281,7 +309,6 @@ export function AgentWorkspaceLayout({
   }
 
   // The preview header hosts the shortcuts while it is docked.
-  const docked = shouldUseAgentWorkspaceLayout(isDesktop)
   // Keep the header shortcut available while a question replaces the composer.
   const [settingsTrigger, setSettingsTrigger] =
     useState<HTMLButtonElement | null>(null)
@@ -329,6 +356,21 @@ export function AgentWorkspaceLayout({
     />
   )
   const showFilesToggle = showWorkspaceControls && filesAvailable
+  const showPreviewToggle = hasTabs && !hasPreview && showWorkspaceControls
+  const previewToggle = showPreviewToggle && (
+    <button
+      type="button"
+      className={CORNER_BUTTON_CLASS}
+      aria-label={t('chat:agentWorkspace.showPreview')}
+      title={t('chat:agentWorkspace.showPreview')}
+      onClick={() => {
+        closeSettings()
+        useWorkspacePreviewStore.getState().setPreviewVisible(true)
+      }}
+    >
+      <Eye className="size-4" />
+    </button>
+  )
   const filesInCorner = showFilesToggle && !workspaceToggleHost
   const showCornerButtons =
     rightPanel === null &&
@@ -336,6 +378,7 @@ export function AgentWorkspaceLayout({
   const cornerButtonCount = showCornerButtons
     ? Number(resultsInCorner) +
       Number(filesInCorner) +
+      Number(showPreviewToggle && !workspaceToggleHost) +
       Number(showWorkspaceControls && !settingsTrigger)
     : 0
   const setRightOverlayButtons = useHeaderOverlay(
@@ -345,32 +388,34 @@ export function AgentWorkspaceLayout({
     setRightOverlayButtons(cornerButtonCount)
     return () => setRightOverlayButtons(0)
   }, [cornerButtonCount, setRightOverlayButtons])
-  const initialSidebarSize = rightPanel === 'results' ? 32 : rightPanel ? 24 : 0
-  const initialPreviewSize = previewSizeFor(hasPreview, initialSidebarSize)
-  const initialChatSize = 100 - initialPreviewSize - initialSidebarSize
+  // The files column uses clamp(210px, 21%, 310px) in the wide layout.
+  // In the overlay both resizable panels release their space to the chat.
+  const sidebarSize =
+    overlay || !rightPanel
+      ? 0
+      : rightPanel === 'results'
+        ? 32
+        : !width
+          ? 24
+          : filesVisible
+            ? shared
+              ? Math.min(rightPanelMaxSize, percent(280))
+              : Math.max(rightPanelMinSize, Math.min(21, percent(310)))
+            : Math.min(40, Math.max(20, percent(320)))
+  const previewSize =
+    overlay || !hasPreview
+      ? 0
+      : shared
+        ? 45
+        : width && filesVisible
+          ? 42
+          : previewSizeFor(hasPreview, sidebarSize)
+  const chatSize = 100 - previewSize - sidebarSize
 
   useLayoutEffect(() => {
-    if (!isDesktop) return
-
+    if (!docked) return
     const previousLayout = panelGroupRef.current?.getLayout()
     const workspaceWidth = workspaceRef.current?.getBoundingClientRect().width
-    const sidebarWidthPx = cssLengthToPixels(sidebarWidth.current)
-    const matchingSidebarSize =
-      workspaceWidth && sidebarWidthPx
-        ? (sidebarWidthPx / workspaceWidth) * 100
-        : 24
-    // Give assistant labels and sliders room even with a collapsed left sidebar.
-    const settingsSize = workspaceWidth ? (320 / workspaceWidth) * 100 : 24
-    const sidebarSize =
-      rightPanel === 'files'
-        ? Math.min(40, Math.max(8, matchingSidebarSize))
-        : rightPanel === 'settings'
-          ? Math.min(40, Math.max(20, settingsSize))
-          : rightPanel === 'results'
-            ? 32
-            : 0
-    const previewSize = previewSizeFor(hasPreview, sidebarSize)
-    const chatSize = 100 - previewSize - sidebarSize
     if (
       !reducedMotion &&
       !hasPreview &&
@@ -385,7 +430,7 @@ export function AgentWorkspaceLayout({
       )
     }
     panelGroupRef.current?.setLayout([chatSize, previewSize, sidebarSize])
-  }, [rightPanel, hasPreview, isDesktop, reducedMotion])
+  }, [chatSize, previewSize, sidebarSize, hasPreview, docked, reducedMotion])
 
   const filesAction = t(
     filesVisible
@@ -413,13 +458,15 @@ export function AgentWorkspaceLayout({
     workspaceToggleHost && showWorkspaceControls && rightPanel !== 'settings'
       ? createPortal(
           <>
+            {previewToggle}
             {resultsInToolbar && resultsToggle}
             {showFilesToggle && filesToggle}
           </>,
           workspaceToggleHost
         )
       : null
-  const cornerButtons = (resultsInCorner ||
+  const cornerButtons = (previewToggle ||
+    resultsInCorner ||
     filesInCorner ||
     (showWorkspaceControls && !settingsTrigger)) && (
     <div
@@ -429,6 +476,7 @@ export function AgentWorkspaceLayout({
           : 'absolute top-[calc((var(--page-header-height)-2rem)/2)] right-3 z-30 flex items-center gap-2'
       }
     >
+      {!workspaceToggleHost && previewToggle}
       {resultsInCorner && resultsToggle}
       {showWorkspaceControls && !settingsTrigger && (
         <button
@@ -444,13 +492,17 @@ export function AgentWorkspaceLayout({
       {filesInCorner && filesToggle}
     </div>
   )
-  const closeFilesInPanel = workspaceToggleHost ? undefined : collapseRightPanel
+  const closeFilesInPanel =
+    workspaceToggleHost && !full ? undefined : collapseRightPanel
   const filesPanel = browserProject ? (
-    <ProjectFolderPanel
-      key={browserProject}
-      projectId={browserProject}
-      onClose={closeFilesInPanel}
-    />
+    <div className="workspace-file-frame">
+      <ProjectFolderPanel
+        key={browserProject}
+        projectId={browserProject}
+        onClose={closeFilesInPanel}
+        tools={!workspaceToggleHost && previewToggle}
+      />
+    </div>
   ) : (
     onAddExternal && (
       <AgentWorkspaceFiles
@@ -460,8 +512,10 @@ export function AgentWorkspaceLayout({
         refreshKey={refreshKey}
         isGenerating={Boolean(isGenerating)}
         onClose={closeFilesInPanel}
+        tools={!workspaceToggleHost && previewToggle}
         onAddExternal={onAddExternal}
         workspacePicker={workspacePicker}
+        recovery={recovery}
       />
     )
   )
@@ -472,11 +526,11 @@ export function AgentWorkspaceLayout({
         {toolbarToggle}
         {content}
         <ArtifactPanel />
-        {activeTab && activeTab.kind !== 'artifact' && (
+        {hasPreview && activeTab && activeTab.kind !== 'artifact' && (
           <Dialog
             open
             onOpenChange={(open) => {
-              if (!open) useWorkspacePreviewStore.getState().reset()
+              if (!open) hidePreview()
             }}
           >
             <DialogContent
@@ -485,9 +539,9 @@ export function AgentWorkspaceLayout({
             >
               <DialogTitle className="sr-only">{activeTab.name}</DialogTitle>
               <AgentWorkspacePreview
-                modal
+                showFileActions
                 isGenerating={isGenerating}
-                onClose={useWorkspacePreviewStore.getState().reset}
+                onClose={hidePreview}
               />
             </DialogContent>
           </Dialog>
@@ -525,6 +579,12 @@ export function AgentWorkspaceLayout({
   return (
     <main
       ref={workspaceRef}
+      onKeyDown={(event) => {
+        if (!event.defaultPrevented && event.key === 'Escape' && overlay) {
+          if (hasPreview) hidePreview()
+          else collapseRightPanel()
+        }
+      }}
       className="workspace-layout relative flex h-full w-full min-w-0 overflow-hidden"
     >
       {toolbarToggle}
@@ -532,55 +592,66 @@ export function AgentWorkspaceLayout({
       <PanelGroup
         ref={panelGroupRef}
         direction="horizontal"
-        className="h-full w-full"
+        className="relative h-full w-full"
       >
         <Panel
           id="agent-chat"
           order={1}
-          defaultSize={initialChatSize}
+          defaultSize={chatSize}
           minSize={32}
           className="min-w-0 overflow-visible!"
         >
-          <div ref={chatRef} className="flex h-full min-w-0">
+          <div ref={chatRef} inert={overlay} className="flex h-full min-w-0">
             {content}
           </div>
         </Panel>
-        <ResizeHandle hidden={!hasPreview} />
+        <ResizeHandle hidden={!hasPreview || overlay} />
         <Panel
           id="agent-preview"
           order={2}
-          defaultSize={initialPreviewSize}
+          defaultSize={previewSize}
           minSize={24}
           collapsedSize={0}
           collapsible
-          onCollapse={hasPreview ? closePreview : undefined}
-          className="workspace-preview-panel"
+          onCollapse={hasPreview && !overlay ? hidePreview : undefined}
+          className={
+            overlay && hasPreview
+              ? 'workspace-preview-panel workspace-full-panel'
+              : filesVisible
+                ? 'workspace-preview-panel with-files'
+                : 'workspace-preview-panel'
+          }
         >
           <AnimatePresence key={threadId} initial={false}>
             {hasPreview && (
               <DockedAgentWorkspacePreview
                 key="agent-preview"
+                showFileActions={piAgent}
                 isGenerating={isGenerating}
-                onClose={closePreview}
+                onClose={hidePreview}
                 tools={rightPanel === null ? cornerButtons : null}
               />
             )}
           </AnimatePresence>
         </Panel>
         <ResizeHandle
-          hidden={rightPanel === null}
+          hidden={rightPanel === null || overlay}
           onDragging={snapRightPanelClosed}
         />
         <Panel
           id="agent-sidebar"
           order={3}
-          defaultSize={initialSidebarSize}
-          minSize={rightPanel === null ? 0 : rightPanelMinSize}
-          maxSize={40}
+          defaultSize={sidebarSize}
+          minSize={rightPanel === null || overlay ? 0 : rightPanelMinSize}
+          maxSize={rightPanelMaxSize}
           collapsedSize={0}
           collapsible
-          onCollapse={rightPanel ? collapseRightPanel : undefined}
-          className="relative z-10 min-w-0 overflow-visible!"
+          onCollapse={rightPanel && !overlay ? collapseRightPanel : undefined}
+          className={
+            overlay && filesVisible
+              ? 'workspace-full-panel'
+              : 'relative z-10 min-w-0 overflow-visible!'
+          }
         >
           <AnimatePresence key={threadId} initial={false}>
             {rightPanel && (

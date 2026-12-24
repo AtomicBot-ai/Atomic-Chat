@@ -5,8 +5,8 @@ import {
   IconDownload,
   IconTrash,
   IconX,
-} from '@tabler/icons-react'
-import { AudioLines } from 'lucide-react'
+} from '@/components/icons/tabler'
+import { AudioLines } from '@/components/icons/lucide'
 
 import { Button } from '@/components/ui/button'
 import {

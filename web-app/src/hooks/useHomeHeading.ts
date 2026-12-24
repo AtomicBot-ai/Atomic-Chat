@@ -149,7 +149,7 @@ export function useFittingHomeHeading(
   mode: ChatMode = 'chat'
 ) {
   const language = i18n?.language
-  const initialized = useRef<ChatMode | null>(null)
+  const initialized = useRef(new Set<ChatMode>())
 
   useLayoutEffect(() => {
     if (!enabled || !heading) return
@@ -207,9 +207,9 @@ export function useFittingHomeHeading(
       else advance()
     }
 
-    if (initialized.current === mode) refresh()
+    if (initialized.current.has(mode)) refresh()
     else {
-      initialized.current = mode
+      initialized.current.add(mode)
       getState().advance()
     }
 

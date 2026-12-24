@@ -35,6 +35,11 @@ describe('download controls', () => {
   it('keeps backend builds and MLX repos cancel-only', () => {
     expect(isPausableDownload('llamacpp-b8000-macos-arm64')).toBe(false)
     expect(isPausableDownload('mlx-community/Qwen3-4B-4bit')).toBe(false)
+    const store = useDownloadStore.getState()
+    store.setDownloadOrigin('short-id', 'owner/short-id', 'standalone', 'mlx')
+    expect(isPausableDownload('short-id')).toBe(false)
+    store.clearDownloadOrigin('short-id')
+    expect(isPausableDownload('short-id')).toBe(true)
   })
 
   it('keeps audio models cancel-only: their row in the model list resumes them', () => {

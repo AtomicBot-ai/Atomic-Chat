@@ -1,4 +1,4 @@
-import { IconDownload, IconLoader2 } from '@tabler/icons-react'
+import { IconDownload, IconLoader2 } from '@/components/icons/tabler'
 import { useNavigate } from '@tanstack/react-router'
 
 import { Button } from '@/components/ui/button'

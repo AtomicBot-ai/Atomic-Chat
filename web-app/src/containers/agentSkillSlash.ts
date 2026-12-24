@@ -16,15 +16,13 @@ export function filterAgentSkills(
   skills: AgentSkill[],
   query: string
 ): AgentSkill[] {
-  const normalizedQuery = query.toLowerCase()
-  return skills
-    .filter((skill) => skill.enabled && skill.compatible && !skill.error)
-    .filter(
-      (skill) =>
-        !normalizedQuery ||
-        skill.name.toLowerCase().includes(normalizedQuery) ||
-        skill.description.toLowerCase().includes(normalizedQuery)
-    )
+  return skills.filter(
+    (skill) =>
+      skill.enabled &&
+      skill.compatible &&
+      !skill.error &&
+      matchesSkill(skill, query)
+  )
 }
 
 export function findAvailableAgentSkill(
@@ -86,8 +84,12 @@ export function containsAgentSkillInvocation(
   value: string,
   skillName: string
 ): boolean {
+  return invocationPattern(skillName).test(value)
+}
+
+function invocationPattern(skillName: string) {
   const escapedName = skillName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`(?:^|\\s)/${escapedName}(?=[\\s,.;:!?]|$)`).test(value)
+  return new RegExp(`(^|\\s)/${escapedName}(?=[\\s,.;:!?]|$)`)
 }
 
 export function prependAgentSkillInvocation(
@@ -101,4 +103,78 @@ export function prependAgentSkillInvocation(
   const invocation = `/${skillName}`
   const nextValue = value ? `${invocation} ${value}` : invocation
   return { value: nextValue, cursor: invocation.length }
+}
+
+export function removeAgentSkillInvocation(value: string, skillName: string) {
+  const match = invocationPattern(skillName).exec(value)
+  if (!match) return value
+  const rest = value.slice(match.index + match[0].length)
+  const before = value.slice(0, match.index)
+  const separator = !rest && match[1] === ' ' ? '' : match[1]
+  return before + separator + rest.replace(/^ /, '')
+}
+
+export function skillTitle(name: string) {
+  const title = name.replace(/^skill:/, '').replace(/[-_]+/g, ' ')
+  return title
+    .replace(
+      /\b(pdf|xlsx|github|ffmpeg|imagemagick)\b/gi,
+      (word) =>
+        ({ github: 'GitHub', ffmpeg: 'FFmpeg', imagemagick: 'ImageMagick' })[
+          word.toLowerCase()
+        ] ?? word.toUpperCase()
+    )
+    .replace(/^./, (c) => c.toUpperCase())
+}
+
+const recentKey = 'atomic-recent-skills'
+export function recentSkills(): string[] {
+  try {
+    const stored = JSON.parse(localStorage.getItem(recentKey) ?? '[]')
+    return Array.isArray(stored)
+      ? stored.filter((name) => typeof name === 'string').slice(0, 4)
+      : []
+  } catch {
+    return []
+  }
+}
+
+export function recordSkill(name: string) {
+  const next = [name, ...recentSkills().filter((item) => item !== name)].slice(
+    0,
+    4
+  )
+  try {
+    localStorage.setItem(recentKey, JSON.stringify(next))
+  } catch {
+    // Recency still works in memory when the profile is read-only.
+  }
+  return next
+}
+
+export function matchesSkill(skill: AgentSkill, query: string) {
+  const needle = query.trim().toLowerCase()
+  return (
+    !needle ||
+    [skill.name, skillTitle(skill.name), skill.description].some((text) =>
+      text.toLowerCase().includes(needle)
+    )
+  )
+}
+
+export function skillSuggestions(
+  skills: AgentSkill[],
+  query: string,
+  recent: string[]
+) {
+  const matched = skills.filter(
+    (s) => !s.error && s.compatible && matchesSkill(s, query)
+  )
+  const rank = (s: AgentSkill) => {
+    if (query)
+      return Number(!s.name.toLowerCase().startsWith(query.toLowerCase()))
+    const index = recent.indexOf(s.name)
+    return index < 0 ? recent.length : index
+  }
+  return matched.sort((a, b) => rank(a) - rank(b))
 }

@@ -5,7 +5,7 @@ import {
   IconDownload,
   IconLoader2,
   IconRefresh,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import { ClapperboardIcon } from '@/components/animated-icon/clapperboard'

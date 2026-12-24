@@ -14,7 +14,7 @@ const media = vi.hoisted(() => ({ desktop: true, native: false }))
 const panelLayouts = vi.hoisted(() => ({ values: [] as number[][] }))
 const agentWorkspace = {
   primaryRoot: {
-    id: 'primary',
+    rootId: 'primary',
     path: '/workspace',
     name: 'workspace',
     canEdit: true,
@@ -39,6 +39,7 @@ vi.mock('@/hooks/useMediaQuery', () => ({
 
 vi.mock('@/services/agent/tauri', () => ({
   listAgentWorkspace: vi.fn(async () => []),
+  statAgentWorkspaceFile: vi.fn(async () => ({ size: 15, modifiedMs: 1 })),
   readAgentWorkspaceText: vi.fn(async () => ({
     content: 'Workspace notes',
     truncated: false,
@@ -341,7 +342,7 @@ describe('AgentWorkspaceLayout', () => {
     expect(useHeaderOverlay.getState().rightOverlayButtons).toBe(0)
   })
 
-  it('uses the workspace layout on desktop and falls back on narrow screens', async () => {
+  it('keeps the workspace mounted on narrow desktop screens', async () => {
     const desktopLayout = render(
       <AgentWorkspaceLayout
         piAgent
@@ -378,7 +379,7 @@ describe('AgentWorkspaceLayout', () => {
       </AgentWorkspaceLayout>
     )
     expect(screen.queryByText('Files')).not.toBeInTheDocument()
-    expect(screen.getByText('Artifact panel')).toBeInTheDocument()
+    expect(screen.getByTestId('panel-agent-preview')).toBeInTheDocument()
     fireEvent.click(
       screen.getByRole('button', { name: 'chat:agentWorkspace.openFiles' })
     )
@@ -390,10 +391,12 @@ describe('AgentWorkspaceLayout', () => {
         relativePath: 'notes.txt',
       })
     })
-    expect(await screen.findByRole('dialog')).toHaveAccessibleName('notes.txt')
+    expect(await screen.findByRole('tab', { name: 'notes.txt' })).toBeVisible()
     expect(await screen.findByText('Workspace notes')).toBeInTheDocument()
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat:agentWorkspace.hidePreview' })
+    )
+    expect(useWorkspacePreviewStore.getState().tabs).toHaveLength(1)
   })
 
   // F-03: a chat opened in a new window starts at 1000px, below the workspace
@@ -723,7 +726,8 @@ describe('AgentWorkspaceLayout', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Collapse agent-preview' })
     )
-    expect(useWorkspacePreviewStore.getState().tabs).toHaveLength(0)
+    expect(useWorkspacePreviewStore.getState().tabs).toHaveLength(2)
+    expect(useWorkspacePreviewStore.getState().preview).toBe('hidden')
     expect(panelLayouts.values.at(-1)).toEqual([76, 0, 24])
     expect(screen.getByText('Files')).toBeVisible()
   })

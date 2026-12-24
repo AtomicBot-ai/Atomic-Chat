@@ -1,4 +1,4 @@
-import { IconRefresh, IconTrash } from '@tabler/icons-react'
+import { IconRefresh, IconTrash } from '@/components/icons/tabler'
 import { createFileRoute } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -22,6 +22,7 @@ import { ServerButton, ServerPage } from '@/containers/server/ServerPageParts'
 import { useApiServerLog, filterEntries } from '@/hooks/useApiServerLog'
 import { useApiServerLogFeed } from '@/hooks/useApiServerLogFeed'
 import { useApiServerModelNotices } from '@/hooks/useApiServerModelNotices'
+import { getServiceHub } from '@/hooks/useServiceHub'
 import { useLocalApiServerControl } from '@/hooks/useLocalApiServerControl'
 import {
   type ListDetailGeometry,
@@ -250,6 +251,15 @@ export function ApiActivityPage() {
             />
             {t('api:actions.refresh')}
           </ServerButton>
+          {IS_TAURI && (
+            <ServerButton
+              onClick={() =>
+                void getServiceHub().window().openLocalApiServerLogsWindow()
+              }
+            >
+              {t('api:actions.openLogs')}
+            </ServerButton>
+          )}
           <ClearLogAction
             clear={clear}
             disabled={entries.length === 0 || feedUnavailable}

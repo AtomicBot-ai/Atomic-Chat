@@ -1,6 +1,13 @@
 {
   "agentHistory": {
-    "title": "Import",
+    "title": "Choose a source",
+    "codex": "Local chats from the Codex app and CLI, including archived sessions.",
+    "claude": "Local conversations from Claude Code, grouped by project folder.",
+    "pi": "The latest branch of each local Pi session, grouped by working folder.",
+    "copilot": "Local chats from GitHub Copilot CLI, grouped by working folder.",
+    "choose": "Choose chats",
+    "chooseFrom": "Choose chats from {{agent}}",
+    "destination": "You’ll find imported chats and projects in Agent.",
     "from": "Import from {{agent}}",
     "description": "Chats appear in Agent with their message history. Files, tools and permissions are excluded.",
     "search": "Search chats or projects",
@@ -135,6 +142,20 @@
     "goToSettingsDesc": "Open settings."
   },
   "interface": {
+    "windowBehavior": "Window behavior",
+    "tabsOnClose": "Tabs when closing the window",
+    "keepTabs": "Keep tabs",
+    "clearTabs": "Close tabs",
+    "confirmQuit": "Confirm before quitting",
+    "quitQuestion": "Quit Atomic Chat and stop the server?",
+    "quitAction": "Quit Atomic Chat",
+    "quitSuppress": "Don't ask again",
+    "quitStopFailed": "Couldn’t stop the server. Atomic Chat is still open.",
+    "fontFamily": "Font",
+    "fontSystem": "System",
+    "fontSwiss": "Swiss (beta)",
+    "swissAlternateA": "Latin a with a tail",
+    "swissAlternateAsterisk": "Alternate asterisk",
     "reduceMotion": "Reduce motion",
     "reduceMotionDesc": "Make interface transitions and controls move less.",
     "reduceTransparency": "Reduce transparency",
@@ -231,6 +252,8 @@
     "authenticationDesc": "Credentials for the proxy server, if required.",
     "username": "Username",
     "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "noProxy": "No Proxy",
     "noProxyDesc": "A comma-separated list of hosts to bypass the proxy.",
     "noProxyPlaceholder": "localhost,127.0.0.1,.local",
@@ -496,7 +519,8 @@
     "importFailed": "Import failed"
   },
   "extensions": {
-    "title": "Extensions"
+    "title": "Extensions",
+    "empty": "No extensions installed."
   },
   "attachments": {
     "subtitle": "Configure document attachments, size limits, and retrieval behavior.",

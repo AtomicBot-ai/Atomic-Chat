@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CheckCircle2, Loader2 } from 'lucide-react'
+import { CheckCircle2, Loader2 } from '@/components/icons/lucide'
 import QRCode from 'react-qr-code'
 
 import { Button } from '@/components/ui/button'

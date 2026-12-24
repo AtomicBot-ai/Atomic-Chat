@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2 } from '@/components/icons/lucide'
 import { Scheduled } from '@/components/icons/Scheduled'
 import { useNavigate } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
@@ -95,6 +95,12 @@ export function ScheduleCard({ proposal: p }: { proposal: Proposal }) {
       <p className="whitespace-pre-wrap max-h-52 overflow-y-auto break-words">
         {d.prompt}
       </p>
+      {d.approvedPlan && (
+        <details>
+          <summary className="cursor-pointer">{l('approvedPlan')}</summary>
+          <p className="whitespace-pre-wrap">{d.approvedPlan}</p>
+        </details>
+      )}
       {!applied && p.example && (
         <p className="text-muted-foreground break-words">{p.example}</p>
       )}
@@ -124,7 +130,7 @@ export function ScheduleCard({ proposal: p }: { proposal: Proposal }) {
       </dl>
       {!applied && (
         <p className="text-xs text-muted-foreground">
-          {l('local')} {d.auto && l('autoHint')}
+          {l('local')} {l('catchUp')} {l(d.auto ? 'autoHint' : 'manualAccess')}
         </p>
       )}
       {error && (

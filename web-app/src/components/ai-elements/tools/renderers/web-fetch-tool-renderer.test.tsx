@@ -31,7 +31,7 @@ describe('WebFetchToolRenderer', () => {
     expect(
       screen.queryByText('Raw extracted paragraph that should stay hidden')
     ).not.toBeInTheDocument()
-    expect(container.querySelector('svg.lucide-external-link')).toBeNull()
+    expect(container.querySelector('svg[data-iconoir="open-in-window"]')).toBeNull()
     expect(container.querySelector('.rounded-full')).not.toBeNull()
   })
 })

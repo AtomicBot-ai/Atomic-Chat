@@ -1,4 +1,14 @@
 {
+  "queue": {
+    "view": "View all downloads",
+    "installing": "Installing…",
+    "ready": "Ready",
+    "count": "{{count}} downloads",
+    "dismiss": "Dismiss",
+    "network": "Connection lost",
+    "disk": "Not enough disk space",
+    "failed": "Download failed"
+  },
   "title": "Downloads",
   "summary": {
     "totalStorage": "Total storage",

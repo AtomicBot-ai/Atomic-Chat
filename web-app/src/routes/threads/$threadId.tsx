@@ -1,3 +1,4 @@
+import { GitHubStarPrompt } from '@/components/GitHubStarPrompt'
 import { useGitHubStarPrompt } from '@/hooks/useGitHubStarPrompt'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, createFileRoute, useParams, useSearch, useNavigate } from '@tanstack/react-router'
@@ -22,7 +23,7 @@ import {
 } from '@/hooks/useInitialMessage'
 import { useOptimisticUserMessage } from '@/hooks/useOptimisticUserMessage'
 import { buildOptimisticUserMessage } from '@/lib/optimisticUserMessage'
-import { restoreFailedPrompt } from '@/hooks/usePrompt'
+import { restoreFailedPrompt, usePrompt } from '@/hooks/usePrompt'
 import { useChat } from '@/hooks/use-chat'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { renderInstructions } from '@/lib/instructionTemplate'
@@ -436,6 +437,9 @@ function ThreadDetail() {
     [threadId]
   )
 
+  const [completedReply, setCompletedReply] = useState<string>()
+  const hasDraft = usePrompt(state => Boolean(state.getDraft(threadId)))
+
   // Use the AI SDK chat hook
   const {
     messages: chatMessages,
@@ -595,6 +599,8 @@ function ThreadDetail() {
       if (!isAbort && message.parts.length) setPendingContinueMessage(null)
 
       if (stepEndsTurn({ message, isAbort, isError })) {
+        if (!isAbort && !isError && message.role === 'assistant' &&
+            message.parts.some(part => part.type === 'text' && part.text.trim())) setCompletedReply(message.id)
         setIsChatRequestActive(false)
         // Terminal when nothing in this message waits on a tool result, so no
         // automatic follow-up will run: with tools, onFinish fires once per
@@ -770,7 +776,7 @@ function ThreadDetail() {
     disabledTools, // Re-run when tools are enabled/disabled
   ])
 
-  useGitHubStarPrompt(status === CHAT_STATUS.STREAMING)
+  const starPending = useGitHubStarPrompt(status === CHAT_STATUS.STREAMING, threadId)
 
   // Content growth does not emit a scroll event, so only actual reader
   // scrolling may pause tail-following. Token updates remain coalesced to one
@@ -1993,6 +1999,10 @@ function ThreadDetail() {
             </div>
           </>
         )}
+        {starPending && completedReply && completedReply === chatMessages.at(-1)?.id &&
+          !hasDraft && !shownError && !requestActive && status === 'ready' && (
+            <GitHubStarPrompt key={completedReply} />
+          )}
         {pendingContinueMessage && status === 'submitted' && (
           <MessageItem
             key={`continue-placeholder-${pendingContinueMessage.id}`}

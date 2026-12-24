@@ -1,15 +1,8 @@
-import { useRef, type ReactNode } from 'react'
+import { Folder } from '@/components/icons/lucide'
+import { type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  IconBulb,
-  IconCheck,
-  IconFileText,
-  IconListCheck,
-  IconLoader2,
-  IconPlus,
-  IconWorld,
-  IconX,
-} from '@tabler/icons-react'
+import { IconListCheck } from '@/components/icons/tabler'
+import { IconBulb, IconCheck, IconFileText, IconLoader2, IconPlus, IconWorld, IconX } from '@/components/icons/tabler'
 import { ComposerBulb } from '@/components/icons/composer'
 import { Button } from '@/components/ui/button'
 import {
@@ -18,7 +11,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useMenuDialogAction } from '@/components/ui/use-menu-dialog-action'
+import { AnimatePresence, motion } from 'motion/react'
+import { useAppReducedMotion } from '@/hooks/useAppReducedMotion'
 import { useReasoningEffort } from '@/hooks/useReasoningEffort'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import WebSearchToggle from './WebSearchToggle'
@@ -70,6 +65,7 @@ function Option({
 
 type Props = {
   className: string
+  onChooseFolder?: () => void
   onAttach: () => void
   initialMessage: boolean
   projectId?: string
@@ -79,6 +75,12 @@ type Props = {
   disabled: boolean
   chipSlot: HTMLElement | null
   compact: boolean
+  homeSlots?: {
+    mode: 'chat' | 'agent'
+    chat: HTMLElement | null
+    agent: HTMLElement | null
+  }
+  showReasoningChip?: boolean
   agentPlan?: {
     enabled: boolean
     locked: boolean
@@ -88,6 +90,7 @@ type Props = {
 
 export function ComposerPlusMenu({
   className,
+  onChooseFolder,
   onAttach,
   initialMessage,
   projectId,
@@ -97,10 +100,13 @@ export function ComposerPlusMenu({
   disabled,
   chipSlot,
   compact,
-  agentPlan,
+  homeSlots,
+  showReasoningChip = true,
+  agentPlan: plan,
 }: Props) {
+  const agentPlan = homeSlots?.mode === 'chat' ? undefined : plan
   const { t } = useTranslation()
-  const trigger = useRef<HTMLButtonElement>(null)
+  const { trigger, openAfterMenu, onCloseAutoFocus } = useMenuDialogAction()
   const reasoning = useReasoningEffort()
   const reasoningOn = Boolean(reasoning.shownLevel)
   const restriction = !reasoning.levels.length
@@ -109,7 +115,7 @@ export function ComposerPlusMenu({
       ? t('chat:composer.reasoningRequired')
       : undefined
 
-  const reducedMotion = useReducedMotion()
+  const reducedMotion = useAppReducedMotion()
 
   const chip = (
     label: string,
@@ -136,7 +142,7 @@ export function ComposerPlusMenu({
   )
 
   const reasoningChip =
-    reasoningOn &&
+    (homeSlots || showReasoningChip) && reasoningOn &&
     (reasoning.canToggle ? (
       chip(
         t('common:reasoning'),
@@ -155,6 +161,14 @@ export function ComposerPlusMenu({
         {!compact && <span className="truncate">{t('common:reasoning')}</span>}
       </span>
     ))
+
+  const planChip = plan?.enabled && chip(
+    t('chat:pi.planMode'),
+    <IconListCheck />,
+    t('chat:pi.exitPlanMode'),
+    () => plan.onChange(false),
+    { locked: plan.locked, showLabel: true }
+  )
 
   // Keep the search controller mounted across menu closes. The toolbar
   // measures the chips alongside Connectors when folding the model picker.
@@ -203,6 +217,7 @@ export function ComposerPlusMenu({
                 align="start"
                 sideOffset={14}
                 className="chat-action-menu composer-plus-menu"
+                onCloseAutoFocus={onCloseAutoFocus}
               >
                 <DropdownMenuItem onSelect={onAttach}>
                   <IconFileText />
@@ -212,6 +227,12 @@ export function ComposerPlusMenu({
                       : 'chat:composer.file'
                   )}
                 </DropdownMenuItem>
+                {onChooseFolder && (
+                  <DropdownMenuItem onSelect={() => openAfterMenu(onChooseFolder)}>
+                    <Folder size={16} />
+                    Choose folder
+                  </DropdownMenuItem>
+                )}
                 {agentPlan && (
                   <DropdownMenuItem
                     role="menuitemcheckbox"
@@ -241,17 +262,14 @@ export function ComposerPlusMenu({
                 />
               </DropdownMenuContent>
             </DropdownMenu>
+            {/* Share the mode layer so options and their triggers move together.
+                The web search action stays mounted in the common toolbar slot. */}
+            {homeSlots?.chat && createPortal(reasoningChip, homeSlots.chat)}
+            {homeSlots?.agent && createPortal(planChip, homeSlots.agent)}
             {chipSlot &&
               createPortal(
                 <>
-                  {agentPlan?.enabled &&
-                    chip(
-                      t('chat:pi.planMode'),
-                      <IconListCheck />,
-                      t('chat:pi.exitPlanMode'),
-                      () => agentPlan.onChange(false),
-                      { locked: agentPlan.locked, showLabel: true }
-                    )}
+                  {!homeSlots && planChip}
                   {searchOn &&
                     chip(
                       t('common:webSearchToggleTooltip'),
@@ -260,7 +278,7 @@ export function ComposerPlusMenu({
                       search.toggle,
                       { pending: search.pending }
                     )}
-                  {reducedMotion ? (
+                  {!homeSlots && (reducedMotion ? (
                     reasoningChip
                   ) : (
                     <AnimatePresence initial={false}>
@@ -284,7 +302,7 @@ export function ComposerPlusMenu({
                         </motion.span>
                       )}
                     </AnimatePresence>
-                  )}
+                  ))}
                 </>,
                 chipSlot
               )}

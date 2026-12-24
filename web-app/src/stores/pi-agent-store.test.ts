@@ -1,3 +1,4 @@
+import { useToolAvailable } from '@/hooks/useToolAvailable'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { usePackageSelection, usePiPackages } from './pi-packages'
 import { savedAgentInput } from './agent-input-status'
@@ -240,6 +241,7 @@ it('remembers an answered written question even if the saved transcript still en
 })
 
 it('marks a submitted prompt pending immediately and launches with the installed package selection', async () => {
+  useToolAvailable.getState().setSkillMuted('task','pdf',true)
   usePiPackages.setState({ loaded: true })
   usePackageSelection.setState({ byChat: {}, installedIds: ['calculator'] })
   try {
@@ -250,10 +252,11 @@ it('marks a submitted prompt pending immediately and launches with the installed
     })
     await send
     expect(startPi).toHaveBeenCalledWith(
-      expect.objectContaining({ packageIds: ['calculator'] }),
+      expect.objectContaining({ packageIds: ['calculator'], mutedSkills: ['pdf'] }),
       expect.any(Function)
     )
   } finally {
+    useToolAvailable.setState({mutedSkills:{}})
     usePiPackages.setState({ loaded: false })
     usePackageSelection.setState({ byChat: {}, installedIds: undefined })
   }
@@ -850,10 +853,19 @@ it('executes only the latest finished plan once and preserves the draft after a 
   await run(plan)
   expect(useAgentMode.getState().planModes.task).toBe(true)
   expect(usePrompt.getState().getDraft('task')).toBe('Another idea')
-  await Promise.all([run(plan), run(plan)])
+  const edited = 'Review the revised configuration'
+  const save = (skipped: boolean) => useAgentMode.getState().savePlanReview(
+    'task', 'plan:task:latest', {markdown: edited, skipped}
+  )
+  save(true)
+  await run(edited)
+  save(false)
+  await run(plan)
+  expect(startPi).toHaveBeenCalledTimes(1)
+  await Promise.all([run(edited), run(edited)])
   expect(startPi).toHaveBeenCalledTimes(2)
   expect(callPi).toHaveBeenCalledWith('task', 'prompt', {
-    message: 'chat:pi.executePlan\n\n' + plan,
+    message: 'chat:pi.executePlan\n\n' + edited,
     images: [],
   })
   expect(
@@ -935,6 +947,7 @@ it('loads the pinned model for a scheduled run without switching the interactive
       notify: 'off',
       tools: false,
       skills: false,
+      mutedSkills: ['private-skill'],
       schedule: {
         frequency: 'daily',
         date: '2026-01-01',
@@ -962,6 +975,7 @@ it('loads the pinned model for a scheduled run without switching the interactive
       model: 'next',
       provider: 'strata',
       disableSkills: true,
+      mutedSkills: ['private-skill'],
       packageIds: [],
       connectors: [],
       planMode: false,

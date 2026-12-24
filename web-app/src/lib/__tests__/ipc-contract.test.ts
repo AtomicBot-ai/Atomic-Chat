@@ -14,6 +14,9 @@ const TAURI_ROOT = join(REPO_ROOT, 'src-tauri')
 const PLUGINS_ROOT = join(TAURI_ROOT, 'plugins')
 
 const EXPECTED_DESKTOP_ONLY = new Set([
+  'set_quit_confirmation',
+  'answer_quit_confirmation',
+  'preview_package',
   // Local Codex and Claude Code transcripts live on desktop.
   'list_agent_chats',
   'import_agent_chats',
@@ -26,6 +29,7 @@ const EXPECTED_DESKTOP_ONLY = new Set([
   'pi_agent_status',
   'scheduled_preview',
   'scheduled_tasks',
+  'scheduled_report',
   'pi_agent_stop',
   'pi_agent_ui_respond',
   'pi_packages_import_folder',

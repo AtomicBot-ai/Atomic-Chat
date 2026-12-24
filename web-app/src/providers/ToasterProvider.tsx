@@ -1,24 +1,15 @@
 import { Toaster } from '@/components/ui/sonner'
-import { WINDOW_TITLEBAR_HEIGHT } from '@/lib/navigation'
-
 
 /** Space between a toast and the edges it is anchored to. */
 const TOAST_EDGE_GAP = 8
 
 export function ToasterProvider() {
-  // Web and mobile builds keep the toaster at the top edge.
-  const isDesktop = IS_MACOS || IS_WINDOWS || IS_LINUX
   return (
     <Toaster
       richColors
       closeButton
       position="top-right"
-      offset={{
-        top: isDesktop
-          ? WINDOW_TITLEBAR_HEIGHT + TOAST_EDGE_GAP
-          : TOAST_EDGE_GAP,
-        right: TOAST_EDGE_GAP,
-      }}
+      offset={{ top: TOAST_EDGE_GAP, right: TOAST_EDGE_GAP }}
       toastOptions={{
         style: {
           background: 'var(--background)',

@@ -19,7 +19,7 @@ import { isManagedProvider, managedEngines } from '@/lib/managed-engines'
 import { deleteLocalModel } from '@/lib/model-deletion'
 import { formatBytes } from '@/lib/utils'
 
-import { IconTrash } from '@tabler/icons-react'
+import { IconTrash } from '@/components/icons/tabler'
 
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'

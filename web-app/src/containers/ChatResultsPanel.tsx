@@ -7,7 +7,7 @@ import {
   FileText,
   ImageIcon,
   X,
-} from 'lucide-react'
+} from '@/components/icons/lucide'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useTranslation } from '@/i18n/react-i18next-compat'

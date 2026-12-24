@@ -14,7 +14,7 @@ import {
   IconDownload,
   IconCopy,
   IconCopyCheck,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { toast } from 'sonner'
 import { SystemEvent } from '@/types/events'
 import { Input } from '@/components/ui/input'

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { IconDots, IconPencil, IconTrash } from '@tabler/icons-react'
+import { IconDots, IconPencil, IconTrash } from '@/components/icons/tabler'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,

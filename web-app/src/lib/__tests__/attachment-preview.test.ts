@@ -23,8 +23,17 @@ describe('classifyAttachmentPreview', () => {
     ['main.rs', 'text'],
     ['App.vue', 'text'],
     ['query.graphql', 'text'],
-    ['archive.zip', 'unsupported'],
-    ['Makefile', 'unsupported'],
+    ['archive.zip', 'package'],
+    ['backup.tar.gz', 'package'],
+    ['book.epub', 'package'],
+    ['mesh.glb', 'mesh'],
+    ['mesh.STL', 'mesh'],
+    ['table.tsv', 'text'],
+    ['diagram.mmd', 'text'],
+    ['example.ipynb', 'text'],
+    ['records.ndjson', 'text'],
+    ['archive.rar', 'unsupported'],
+    ['Makefile', 'text'],
   ])('%s → %s', (name, kind) => {
     expect(classifyAttachmentPreview(name)).toBe(kind)
   })

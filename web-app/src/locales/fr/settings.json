@@ -1,6 +1,13 @@
 {
   "agentHistory": {
-    "title": "Importer",
+    "title": "Choisir une source",
+    "codex": "Discussions locales de l’application Codex et du CLI, y compris les sessions archivées.",
+    "claude": "Discussions locales de Claude Code, regroupées par dossier de projet.",
+    "pi": "Dernière branche de chaque session locale de Pi, regroupée par dossier de travail.",
+    "copilot": "Discussions locales de GitHub Copilot CLI, regroupées par dossier de travail.",
+    "choose": "Choisir les discussions",
+    "chooseFrom": "Choisir les discussions de {{agent}}",
+    "destination": "Vous retrouverez les discussions et projets importés dans Agent.",
     "from": "Importer depuis {{agent}}",
     "description": "Les discussions apparaîtront dans Agent avec leur historique, sans fichiers, outils ni autorisations.",
     "search": "Rechercher des discussions ou projets",
@@ -137,6 +144,20 @@
     "goToSettingsDesc": "Ouvrir les paramètres."
   },
   "interface": {
+    "windowBehavior": "Comportement de la fenêtre",
+    "tabsOnClose": "Onglets à la fermeture de la fenêtre",
+    "keepTabs": "Conserver les onglets",
+    "clearTabs": "Fermer les onglets",
+    "confirmQuit": "Demander confirmation avant de quitter",
+    "quitQuestion": "Quitter Atomic Chat et arrêter le serveur ?",
+    "quitAction": "Quitter Atomic Chat",
+    "quitSuppress": "Ne plus demander",
+    "quitStopFailed": "Impossible d’arrêter le serveur. Atomic Chat reste ouvert.",
+    "fontFamily": "Police",
+    "fontSystem": "Système",
+    "fontSwiss": "Swiss (bêta)",
+    "swissAlternateA": "a latin avec une queue",
+    "swissAlternateAsterisk": "Astérisque alternatif",
     "reduceMotion": "Réduire les animations",
     "reduceMotionDesc": "Limiter les mouvements des transitions et des commandes.",
     "reduceTransparency": "Réduire la transparence",
@@ -212,6 +233,8 @@
     "detectionGap": "Le cœur voit {{coreCount}} GPU sur {{usageCount}} ; la sélection du backend en utilise {{coreCount}}. Actualisez pour relancer la détection."
   },
   "httpsProxy": {
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
     "proxy": "Proxy",
     "proxyUrl": "URL du proxy",
     "proxyUrlDesc": "L'URL et le port de votre serveur proxy.",
@@ -499,7 +522,8 @@
     "importFailed": "Échec de l'importation"
   },
   "extensions": {
-    "title": "Extensions"
+    "title": "Extensions",
+    "empty": "Aucune extension installée."
   },
   "attachments": {
     "subtitle": "Configurez les pièces jointes de documents, les limites de taille et le comportement de récupération.",

@@ -1,14 +1,13 @@
-/* Match the chat canvas and scale type locally, including portalled menus. */
-:root {
-  --studio-type: min(20px, calc(var(--font-size-base, 13px) + 3px));
-}
-
+/* Inherit the selected typeface, including the Swiss alternatives. */
 .media-studio,
 .media-model-menu,
 [data-media-field-menu] {
-  --font-size-base: var(--studio-type);
-  font-family: -apple-system, system-ui, 'Segoe UI', AtomicEmoji, sans-serif;
-  font-size: calc(var(--studio-type) * 0.875);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+:root:not(.dark) .media-studio {
+  background: #fff;
 }
 
 .media-studio .font-studio {
@@ -16,22 +15,6 @@
 }
 
 .media-studio {
-  --chat-input-fill: color-mix(
-    in srgb,
-    var(--foreground) var(--field-tint),
-    var(--home-canvas)
-  );
-  --chat-input-hover-fill: color-mix(
-    in srgb,
-    var(--foreground) calc(var(--field-tint) + 2%),
-    var(--home-canvas)
-  );
-  --chat-input-pressed-fill: color-mix(
-    in srgb,
-    var(--foreground) calc(var(--field-tint) + 4%),
-    var(--home-canvas)
-  );
-  --control-height-large: 36px;
   height: var(--app-content-height, 100svh);
   min-height: 0;
   min-width: 0;
@@ -107,7 +90,15 @@
     input[data-slot='input'],
     button[data-media-generate]
   ) {
-  min-height: 36px;
+  min-height: var(--control-height-large);
+}
+
+/* Reserve exactly the same row for the running preview and the finished
+   image. The library's default small button is taller outside the shell. */
+.media-studio [data-media-preview-toolbar] > button[data-size] {
+  height: var(--media-preview-toolbar-height, var(--control-height));
+  min-height: var(--media-preview-toolbar-height, var(--control-height));
+  padding-block: 0;
 }
 
 .media-studio
@@ -148,16 +139,6 @@
   outline: none;
 }
 
-.media-studio [data-media-settings-heading] {
-  border: 0;
-  padding: 4px 0 0;
-}
-
-.media-studio [data-media-settings-heading] h3 {
-  font-size: calc(var(--studio-type) * 0.875);
-  font-weight: 600;
-}
-
 .media-studio [data-media-dropzone] {
   border: 0;
 }
@@ -178,16 +159,12 @@
   background: #fafafa;
   border-radius: 18px;
   border: 0;
-  box-shadow:
-    0 0 0 1px rgb(0 0 0 / 10%),
-    0 7px 26px rgb(0 0 0 / 16%);
+  box-shadow: 0 7px 26px rgb(0 0 0 / 16%);
 }
 
 .dark :is([data-media-field-menu], .media-model-menu) {
   background: #29292d;
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 12%),
-    0 7px 26px rgb(0 0 0 / 39%);
+  box-shadow: 0 7px 26px rgb(0 0 0 / 39%);
 }
 
 [data-media-field-menu] [data-slot='dropdown-menu-item'] {

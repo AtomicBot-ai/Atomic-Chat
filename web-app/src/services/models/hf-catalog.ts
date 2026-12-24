@@ -230,6 +230,8 @@ export function atomicEngineCards(catalog = atomicModelCatalogSnapshot()) {
     const legacy = ref.variant === 'default'
     const entry = (legacy ? baseline() : source).models[ref.model]
     const variant = entry?.variants[legacy ? 'atomic-engine' : ref.variant]
+    // The Metal worker does not support Nano. Keep the GGUF available to other engines.
+    if (IS_MACOS && variant?.runtime === 'nemochonk') continue
     const paths = variant?.files
     if (!Array.isArray(paths)) continue
     const files = paths.flatMap((path) => entry.files?.filter((file) => file.path === path) ?? [])
@@ -256,6 +258,8 @@ export function atomicEngineDiscoveryCards(catalog = atomicModelCatalogSnapshot(
     const entry = catalog.models[model]
     if (entry?.kind !== 'chat' || entry.format !== 'gguf') continue
     if (variant !== 'default' && variant !== 'atomic-engine-discovery') continue
+    // A discovery reference must not restore a hidden native card.
+    if (IS_MACOS && entry.variants['atomic-engine']?.runtime === 'nemochonk') continue
     const repo = String(entry.definition.model_name).toLowerCase()
     if (cards.has(repo)) continue
     const selection = entry.variants[variant]

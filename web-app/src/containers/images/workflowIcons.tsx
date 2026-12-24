@@ -7,7 +7,7 @@ import {
   IconWand,
   IconZoomScan,
   type IconProps,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import type { ComponentType } from 'react'
 
 import type { ImageWorkflowId } from '@/services/diffusion/types'

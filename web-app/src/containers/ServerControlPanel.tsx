@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Box, Cpu, Network, Play, Square } from 'lucide-react'
+import { Box, Cpu, Network, Play, Square } from '@/components/icons/lucide'
 import { route } from '@/constants/routes'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
@@ -16,30 +16,15 @@ import { getProviderTitle } from '@/lib/utils'
 import { useOnboardingStore } from '@/stores/onboarding-store'
 import './ServerControlPanel.css'
 
-/**
- * Start/Stop for the Local API Server, plus the engine and model it serves
- * and the way to its connection details, at the top of the Server sidebar.
- * Driven by the same control hook as the Server pages, so they always agree.
- * There is no Restart: saving a change on a Server page applies it, and Stop
- * also unloads the models the server served (`turnOffLocalApiServer`).
- */
-export function ServerControlPanel() {
+/** Keep the same first-run guide and model-loading safeguards on both surfaces. */
+export function useServerPower() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const control = useLocalApiServerControl()
   const setupDone = useSetupDone()
-  const connections = useServerSetup(
-    (state) =>
-      state.configuredAgents.length + (state.endpointConfigured ? 1 : 0)
-  )
-
   const modelChosen = useLocalApiServer(
     (state) => state.defaultModelLocalApiServer !== null
   )
-
-  // While running, show what the server actually loaded; otherwise what it
-  // will load on the next start.
-  const served = useServedModel(control.isRunning)
 
   const busy = control.isBusy
   const starting = control.status === 'pending'
@@ -50,12 +35,6 @@ export function ServerControlPanel() {
   // name it already.
   const modelPending = useServerModelPending()
   const waitingForModel = modelPending && !control.isRunning
-  const setupChoice = useOnboardingStore((state) => state.choice)
-  const pendingChoice = modelPending && !served.name ? setupChoice : null
-  const engine =
-    served.engine ??
-    (pendingChoice ? getProviderTitle(pendingChoice.provider) : undefined)
-
   // First-run setup's endpoint hints walk the user through Configuration and
   // Engine & model to this button.
   const endpointGuide = useEndpointGuide()
@@ -84,6 +63,35 @@ export function ServerControlPanel() {
     : control.isRunning
       ? t('common:navigation.serverStop')
       : t('common:navigation.serverStart')
+
+  return { control, modelPending, waitingForModel, busy, starting, power, powerLabel }
+}
+
+/**
+ * Start/Stop for the Local API Server, plus the engine and model it serves
+ * and the way to its connection details, at the top of the Server sidebar.
+ * Driven by the same control hook as the Server pages, so they always agree.
+ * There is no Restart: saving a change on a Server page applies it, and Stop
+ * also unloads the models the server served (`turnOffLocalApiServer`).
+ */
+export function ServerControlPanel() {
+  const { t } = useTranslation()
+  const { control, modelPending, waitingForModel, busy, starting, power, powerLabel } =
+    useServerPower()
+  const connections = useServerSetup(
+    (state) =>
+      state.configuredAgents.length + (state.endpointConfigured ? 1 : 0)
+  )
+
+  // While running, show what the server actually loaded; otherwise what it
+  // will load on the next start.
+  const served = useServedModel(control.isRunning)
+
+  const setupChoice = useOnboardingStore((state) => state.choice)
+  const pendingChoice = modelPending && !served.name ? setupChoice : null
+  const engine =
+    served.engine ??
+    (pendingChoice ? getProviderTitle(pendingChoice.provider) : undefined)
 
   return (
     <section

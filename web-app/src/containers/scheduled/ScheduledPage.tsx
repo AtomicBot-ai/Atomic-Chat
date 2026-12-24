@@ -7,7 +7,7 @@ import {
   Pencil,
   Plus,
   Sunrise,
-} from 'lucide-react'
+} from '@/components/icons/lucide'
 import { Copy, Pause, Play, Search, Trash2 } from '@/components/icons/downloads'
 import { Check, ChevronRight } from '@/components/icons/setup'
 import { Scheduled } from '@/components/icons/Scheduled'
@@ -37,6 +37,9 @@ import {
 import { blankDraft } from '@/lib/scheduled/proposal'
 import { ScheduleDialogContent } from './shared'
 import { stateOf, useLabels } from './use-schedule'
+import { RunReport } from './RunReport'
+import { FolderRetry } from './FolderRetry'
+import { useSecureEnvironments } from '@/hooks/useSecureEnvironments'
 import { TaskEditor, type EditorProps } from './TaskEditor'
 
 type EditMode = 'edit' | 'duplicate' | 'advanced'
@@ -125,6 +128,23 @@ export function TaskDetails({
   const threads = useThreads((st) => st.threads)
   const unread = useThreadReadStatus((st) => st.unreadThreads)
   const d = task.draft
+  const secure = useSecureEnvironments(
+    (st) => d.projectId && st.environments[d.projectId]
+  )
+  const folder = secure
+    ? (secure.folders.find((f) => f.canEdit) ?? secure.folders[0])?.path
+    : d.cwd
+  const [reading, read] = useState<string>()
+  const report = task.runs.find((run) => run.id === reading)
+  if (report)
+    return (
+      <RunReport
+        key={report.id}
+        run={report}
+        zone={d.schedule.zone}
+        close={() => read(undefined)}
+      />
+    )
   return (
     <Dialog open onOpenChange={(v) => !v && close()}>
       <ScheduleDialogContent className="!max-w-[min(560px,90vw)]">
@@ -143,6 +163,10 @@ export function TaskDetails({
           <dt>{l('next')}</dt>
           <dd>
             {task.next ? stamp(task.next, d.schedule.zone) : l(stateOf(task))}
+          </dd>
+          <dt>{l('folder')}</dt>
+          <dd className="truncate" title={folder}>
+            {folder || l('default')}
           </dd>
           <dt>{l('model')}</dt>
           <dd className="truncate" title={d.model}>
@@ -182,6 +206,9 @@ export function TaskDetails({
           </Button>
           <Actions task={task} edit={edit} remove={remove} />
         </div>
+        {!secure && d.cwd && task.runs[0]?.folderUnavailable && (
+          <FolderRetry key={task.runs[0].id + task.revision} task={task} />
+        )}
         <h3 className="mt-1 font-semibold tracking-tight">{l('history')}</h3>
         <div className="management-panel px-4 py-1 max-h-64 overflow-auto text-sm">
           {!task.runs.length && (
@@ -195,12 +222,15 @@ export function TaskDetails({
               unread[threadId] &&
               task.runs.find((run) => run.threadId === threadId) === r
             return (
-              <div key={r.id} className="flex items-center gap-3 py-2.5">
-                <div className="min-w-0 flex-1">
+              <div
+                key={r.id}
+                className="flex flex-wrap items-center gap-2 py-2.5"
+              >
+                <div className="min-w-0 flex-1 basis-32">
                   <div
                     className={r.status === 'failed' ? 'text-destructive' : ''}
                   >
-                    {l(r.status)}
+                    {l(r.original ? 'originalReport' : r.status)}
                   </div>
                   <div className="text-muted-foreground text-xs">
                     {stamp(r.due, d.schedule.zone)}{' '}
@@ -212,6 +242,11 @@ export function TaskDetails({
                     </p>
                   )}
                 </div>
+                {r.hasReport && (
+                  <Button variant="secondary" onClick={() => read(r.id)}>
+                    {l('viewReport')}
+                  </Button>
+                )}
                 {threadId && threads[threadId] && (
                   <Button
                     variant="secondary"
@@ -364,7 +399,15 @@ export function ScheduledPage() {
             </div>
             {rows.map((t) => {
               const s = t.draft.schedule
-              const status = t.runs[0]?.status
+              const latest = t.runs[0]
+              const status = latest?.status
+              const previous =
+                latest &&
+                [
+                  l(latest.original ? 'originalReport' : 'previousRun'),
+                  stamp(latest.due, s.zone),
+                  l(latest.folderUnavailable ? 'lostFolder' : status),
+                ].join(' · ')
               return (
                 <div
                   key={t.id}
@@ -386,6 +429,7 @@ export function ScheduledPage() {
                         </span>
                       </span>
                       <span
+                        title={previous}
                         className={
                           'block truncate text-xs mt-0.5 ' +
                           (status === 'failed'
@@ -393,9 +437,7 @@ export function ScheduledPage() {
                             : 'text-muted-foreground')
                         }
                       >
-                        {status && status !== 'completed'
-                          ? l(status)
-                          : t.draft.prompt}
+                        {previous || t.draft.prompt}
                       </span>
                     </span>
                     <span className="text-muted-foreground tabular-nums">

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { IconChevronDown } from '@tabler/icons-react'
+import { IconChevronDown } from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import {

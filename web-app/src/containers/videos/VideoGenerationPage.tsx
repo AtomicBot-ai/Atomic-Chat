@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { IconLoader2, IconMovie } from '@tabler/icons-react'
+import { IconLoader2, IconMovie } from '@/components/icons/tabler'
 import { toast } from 'sonner'
 
 import { route } from '@/constants/routes'

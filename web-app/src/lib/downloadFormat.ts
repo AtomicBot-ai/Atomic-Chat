@@ -100,6 +100,7 @@ export function downloadStatusLabel(
   }
 ): string {
   if (paused) return t('common:downloadPanel.paused')
+  if (stage?.kind === 'installing') return t('downloads:queue.installing')
   if (isStrataPreparation(stage)) return t('hub:strata.preparing')
   if (stage?.kind === 'splash-queued') return t('hub:splash.phase.queued')
   if (stage?.kind === 'splash-preparing') return t('hub:splash.phase.preparing')
@@ -123,6 +124,7 @@ export function downloadStageLabel(
   t: (key: string, vars?: Record<string, unknown>) => string,
   stage?: { kind: string; attempt: number; maxAttempts: number }
 ): string | null {
+  if (stage?.kind === 'installing') return t('downloads:queue.installing')
   if (isStrataPreparation(stage)) return t('hub:strata.preparing')
   if (stage?.kind === 'splash-queued') return t('hub:splash.phase.queued')
   if (stage?.kind === 'splash-preparing') return t('hub:splash.phase.preparing')
@@ -165,7 +167,7 @@ export function formatDownloadReadout(
     return t('hub:strata.preparingWithHint')
   // Before the first byte the status word already is the stage.
   const stageNote =
-    download.paused || !(download.total > 0)
+    download.paused || download.stage?.kind === 'installing' || !(download.total > 0)
       ? null
       : downloadStageLabel(t, download.stage)
   const eta =

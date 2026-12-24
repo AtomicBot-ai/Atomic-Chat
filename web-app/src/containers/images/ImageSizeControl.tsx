@@ -4,7 +4,7 @@ import {
   IconArrowsLeftRight,
   IconArrowsVertical,
   IconChevronDown,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import {

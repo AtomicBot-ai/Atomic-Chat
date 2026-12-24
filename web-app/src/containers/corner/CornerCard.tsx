@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { IconChevronDown, IconX } from '@tabler/icons-react'
+import { IconChevronDown, IconX } from '@/components/icons/tabler'
 
 import { cn } from '@/lib/utils'
 

@@ -576,12 +576,15 @@ describe('temporary sidebar previews', () => {
     await settle()
     const gear = screen.getByTestId('rail-settings')
     const gearX = gear.getBoundingClientRect().left
-    expect(gearX).toBe(RAIL + DEFAULT_WIDTH - 36)
+    // Settings stays centered in the fixed 52 px rail through both reversals.
+    expect(gearX).toBe((RAIL - 32) / 2)
+    expect(gear.getBoundingClientRect().width).toBe(32)
     fireEvent.click(toggle())
     expect(pageBox().width).toBe(1280 - RAIL)
     expect(panelBox().right).toBeCloseTo(RAIL + DEFAULT_WIDTH, 0)
     await pause(90)
     const edge = panelBox().right
+    expect(gear.getBoundingClientRect().left).toBe(gearX)
     expect(edge).toBeGreaterThan(RAIL)
     expect(edge).toBeLessThan(RAIL + DEFAULT_WIDTH)
     expect(pageBox().width).toBe(1280 - RAIL)
@@ -592,4 +595,39 @@ describe('temporary sidebar previews', () => {
     expect(gear.getBoundingClientRect().left).toBe(gearX)
     expectNoPageScroll(1280)
   })
+})
+
+it('keeps the web sheet corners and shadow fixed while the sidebar moves', async () => {
+  await page.viewport(1280, 800)
+  useLeftPanel.setState({ open: true })
+  render(<Shell />)
+  await settle()
+  const bar = document.querySelector<HTMLElement>('[data-window-titlebar]')!
+  const main = document.querySelector<HTMLElement>('.app-shell > main')!
+  const header = document.querySelector<HTMLElement>('.context-sidebar-panel [data-sidebar="header"]')!
+  const shadow = getComputedStyle(bar, '::before').boxShadow
+  const x = toggle().getBoundingClientRect().left
+  const left = header.getBoundingClientRect().left
+  expect(shadow).not.toBe('none')
+  function stable() {
+    expect(getComputedStyle(bar, '::before').boxShadow).toBe(shadow)
+    expect(getComputedStyle(main).boxShadow).toBe('none')
+    expect(toggle().getBoundingClientRect().left).toBe(x)
+    if (panelBox().right > RAIL && Number(getComputedStyle(header).opacity) > 0) {
+      expect(header.getBoundingClientRect().left).toBeGreaterThanOrEqual(left - 12.1)
+    }
+  }
+  fireEvent.click(toggle())
+  stable()
+  await pause(55)
+  stable()
+  await settle()
+  expectPanelHidden()
+  stable()
+  fireEvent.click(toggle())
+  await pause(90)
+  stable()
+  await settle()
+  expectPanelShown()
+  stable()
 })

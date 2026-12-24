@@ -1,9 +1,11 @@
 //! One deadline owner per desktop profile. A webview requests a durable claim before
 //! submitting to the shared Pi host. Never replay a claim after an ambiguous exit.
 pub mod calendar;
+pub mod reports;
 use super::system::agent_files::{read_text, write_atomically};
 use calendar::Schedule;
 use chrono::Utc;
+use reports::{InitialReport, Report, Snapshot};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
@@ -21,6 +23,8 @@ fn id() -> String {
 pub struct Draft {
     title: String,
     prompt: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    approved_plan: Option<String>,
     schedule: Schedule,
     model: String,
     provider: String,
@@ -34,6 +38,8 @@ pub struct Draft {
     tools: bool,
     #[serde(default)]
     skills: bool,
+    #[serde(default)]
+    muted_skills: Vec<String>,
     #[serde(default)]
     muted_servers: Vec<String>,
     #[serde(default)]
@@ -91,6 +97,12 @@ struct Run {
     thread_id: Option<String>,
     error: Option<String>,
     finished: Option<i64>,
+    #[serde(default)]
+    original: bool,
+    #[serde(default)]
+    has_report: bool,
+    #[serde(default)]
+    folder_unavailable: bool,
 }
 impl Run {
     fn active(&self) -> bool {
@@ -113,6 +125,9 @@ impl Task {
                 thread_id: None,
                 error: None,
                 finished: None,
+                original: false,
+                has_report: false,
+                folder_unavailable: false,
             },
         );
         self.runs.truncate(100);
@@ -190,6 +205,8 @@ pub enum Change {
         revision: Option<u64>,
         draft: Box<Draft>,
         reset_thread: Option<bool>,
+        initial_report: Option<InitialReport>,
+        expected_next: Option<i64>,
         receipt: Option<String>,
     },
     Pause {
@@ -205,6 +222,12 @@ pub enum Change {
     Run {
         task_id: String,
     },
+    RetryFolder {
+        task_id: String,
+        revision: u64,
+        run_id: String,
+        cwd: String,
+    },
     Claim {
         run_id: String,
     },
@@ -214,6 +237,9 @@ pub enum Change {
         thread_id: Option<String>,
         error: Option<String>,
         result: Option<TaskResult>,
+        report: Option<Report>,
+        #[serde(default)]
+        folder_unavailable: bool,
     },
 }
 
@@ -259,7 +285,8 @@ impl Book {
             .find(|t| t.id == task_id && (rev.is_none() || rev == Some(t.revision)))
             .ok_or_else(|| "This task has changed. Reopen it and try again.".into())
     }
-    fn apply(&mut self, change: Change, now: i64) -> Result<(), String> {
+    fn apply(&mut self, change: Change, now: i64) -> Result<Option<Snapshot>, String> {
+        let mut snapshot = None;
         let receipt = match &change {
             Change::Save { receipt, .. } | Change::Pause { receipt, .. } => receipt.clone(),
             _ => None,
@@ -276,9 +303,11 @@ impl Book {
                 revision,
                 draft,
                 reset_thread,
+                initial_report,
+                expected_next,
                 ..
             } => {
-                let draft = *draft;
+                let mut draft = *draft;
                 if [&draft.title, &draft.prompt, &draft.model, &draft.provider]
                     .iter()
                     .any(|s| s.trim().is_empty())
@@ -286,6 +315,9 @@ impl Book {
                     return Err("Title, instructions and model are required".into());
                 }
                 let next = draft.schedule.next(now)?.ok_or("Choose a future time")?;
+                if expected_next.is_some_and(|expected| next != expected) {
+                    return Err("The next run changed. Review the schedule again.".into());
+                }
                 if let Some(key) = task_id {
                     let t = self.task(&key, Some(revision.ok_or("Missing revision")?))?;
                     if t.runs.iter().any(Run::pending) {
@@ -301,6 +333,8 @@ impl Book {
                         t.last_result = None;
                     }
                     if t.draft.prompt != draft.prompt {
+                        draft.approved_plan = None;
+                        t.thread_id = None;
                         t.last_result = None;
                     }
                     t.draft = draft;
@@ -309,7 +343,7 @@ impl Book {
                     key
                 } else {
                     let key = id();
-                    self.tasks.push(Task {
+                    let mut task = Task {
                         id: key.clone(),
                         revision: 1,
                         draft,
@@ -318,7 +352,17 @@ impl Book {
                         thread_id: None,
                         last_result: None,
                         runs: vec![],
-                    });
+                    };
+                    if let Some(source) = initial_report {
+                        task.enqueue(source.completed, false, Status::Completed);
+                        let run = &mut task.runs[0];
+                        run.original = true;
+                        run.finished = Some(source.completed);
+                        run.thread_id = Some(source.thread_id);
+                        run.has_report = true;
+                        snapshot = Some((run.id.clone(), source.report));
+                    }
+                    self.tasks.push(task);
                     key
                 }
             }
@@ -359,6 +403,29 @@ impl Book {
                 t.enqueue(now, true, Status::Queued);
                 task_id
             }
+            Change::RetryFolder {
+                task_id,
+                revision,
+                run_id,
+                cwd,
+            } => {
+                let t = self.task(&task_id, Some(revision))?;
+                if cwd.trim().is_empty()
+                    || !t.runs.first().is_some_and(|r| {
+                        r.id == run_id && r.status == Status::Failed && r.folder_unavailable
+                    })
+                {
+                    return Err("Reopen the failed task to retry.".into());
+                }
+                if t.draft.cwd != cwd {
+                    t.draft.cwd = cwd;
+                    t.thread_id = None;
+                    t.last_result = None;
+                }
+                t.revision += 1;
+                t.enqueue(now, true, Status::Queued);
+                task_id
+            }
             Change::Claim { run_id } => {
                 if self.tasks.iter().flat_map(|t| &t.runs).any(Run::active) {
                     return Err("Queue is busy".into());
@@ -370,7 +437,7 @@ impl Book {
                     .find(|r| r.id == run_id && r.status == Status::Queued)
                     .ok_or("Run is no longer queued")?;
                 run.status = Status::Running;
-                return Ok(());
+                return Ok(None);
             }
             Change::Progress {
                 run_id,
@@ -378,6 +445,8 @@ impl Book {
                 thread_id,
                 error,
                 result,
+                report,
+                folder_unavailable,
             } => {
                 if !matches!(
                     status,
@@ -399,9 +468,14 @@ impl Book {
                         }
                         r.status = status;
                         r.error = error;
+                        r.folder_unavailable = status == Status::Failed && folder_unavailable;
                         // Commit state alongside completion. A failed, interrupted or
                         // duplicate run must never advance the previous checkpoint.
                         if status == Status::Completed {
+                            if let Some(report) = report {
+                                r.has_report = true;
+                                snapshot = Some((run_id, report));
+                            }
                             t.last_result = match result {
                                 Some(TaskResult::Text { value }) if !t.draft.new_chat => {
                                     Some(TaskResult::Text {
@@ -415,7 +489,7 @@ impl Book {
                         if !r.active() {
                             r.finished = Some(now);
                         }
-                        return Ok(());
+                        return Ok(snapshot);
                     }
                 }
                 return Err("Run is not active".into());
@@ -424,7 +498,7 @@ impl Book {
         if let Some(r) = receipt {
             self.receipts.insert(r, target);
         }
-        Ok(())
+        Ok(snapshot)
     }
 }
 
@@ -449,8 +523,9 @@ impl Scheduler {
         let book = guard.as_mut().map_err(|e| e.clone())?;
         let mut updated = book.clone();
         let now = Utc::now().timestamp_millis();
+        let mut snapshot = None;
         let dirty = if let Some(c) = change {
-            updated.apply(c, now)?;
+            snapshot = updated.apply(c, now)?;
             true
         } else {
             let mut changed = false;
@@ -461,8 +536,9 @@ impl Scheduler {
         };
         if dirty {
             let path = self.path.clone();
+            let expired = book.expired_reports(&updated);
             updated = tauri::async_runtime::spawn_blocking(move || {
-                updated.persist(&path).map(|_| updated)
+                updated.commit(&path, snapshot, expired).map(|_| updated)
             })
             .await
             .map_err(|e| e.to_string())??;
@@ -621,6 +697,8 @@ mod tests {
                 thread_id: Some("thread".into()),
                 error: None,
                 result: Some(TaskResult::Counter { value }),
+                report: None,
+                folder_unavailable: false,
             };
             book.apply(progress(), DAY).unwrap();
             assert!(book.apply(progress(), DAY).is_err());
@@ -640,6 +718,8 @@ mod tests {
             revision: Some(revision),
             draft: Box::new(draft),
             reset_thread: None,
+            initial_report: None,
+            expected_next: None,
             receipt: None,
         };
         draft.title = "Renamed".into();
@@ -669,6 +749,8 @@ mod tests {
                 thread_id: Some("thread".into()),
                 error: None,
                 result: None,
+                report: None,
+                folder_unavailable: false,
             },
             DAY,
         )

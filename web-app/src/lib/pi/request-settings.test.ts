@@ -40,6 +40,7 @@ it('runs scheduled tasks once with execution guidance and no scheduling tool', (
     prompt: 'Every hour send a report',
   })
   expect(systemPrompt).toContain('ONE occurrence')
+  expect(systemPrompt).toContain('Markdown links with descriptive labels')
   expect(systemPrompt).toContain('Use plain language.')
   expect(systemPrompt).not.toContain('schedule_task')
   expect(registerTool.mock.calls.map(([tool]) => tool.name)).not.toContain(
@@ -128,6 +129,7 @@ it('applies the assistant prompt and sampling to the provider payload while pres
     systemPrompt: 'pi system',
   }).systemPrompt
   expect(prompt).toContain('pi system')
+  expect(prompt).toContain('[project notes](docs/notes.md)')
   expect(prompt).toContain('ordinary assistant text between actions')
   expect(prompt).toContain('Use the project glossary.')
   expect(prompt).toContain('use ls on the requested path')
@@ -368,4 +370,26 @@ it('asks one grouped RPC question in a secure plan and preserves restrictions on
   controller.abort()
   await expect(execute()).rejects.toThrow(/unavailable/)
   expect(ctx.ui.input).toHaveBeenCalledTimes(2)
+})
+
+it('warns about an existing write target and reports only successful approved writes', async () => {
+  vi.stubEnv('ATOMIC_PI_INTEGRATIONS', '')
+  const on = vi.fn()
+  register({ on, registerTool: vi.fn() } as unknown as Parameters<typeof register>[0])
+  const hook = (type: string) => on.mock.calls.find(([event]) => event === type)![1]
+  const select = vi.fn().mockResolvedValue('Allow')
+  const ctx = { cwd: scratch, hasUI: true, ui: { select } }
+  const event = { toolName: 'write', toolCallId: 'a', input: { path: 'report.md' } }
+  await hook('tool_call')(event, ctx)
+  expect(JSON.parse(select.mock.calls[0][0]).overwrite).toBeUndefined()
+  expect(hook('tool_result')(event)).toMatchObject({details:{atomicFileChange:'created'}})
+  writeFileSync(join(scratch,'report.md'),'previous')
+  await hook('tool_call')(event, ctx)
+  expect(JSON.parse(select.mock.calls[1][0]).overwrite).toBe(true)
+  expect(hook('tool_result')(event)).toMatchObject({details:{atomicFileChange:'updated'}})
+  await hook('tool_call')(event, ctx)
+  expect(hook('tool_result')({...event,isError:true})).toBeUndefined()
+  select.mockResolvedValueOnce('Deny')
+  expect(await hook('tool_call')(event, ctx)).toMatchObject({block:true})
+  expect(hook('tool_result')(event)).toBeUndefined()
 })

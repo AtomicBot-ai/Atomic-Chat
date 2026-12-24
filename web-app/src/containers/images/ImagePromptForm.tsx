@@ -12,7 +12,7 @@ import {
   IconChevronDown,
   IconChevronRight,
   IconSettings,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { useShallow } from 'zustand/shallow'
 
 import { Button } from '@/components/ui/button'

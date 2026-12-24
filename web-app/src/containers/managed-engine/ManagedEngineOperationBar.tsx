@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { IconLoader2, IconRefresh } from '@tabler/icons-react'
+import { IconLoader2, IconRefresh } from '@/components/icons/tabler'
 import { invoke } from '@tauri-apps/api/core'
 
 import {

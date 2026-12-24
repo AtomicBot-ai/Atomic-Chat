@@ -85,8 +85,8 @@ describe('HubFilters layout', () => {
       const sort = screen.getByRole('button', { name: 'Sort by' })
       expect(filters).toHaveTextContent('3')
       for (const button of [filters, sort]) {
-        // 28px tall: the label and the count did not wrap.
-        expect(button.getBoundingClientRect().height).toBeCloseTo(28, 0)
+        // The shell's standard 2rem control stays on one line.
+        expect(button.getBoundingClientRect().height).toBeCloseTo(32, 0)
       }
       expectVerticallyCentered(within(filters).getByText('3'), filters)
       expect(filters.getBoundingClientRect().top).toBeCloseTo(
@@ -131,7 +131,7 @@ describe('HubFilters layout', () => {
         )
       )
       expectSameHeight(
-        ['Liked models', 'Only show models that fit'].map((name) =>
+        ['Liked models', 'Supports tools', 'Only show models that fit'].map((name) =>
           within(menu).getByRole('menuitemcheckbox', { name })
         )
       )

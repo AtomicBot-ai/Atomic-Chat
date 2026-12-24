@@ -95,6 +95,7 @@ vi.mock('@/services/managed-models/models', async (importOriginal) => ({
   ...trtModels,
 }))
 
+import { AgentCatalogContext } from '../AgentCatalogContext'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
@@ -471,6 +472,24 @@ describe('DownloadOptionsSelect', () => {
 })
 
 describe('DownloadOptionsSelect with an installed quant', () => {
+  it('keeps the explicit Agent quant for the repository and hands its ids to the picker', () => {
+    const model = ggufModel()
+    const quants = new Map([[model.model_name, 'Qwen3.5-4B-Q2_K']])
+    const installedAction = vi.fn(() => <button>Use in Agent</button>)
+    installQuant('Qwen3.5-4B-Q8_0')
+    render(
+      <AgentCatalogContext.Provider value={{ quants, installedAction }}>
+        <DownloadOptionsSelect model={model} budgetBytes={16 * GB} />
+      </AgentCatalogContext.Provider>
+    )
+    expect(screen.getByText('Use in Agent')).toBeVisible()
+    expect(installedAction).toHaveBeenCalledWith(
+      expect.arrayContaining(['Qwen3.5-4B-Q2_K']),
+      expect.arrayContaining(['llamacpp-upstream'])
+    )
+    expect(screen.queryByText('download Qwen3.5-4B-Q8_0')).toBeNull()
+  })
+
   it('opens on the quant that is already on disk, not on the recommended one', () => {
     installQuant('Qwen3.5-4B-Q2_K')
     render(<DownloadOptionsSelect model={ggufModel()} budgetBytes={16 * GB} />)

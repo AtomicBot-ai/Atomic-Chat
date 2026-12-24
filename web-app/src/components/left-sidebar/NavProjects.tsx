@@ -1,20 +1,11 @@
-import { Folder } from '@/components/icons/navigation'
-import {
-  ChevronRight,
-  FolderEditIcon,
-  FolderOpenIcon,
-  GripVertical,
-  MoreHorizontal,
-  SquarePen,
-  Plus,
-  Trash2,
-} from 'lucide-react'
+import { ProjectDragHandle } from '@/components/icons'
+import { FoldersIcon } from '@/components/animated-icon/folders'
+import { ChevronRight, FolderEditIcon, FolderOpenIcon, MoreHorizontal, SquarePen, Plus, Trash2 } from '@/components/icons/lucide'
 
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-  collapsiblePanelAnimation,
 } from '@/components/ui/collapsible'
 import {
   DropdownMenu,
@@ -105,7 +96,6 @@ const ProjectItem = memo(function ProjectItem({
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const ProjectIcon = isOpen && threads.length ? FolderOpenIcon : Folder
   const {
     attributes,
     listeners,
@@ -128,7 +118,7 @@ const ProjectItem = memo(function ProjectItem({
   const label = (
     <>
       <span className="sidebar-project-icon absolute inset-y-0 left-0 flex w-9 items-center justify-center">
-        <ProjectIcon size={18} className="text-muted-foreground" />
+        <FoldersIcon open={isOpen && threads.length > 0} selected={isActive} />
       </span>
       <span data-row-name className="min-w-0 flex-1 truncate">
         {item.name}
@@ -145,15 +135,15 @@ const ProjectItem = memo(function ProjectItem({
         className="group/collapsible"
       >
         <SidebarMenuItem>
-          <div className="sidebar-project-row group/project-row relative flex w-full items-center">
+          <div className="sidebar-project-row group/project-row relative flex w-full items-center" data-project-active={isActive || undefined}>
             <button
               type="button"
               {...attributes}
               {...listeners}
               aria-label={t('common:projects.dragToReorder')}
-              className="absolute right-14 z-10 flex h-6 w-5 cursor-grab touch-none items-center justify-center text-muted-foreground transition-opacity md:pointer-fine:opacity-0 group-hover/project-row:opacity-100 group-focus-within/project-row:opacity-100 active:cursor-grabbing"
+              className="sidebar-project-grip absolute right-14 z-10 flex h-6 w-5 cursor-grab touch-none items-center justify-center text-muted-foreground transition-opacity md:pointer-fine:opacity-0 group-hover/project-row:opacity-100 group-focus-within/project-row:opacity-100 active:cursor-grabbing"
             >
-              <GripVertical className="size-3.5" />
+              <ProjectDragHandle className="size-3.5" />
             </button>
             <NavRowTooltip
               name={item.name}
@@ -218,20 +208,23 @@ const ProjectItem = memo(function ProjectItem({
             <SidebarMenuAction
               type="button"
               className={cn(projectActionClass, '[&>svg]:size-3')}
-              title={t('common:newChat')}
-              aria-label={t('common:newChat')}
+              title={t(mode === 'agent' ? 'chat:pi.new' : 'common:newChat')}
+              aria-label={t(mode === 'agent' ? 'chat:pi.new' : 'common:newChat')}
               onClick={() => navigate(startProjectChat(item.id, mode))}
             >
               <SquarePen className="text-muted-foreground" />
             </SidebarMenuAction>
           </div>
-          <CollapsibleContent className={collapsiblePanelAnimation}>
-            {threads.length > 0 && (
-              <SidebarMenuSub className="gap-0.5">
-                <ThreadList threads={threads} subItem />
-              </SidebarMenuSub>
-            )}
-          </CollapsibleContent>
+          {threads.length > 0 && (
+            <CollapsibleContent forceMount inert={!isOpen}>
+              {/* Radix suppresses transitions on its measurement node. */}
+              <div className="sidebar-list-disclosure" data-open={isOpen || undefined}>
+                <SidebarMenuSub className="gap-0.5">
+                  <ThreadList threads={threads} subItem />
+                </SidebarMenuSub>
+              </div>
+            </CollapsibleContent>
+          )}
         </SidebarMenuItem>
       </Collapsible>
     </div>

@@ -1,5 +1,5 @@
-import { useRef } from 'react'
 import { AppLogo } from '@/components/AppLogo'
+import { useRef } from 'react'
 import {
   AudioLines,
   Image,
@@ -22,11 +22,11 @@ import {
   Cpu,
   Download,
   Network,
-  RadioTower,
+  Server,
   Settings2,
   Shield,
   Wifi,
-} from 'lucide-react'
+} from '@/components/icons/lucide'
 import {
   Sidebar,
   SidebarContent,
@@ -146,7 +146,7 @@ function ServerNavigation() {
         <NavRow
           to={route.api.index}
           label={t('common:navigation.overview')}
-          icon={<RadioTower size={16} />}
+          icon={<Server size={16} />}
           active={isPathActive(pathname, route.api.index)}
         />
         <NavRow
@@ -247,6 +247,13 @@ const SECTION_TITLES = {
  * The navigation shell: the icon rail picks a section, the floating sidebar
  * shows its navigation, and the toolbar above the panel holds the toggle.
  */
+function visibleResources(section: string, mode: ChatMode) {
+  return (
+    (section !== 'chat' || mode === 'agent') &&
+    PlatformFeatures[PlatformFeature.HARDWARE_MONITORING]
+  )
+}
+
 export function LeftSidebar() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -260,7 +267,12 @@ export function LeftSidebar() {
   // so it has to stack above the page's own raised layers.
   const { compact, isMobile, setOpenMobile, open: sidebarOpen } = useSidebar()
 
-  const mode = useChatMode((state) => state.mode)
+  const savedMode = useChatMode((state) => state.mode)
+  const mediaPage = ['/images', '/videos', '/audios'].some((path) =>
+    isPathActive(pathname, path, true)
+  )
+  const mode = mediaPage ? 'chat' : savedMode
+  const showResources = visibleResources(section, mode)
   const canPeek = !isMobile && !sidebarOpen
   const peek = useSidebarPeek(canPeek)
   const visibleSection =
@@ -283,12 +295,15 @@ export function LeftSidebar() {
         <MemoryPressureNotice />
       )}
       <NavigationRail
+        mode={mode}
+        showResources={showResources}
         section={section}
         onSectionHover={canPeek ? peek.enter : undefined}
+        onSelectSection={peek.close}
         onLeave={canPeek ? peek.leave : undefined}
         peekedSection={peek.state === 'open' ? peek.section : undefined}
       />
-      <WindowTitlebar section={section} onSearch={() => setSearchOpen(true)} />
+      <WindowTitlebar mode={mode} section={section} onSearch={() => setSearchOpen(true)} />
       <div
         ref={peek.shell}
         className={cn(
@@ -311,13 +326,18 @@ export function LeftSidebar() {
           }
           onPeekClose={peek.close}
         >
-          <SidebarHeader className="px-4 pt-1 pb-4">
+          <SidebarHeader
+            className={cn(
+              'px-4 pt-1 pb-4',
+              visibleSection === 'settings' && 'sidebar-settings-heading'
+            )}
+          >
             <div className="flex h-6 items-center justify-between">
               <h2 className="min-w-0 truncate text-lg font-semibold">
-                {visibleSection === 'chat' ? (
-                  <AppLogo />
+                {visibleSection === 'settings' ? (
+                  t(SECTION_TITLES.settings)
                 ) : (
-                  t(SECTION_TITLES[visibleSection])
+                  <AppLogo />
                 )}
               </h2>
               {isMobile && visibleSection === 'chat' && (
@@ -366,9 +386,7 @@ export function LeftSidebar() {
           >
             {(sidebarOpen || isMobile) && (
               <>
-                {PlatformFeatures[PlatformFeature.HARDWARE_MONITORING] && (
-                  <ResourceStatus />
-                )}
+                {showResources && <ResourceStatus />}
                 <DownloadStatus />
               </>
             )}

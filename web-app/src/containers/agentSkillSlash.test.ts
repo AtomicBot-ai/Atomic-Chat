@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { AgentSkill } from '@/services/agent/skills'
 import {
+  skillSuggestions,
+  removeAgentSkillInvocation,
+  recentSkills,
+  recordSkill,
   filterAgentSkills,
   containsAgentSkillInvocation,
   findAvailableAgentSkill,
@@ -56,9 +60,9 @@ describe('agent skill slash picker', () => {
     expect(containsAgentSkillInvocation('prefix /pdf, suffix', 'pdf')).toBe(
       true
     )
-    expect(containsAgentSkillInvocation('prefix /pdf-extra suffix', 'pdf')).toBe(
-      false
-    )
+    expect(
+      containsAgentSkillInvocation('prefix /pdf-extra suffix', 'pdf')
+    ).toBe(false)
     expect(containsAgentSkillInvocation('plain prompt', 'pdf')).toBe(false)
   })
 
@@ -127,4 +131,23 @@ describe('agent skill slash picker', () => {
     expect(findAvailableAgentSkill(skills, 'os-bound')?.name).toBe('os-bound')
     expect(findAvailableAgentSkill(skills, 'scripted')?.name).toBe('scripted')
   })
+})
+
+it('ranks recent skills, finds disabled matches and preserves the rest of the draft', () => {
+  const skills = [
+    skill('pdf', 'Documents'),
+    skill('audio-transcribe', 'Transcribe speech', { enabled: false }),
+  ]
+  recordSkill('pdf')
+  recordSkill('audio-transcribe')
+  recordSkill('audio-transcribe')
+  expect(recentSkills().slice(0, 2)).toEqual(['audio-transcribe', 'pdf'])
+  expect(skillSuggestions(skills, '', recentSkills())[0]).toBe(skills[1])
+  expect(skillSuggestions(skills, 'aud', [])).toEqual([skills[1]])
+  expect(removeAgentSkillInvocation('Read /pdf later', 'pdf')).toBe(
+    'Read later'
+  )
+  expect(removeAgentSkillInvocation('/pdf-extra /pdf', 'pdf')).toBe(
+    '/pdf-extra'
+  )
 })

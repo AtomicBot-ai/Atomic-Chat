@@ -272,7 +272,7 @@ describe('MessageItem tool calls', () => {
 
     const group = screen.getByTestId('tool-activity-group')
     const activity = within(group).getByRole('button', { expanded: false })
-    const chevron = activity.querySelector('.lucide-chevron-right')!
+    const chevron = activity.querySelector('[data-iconoir="nav-arrow-right"]')!
     expect(activity).toHaveTextContent('activity.completedActions')
     expect(activity.querySelector('svg')).toHaveClass('size-[18px]')
     expect(chevron.parentElement).toHaveClass(
@@ -346,7 +346,7 @@ describe('MessageItem tool calls', () => {
       screen.getByTestId('tool-activity-group')
     ).getByRole('button')
     expect(liveButton).toHaveTextContent('toolCall.actions.read.running')
-    expect(liveButton.querySelector('.lucide-file-text')).toBeInTheDocument()
+    expect(liveButton.querySelector('[data-iconoir="page"]')).toBeInTheDocument()
 
     rerender(
       <MessageItem
@@ -360,7 +360,7 @@ describe('MessageItem tool calls', () => {
       screen.getByTestId('tool-activity-group')
     ).getByRole('button')
     expect(doneButton).toHaveTextContent('activity.completedActions')
-    expect(doneButton.querySelector('.lucide-list-checks')).toBeInTheDocument()
+    expect(doneButton.querySelector('[data-iconoir="task-list"]')).toBeInTheDocument()
   })
 
   it('never reports completion between sequential calls, reasoning, or answer streaming', () => {
@@ -388,11 +388,11 @@ describe('MessageItem tool calls', () => {
     let elapsed = 0
     let reasoningHeader: HTMLElement | undefined
     let activityHeader: HTMLElement | undefined
-    const expectLive = (label: string, icon = 'loader-circle') => {
+    const expectLive = (label: string, icon = 'refresh-circle') => {
       act(() => vi.advanceTimersByTime(2_000))
       elapsed += 2
       expect(activity()).toHaveTextContent(label)
-      expect(activity().querySelector(`.lucide-${icon}`)).toBeInTheDocument()
+      expect(activity().querySelector(`[data-iconoir="${icon}"]`)).toBeInTheDocument()
       expect(activity()).not.toHaveTextContent('activity.completedActions')
       const thinking = screen.getByRole('button', {
         name: `activity.thinkingFor ${elapsed}`,
@@ -455,7 +455,7 @@ describe('MessageItem tool calls', () => {
       } as UIMessage['parts'][number],
     ]
     rerender(renderTurn(secondRunning, true))
-    expectLive('toolCall.actions.read.running', 'file-text')
+    expectLive('toolCall.actions.read.running', 'page')
 
     const awaitingApproval: UIMessage['parts'] = [
       secondRunning[0],
@@ -485,7 +485,7 @@ describe('MessageItem tool calls', () => {
       { type: 'text', text: 'Final answer is streaming' },
     ]
     rerender(renderTurn(answerStreaming, true))
-    expectLive('toolCall.actions.read.success', 'file-text')
+    expectLive('toolCall.actions.read.success', 'page')
 
     rerender(
       renderTurn(
@@ -494,7 +494,7 @@ describe('MessageItem tool calls', () => {
       )
     )
     expect(activity()).toBe(activityHeader)
-    expect(activity().querySelector('.lucide-list-checks')).toBeInTheDocument()
+    expect(activity().querySelector('[data-iconoir="task-list"]')).toBeInTheDocument()
     expect(screen.getAllByText('activity.completedActions 2')).toHaveLength(1)
     expect(screen.getAllByText(`activity.thoughtFor ${elapsed}`)).toHaveLength(
       1
@@ -587,20 +587,20 @@ describe('MessageItem tool calls', () => {
 
     rerender(item([searchRunning]))
     expect(activity()).toHaveTextContent('toolCall.withContext')
-    expect(activity().querySelector('.lucide-globe')).toBeInTheDocument()
+    expect(activity().querySelector('[data-iconoir="globe"]')).toBeInTheDocument()
 
     rerender(item([searchResult]))
     expect(activity()).toHaveTextContent('toolCall.withContext')
-    expect(activity().querySelector('.lucide-globe')).toBeInTheDocument()
+    expect(activity().querySelector('[data-iconoir="globe"]')).toBeInTheDocument()
 
     // A stale input state from an older call must not win over the newer step.
     rerender(item([searchRunning, readRunning]))
     expect(activity()).toHaveTextContent('toolCall.actions.read.running')
-    expect(activity().querySelector('.lucide-file-text')).toBeInTheDocument()
+    expect(activity().querySelector('[data-iconoir="page"]')).toBeInTheDocument()
 
     rerender(item([searchRunning, readError]))
     expect(activity()).toHaveTextContent('toolCall.actions.read.error')
-    expect(activity().querySelector('.lucide-file-text')).toHaveClass(
+    expect(activity().querySelector('[data-iconoir="page"]')).toHaveClass(
       'text-destructive'
     )
     expect(screen.queryByText('activity.working')).not.toBeInTheDocument()
@@ -642,7 +642,7 @@ describe('MessageItem tool calls', () => {
         screen.getByTestId('tool-activity-group')
       ).getByRole('button')
       expect(header).toHaveTextContent('activity.working')
-      expect(header.querySelector('.lucide-loader-circle')).toBeInTheDocument()
+      expect(header.querySelector('[data-iconoir="refresh-circle"]')).toBeInTheDocument()
       expect(screen.getByText(/activity\.thinkingFor/)).toBeInTheDocument()
       expect(
         screen.queryByText(/activity\.completedActions|activity\.thoughtFor/)

@@ -99,7 +99,7 @@
     height: var(--control-height);
     min-width: 0;
     padding: 0 11px;
-    border: 1px solid var(--border);
+    border: 0;
     border-radius: 7px;
     background-color: var(--secondary);
     color: var(--foreground);
@@ -119,6 +119,11 @@
   }
   /* The dropdown's chevron sits inset, with room before the label. */
   .server-page .sp-select {
+    height: 35px;
+    min-height: 35px;
+    padding-inline: 11.5px;
+    border-radius: 999px;
+    font-size: 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -152,14 +157,15 @@
     align-items: center;
     justify-content: center;
     gap: 7px;
-    height: var(--control-height);
-    min-height: var(--control-height);
-    padding: 0 16px;
-    border: 1px solid var(--border);
-    border-radius: 20px;
+    height: 35px;
+    min-height: 35px;
+    padding: 0 11.5px;
+    border: 0;
+    border-radius: 999px;
     background: var(--secondary);
     color: var(--foreground);
-    font-size: calc(var(--font-size-base) * 0.75);
+    font-size: 14px;
+    line-height: 1;
     white-space: nowrap;
     cursor: pointer;
     transition: background 0.15s;
@@ -168,7 +174,6 @@
     background: color-mix(in oklab, var(--secondary) 88%, var(--foreground));
   }
   .sp-button.sp-primary {
-    border-color: var(--primary);
     background: var(--primary);
     color: var(--primary-foreground);
   }
@@ -213,7 +218,7 @@
     min-width: 0;
     margin-bottom: 16px;
     padding: 20px;
-    border: 1px solid var(--border);
+    border: 0;
     border-radius: 12px;
     background: var(--card);
   }
@@ -243,7 +248,7 @@
     gap: 12px;
     margin: 16px 0;
     padding: 12px;
-    border: 1px solid var(--server-code-line);
+    border: 0;
     border-radius: 8px;
     background: var(--server-code);
   }
@@ -286,7 +291,7 @@
     gap: 10px;
     margin: 16px 0 0;
     padding: 13px;
-    border: 1px solid var(--server-note-line);
+    border: 0;
     border-radius: 8px;
     background: var(--server-note);
     color: var(--server-note-text);
@@ -297,7 +302,6 @@
     flex-shrink: 0;
   }
   .sp-note.sp-negative {
-    border-color: color-mix(in oklab, var(--server-error) 35%, transparent);
     background: color-mix(in oklab, var(--server-error) 8%, var(--card));
     color: var(--server-error);
   }
@@ -316,16 +320,20 @@
     align-items: center;
     gap: 14px;
     padding: 14px 16px;
-    border: 1px solid var(--border);
+    border: 0;
     border-radius: 12px;
     background: var(--secondary);
     color: var(--foreground);
     text-align: left;
     cursor: pointer;
-    transition: border-color 0.15s;
+    transition: background-color 0.15s;
   }
   .sp-detail-picker:hover:not(:disabled) {
-    border-color: var(--muted-foreground);
+    background-color: color-mix(
+      in srgb,
+      var(--foreground) 7%,
+      var(--background)
+    );
   }
   .sp-detail-picker > svg {
     flex-shrink: 0;
@@ -519,7 +527,7 @@
     align-items: center;
     gap: 9px;
     padding: 11px 0;
-    border-top: 1px solid var(--border);
+    border: 0;
   }
   .sp-activity li > span:not(.sp-log-dot) {
     min-width: 0;
@@ -646,7 +654,7 @@
     width: 100%;
     margin: 4px 0 20px;
     padding: 18px 0;
-    border-bottom: 1px solid var(--border);
+    border: 0;
     text-align: left;
     cursor: pointer;
   }
@@ -676,7 +684,7 @@
     align-items: center;
     gap: 12px;
     padding: 15px 0;
-    border-top: 1px solid var(--border);
+    border: 0;
   }
   .sp-connection > strong {
     min-width: 0;
@@ -692,9 +700,10 @@
 
   /* The setup guide shared by Overview and Connections. */
   .sp-guide {
-    margin-bottom: 27px;
-    padding: 20px 23px;
-    border: 1px solid var(--server-guide-line);
+    position: relative;
+    margin-bottom: 16px;
+    padding: 16px;
+    border: 0;
     border-radius: 13px;
     background: var(--server-guide);
   }
@@ -702,48 +711,29 @@
     margin: 16px 0 0;
     border: 0;
   }
-  .sp-guide-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 17px;
-  }
-  .sp-guide-top > span {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--muted-foreground);
-    font-size: calc(var(--font-size-base) * 0.6875);
-  }
-  .sp-guide-top .sp-button {
+  .sp-guide .sp-guide-close {
+    position: absolute;
+    top: 10px;
+    right: 12px;
     width: 28px;
     height: 28px;
-    min-height: 28px;
     padding: 0;
-    border: 0;
-    background: transparent;
     color: var(--muted-foreground);
   }
   .sp-guide h2 {
-    margin-bottom: 8px;
-    font-size: calc(var(--font-size-base) * 1.5625);
-    line-height: 1.3;
+    margin: 0 36px 8px 0;
+    font-size: var(--text-base);
+    line-height: 1.4;
   }
   .server-page .sp-guide > p {
     max-width: 680px;
     font-size: calc(var(--font-size-base) * 0.75);
   }
-  .sp-step {
-    margin-bottom: 10px;
-    color: var(--server-step);
-    font-size: calc(var(--font-size-base) * 0.625);
-    letter-spacing: 1.5px;
-  }
   .sp-choice-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
-    margin: 20px 0 14px;
+    margin: 12px 0;
   }
   .sp-choice,
   .sp-agent-choice {
@@ -751,39 +741,42 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    border: 1px solid var(--border);
+    border: 0;
     background: transparent;
     text-align: left;
     cursor: pointer;
   }
   .sp-choice {
-    gap: 9px;
-    min-height: 133px;
-    padding: 18px;
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) 16px;
+    align-content: center;
+    gap: 2px 10px;
+    padding: 12px;
     border-radius: 9px;
   }
   .sp-choice:hover,
   .sp-agent-choice:hover {
-    border-color: #91bdab;
     background: var(--server-accent-soft);
   }
   .sp-choice > svg:first-child {
-    margin-bottom: 4px;
+    align-self: center;
+    width: 18px;
+    height: 18px;
     color: var(--server-step);
   }
   .sp-choice strong {
     font-size: calc(var(--font-size-base) * 0.875);
   }
   .sp-choice > span {
-    max-width: 90%;
+    grid-column: 2 / -1;
     color: var(--muted-foreground);
     font-size: calc(var(--font-size-base) * 0.75);
     line-height: 1.6;
   }
   .sp-choice-arrow {
-    position: absolute;
-    top: 20px;
-    right: 18px;
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
     color: var(--muted-foreground);
   }
   .sp-link {
@@ -855,7 +848,7 @@
   .sp-review-summary {
     min-width: 0;
     padding: 16px;
-    border: 1px solid var(--border);
+    border: 0;
     border-radius: 8px;
     font-size: calc(var(--font-size-base) * 0.75);
   }
@@ -914,11 +907,9 @@
     overflow-wrap: anywhere;
   }
   .sp-guide-help {
-    margin-top: 20px;
-    padding-top: 13px;
-    border-top: 1px solid var(--border);
+    margin-top: 12px;
     color: var(--muted-foreground);
-    font-size: calc(var(--font-size-base) * 0.6875);
+    font-size: var(--text-xs);
   }
   .sp-guide-help summary {
     cursor: pointer;
@@ -1018,7 +1009,7 @@
     justify-content: space-between;
     gap: 20px;
     padding: 16px 0;
-    border-top: 1px solid var(--border);
+    border: 0;
   }
   .sp-setting-row strong {
     font-size: calc(var(--font-size-base) * 0.75);
@@ -1067,7 +1058,7 @@
     gap: 8px;
     margin-top: 22px;
     padding: 12px;
-    border: 1px solid var(--server-surface-line);
+    border: 0;
     border-radius: 10px;
     background: var(--server-surface);
   }
@@ -1162,22 +1153,6 @@
   --server-running-dot: var(--color-green-400);
 }
 
-.management-page :is(.sp-button, .sp-select) {
-  padding-inline: 12px;
-  border-radius: 999px;
-  font-size: 14px;
-}
-.management-page .sp-guide-top .sp-button {
-  height: 28px;
-  padding: 0;
-}
-.management-page .sp-tool .sp-button {
-  padding-inline: 14px;
-  font-size: calc(var(--font-size-base) * 0.75);
-}
-.management-page :is(.server-page-scroll, .server-page) {
-  --control-height: 36px;
-}
 .management-page > .server-page-scroll {
   padding-block-start: 8px;
 }
@@ -1216,6 +1191,10 @@
   border-radius: 14px;
   background: var(--management-panel);
   box-shadow: none;
+}
+.management-page .sp-setting-row {
+  margin-top: 6px;
+  padding-block-end: 4px;
 }
 .management-page .sp-tool-heading h3 {
   font-size: calc(var(--font-size-base) * 0.9375);
@@ -1287,4 +1266,55 @@
 }
 .management-page :is(.sp-choice, .sp-agent-choice):hover {
   background: var(--management-hover);
+}
+
+.management-page.server-screen-compact {
+  --background: #fff;
+  --management-canvas: var(--background);
+  background: var(--background);
+}
+.dark .management-page.server-screen-compact {
+  --background: #1c1c1e;
+}
+.settings-category-body .management-page.server-screen-compact {
+  --background: var(--settings-canvas);
+  --management-panel: var(--settings-group);
+}
+.management-page .sp-key-field > label {
+  font-size: calc(var(--font-size-base) * 0.75);
+  font-weight: 500;
+}
+
+/* Keep form actions aligned with their corresponding fields. */
+.server-screen-compact .sp-button {
+  height: var(--control-height);
+  min-height: var(--control-height);
+}
+.server-page:not(.server-screen-compact .server-page) :is(.sp-key-controls, .sp-save) .sp-button {
+  height: var(--control-height-compact);
+  min-height: var(--control-height-compact);
+}
+
+/* Size the tool search by its actual width, not the input's default columns. */
+.server-page .sp-agents .sp-section-heading .sp-actions {
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: 100%;
+}
+.server-page .sp-agents .sp-search {
+  flex: 1 1 185px;
+  min-width: min(185px, 100%);
+}
+.server-page .sp-agents .sp-search input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: var(--control-height);
+  font-size: var(--text-sm);
+  outline: none;
+  box-shadow: none;
+}
+.server-page .sp-agents .sp-search:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }

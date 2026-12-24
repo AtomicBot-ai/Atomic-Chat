@@ -51,12 +51,8 @@ const shownLevel = () => {
   return shown[0]
 }
 
-/** The top-tier wash that sits over the neutral fill, found from the thumb up. */
-const accentWash = () =>
-  screen
-    .getByRole('slider')
-    .closest('span[class*="touch-none"]')!
-    .querySelector('[class*="bg-linear-to-r"]') as HTMLElement
+const effortFill = () => document.querySelector<HTMLElement>('[data-effort-fill]')!
+const spectrum = () => effortFill().querySelector<HTMLElement>('[data-effort-spectrum]')!
 
 class MockResizeObserver {
   observe() {}
@@ -345,20 +341,21 @@ describe('ReasoningEffortPanel', () => {
     expect(shownLevel()).toHaveTextContent('common:reasoningEffort.off')
   })
 
-  it('keeps the blue wash for the top tier alone', () => {
+  it('wraps the thumb in blue and reaches the Agent gradient at the last stop', () => {
     selectedModel.current = BUDGET_MODEL
-    // Seeded here as well as in beforeEach: the assertion below is about *not*
-    // being the top tier, so it must not inherit a level from anywhere else.
     useGeneralSetting.setState({ reasoningBudget: 'medium' })
 
     render(<ReasoningEffortPanel />)
-    expect(accentWash()).toHaveClass('opacity-0')
+    const slider = screen.getByRole('slider')
+    expect(effortFill()).toHaveClass('bg-blue-500', 'rounded-full')
+    expect(spectrum().style.opacity).toBe('0')
     expect(shownLevel()).not.toHaveClass('text-blue-500')
 
-    fireEvent.keyDown(screen.getByRole('slider'), { key: 'End' })
-
+    fireEvent.keyDown(slider, { key: 'End' })
     expect(useGeneralSetting.getState().reasoningBudget).toBe('max')
-    expect(accentWash()).toHaveClass('opacity-100')
+    expect(spectrum().style.opacity).toBe('1')
+    fireEvent.keyDown(slider, { key: 'ArrowLeft' })
+    expect(spectrum().style.opacity).toBe('0')
   })
 
   it('previews under the pointer and commits the snapped level on release', async () => {

@@ -1,7 +1,7 @@
 import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { ChevronDown, Heart } from 'lucide-react'
-import { IconDownload, IconHeart } from '@tabler/icons-react'
+import { ChevronDown, Heart } from '@/components/icons/lucide'
+import { IconDownload, IconHeart } from '@/components/icons/tabler'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,

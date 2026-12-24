@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { IconChevronDown } from '@tabler/icons-react'
+import { IconChevronDown } from '@/components/icons/tabler'
 
 import {
   DropdownMenu,

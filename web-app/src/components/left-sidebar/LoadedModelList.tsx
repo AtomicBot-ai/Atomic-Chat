@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { Loader2, Power } from 'lucide-react'
+import { Loader2, Power } from '@/components/icons/lucide'
 import {
   Tooltip,
   TooltipContent,

@@ -14,7 +14,7 @@ import {
   useNavigate,
   useRouterState,
 } from '@tanstack/react-router'
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search } from '@/components/icons/lucide'
 import { useSidebar } from '@/components/ui/sidebar'
 import { route } from '@/constants/routes'
 import { useTranslation } from '@/i18n/react-i18next-compat'
@@ -39,7 +39,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!active && pathname !== route.onboarding) previous.current = href
   }, [active, href, pathname])
-  const { isMobile, setOpen, setOpenMobile } = useSidebar()
+  const { isMobile, compact, setOpen, setOpenMobile } = useSidebar()
   const [query, setQuery] = useState('')
   const [focusSearch, setFocusSearch] = useState(false)
   const [target, setTarget] = useState<SettingsSearchResult>()
@@ -79,6 +79,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setQuery('')
     setTarget(result)
     if (isMobile) setOpenMobile(false)
+    else if (compact) setOpen(false)
   }
 
   return (
@@ -162,18 +163,27 @@ export function SettingsWorkspace({ children }: { children: ReactNode }) {
     },
     structuralSharing: true,
   })
-  if (navigationSection(location.pathname, location.searchStr) !== 'settings')
-    return children
+  const section = navigationSection(location.pathname, location.searchStr)
+  // Shared forms keep the sidebar of their source while using one page layout.
+  const fromModels = section === 'models' && (
+    isPathActive(location.pathname, route.settings.media) ||
+    isPathActive(location.pathname, route.settings.voice)
+  )
+  if (section !== 'settings' && !fromModels) return children
   return (
-    <SettingsDetail pathname={location.pathname}>{children}</SettingsDetail>
+    <SettingsDetail pathname={location.pathname} fromModels={fromModels}>
+      {children}
+    </SettingsDetail>
   )
 }
 
 export function SettingsDetail({
   pathname,
   children,
+  fromModels = false,
 }: {
   pathname: string
+  fromModels?: boolean
   children: ReactNode
 }) {
   const { t } = useTranslation()
@@ -182,11 +192,9 @@ export function SettingsDetail({
   )
   const target = useContext(SearchTarget)
   const { compact, isMobile } = useSidebar()
-  const searching = Boolean(query.trim()) && !compact && !isMobile
+  const searching = !fromModels && Boolean(query.trim()) && !compact && !isMobile
   const entry = settingsEntryForPath(pathname)
-  const label = isPathActive(pathname, route.settings.extensions)
-    ? t('settings:extensions.title')
-    : t(entry.label)
+  const label = t(entry.label)
   const main = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const positions = useRef(new Map<string, number>())
@@ -196,12 +204,12 @@ export function SettingsDetail({
     if (!node) return
     const saved = positions.current
     node.scrollTop = searching ? 0 : (saved.get(pathname) ?? 0)
-    if (!searching && !document.activeElement?.closest('.settings-search'))
+    if (!searching && (target || !document.activeElement?.closest('.settings-search')))
       heading.current?.focus({ preventScroll: true })
     return () => {
       if (!searching) saved.set(pathname, node.scrollTop)
     }
-  }, [pathname, searching])
+  }, [pathname, searching, target])
 
   useEffect(() => {
     const node = main.current
@@ -260,13 +268,16 @@ export function SettingsDetail({
           <button
             type="button"
             className="settings-back"
-            onClick={() => setQuery('')}
+            onClick={() => {
+              setQuery('')
+              document.querySelector<HTMLInputElement>('.settings-search input')?.focus()
+            }}
             aria-label={t('common:back')}
           >
             <ChevronLeft size={18} />
           </button>
         )}
-        {!searching && !entry.parent && returnToPrevious && (
+        {!fromModels && !searching && !entry.parent && returnToPrevious && (
           <button
             type="button"
             className="settings-back"

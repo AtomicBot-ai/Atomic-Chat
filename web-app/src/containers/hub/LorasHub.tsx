@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { Button } from '@/components/ui/button'
-import { IconPuzzle, IconX } from '@tabler/icons-react'
+import { IconPuzzle, IconX } from '@/components/icons/tabler'
 import { HubNoResults } from './HubSearch'
 import { HubAddonRow } from './HubAddonRow'
 import {

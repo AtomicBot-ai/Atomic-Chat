@@ -8,7 +8,7 @@ import {
   type RefObject,
 } from 'react'
 import { useHubTableWindow } from './useHubTableWindow'
-import { ArrowUpDown, ChevronRight, Heart } from 'lucide-react'
+import { ArrowUpDown, ChevronRight, Heart } from '@/components/icons/lucide'
 import { ModelLogo } from '@/containers/ModelLogo'
 import { FitBadge } from '@/containers/hub/FitBadge'
 import { ModelDetailPanel } from '@/containers/hub/ModelDetailPanel'
@@ -26,6 +26,7 @@ import {
 import { hubEngineLabel, type HubEngineId } from '@/lib/hub-model-engines'
 import {
   hubModelFacts,
+  hubSupportsTools,
   hubModelName,
   hubRepoId,
   hubSortValue,
@@ -200,6 +201,7 @@ export function LocalModelTable({
   const { t } = useTranslation()
   const liked = useModelLikes((state) => state.liked)
   const toggleLike = useModelLikes((state) => state.toggle)
+  const [technical, setTechnical] = useState(false)
   const [sort, setSort] = useState<{
     column: HubSortableColumn
     direction: 1 | -1
@@ -399,6 +401,14 @@ export function LocalModelTable({
     <div className="local-models-responsive w-full min-w-0">
       <div className="mb-2 flex items-center justify-between gap-3 text-xs text-muted-foreground">
         <span>{t('hub:table.count', { count: items.length })}</span>
+        <button
+          type="button"
+          className="ml-auto cursor-pointer rounded-full px-2 py-1 hover:bg-muted hover:text-foreground"
+          aria-pressed={technical}
+          onClick={() => setTechnical(!technical)}
+        >
+          {t(technical ? 'hub:hideTechnical' : 'hub:showTechnical')}
+        </button>
         {sort && (
           <button
             type="button"
@@ -411,6 +421,7 @@ export function LocalModelTable({
       </div>
       <div className="local-model-table-frame">
         <table
+          data-technical={technical}
           className="local-model-table w-full text-left text-xs"
           aria-label={t('hub:table.label')}
           aria-rowcount={entries.length + 1}
@@ -625,6 +636,11 @@ const SummaryRow = memo(function SummaryRow({
   const verdictInCard =
     !!model.strata || model.is_managed || !!foundry || !!liteRt || !!geniex
   const owner = repoOwner(model, pick)
+  const tools = hubSupportsTools({ model, pick })
+  const purpose = pick?.summary || (pick?.description_key && t(pick.description_key)) ||
+    t(pick?.categories?.includes('coding') ? 'hub:codePurpose'
+      : pick?.categories?.includes('vision') ? 'hub:visionPurpose'
+      : tools ? 'hub:toolsPurpose' : 'hub:recEverydayUse')
 
   return (
     <tr
@@ -688,6 +704,14 @@ const SummaryRow = memo(function SummaryRow({
                   {t('hub:geniex.notVerified')}
                 </span>
               )}
+              <span className="model-purpose mt-1 block truncate text-xs font-normal text-muted-foreground" title={purpose}>
+                {purpose}
+              </span>
+              {tools && (
+                <span className="model-purpose mt-0.5 block text-[11px] font-normal text-muted-foreground">
+                  {t('hub:supportsTools')}
+                </span>
+              )}
               <span className="model-inline-meta mt-1 text-[10px] font-normal text-muted-foreground">
                 {paramsLoading && !facts.params ? (
                   <PendingValue className="h-2.5 w-6" />
@@ -706,10 +730,19 @@ const SummaryRow = memo(function SummaryRow({
               variants={model.strataVariants}
               selectedId={model.strata.variant_id}
               onChange={(variant) => onQuantChange(id, variant)}
-              className="mb-1 max-w-64"
+              className="model-quant-details mb-1 max-w-64"
             />
           )}
         </div>
+        <button
+          type="button"
+          className="model-options shrink-0 rounded-full bg-muted px-3 py-1.5 font-medium hover:bg-foreground/10"
+          aria-expanded={false}
+          aria-label={t('hub:optionsFor', { name })}
+          onClick={() => onExpand(id)}
+        >
+          {t('hub:options')}
+        </button>
         <button
           type="button"
           aria-label={t(liked ? 'hub:table.unlike' : 'hub:table.like', {

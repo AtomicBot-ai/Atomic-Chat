@@ -3,80 +3,34 @@
   z-index: 1;
   overflow: visible !important;
 }
+/* Keep the document and Project Files on the same baseline. The resize
+   handles overlap the gutter and do not consume any column width. */
+.workspace-file-frame {
+  height: 100%;
+  padding-block: 8px;
+  padding-inline-end: 8px;
+}
+.workspace-file-frame > :is(aside, .workspace-preview) {
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--muted) 32%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 7%, transparent);
+}
 .workspace-preview-slot {
-  --preview-outer-radius: 14px;
-  --preview-shadow-width: 6px;
-  --preview-edge-width: max(
-    var(--preview-outer-radius),
-    var(--preview-shadow-width)
-  );
-  --docked-preview-background: color-mix(
-    in srgb,
-    var(--foreground) 3.5%,
-    var(--sidebar)
-  );
   position: absolute;
   inset-block: 0;
   inset-inline-end: 0;
-  width: calc(100% + var(--preview-edge-width));
-  padding-inline-start: var(--preview-edge-width);
+  width: 100%;
   overflow: hidden;
   pointer-events: none;
 }
-:root:not(.dark) .workspace-preview-slot {
-  --docked-preview-background: color-mix(in srgb, var(--foreground) 5%, #fff);
-}
-.workspace-preview-slot::before,
-.workspace-preview-slot::after {
-  content: '';
-  position: absolute;
-  inset-inline-start: calc(
-    var(--preview-edge-width) - var(--preview-outer-radius)
-  );
-  width: var(--preview-outer-radius);
-  height: var(--preview-outer-radius);
-  pointer-events: none;
-}
-.workspace-preview-slot::before {
-  inset-block-start: 0;
-  background: radial-gradient(
-    circle at left bottom,
-    transparent calc(var(--preview-outer-radius) - 0.5px),
-    var(--docked-preview-background) var(--preview-outer-radius)
-  );
-}
-.workspace-preview-slot::after {
-  inset-block-end: 0;
-  background: radial-gradient(
-    circle at left top,
-    transparent calc(var(--preview-outer-radius) - 0.5px),
-    var(--docked-preview-background) var(--preview-outer-radius)
-  );
+.workspace-preview-panel.with-files .workspace-preview-slot {
+  padding-inline-end: 4px;
 }
 .workspace-preview-slot[data-exiting] {
-  width: calc(
-    var(--workspace-preview-exit-width, 0px) + var(--preview-edge-width)
-  );
+  width: var(--workspace-preview-exit-width, 0px);
 }
 .workspace-preview-slot:not([data-exiting]) .workspace-preview {
   pointer-events: auto;
-}
-.workspace-preview-shadow {
-  position: absolute;
-  inset-block: var(--preview-outer-radius);
-  inset-inline-start: calc(
-    var(--preview-edge-width) - var(--preview-shadow-width)
-  );
-  width: var(--preview-shadow-width);
-  pointer-events: none;
-  background: linear-gradient(to right, transparent, rgb(0 0 0 / 4%));
-  mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    #000 16px,
-    #000 calc(100% - 16px),
-    transparent
-  );
 }
 .workspace-preview {
   --preview-panel-background: var(--sidebar);
@@ -112,14 +66,15 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
+  gap: 4px;
+  padding: 8px;
+  min-height: 48px;
 }
 .workspace-preview-tabs {
   display: flex;
   flex: 1;
   min-width: 0;
-  gap: 3px;
+  gap: 4px;
   overflow: auto hidden;
   scrollbar-width: none;
 }
@@ -128,7 +83,7 @@
   flex: none;
   align-items: center;
   height: 30px;
-  max-width: min(100%, 180px);
+  max-width: min(86%, 180px);
   padding-inline-end: 4px;
   border-radius: 8px;
   color: var(--preview-inactive-tab);
@@ -181,13 +136,34 @@
   border-radius: 10px;
   background: var(--preview-document-background);
 }
-.workspace-preview-slot .workspace-preview {
-  border-radius: 0;
-  background: var(--docked-preview-background);
-}
 :root:not(.dark) .workspace-preview-slot .workspace-preview {
   --preview-document-background: #fff;
 }
 :root:not(.dark) .workspace-preview-slot .workspace-preview-tab[data-active] {
   background: white;
+}
+
+.workspace-layout .workspace-full-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: var(--home-canvas);
+}
+
+.workspace-full-panel .workspace-file-frame {
+  padding: 0;
+}
+.workspace-full-panel .workspace-file-frame > :is(aside, .workspace-preview) {
+  background: var(--background);
+}
+
+/* Keep the extension in view without changing the filename's reading order. */
+.workspace-filename {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
 }

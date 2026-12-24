@@ -1,5 +1,5 @@
 import { memo, useId, useState, type ComponentType } from 'react'
-import { IconCheck, IconChevronDown, type IconProps } from '@tabler/icons-react'
+import { IconCheck, IconChevronDown, type IconProps } from '@/components/icons/tabler'
 
 import {
   DropdownMenu,

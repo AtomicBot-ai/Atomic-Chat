@@ -2,7 +2,7 @@ import { audioDownloadTaskId, audioWireId } from '@/lib/audio/models'
 import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { IconExternalLink, IconTrash, IconX } from '@tabler/icons-react'
+import { IconExternalLink, IconTrash, IconX } from '@/components/icons/tabler'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,

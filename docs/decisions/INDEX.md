@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-627 records, 2026-05-19 → 2026-12-23.
+637 records, 2026-05-19 → 2026-12-24.
 
 ---
 
@@ -78,7 +78,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-09-10** — [Pin the text encoder to CPU under Metal, and restart on the CPU backend after a ggml abort](2026-09-10-pin-the-text-encoder-to-cpu-under-metal-and-restart-on-cpu-after-a-ggml-abort.md)
 - **2026-09-10** — [Curate the diffusion model catalog in atomic-chat-conf](2026-09-10-curate-the-diffusion-model-catalog-in-atomic-chat-conf.md)
 
-## Launch page & external coding agents (25)
+## Launch page & external coding agents (26)
+
+- **2026-12-23** — [Import Pi and GitHub Copilot CLI sessions into Agent](2026-12-23-pi-copilot-history.md)
 
 - **2026-12-22** — [Import external conversations only into Agent](2026-12-22-agent-only-history-import.md)
 
@@ -111,8 +113,14 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-02** — [Add a `/v1/responses` translation shim to the local proxy so Codex CLI works on llama.cpp models](2026-06-02-add-a-v1-responses-translation-shim-to-the-local-proxy-so-codex.md)
 - **2026-06-01** — [Add a "Launch" page to install + configure external coding agents / assistants against the local OpenAI-compatible API](2026-06-01-add-a-launch-page-to-install-configure-external-coding-agents.md)
 
-## Agent mode — autonomous loop, tools, skills, workspace (65)
+## Agent mode — autonomous loop, tools, skills, workspace (78)
 
+- **2026-12-24** — [Keep Agent plan revisions separate from Pi history](2026-12-24-review-agent-documents.md)
+- **2026-12-24** — [Scope tool and skill choices to the Agent task](2026-12-24-task-tools-and-skills.md)
+- **2026-12-24** — [Keep Project Files and preview state with the task](2026-12-24-project-files-and-preview.md)
+- **2026-12-24** — [Keep a report for each scheduled run](2026-12-24-scheduled-run-reports.md)
+- **2026-12-23** — [Render structured file previews locally](2026-12-23-structured-file-previews.md)
+- **2026-12-23** — [Open Agent file links in the workspace viewer](2026-12-23-preview-agent-file-links.md)
 - **2026-12-14** — [Schedule desktop agent tasks locally](2026-12-14-schedule-desktop-agent-tasks.md)
 - **2026-12-14** — [Default new chats and agent tasks to Auto](2026-12-14-default-new-chats-to-auto.md)
 - **2026-12-09** — [Snapshot local Pi package imports](2026-12-09-import-custom-pi-packages.md)
@@ -355,7 +363,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-04** — [Recover from unsupported multimodal projector (`gemma4a`) by falling back to text-only instead of crashing the load (issue #44)](2026-06-04-recover-from-unsupported-multimodal-projector-gemma4a-by.md)
 - **2026-05-27** — [Replace `janhq/model-catalog` + Fuse.js with curated `AtomicBot-ai/atomic-chat-model-catalog` and a pre-built MiniSearch index](2026-05-27-replace-janhq-model-catalog-fuse-js-with-curated-atomicbot-ai.md)
 
-## Local API server & OpenAI compatibility (25)
+## Local API server & OpenAI compatibility (26)
+
+- **2026-12-23** — [Stop the Local API Server after unloading its last model](2026-12-23-stop-server-after-last-model-unload.md)
 
 - **2026-12-21** — [Keep Server Activity details under user control](2026-12-21-server-activity-selection.md)
 
@@ -465,8 +475,10 @@ decision is reversed, add a new one that says which record it supersedes.
 ## UI / UX (2)
 - **2026-10-20** — [Show hosted providers on Cloud and the user's own servers on Custom Endpoint](2026-10-20-show-hosted-providers-on-cloud-and-own-servers-on-custom-endpoint.md)
 - **2026-10-20** — [List everything downloaded on a Downloads page](2026-10-20-list-everything-downloaded-on-a-downloads-page.md)
-## UI / UX (143)
+## UI / UX (145)
 
+- **2026-12-24** — [Keep desktop window preferences in the main session](2026-12-24-desktop-window-preferences.md)
+- **2026-12-24** — [Share a draft between Chat and Agent before the first send](2026-12-24-share-start-draft.md)
 - **2026-12-21** — [Keep project browsing separate from agent access](2026-12-21-project-folder-browser.md)
 - **2026-12-21** — [Keep chat reading tools scoped to their conversation](2026-12-21-chat-reading-tools.md)
 - **2026-12-21** — [Derive chat results from the active conversation](2026-12-21-chat-results.md)

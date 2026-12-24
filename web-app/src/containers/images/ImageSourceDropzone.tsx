@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react'
-import { IconPhoto, IconPhotoPlus, IconX } from '@tabler/icons-react'
+import { IconPhoto, IconPhotoPlus, IconX } from '@/components/icons/tabler'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'

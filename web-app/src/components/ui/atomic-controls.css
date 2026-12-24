@@ -1,0 +1,770 @@
+.atomic-button { border-radius: var(--radius-action); border-width: 0; box-shadow: none; transition: background-color 150ms, color 150ms, opacity 150ms, scale 180ms cubic-bezier(.2,.8,.2,1); }
+.atomic-button:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
+/* Anchored menus measure their trigger on pointer down. Keep its size stable. */
+.atomic-button:active:not(
+  :disabled, [aria-busy='true'], [data-slot='dropdown-menu-trigger'],
+  [data-slot='drop-drawer-trigger'], [data-slot='popover-trigger']
+) { scale: .97; }
+html[data-reduce-motion] .atomic-button { transition: none; }
+html[data-reduce-motion] .atomic-button:active { scale: none; }
+@media (prefers-reduced-motion: reduce) {
+  .atomic-button { transition: none; }
+  .atomic-button:active:not(:disabled) { scale: none; }
+}
+
+/* Skiper 43 Vercel reference: a black, arrowless spring reveal with keycaps. */
+.atomic-tooltip {
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: #000;
+  color: #fff;
+  box-shadow: none;
+  font-size: var(--text-sm);
+  line-height: max(18px, 1.4em);
+  font-weight: 400;
+  text-wrap: pretty;
+  animation: none;
+}
+.atomic-tooltip-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.atomic-tooltip-shortcut {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+  color: #eee;
+}
+.atomic-tooltip-shortcut kbd {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 3px;
+  border: 1px solid #555;
+  border-radius: 4px;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+}
+.atomic-tooltip-arrow {
+  display: none;
+}
+.atomic-native-tooltip {
+  position: fixed;
+  z-index: 2147483646;
+  pointer-events: none;
+  max-width: calc(100vw - 16px);
+  transform-origin: 14px 0;
+}
+/* Keep Radix's semantic/collision-aware source, but only paint the shared
+   surface. Its DOM identity survives every handoff, including native controls. */
+.atomic-tooltip[data-tooltip-source] {
+  opacity: 0 !important;
+  animation: none !important;
+  pointer-events: none;
+}
+.atomic-tooltip-shared {
+  z-index: 2147483646;
+  box-sizing: border-box;
+  overflow: hidden;
+  contain: layout paint;
+  will-change: transform, opacity;
+  animation: none !important;
+  /* Policy probe for the spring: native reduced-motion overrides this too.
+     CSS must not compete with motion values for geometry. */
+  transition-property: none;
+  transition-duration: 180ms;
+}
+.atomic-tooltip-copy {
+  display: flow-root;
+}
+@media (prefers-reduced-motion: reduce) {
+  .atomic-tooltip,
+  .atomic-tooltip[data-state],
+  .atomic-tooltip-copy {
+    animation: none;
+    transition: none;
+  }
+}
+.atomic-switch {
+  --switch-checked-translate: 14px;
+  --switch-transition: 220ms cubic-bezier(.25,.55,.4,1);
+  width: 38px;
+  height: 20px;
+  padding: 2px;
+  border: 0;
+  background: #e7e7e9;
+  transition: background-color var(--switch-transition);
+}
+.atomic-switch[data-state='checked'] {
+  background: #050505;
+}
+.atomic-switch-thumb {
+  width: 20px;
+  height: 16px;
+  background: #fff;
+  transform: translateX(0);
+  translate: none;
+  transition: transform var(--switch-transition), background-color var(--switch-transition);
+}
+.atomic-switch:dir(rtl) {
+  --switch-checked-translate: -14px;
+}
+.atomic-switch-thumb[data-state='checked'] {
+  transform: translateX(var(--switch-checked-translate));
+}
+.atomic-switch[data-switch-dragging] .atomic-switch-thumb {
+  transform: translateX(var(--switch-drag-translate, 0px));
+  transition: none;
+}
+.atomic-switch[aria-busy='true'] .atomic-switch-thumb {
+  opacity: 0;
+}
+/* Horizontal radio group with a single selected surface. */
+.atomic-segmented-control {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0;
+  isolation: isolate;
+  border-radius: var(--radius-action);
+  padding: 2px;
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+.atomic-segment {
+  display: grid;
+  position: relative;
+  place-items: center;
+  min-width: 0;
+  border-radius: inherit;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--muted-foreground);
+}
+.atomic-segment:is(:hover, [aria-checked='true']) {
+  color: var(--foreground);
+}
+/* One persistent thumb can reverse mid-slide without restarting. */
+.atomic-segmented-control::before {
+  content: '';
+  position: absolute;
+  inset-block: 2px;
+  inset-inline-start: 2px;
+  width: calc(50% - 2px);
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--background);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+.atomic-segmented-control[data-second-selected]::before {
+  transform: translateX(100%);
+}
+.atomic-segmented-control[data-second-selected]:dir(rtl)::before {
+  transform: translateX(-100%);
+}
+.dark .atomic-segmented-control::before {
+  background: color-mix(in srgb, var(--foreground) 21%, var(--home-canvas, var(--background)));
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion]) .atomic-segmented-control::before {
+    transition: transform var(--segment-slide, 210ms cubic-bezier(.2, .92, .32, 1.06));
+  }
+  html:not([data-reduce-motion]) .atomic-segment {
+    transition: color 130ms ease-out;
+  }
+}
+@media (forced-colors: active) {
+  .atomic-segment[aria-checked='true'] { outline: 2px solid Highlight; }
+}
+
+.atomic-radio {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid color-mix(in srgb, var(--foreground) 26%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+.atomic-radio::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+  scale: .55;
+  transition: opacity 150ms ease-out, scale 180ms cubic-bezier(.22,1,.36,1);
+}
+.atomic-radio[data-state='checked'] { background: #050505; border-color: #050505; }
+.dark .atomic-radio[data-state='checked'] { border-color: #8a8a8e; }
+.atomic-radio[data-state='checked']::after { opacity: 1; scale: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .atomic-radio, .atomic-radio::after { transition: none; }
+}
+.atomic-menu-surface {
+  -webkit-backdrop-filter: blur(28px) saturate(1.15);
+  backdrop-filter: blur(28px) saturate(1.15);
+  border-radius: 16px;
+  border: 0;
+  background: rgb(255 255 255 / 97%);
+  color: #202124;
+  box-shadow:
+    0 4px 16px rgb(0 0 0 / 8%),
+    0 1px 3px rgb(0 0 0 / 3%);
+}
+.atomic-menu-surface:is(
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='drop-drawer-content']
+) {
+  padding: 4px;
+}
+.atomic-menu-surface:is([data-slot='context-menu-content'], [data-slot='context-menu-sub-content']) {
+  border: 0;
+}
+.atomic-menu-surface
+  :is(
+    [data-slot='dropdown-menu-item'],
+    [data-slot='dropdown-menu-radio-item'],
+    [data-slot='dropdown-menu-checkbox-item'],
+    [data-slot='dropdown-menu-sub-trigger'],
+    [data-slot='context-menu-item'],
+    [data-slot='context-menu-sub-trigger'],
+    [data-slot='drop-drawer-item'],
+    .atomic-menu-row
+  ) {
+  min-height: 28px;
+  padding-block: 4px;
+  border-radius: var(--radius-menu-row);
+  font-size: var(--text-sm);
+  line-height: max(18px, 1.4em);
+  gap: 8px;
+}
+.atomic-menu-surface:not([data-slot='context-menu-content'], [data-slot='context-menu-sub-content'])
+  :is([role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox'], [data-slot='drop-drawer-item'], .atomic-menu-row) {
+  margin-block: 0;
+}
+.atomic-menu-surface:not([data-slot='context-menu-content'], [data-slot='context-menu-sub-content'])
+  :is([role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox'], [data-slot='drop-drawer-item'], .atomic-menu-row)
+  + :is([role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox'], [data-slot='drop-drawer-item'], .atomic-menu-row) {
+  margin-block-start: 1px;
+}
+.atomic-menu-surface:not(.atomic-menu-callout) > [data-slot='dropdown-menu-radio-group'] {
+  --menu-edge-radius: calc(var(--menu-callout-radius, var(--radius-surface)) - 4px);
+}
+.atomic-menu-surface:not(.atomic-menu-callout)
+  > [data-slot='dropdown-menu-radio-group']:first-child
+  > [data-slot='dropdown-menu-radio-item']:first-child {
+  border-start-start-radius: var(--menu-edge-radius);
+  border-start-end-radius: var(--menu-edge-radius);
+}
+.atomic-menu-surface:not(.atomic-menu-callout)
+  > [data-slot='dropdown-menu-radio-group']:last-child
+  > [data-slot='dropdown-menu-radio-item']:last-child {
+  border-end-start-radius: var(--menu-edge-radius);
+  border-end-end-radius: var(--menu-edge-radius);
+}
+.atomic-menu-surface
+  :is(
+    [data-highlighted],
+    [role='menuitemradio'][data-state='checked'],
+    [role='menuitemcheckbox'][data-state='checked']
+  ) {
+  background: #f3f3f3;
+  color: #202124;
+}
+.atomic-menu-surface :is([data-slot='dropdown-menu-separator'], [data-slot='context-menu-separator'], [data-slot='drop-drawer-separator']) {
+  /* Preserve the accessible grouping without drawing a divider. */
+  margin: 0;
+  height: 4px;
+  background: transparent;
+}
+.atomic-menu-surface [data-slot='dropdown-menu-label'] {
+  font-size: 12px;
+  font-weight: 400;
+  color: #8a8c90;
+}
+
+.dark .atomic-switch {
+  background: #454549;
+}
+.dark .atomic-switch[data-state='checked'] {
+  background: #f1f1f1;
+}
+.dark .atomic-switch-thumb[data-state='checked'] {
+  background: #202024;
+}
+.dark .atomic-menu-surface {
+  background: rgb(37 37 40 / 98%);
+  color: #eeeef0;
+
+  box-shadow:
+    0 4px 16px rgb(0 0 0 / 22%),
+    0 1px 3px rgb(0 0 0 / 10%);
+}
+.dark
+  .atomic-menu-surface
+  :is(
+    [data-highlighted],
+    [role='menuitemradio'][data-state='checked'],
+    [role='menuitemcheckbox'][data-state='checked']
+  ) {
+  background: #36363b;
+  color: #f2f2f4;
+}
+.atomic-menu-surface :is([role='menuitemradio'][aria-checked='true'], [role='menuitemcheckbox'][aria-checked='true'], [data-slot='dropdown-menu-item'][data-icon-selected='true']) {
+  color: var(--menu-selected-foreground, var(--color-blue-600));
+}
+.dark .atomic-menu-surface :is([role='menuitemradio'][aria-checked='true'], [role='menuitemcheckbox'][aria-checked='true'], [data-slot='dropdown-menu-item'][data-icon-selected='true']) {
+  color: var(--menu-selected-foreground, var(--color-blue-300));
+}
+.atomic-menu-surface :is([role='menuitemradio'][aria-checked='true'], [role='menuitemcheckbox'][aria-checked='true'], [data-slot='dropdown-menu-item'][data-icon-selected='true']) :is(svg, .text-muted-foreground) { color: inherit; }
+.atomic-menu-surface :is([role='menuitemradio'][aria-checked='true'], [role='menuitemcheckbox'][aria-checked='true'], [data-slot='dropdown-menu-item'][data-icon-selected='true']) .atomic-menu-checkbox {
+  color: inherit;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  box-shadow: none;
+}
+
+/* Transitions.dev: the box fills as the check stroke draws in. */
+.atomic-checkbox {
+  position: relative;
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.atomic-checkbox > input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.atomic-checkbox-box,
+.atomic-menu-checkbox {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: var(--background);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 14%);
+  color: var(--background);
+  transition:
+    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.atomic-checkbox-box svg,
+.atomic-menu-checkbox svg {
+  width: 12px;
+  height: 12px;
+}
+.atomic-checkbox-box path,
+.atomic-menu-checkbox path {
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.atomic-checkbox-box path,
+.atomic-menu-checkbox-check {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.atomic-checkbox > input:checked + .atomic-checkbox-box,
+[data-slot="dropdown-menu-checkbox-item"]:is(
+    [data-state="checked"],
+    [data-state="indeterminate"]
+  )
+  .atomic-menu-checkbox {
+  background: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--foreground);
+}
+.atomic-checkbox > input:checked + .atomic-checkbox-box path,
+[data-slot="dropdown-menu-checkbox-item"][data-state="checked"]
+  .atomic-menu-checkbox-check {
+  stroke-dashoffset: 0;
+  transition-duration: 350ms;
+}
+.atomic-checkbox > input:focus-visible + .atomic-checkbox-box {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.atomic-checkbox > input:disabled {
+  cursor: not-allowed;
+}
+.atomic-checkbox > input:disabled + .atomic-checkbox-box {
+  opacity: 0.5;
+}
+.atomic-menu-checkbox-mixed {
+  opacity: 0;
+  transition: opacity 150ms;
+}
+[data-slot="dropdown-menu-checkbox-item"][data-state="indeterminate"]
+  .atomic-menu-checkbox-mixed {
+  opacity: 1;
+}
+.dark .atomic-checkbox-box,
+.dark .atomic-menu-checkbox {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 20%);
+}
+
+html[data-pointer-focus] :is(
+  .composer-setting-control,
+  [aria-haspopup='menu'],
+  [aria-haspopup='dialog'],
+  [data-slot='slider-thumb']
+):focus-visible {
+  outline: none;
+  --tw-ring-color: transparent;
+  --tw-ring-offset-color: transparent;
+}
+[data-slot='slider-track'][data-ticked='true'] [data-slot='slider-range']:not([data-disabled]) {
+  background: #0078ed;
+}
+.dark [data-slot='slider-track'][data-ticked='true'] [data-slot='slider-range']:not([data-disabled]) {
+  background: #268ff5;
+}
+[data-slot='slider-tick'][data-filled='true'] { background: rgb(255 255 255 / 48%); }
+.jelly-slider-thumb-face {
+  pointer-events: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+  transition: scale 190ms cubic-bezier(0.2, 0, 0, 1);
+}
+.jelly-slider-value {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + 3px);
+  left: 50%;
+  min-width: 24px;
+  padding: 3px 6px;
+  translate: -50% 0;
+  transform-origin: center bottom;
+  border-radius: 999px;
+  background: #fff;
+  color: #242424;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 16%);
+  pointer-events: none;
+  text-align: center;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1.2;
+}
+@media (hover: hover) {
+  [data-slot='slider-thumb']:not([data-disabled]):hover .jelly-slider-thumb-face { scale: 1.06; }
+}
+[data-slot='slider'][data-slider-pressed] [data-slot='slider-thumb']:not([data-disabled]) .jelly-slider-thumb-face {
+  scale: 1.1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jelly-slider-thumb-face { transition: none; }
+}
+
+/* Keep the popper wrapper still. Only its surface settles around the tip.
+   Transitions reverse in place when a closing menu is reopened. */
+.atomic-menu-motion {
+  --menu-spring: cubic-bezier(.2, 1, .32, 1.16);
+  --menu-exit-duration: 110ms;
+  opacity: .16;
+  transform-origin: var(--radix-popper-transform-origin);
+  transform: scale(.96);
+  transition:
+    transform 250ms var(--menu-spring),
+    opacity 110ms ease-out;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  .atomic-menu-motion {
+    /* Sampled spring: at peak a 400px surface grows by less than 1px. */
+    --menu-spring: linear(0, .5309, .9833, 1.0619, 1.0236, .9992, .9963, 1);
+  }
+}
+.atomic-menu-motion[data-state='open'] {
+  animation: none;
+}
+.atomic-menu-motion[data-state='open'][data-menu-ready='true'] {
+  opacity: 1;
+  transform: none;
+}
+/* A cached placement can be ready on the first style calculation. */
+@starting-style {
+  .atomic-menu-motion[data-state='open'][data-menu-ready='true'] {
+    opacity: .16;
+    transform: scale(.96);
+  }
+}
+.atomic-menu-motion[data-state='closed'] {
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--menu-exit-duration) ease-out,
+    opacity var(--menu-exit-duration) ease-out;
+  /* Radix Presence listens for animationend; this holds the node for exit. */
+  animation: atomic-menu-exit-presence var(--menu-exit-duration);
+}
+@keyframes atomic-menu-exit-presence {
+  from { --menu-exit: 0; }
+  to { --menu-exit: 1; }
+}
+html[data-reduce-motion] .atomic-menu-motion {
+  transform: none;
+  transition: none;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .atomic-menu-motion,
+  .atomic-menu-motion[data-state='closed'] {
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+}
+
+.atomic-menu-surface.atomic-menu-callout {
+  --menu-callout-surface: #fafafa;
+  --menu-callout-border: transparent;
+  --menu-callout-shadow: rgb(0 0 0 / 16%);
+  --menu-callout-radius: var(--radius-popover);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  border-radius: var(--menu-callout-radius);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.atomic-menu-callout:is([data-slot='dropdown-menu-content'], [data-slot='drop-drawer-content']) {
+  --menu-callout-body-inset: 4px;
+}
+.dark .atomic-menu-surface.atomic-menu-callout {
+  --menu-callout-surface: #29292d;
+  --menu-callout-border: transparent;
+  --menu-callout-shadow: rgb(0 0 0 / 39%);
+}
+html[data-reduce-transparency] .atomic-menu-surface.atomic-menu-callout {
+  --menu-callout-surface: var(--solid-menu);
+}
+.atomic-menu-callout-body {
+  --menu-callout-inner-radius: calc(var(--menu-callout-radius) - var(--menu-callout-body-inset, 0px));
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--menu-callout-inner-radius);
+}
+
+.atomic-menu-callout-body > :is([data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-checkbox-item'], [data-slot='dropdown-menu-radio-item'], [data-slot='drop-drawer-item']):first-child {
+  border-start-start-radius: var(--menu-callout-inner-radius);
+  border-start-end-radius: var(--menu-callout-inner-radius);
+}
+.atomic-menu-callout-body > :is([data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-checkbox-item'], [data-slot='dropdown-menu-radio-item'], [data-slot='drop-drawer-item']):last-child {
+  border-end-start-radius: var(--menu-callout-inner-radius);
+  border-end-end-radius: var(--menu-callout-inner-radius);
+}
+.atomic-menu-callout-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: var(--menu-callout-surface);
+  stroke: var(--menu-callout-border);
+  stroke-width: 1px;
+  filter: drop-shadow(0 7px 13px var(--menu-callout-shadow));
+}
+.atomic-menu-callout-anchor { opacity: 0; pointer-events: none; }
+.atomic-status-glyph {
+  overflow: hidden;
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  color: #35ba00;
+  transition: scale 350ms cubic-bezier(0.34, 1.96, 0.94, 1);
+}
+.atomic-status-track,
+.atomic-status-spinner,
+.atomic-status-disc,
+.atomic-status-check {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.atomic-status-track,
+.atomic-status-spinner {
+  border: 1.7px solid rgb(128 128 128 / 18%);
+  border-radius: 50%;
+  transition: opacity 250ms;
+}
+.atomic-status-spinner {
+  border-color: transparent;
+  border-top-color: #7a7a7a;
+  animation: atomic-status-spin 900ms linear infinite;
+}
+.atomic-status-disc {
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  box-shadow:
+    inset 0 0 0 0.5px rgb(0 0 0 / 5%),
+    0 0.5px 2px rgb(0 0 0 / 8%);
+  transition: opacity 350ms cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+.atomic-status-check path {
+  stroke: white;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.atomic-status-glyph[data-state="success"] {
+  scale: 1;
+}
+.atomic-status-glyph[data-state="success"][data-animate="true"] {
+  animation: atomic-status-lift 550ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.atomic-status-glyph[data-state="success"]
+  :is(.atomic-status-track, .atomic-status-spinner) {
+  opacity: 0;
+}
+.atomic-status-glyph[data-state="success"] .atomic-status-spinner {
+  animation-play-state: paused;
+}
+.atomic-status-glyph[data-state="success"] .atomic-status-disc {
+  opacity: 1;
+}
+.atomic-status-glyph[data-state="success"] .atomic-status-check path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 600ms cubic-bezier(0.22, 1, 0.36, 1) 230ms;
+}
+/* A fresh success toast has no previous frame to transition from. */
+.toaster
+  .atomic-status-glyph[data-state="success"][data-animate="true"]
+  .atomic-status-check
+  path {
+  animation: atomic-status-draw 600ms cubic-bezier(0.22, 1, 0.36, 1) 230ms
+    backwards;
+}
+@keyframes atomic-status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes atomic-status-lift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes atomic-status-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atomic-switch,
+  .atomic-switch-thumb,
+  .atomic-checkbox-box,
+  .atomic-checkbox-box path,
+  .atomic-menu-checkbox,
+  .atomic-menu-checkbox path,
+  .atomic-status-glyph,
+  .atomic-status-glyph * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.atomic-menu-surface .atomic-menu-checkbox svg {
+  color: var(--background);
+}
+
+/* The attachment menu owns the shared dropdown geometry. Rich popovers opt in
+   through menu rows rather than shrinking unrelated forms or status cards. */
+.atomic-menu-surface .atomic-menu-row {
+  border: 0; background: transparent; box-shadow: none;
+  color: inherit; transition: background-color 120ms ease-out;
+}
+.atomic-menu-surface .atomic-menu-row:is(:hover, :focus-visible) {
+  background: #f3f3f3; color: #202124; outline: none;
+}
+.dark .atomic-menu-surface .atomic-menu-row:is(:hover, :focus-visible) {
+  background: #36363b; color: #f2f2f4;
+}
+.atomic-menu-surface .atomic-menu-row > svg { width: 16px; height: 16px; flex-shrink: 0; }
+.model-menu-effort-section {
+  --model-effort-inset: 4px;
+  padding: var(--model-effort-inset);
+}
+.model-menu-effort-section > .atomic-menu-row:first-child {
+  border-start-start-radius: calc(var(--menu-callout-inner-radius) - var(--model-effort-inset));
+  border-start-end-radius: calc(var(--menu-callout-inner-radius) - var(--model-effort-inset));
+}
+.model-menu-effort[aria-disabled='true'] { opacity: 1; }
+.model-menu-effort[aria-disabled='true'] > div { flex-wrap: wrap; gap: 4px 6px; }
+.model-menu-effort[aria-disabled='true'] .font-medium { font-weight: 400; }
+
+html[data-reduce-motion] :is(.atomic-button,.atomic-switch,.atomic-switch-thumb,.atomic-checkbox-box,.atomic-checkbox-box path,.atomic-menu-checkbox,.atomic-menu-checkbox path,.atomic-status-glyph, .atomic-status-glyph *) {
+  transition: none;
+  animation: none;
+}
+html[data-reduce-motion] .atomic-button:active { scale: none !important; }
+html[data-reduce-transparency] .atomic-menu-surface:not(.atomic-menu-callout) {
+  backdrop-filter: none;
+  background: var(--background);
+}
+:where(input[type="checkbox"]:not([data-slot]):not([role="switch"])) {
+  accent-color: var(--foreground);
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.agent-picker-dialog > [data-slot='dialog-close'] {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  top: 20px;
+  border-radius: 50%;
+}
+.agent-picker-dialog > [data-slot='dialog-close']:hover {
+  background: var(--muted);
+}

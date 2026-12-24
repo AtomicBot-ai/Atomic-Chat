@@ -1,15 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import {
-  ArrowLeft,
-  ArrowRight,
-  Bot,
-  Check,
-  ChevronDown,
-  CircleHelp,
-  Network,
-  RotateCw,
-  X,
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bot, Check, ChevronDown, Network, RotateCw, X } from '@/components/icons/lucide'
 import { useEffect, useRef, useState } from 'react'
 import { Progress } from '@/components/ui/progress'
 
@@ -34,7 +24,6 @@ import {
 } from '@/hooks/useRemoteAccess'
 import {
   useServerSetup,
-  useSetupDone,
   type SetupGuideEntry,
 } from '@/hooks/useServerSetup'
 import { useServiceHub } from '@/hooks/useServiceHub'
@@ -120,7 +109,6 @@ export function ServerSetupGuide({
   const apiPrefix = useLocalApiServer((state) => state.apiPrefix)
   const apiKey = useLocalApiServer((state) => state.apiKey)
   const installed = useLaunchStore((state) => state.installed)
-  const setupDone = useSetupDone()
   const closeOverviewGuide = useServerSetup((state) => state.closeGuide)
   const closeGuide = onClose ?? closeOverviewGuide
   const embedded = onClose !== undefined
@@ -144,6 +132,17 @@ export function ServerSetupGuide({
   } | null>(null)
   const portChanged = useRef(false)
   const top = useRef<HTMLElement>(null)
+  const previousStep = useRef(step)
+  useEffect(() => {
+    if (step === previousStep.current) return
+    previousStep.current = step
+    if (document.activeElement !== document.body && !top.current?.contains(document.activeElement)) return
+    const heading = top.current?.querySelector('h2')
+    if (!heading) return
+    heading.tabIndex = -1
+    heading.focus({ preventScroll: true })
+    heading.scrollIntoView?.({ block: 'nearest' })
+  }, [step])
 
   // Shown once, it stays through to its success screen; opened from a card
   // further down the page, it comes into view.
@@ -153,7 +152,9 @@ export function ServerSetupGuide({
     } else {
       useServerSetup.getState().holdGuide()
     }
-    top.current?.scrollIntoView?.({ block: embedded ? 'nearest' : 'start' })
+    if (embedded || useServerSetup.getState().guide) {
+      top.current?.scrollIntoView?.({ block: embedded ? 'nearest' : 'start' })
+    }
   }, [embedded])
 
   const agent =
@@ -295,24 +296,18 @@ export function ServerSetupGuide({
       {(step === 'review' || step === 'agent') && (
         <SetupGuideHint path="agents" hint={1} />
       )}
-      <div className="sp-guide-top">
-        <span>
-          <CircleHelp size={16} />
-          {setupDone ? t('api:guide.another') : t('api:guide.tagline')}
-        </span>
-        <ServerButton
-          aria-label={t('api:guide.close')}
-          disabled={embedded && step === 'preparing'}
-          onClick={closeGuide}
-        >
-          <X size={16} />
-        </ServerButton>
-      </div>
+      <ServerButton
+        className="sp-guide-close"
+        aria-label={t('api:guide.close')}
+        disabled={embedded && step === 'preparing'}
+        onClick={closeGuide}
+      >
+        <X size={16} />
+      </ServerButton>
 
       {step === 'choose' && (
         <>
           <h2>{t('api:guide.chooseTitle')}</h2>
-          <p>{t('api:guide.chooseBody')}</p>
           <div className="sp-choice-grid">
             <button
               type="button"
@@ -341,15 +336,11 @@ export function ServerSetupGuide({
               <ArrowRight className="sp-choice-arrow" size={18} />
             </button>
           </div>
-          <button type="button" className="sp-link" onClick={closeGuide}>
-            {t('api:guide.myself')}
-          </button>
         </>
       )}
 
       {step === 'agent' && (
         <>
-          <div className="sp-step">{t('api:guide.stepTool')}</div>
           <h2>{t('api:guide.agentTitle')}</h2>
           <p>{t('api:guide.agentBody')}</p>
           <div className="sp-agent-choices">
@@ -399,7 +390,6 @@ export function ServerSetupGuide({
 
       {step === 'endpoint' && (
         <>
-          <div className="sp-step">{t('api:guide.stepEndpoint')}</div>
           <h2>{t('api:guide.endpointTitle')}</h2>
           <p>{t('api:guide.endpointBody')}</p>
           <div className="sp-fields">
@@ -433,7 +423,6 @@ export function ServerSetupGuide({
 
       {step === 'review' && (
         <>
-          <div className="sp-step">{t('api:guide.stepReview')}</div>
           <h2>
             {path === 'agent'
               ? t('api:guide.reviewAgentTitle', { name: agent.name })
@@ -504,7 +493,6 @@ export function ServerSetupGuide({
 
       {(step === 'preparing' || step === 'error') && (
         <>
-          <div className="sp-step">{t('api:guide.stepPreparing')}</div>
           <h2>
             {step === 'error'
               ? t('api:guide.errorTitle')

@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import '@/styles/swiss.css'
+import { useEffect, useLayoutEffect } from 'react'
 import { useInterfaceSettings } from '@/hooks/useInterfaceSettings'
 import { useTheme } from '@/hooks/useTheme'
 import { ACCENT_COLORS } from '@/hooks/useInterfaceSettings'
@@ -8,16 +9,35 @@ import { ACCENT_COLORS } from '@/hooks/useInterfaceSettings'
  * This component should be mounted at the root level of the application
  */
 export function InterfaceProvider() {
-  const { fontSize, accentColor, reduceMotion, reduceTransparency } =
-    useInterfaceSettings()
+  const {
+    fontSize,
+    accentColor,
+    reduceMotion,
+    reduceTransparency,
+    fontFamily,
+    swissAlternateA,
+    swissAlternateAsterisk,
+  } = useInterfaceSettings()
   const { isDark } = useTheme()
+
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    const swiss = fontFamily === 'swiss'
+    root.toggleAttribute('data-swiss-font', swiss)
+    root.toggleAttribute('data-swiss-alternate-a', swiss && swissAlternateA)
+    root.toggleAttribute(
+      'data-swiss-alternate-asterisk',
+      swiss && swissAlternateAsterisk,
+    )
+    window.dispatchEvent(new Event('atomic:layout-change'))
+  }, [fontFamily, swissAlternateA, swissAlternateAsterisk])
 
   // Apply interface settings on mount and when they change
   useEffect(() => {
     document.documentElement.toggleAttribute('data-reduce-motion', reduceMotion)
     document.documentElement.toggleAttribute(
       'data-reduce-transparency',
-      reduceTransparency
+      reduceTransparency,
     )
   }, [reduceMotion, reduceTransparency])
 

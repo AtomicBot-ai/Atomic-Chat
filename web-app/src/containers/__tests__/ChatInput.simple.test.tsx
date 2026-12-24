@@ -27,6 +27,7 @@ import {
 import { useModelLoad } from '@/hooks/useModelLoad'
 import { modelStopKey, useAppState } from '@/hooks/useAppState'
 import { usePrompt } from '@/hooks/usePrompt'
+import { usePackageSelection, usePiPackages } from '@/stores/pi-packages'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { useThreads } from '@/hooks/useThreads'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
@@ -92,6 +93,7 @@ vi.mock('@/stores/chat-session-store', () => ({
 
 vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({ navigate: mocks.navigate }),
+  useNavigate: () => mocks.navigate,
 }))
 
 vi.mock('@/i18n/react-i18next-compat', () => ({
@@ -243,6 +245,11 @@ vi.mock('@/containers/dialogs/VisionModelDialog', () => ({
 // Stubbed to a marker that also hands the composer's callbacks back to the
 // test: the widget's own suite covers its branches, and its real body fetches
 // the recommended model's card from Hugging Face.
+vi.mock('@/containers/hub/AgentModels', () => ({
+  default: ({ onChat }: { onChat?: () => void }) =>
+    <button onClick={onChat}>Continue in Chat</button>,
+}))
+
 vi.mock('@/containers/ReplyModelGate', () => ({
   ReplyModelGate: (props: {
     open: boolean
@@ -425,7 +432,75 @@ describe('ChatInput', () => {
     })
   })
 
+  it('keeps an incompatible Agent draft out of the ordinary reply gate and allows switching to Chat', async () => {
+    const submit = vi.fn()
+    render(<ChatInput startView="new" mode="agent" composerKey="pi-agent-home" onSubmit={submit} />)
+    const input = screen.getByTestId('chat-input')
+    fireEvent.change(input, { target: { value: 'Compare files' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    const chat = await screen.findByText('Continue in Chat')
+    expect(submit).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('reply-model-gate')).toBeNull()
+    expect(input).toHaveValue('Compare files')
+    fireEvent.click(chat)
+    expect(mocks.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/' }))
+    expect(input).toHaveValue('Compare files')
+  })
+
+  it('keeps the original package command and its arguments when selected with Tab', async () => {
+    selectToolCapableModel()
+    const onSubmit = vi.fn()
+    const inventory = usePiPackages.getState()
+    const selection = usePackageSelection.getState()
+    usePiPackages.setState({
+      loaded: true,
+      installed: [
+        {
+          id: 'notes',
+          name: '@example/notes',
+          directory: 'notes',
+          version: '1',
+          description: 'Read notes',
+          extensions: false,
+          themes: false,
+          prompts: [],
+          skills: ['skills/read-notes/SKILL.md'],
+        },
+      ],
+    })
+    usePackageSelection.setState({ installedIds: ['notes'] })
+    const view = render(
+      <ChatInput mode="agent" threadId="shown-task" onSubmit={onSubmit} />
+    )
+    try {
+      const input = screen.getByTestId('chat-input')
+      fireEvent.change(input, {
+        target: { value: '/read yesterday', selectionStart: 5 },
+      })
+      expect(screen.getByRole('option')).toHaveTextContent('@example/notes')
+      fireEvent.keyDown(input, { key: 'Tab' })
+      expect(input).toHaveValue('/skill:read-notes yesterday')
+      expect(
+        screen.getByRole('button', { name: 'common:taskTools.removeSkill' })
+      ).toBeVisible()
+      fireEvent.keyDown(input, { key: 'Enter' })
+      await waitFor(() =>
+        expect(onSubmit).toHaveBeenCalledWith(
+          '/skill:read-notes yesterday',
+          undefined,
+          undefined
+        )
+      )
+      expect(input).toHaveValue('')
+    } finally {
+      view.unmount()
+      usePiPackages.setState(inventory)
+      usePackageSelection.setState(selection)
+    }
+  })
+
   it('submits a typed /clone as ordinary text in an agent task', async () => {
+    selectToolCapableModel()
     const onSubmit = vi.fn()
     render(<ChatInput mode="agent" threadId="shown-task" onSubmit={onSubmit} />)
     const input = screen.getByTestId('chat-input')
@@ -791,11 +866,13 @@ describe('ChatInput', () => {
     fireEvent.change(input, {
       target: { value: 'prefix /pd suffix', selectionStart: 10 },
     })
-    fireEvent.click(screen.getByRole('option', { name: 'pdf' }))
+    fireEvent.click(screen.getByRole('option', { name: /\/pdf/ }))
 
     expect(input).toHaveValue('prefix /pdf suffix')
     expect(input.selectionStart).toBe(11)
-    expect(screen.queryByTestId('agent-skill-inline-token')).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'common:taskTools.removeSkill' })
+    ).toBeVisible()
 
     fireEvent.click(
       document.querySelector('[data-test-id="send-message-button"]')!
@@ -807,6 +884,54 @@ describe('ChatInput', () => {
       'pdf'
     )
     await waitFor(() => expect(input).toHaveValue(''))
+  })
+
+  it('navigates slash suggestions, dismisses without sending and removes just the selected command', async () => {
+    mocks.agentSkills = [
+      {
+        name: 'audio-transcribe',
+        description: 'Transcribe speech',
+        version: '1.0.0',
+        requiresTools: [],
+        requiresScripts: [],
+        dangerous: false,
+        platforms: null,
+        enabled: true,
+        compatible: true,
+        reserved: true,
+        unavailableReasons: [],
+        error: null,
+      },
+    ]
+    mocks.agentSkills.push({ ...mocks.agentSkills[0], name: 'audio-edit' })
+    const onSubmit = vi.fn()
+    render(<ChatInput onSubmit={onSubmit} />)
+    const input = screen.getByTestId('chat-input') as HTMLTextAreaElement
+
+    const edit = () =>
+      fireEvent.change(input, {
+        target: { value: 'before /aud after', selectionStart: 11 },
+      })
+    edit()
+    expect(screen.getAllByRole('option')).toHaveLength(2)
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(input).toHaveValue('before /aud after')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    fireEvent.click(input)
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    expect(screen.getAllByRole('option')[1]).toHaveAttribute(
+      'aria-selected',
+      'true'
+    )
+    fireEvent.keyDown(input, { key: 'ArrowUp' })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(input).toHaveValue('before /audio-transcribe after')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'common:taskTools.removeSkill' })
+    )
+    expect(input).toHaveValue('before after')
+    expect(input).toHaveFocus()
   })
 
   it('opens the reply-model widget instead of sending when none is selected', async () => {
@@ -1791,7 +1916,7 @@ describe('ChatInput', () => {
     })
   }
 
-  it('shows the Plugins button beside web search when a custom endpoint is selected', () => {
+  it('shows the Tools button beside web search when a custom endpoint is selected', () => {
     // Same standing as the globe: always on the toolbar, and each
     // connector's on/off switch lives inside its dropdown. No store flag is
     // left that could hide it.
@@ -1804,7 +1929,7 @@ describe('ChatInput', () => {
 
     const { unmount } = render(<ChatInput />)
 
-    const plugins = screen.getByRole('button', { name: 'plugins' })
+    const plugins = screen.getByRole('button', { name: 'common:tools' })
     // The button is the menu's trigger itself, so a key opens it too.
     expect(plugins).toHaveAttribute('data-test-id', 'connectors-dropdown')
     const globe = screen.getByLabelText(
@@ -1852,6 +1977,148 @@ describe('ChatInput', () => {
     })
     return open
   }
+
+  it('recovers a legacy Agent draft only when the shared project draft is empty', () => {
+    const drafts = usePrompt.getState()
+    const legacy = 'pi-agent-project:migrating'
+    const shared = 'project:migrating'
+    drafts.setDraft(legacy, 'Parked task')
+    drafts.setDraft(shared, 'Current text')
+    const editor = (
+      <ChatInput
+        startView="new"
+        mode="agent"
+        projectId="migrating"
+        composerKey={legacy}
+      />
+    )
+    const view = render(editor)
+    expect(screen.getByTestId('chat-input')).toHaveValue('Current text')
+    view.unmount()
+    drafts.clearDraft(shared)
+    const recovered = render(editor)
+    expect(screen.getByTestId('chat-input')).toHaveValue('Parked task')
+    expect(usePrompt.getState().getDraft(legacy)).toBe('')
+    recovered.unmount()
+    drafts.clearDraft(shared)
+  })
+
+  it('keeps unsent text, selection and files across start routes without granting access', async () => {
+    const open = seedPicker(['/Users/me/notes.txt', '/Users/me/spec.pdf'])
+    const submit = vi.fn()
+    const chat = <ChatInput key="chat" startView="new" initialMessage />
+    const view = render(chat)
+    const input = screen.getByTestId('chat-input') as HTMLTextAreaElement
+    fireEvent.change(input, { target: { value: 'Read my notes' } })
+    fireEvent.click(screen.getByTestId('composer-attach'))
+    await screen.findByText('notes.txt')
+    input.setSelectionRange(5, 7, 'backward')
+    fireEvent.click(screen.getByRole('radio', { name: 'chat:pi.agent' }))
+    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/agent' })
+    view.rerender(
+      <ChatInput
+        key="agent"
+        startView="new"
+        mode="agent"
+        composerKey="pi-agent-home"
+        onSubmit={submit}
+      />
+    )
+    const task = screen.getByTestId('chat-input') as HTMLTextAreaElement
+    expect(task).toHaveFocus()
+    expect(task).toHaveValue('Read my notes')
+    expect([
+      task.selectionStart,
+      task.selectionEnd,
+      task.selectionDirection,
+    ]).toEqual([5, 7, 'backward'])
+    expect(screen.getByText('notes.txt')).toBeInTheDocument()
+    expect(
+      screen.getByText('chat:pi.unsupportedDraftFiles')
+    ).toBeInTheDocument()
+    expect(open).toHaveBeenCalledTimes(1)
+    expect(useAgentMode.getState().workspaces['pi-agent-home']).toBeUndefined()
+    fireEvent.keyDown(task, { key: 'Enter' })
+    expect(submit).not.toHaveBeenCalled()
+    fireEvent.change(task, { target: { value: 'Read my notes again' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'chat:pi.chat' }))
+    expect(mocks.navigate).toHaveBeenLastCalledWith({ to: '/' })
+    view.rerender(chat)
+    expect(screen.getByTestId('chat-input')).toHaveValue('Read my notes again')
+    expect(screen.getByText('notes.txt')).toBeInTheDocument()
+    view.rerender(
+      <ChatInput
+        key="other"
+        startView="project"
+        initialMessage
+        projectId="separate"
+      />
+    )
+    expect(screen.getByTestId('chat-input')).toHaveValue('')
+    expect(screen.queryByText('notes.txt')).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'chat:pi.agent' }))
+    expect(mocks.navigate).toHaveBeenLastCalledWith({
+      to: '/project/$projectId',
+      params: { projectId: 'separate' },
+      search: { mode: 'agent' },
+    })
+    view.unmount()
+  })
+
+  it('keeps the original draft and text file on a failed task creation, clearing both after a retry', async () => {
+    selectToolCapableModel()
+    seedPicker(['/Users/me/notes.txt'])
+    const submit = vi
+      .fn()
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(undefined)
+    const read = vi.spyOn(fileBytes, 'readFileBytes').mockResolvedValue({
+      bytes: new TextEncoder().encode('Notes'),
+      size: 5,
+    })
+    try {
+      const view = render(
+        <ChatInput key="chat" startView="new" initialMessage />
+      )
+      fireEvent.change(screen.getByTestId('chat-input'), {
+        target: { value: 'Summarize' },
+      })
+      fireEvent.click(screen.getByTestId('composer-attach'))
+      await screen.findByText('notes.txt')
+      view.rerender(
+        <ChatInput
+          key="agent"
+          startView="new"
+          mode="agent"
+          composerKey="pi-agent-home"
+          onSubmit={submit}
+        />
+      )
+      const task = screen.getByTestId('chat-input')
+      expect(read).not.toHaveBeenCalled()
+      fireEvent.keyDown(task, { key: 'Enter' })
+      await waitFor(() =>
+        expect(submit).toHaveBeenCalledWith(
+          'Summarize',
+          [
+            expect.objectContaining({
+              name: 'notes.txt',
+              inlineContent: 'Notes',
+            }),
+          ],
+          undefined
+        )
+      )
+      expect(task).toHaveValue('Summarize')
+      expect(screen.getByText('notes.txt')).toBeInTheDocument()
+      fireEvent.keyDown(task, { key: 'Enter' })
+      await waitFor(() => expect(submit).toHaveBeenCalledTimes(2))
+      expect(task).toHaveValue('')
+      expect(screen.queryByText('notes.txt')).toBeNull()
+    } finally {
+      read.mockRestore()
+    }
+  })
 
   it('offers every supported type in one picker and routes the pick like a drop', async () => {
     const open = seedPicker([

@@ -1,5 +1,5 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
-import { CircleAlert, TriangleAlert, X } from 'lucide-react'
+import { CircleAlert, TriangleAlert, X } from '@/components/icons/lucide'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 

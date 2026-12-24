@@ -22,15 +22,35 @@ vi.mock('@/lib/platform/const', () => ({
 }))
 
 describe('settings discovery', () => {
-  it.each(['Import chat history', 'Codex', 'Claude Code', 'импорт'])(
-    'finds %s under Conversations',
-    (query) => {
-      expect(searchSettings(query, i18n.t)[0]?.entry).toMatchObject({
-        path: '/settings/chat-history',
-        group: 'conversation',
+  it.each([
+    'Import chats',
+    'Chat history',
+    'Import chat history',
+    'Codex',
+    'Claude Code',
+    'Импорт чатов',
+    'История чатов',
+  ])('finds %s under Conversations', (query) => {
+    expect(searchSettings(query, i18n.t)[0]).toMatchObject({
+      title: 'Import chats',
+      entry: { path: '/settings/chat-history', group: 'conversation' },
+    })
+  })
+  it.each([
+    ['ru', 'История чатов', 'Импорт чатов'],
+    ['fr', 'Historique des discussions', 'Importer des discussions'],
+  ])('keeps the previous label searchable in %s', (language, query, title) => {
+    const previous = i18n.language
+    try {
+      i18n.changeLanguage(language)
+      expect(searchSettings(query, i18n.t)[0]).toMatchObject({
+        title,
+        entry: { path: '/settings/chat-history' },
       })
+    } finally {
+      i18n.changeLanguage(previous)
     }
-  )
+  })
   it('searches actual preferences rather than only category labels', () => {
     const results = searchSettings('Font Size', i18n.t)
     expect(
@@ -64,7 +84,7 @@ describe('settings discovery', () => {
     ['/settings/local-api-server', 'server'],
     ['/settings/remote-lan', 'server'],
     ['/settings/https-proxy', 'server'],
-    ['/system-monitor', 'chat'],
+    ['/system-monitor', 'settings'],
   ])('keeps the original entry point for %s', (path, section) => {
     expect(navigationSection(path)).toBe(section)
     const destination = settingsDestination(path)
@@ -93,6 +113,7 @@ describe('settings discovery', () => {
     for (const path of [
       '/settings/general',
       '/settings/assistant',
+      '/settings/extensions',
       '/settings/privacy',
       '/settings/https-proxy',
       '/connectors',

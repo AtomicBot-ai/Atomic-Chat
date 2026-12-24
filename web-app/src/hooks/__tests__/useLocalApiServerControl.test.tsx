@@ -61,6 +61,29 @@ vi.mock('@/utils/activeModelsSync', () => ({
 
 import { useLocalApiServerControl } from '../useLocalApiServerControl'
 
+describe('refreshing the Server tab', () => {
+  const getServerStatus = vi.fn()
+  beforeEach(() => {
+    useAppState.getState().setServerStatus('running')
+    initializeServiceHubStore(
+      createMockServiceHub({ app: { getServerStatus } as never })
+    )
+  })
+
+  it('clears a stale running status when the listener is down', async () => {
+    getServerStatus.mockResolvedValueOnce(false)
+    const { result } = renderHook(() => useLocalApiServerControl())
+    await waitFor(() => expect(result.current.status).toBe('stopped'))
+  })
+
+  it('ignores a running reply that arrives after a stop', async () => {
+    getServerStatus.mockResolvedValueOnce(true)
+    const { result } = renderHook(() => useLocalApiServerControl())
+    await act(async () => useAppState.getState().setServerStatus('stopped'))
+    expect(result.current.status).toBe('stopped')
+  })
+})
+
 /** The port the core actually bound, as the store learns it while the server starts. */
 function bindsPort(port: number): void {
   setRunning.mockImplementation(async () => {

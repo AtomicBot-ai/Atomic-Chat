@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import type { CatalogModel } from '@/services/models/types'
 import { atomicModelCatalogBaseline } from '@janhq/core'
 import {
@@ -141,6 +141,38 @@ it('prefers the two AtomicChat Q8 builds and keeps other documented PolyStrata s
   expect(cards.get('hob-forge/kolibri-1-gguf')?.num_quants).toBe(3)
   expect(cards.get('unsloth/deepseek-v4-flash-0731-gguf')?.num_quants).toBe(1)
 })
+
+it.each(['macos', 'windows', 'linux'])(
+  'filters Nano in Atomic Engine independently of the general GGUF catalog on %s',
+  (os) => {
+    vi.stubGlobal('IS_MACOS', os === 'macos')
+    vi.stubGlobal('IS_WINDOWS', os === 'windows')
+    vi.stubGlobal('IS_LINUX', os === 'linux')
+    try {
+      const catalog = structuredClone(atomicModelCatalogBaseline())
+      const repo = 'AtomicChat/NemoChonk-Nano-95B-A7B-GGUF'
+      const model = 'chat:' + repo
+      const path = 'NemoChonk-Nano-95B-A7B-Preview-IQ2_M.gguf'
+      catalog.models[model] = {
+        kind: 'chat',
+        format: 'gguf',
+        definition: { model_name: repo, revision: 'a'.repeat(40) },
+        files: [{ path, size: 34709497440 }],
+        variants: { default: {}, 'atomic-engine': { runtime: 'nemochonk', files: [path] } },
+      }
+      catalog.collections['atomic-engine-models'].entries!.push({ model, variant: 'atomic-engine' })
+      catalog.collections['atomic-engine-discovery'].entries!.push({ model, variant: 'default' })
+
+      expect(atomicEngineCards(catalog).has(repo.toLowerCase())).toBe(os !== 'macos')
+      const cards = atomicEngineDiscoveryCards(catalog)
+      expect(cards.has(repo.toLowerCase())).toBe(os !== 'macos')
+      expect(cards.has('atomicchat/qwen4-35b-a3b-gguf')).toBe(true)
+      expect(catalogChatModel(repo, catalog)?.quants).toHaveLength(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  }
+)
 
 it('uses SSD streaming only for a Maya catalog selection and keeps the full shard size', () => {
   const repo = 'AtomicChat/Example-GGUF'

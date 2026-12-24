@@ -133,6 +133,7 @@ describe('Dialog Components', () => {
     await user.click(screen.getByText('Open Dialog'))
 
     const dialogContent = screen.getByRole('dialog')
+    expect(dialogContent).not.toHaveClass('border')
     expect(dialogContent).toHaveClass(
       'bg-background',
       'max-h-[85vh]',
@@ -148,7 +149,6 @@ describe('Dialog Components', () => {
       'translate-y-[-50%]',
       'gap-4',
       'rounded-lg',
-      'border',
       'p-6',
       'shadow-lg',
       'duration-200',

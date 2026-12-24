@@ -10,7 +10,7 @@ import {
   IconBulb,
   IconWorld,
   IconCodeCircle2,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { Fragment, memo } from 'react'
 
 interface CapabilitiesProps {

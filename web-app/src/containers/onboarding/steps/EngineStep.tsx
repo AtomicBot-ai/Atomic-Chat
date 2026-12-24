@@ -1,3 +1,4 @@
+import { SetupChoices } from './SetupChoices'
 import { useEffect, useRef, useState } from 'react'
 import { ExtensionManager } from '@/lib/extension'
 import type { OptimalBackendCacheRecord } from '@/hooks/useBackendUpdater'
@@ -212,17 +213,17 @@ export function EngineStep({
           : t('onboarding:engine.forDevice')}
       </p>
       <div className="ob-model-catalog">
-        <div
-          className="ob-model-list"
+        <SetupChoices
           role="group"
           aria-label={t('onboarding:engine.title')}
         >
-          {shownRows.map((row) => (
+          {shownRows.map((row, index) => (
             <button
               key={row.description}
               type="button"
               className="ob-model"
               aria-pressed={selected?.description === row.description}
+              tabIndex={(selected ? selected.description === row.description : index === 0) ? 0 : -1}
               disabled={installing}
               onClick={() => {
                 useOnboardingStore.setState({ selectedEngine: row.description })
@@ -283,7 +284,7 @@ export function EngineStep({
               <i className="ob-radio" aria-hidden />
             </button>
           ))}
-        </div>
+        </SetupChoices>
         {!shownRows.length && (
           <p role="status" className="ob-note">
             {t(

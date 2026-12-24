@@ -1,4 +1,5 @@
 import { Components } from 'react-markdown'
+import type { agentFileLinks } from '@/lib/pi/file-links'
 import {
   isValidElement,
   memo,
@@ -46,6 +47,7 @@ interface MarkdownProps {
   enableHtmlPreview?: boolean
   allowRawHtml?: boolean
   taskScope?: TaskScope
+  fileLinks?: ReturnType<typeof agentFileLinks>
 }
 
 const HTML_LANGUAGES = new Set(['html', 'htm'])
@@ -303,7 +305,12 @@ function RenderMarkdownComponent({
   enableHtmlPreview,
   allowRawHtml,
   taskScope,
+  fileLinks,
 }: MarkdownProps) {
+  const remarkPlugins = useMemo(
+    () => (fileLinks ? [...REMARK_PLUGINS, fileLinks] : REMARK_PLUGINS),
+    [fileLinks]
+  )
   const tasks = !!taskScope && !allowRawHtml
   const rehypePlugins = allowRawHtml
     ? REHYPE_PLUGINS_WITH_RAW_HTML
@@ -508,7 +515,7 @@ function RenderMarkdownComponent({
               'size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
               className
             )}
-            remarkPlugins={REMARK_PLUGINS}
+            remarkPlugins={remarkPlugins}
             rehypePlugins={rehypePlugins}
             components={renderers}
             BlockComponent={tasks ? ChatTaskMarkdownBlock : undefined}
@@ -528,6 +535,7 @@ export const RenderMarkdown = memo(
   (prevProps, nextProps) =>
     prevProps.taskScope?.threadId === nextProps.taskScope?.threadId &&
     prevProps.taskScope?.part === nextProps.taskScope?.part &&
+    prevProps.fileLinks === nextProps.fileLinks &&
     prevProps.content === nextProps.content &&
     prevProps.components === nextProps.components &&
     prevProps.enableHtmlPreview === nextProps.enableHtmlPreview &&

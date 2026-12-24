@@ -142,7 +142,7 @@ function seed() {
     providers: [
       provider('llamacpp-upstream', [
         // A two-digit GB size.
-        { id: LONG_ID, sizeBytes: 48.7 * GB },
+        { id: LONG_ID, sizeBytes: 48.7 * GB, capabilities: ['tools'] },
         { id: 'unsloth/Qwen3.5-4B-Q4_K_M', sizeBytes: 2.5 * GB },
         // The same model and quant from another owner.
         { id: 'bartowski/Qwen3.5-4B-Q4_K_M', sizeBytes: 2.5 * GB },
@@ -377,6 +377,7 @@ describe.each(['light', 'dark'] as const)('Downloads, %s theme', (theme) => {
       expectOneLine(longName)
       const longRow = rows.find((row) => row.contains(longName)) as HTMLElement
       expectTextShown(longRow, 'Q4_K_XL')
+      expectFits(within(longRow).getByRole('button', { name: 'Use in Agent' }), longRow)
       expectOneLine(within(longRow).getByText('48.7 GB'))
       expectFits(
         within(longRow).getByRole('button', { name: /^Remove / }),
@@ -392,13 +393,16 @@ describe.each(['light', 'dark'] as const)('Downloads, %s theme', (theme) => {
       expectOneLine(percent)
       expectTextShown(percent.closest('tr')!, '18.60 / 18.60 GB')
       for (const label of ['Pause download', 'Resume download']) {
-        const button = screen.getByRole('button', { name: label })
-        const cell = button.closest('td')!
-        expectFits(button, cell)
-        expectFits(
-          within(cell).getByRole('button', { name: 'Cancel download' }),
-          cell
-        )
+        const buttons = screen.getAllByRole('button', { name: label })
+        expect(buttons).toHaveLength(label === 'Pause download' ? 2 : 1)
+        for (const button of buttons) {
+          const cell = button.closest('td')!
+          expectFits(button, cell)
+          expectFits(
+            within(cell).getByRole('button', { name: 'Cancel download' }),
+            cell
+          )
+        }
       }
 
       // A build the core keeps says why on its detail line, on one line.

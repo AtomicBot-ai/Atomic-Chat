@@ -18,7 +18,7 @@ import {
   Mic,
   Refresh,
 } from '@/components/icons/providers'
-import { MonitorOff, Rocket } from 'lucide-react'
+import { MonitorOff, Rocket } from '@/components/icons/lucide'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -38,6 +38,9 @@ import { VoiceSettingsPanel } from '@/containers/VoiceSettingsPanel'
 import { AudioEngineNotice } from '@/containers/audios/AudioEngineNotice'
 import { EngineDetail } from '@/containers/engines/EngineDetail'
 import { MediaSettingsPanel } from '@/containers/images/MediaSettingsPanel'
+import { useDownloadStore } from '@/hooks/useDownloadStore'
+import { downloadStageLabel } from '@/lib/downloadFormat'
+import { engineUpdateTaskId } from '@/services/engines/update'
 import { useBackendUpdater } from '@/hooks/useBackendUpdater'
 import { installEngineUpdate } from '@/hooks/useEngineUpdate'
 import {
@@ -284,6 +287,7 @@ function AudioEnginePanel() {
  */
 function EngineRow({
   testId,
+  taskId,
   icon,
   name,
   description,
@@ -294,6 +298,7 @@ function EngineRow({
   children,
 }: {
   testId: string
+  taskId?: string
   icon: ReactNode
   name: string
   description: string
@@ -314,7 +319,8 @@ function EngineRow({
   const [open, setOpen] = useState(reveal !== undefined)
   const panelId = useId()
   const rowRef = useRef<HTMLLIElement>(null)
-  const updating = status === 'updating'
+  const transfer = useDownloadStore((s) => taskId ? s.downloads[taskId] : undefined)
+  const updating = status === 'updating' || !!transfer
 
   useEffect(() => {
     if (reveal === undefined) return
@@ -340,20 +346,22 @@ function EngineRow({
             {description}
           </span>
         </button>
-        {status && <StatusLabel status={status} />}
-        {onUpdate && (status === 'available' || updating) && (
+        {updating ? (
+          <span role="status" data-status="updating" className="text-xs tabular-nums text-muted-foreground">
+            {downloadStageLabel(t, transfer?.stage) ?? [
+              t('common:downloading'),
+              transfer && transfer.total > 0 && Math.round(transfer.progress * 100) + '%',
+            ].filter(Boolean).join(' · ')}
+          </span>
+        ) : status && <StatusLabel status={status} />}
+        {onUpdate && status === 'available' && !updating && (
           <Button
             size="sm"
             variant="outline"
-            disabled={updating}
             aria-label={t('providers:overview.updateEngine', { name })}
             onClick={onUpdate}
           >
-            {updating ? (
-              <RefreshCircle size={14} className="animate-spin" />
-            ) : (
-              <Download size={14} />
-            )}
+            <Download size={14} />
             <span>{t('providers:overview.update')}</span>
           </Button>
         )}
@@ -476,6 +484,12 @@ export function InferenceEnginesOverview({
     }
   }
 
+  const updateTask = (engine: string) => {
+    const versionsForEngine = versions[engine as EngineId]
+    const offer = versionsForEngine && engineUpdateOfferFrom(versionsForEngine)
+    return offer ? engineUpdateTaskId(offer.provider, offer.targetVersion) : undefined
+  }
+
   const onUpdate = (engine: string) => {
     const entry = versions[engine as EngineId]
     const offer = entry ? engineUpdateOfferFrom(entry) : null
@@ -584,6 +598,7 @@ export function InferenceEnginesOverview({
                   build && t('providers:overview.build', { version: build }),
                   !provider.active && t('providers:overview.status.disabled'),
                 ])}
+                taskId={updateTask(provider.provider)}
                 status={statusOf(provider.provider)}
                 onUpdate={onUpdate(provider.provider)}
                 reveal={
@@ -645,6 +660,7 @@ export function InferenceEnginesOverview({
                 audioBuild &&
                   t('providers:overview.build', { version: audioBuild }),
               ])}
+              taskId={updateTask(AUDIO_ENGINE)}
               status={statusOf(AUDIO_ENGINE)}
               onUpdate={onUpdate(AUDIO_ENGINE)}
             >

@@ -3,6 +3,10 @@ import { page } from '@vitest/browser/context'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CSSProperties } from 'react'
 
+import ConversationHeader from '@/components/ConversationHeader'
+import { ConversationTabs } from '@/containers/ConversationTabs'
+import { useThreads } from '@/hooks/useThreads'
+import { useConversationLayout } from '@/stores/conversation-layout-store'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { useChatMode } from '@/lib/pi/navigation'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
@@ -134,7 +138,7 @@ const RAIL = NAVIGATION_RAIL_WIDTH
 /** The sidebar's minimum width (14.5rem). */
 const MIN_SIDEBAR = 232
 
-function Shell() {
+function Shell({ children }: { children?: React.ReactNode }) {
   return withTranslations(
     <SidebarProvider
       className="app-shell"
@@ -149,7 +153,9 @@ function Shell() {
     >
       <LeftSidebar />
       <SidebarInset>
-        <div className="h-svh" data-testid="page" />
+        <div className="h-svh" data-testid="page">
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   )
@@ -264,10 +270,10 @@ describe.each(['light', 'dark'] as const)(
             height: 18,
           })
           expect(link.getBoundingClientRect()).toMatchObject({
-            left: 8,
-            top: 6 + 40 * index,
-            width: 36,
-            height: 36,
+            left: 10,
+            top: 6 + 36 * index,
+            width: 32,
+            height: 32,
           })
         }
         if (pathname === '/') {
@@ -287,6 +293,7 @@ describe.each(['light', 'dark'] as const)(
           })
           const logo = screen.getByRole('img', { name: 'Atomic Chat' })
           const brandBox = logo.getBoundingClientRect()
+          expect(brandBox.width).toBe(142)
           expect(brandBox.left).toBe(RAIL + 16)
           expect(brandBox.top + brandBox.height / 2).toBeCloseTo(64, 1)
           const actions = document.querySelectorAll(
@@ -295,10 +302,10 @@ describe.each(['light', 'dark'] as const)(
           expect(actions.length).toBeGreaterThan(1)
           for (const [index, action] of actions.entries()) {
             const icon = action.querySelector('svg')!.getBoundingClientRect()
-            expect(icon.left + icon.width / 2).toBe(RAIL + 26)
+            expect(icon.left + icon.width / 2).toBe(RAIL + 25)
             expect(
               action.querySelector('span')!.getBoundingClientRect().left
-            ).toBe(RAIL + 46)
+            ).toBe(RAIL + 42)
             expect(action.getBoundingClientRect()).toMatchObject({
               top: 92 + index * 36,
               height: 34,
@@ -379,8 +386,17 @@ it('previews Agent from Chat and keeps the mode and route unchanged', async () =
   expect(document.querySelector('[data-sidebar-peek]')).toBeNull()
 })
 
-it('pins transfer status next to Settings and moves both to the folded rail', async () => {
+it('keeps Settings in the rail and leaves the Chat footer free for transfers', async () => {
   location.pathname = '/'
+  await page.viewport(1280, 800)
+  render(<Shell />)
+  await settle()
+  expect(screen.queryByTestId('sidebar-memory-status')).toBeNull()
+  expect(screen.getByTestId('rail-settings').getBoundingClientRect().left).toBe((RAIL - 32) / 2)
+})
+
+it('pins transfer status next to RAM in Models Hub and moves both to the folded rail', async () => {
+  location.pathname = '/hub/'
   await page.viewport(1280, 800)
   setFontSize(XL_FONT_SIZE)
   const store = useDownloadStore.getState()
@@ -396,11 +412,10 @@ it('pins transfer status next to Settings and moves both to the folded rail', as
     expect(ram.getBoundingClientRect().right).toBeLessThan(
       status.getBoundingClientRect().left
     )
+    expect(gear.getBoundingClientRect().right).toBeLessThan(ram.getBoundingClientRect().left)
+    expect(status.getBoundingClientRect().top).toBe(ram.getBoundingClientRect().top)
     expect(status.getBoundingClientRect().right).toBeLessThan(
-      gear.getBoundingClientRect().left
-    )
-    expect(status.getBoundingClientRect().top).toBe(
-      gear.getBoundingClientRect().top
+      screen.getByTestId('page').getBoundingClientRect().left
     )
     expectNoHorizontalOverflow(status.closest('[data-sidebar="footer"]')!)
     fireEvent.click(screen.getByRole('button', { name: 'Toggle sidebar' }))
@@ -448,7 +463,7 @@ describe.each(['light', 'dark'] as const)(
     it.each([DEFAULT_FONT_SIZE, XL_FONT_SIZE])(
       'fits the panel and folded rail at %s',
       async (size) => {
-        location.pathname = '/'
+        location.pathname = '/hub/'
         setFontSize(size)
         setTheme(theme)
         const previous = useModelProvider.getState().providers
@@ -487,13 +502,13 @@ describe.each(['light', 'dark'] as const)(
             )
             expect(
               panel
-                .querySelector('.composer-menu-pointer')!
+                .querySelector('.atomic-menu-callout-anchor')!
                 .getBoundingClientRect().left
             ).toBeGreaterThanOrEqual(0)
             expect(panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(
               620
             )
-            expect(panel.querySelector('.composer-menu-pointer')).toBeVisible()
+            expect(panel.querySelector('.atomic-menu-callout-frame')).toBeVisible()
             expect(panel).toHaveTextContent('100%')
             expect(
               panel.querySelector('[data-model-memory="mlx::second"]')
@@ -511,5 +526,69 @@ describe.each(['light', 'dark'] as const)(
         }
       }
     )
+  }
+)
+
+it.each([
+  { mode: 'chat', width: 1280, size: DEFAULT_FONT_SIZE, draft: false },
+  { mode: 'agent', width: 1280, size: XL_FONT_SIZE, draft: false },
+  { mode: 'chat', width: 1024, size: XL_FONT_SIZE, draft: true },
+  { mode: 'agent', width: 1024, size: DEFAULT_FONT_SIZE, draft: true },
+] as const)(
+  'keeps $mode tabs inside the conversation below Search at $width px',
+  async ({ mode, width, size, draft }) => {
+    platform.name = 'macos'
+    location.pathname = mode === 'agent' ? '/agent/' : '/'
+    await page.viewport(width, 800)
+    setFontSize(size)
+    const ids = ['one', 'two', 'three']
+    const threadId = draft ? undefined : ids[0]
+    useThreads.getState().setThreads(
+      ids.map(
+        (id) =>
+          ({
+            id,
+            title: 'Review the project files and notes ' + id,
+            metadata: mode === 'agent' ? { kind: 'agent' } : {},
+          }) as Thread
+      )
+    )
+    useConversationLayout.setState({ ids, split: null })
+    render(
+      <Shell>
+        <div className={draft ? 'chat-home' : 'chat-thread'}>
+          <ConversationHeader mode={mode} threadId={threadId}>
+            <ConversationTabs mode={mode} threadId={threadId} />
+          </ConversationHeader>
+        </div>
+      </Shell>
+    )
+    await settle()
+    const main = screen.getByTestId('page')
+    const tabs = screen.getByRole('navigation', { name: 'Open chats' })
+    const toolbar = screen.getByRole('button', { name: 'Toggle sidebar' })
+    const checkPosition = () => {
+      expect(main).toContainElement(tabs)
+      const header = main
+        .querySelector('[data-page-header]')!
+        .getBoundingClientRect()
+      const first = tabs.querySelector('.chat-tab')!.getBoundingClientRect()
+      expect(header.top).toBe(TITLEBAR)
+      expect(first.top).toBe(TITLEBAR + 8)
+      expect(first.height).toBe(32)
+      expect(first.bottom).toBeLessThan(header.bottom)
+      expect(first.left).toBe(main.getBoundingClientRect().left + 16)
+      expect(
+        tabs.querySelector('.chat-tabs-new')!.getBoundingClientRect().right
+      ).toBeLessThanOrEqual(header.right)
+    }
+    checkPosition()
+    if (width === 1280) {
+      expect(main.getBoundingClientRect().left).toBeGreaterThan(RAIL + 200)
+      fireEvent.click(toolbar)
+      await settle()
+      checkPosition()
+      expect(main.getBoundingClientRect().left).toBe(RAIL)
+    }
   }
 )

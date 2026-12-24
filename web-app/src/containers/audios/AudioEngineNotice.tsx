@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from 'react'
-import { IconDownload, IconRefresh } from '@tabler/icons-react'
+import { IconDownload, IconRefresh } from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'

@@ -43,6 +43,7 @@ export const useConversationLayout = create<{
   retain: (threads: Record<string, Thread>) => void
   reorder: (id: string, anchorId: string, after: boolean) => void
   move: (id: string, side: ChatSide, fallback?: string) => void
+  clearTabs: () => void
   closeSplit: () => void
 }>()((set) => ({
   ids: restoreTabIds(),
@@ -102,6 +103,7 @@ export const useConversationLayout = create<{
         focusedSide: side,
       }
     }),
+  clearTabs: () => set({ ids: [], split: null, focusedSide: 'left' }),
   closeSplit: () => set({ split: null }),
 }))
 

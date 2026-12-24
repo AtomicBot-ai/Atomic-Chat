@@ -1,6 +1,7 @@
+import { SetupChoices } from './SetupChoices'
 import { useEffect, useRef, useState } from 'react'
 import { EngineManager } from '@janhq/core'
-import { Laptop, Sparkles } from 'lucide-react'
+import { Laptop, Sparkles } from '@/components/icons/lucide'
 import { ArrowRight, Check } from '@/components/icons/setup'
 import { toast } from 'sonner'
 
@@ -91,7 +92,20 @@ function OptionIcon({ option }: { option: ModelOption }) {
     (option.kind === 'download' && option.source === 'huggingface'
       ? HUGGINGFACE_LOGO_SRC
       : null)
-  if (src) return <FamilyLogoMark src={src} className="ob-model-logo" />
+  // The logo may be an image or a CSS mask. Keep the existing fallback
+  // visible until the asset loads, including offline or failed requests.
+  const [loaded, setLoaded] = useState<string>()
+  useEffect(() => {
+    if (!src) return
+    const image = new Image()
+    image.onload = () => setLoaded(src)
+    image.src = src
+    return () => {
+      image.onload = null
+    }
+  }, [src])
+  if (src && loaded === src)
+    return <FamilyLogoMark src={src} className="ob-model-logo" />
   return option.kind === 'download' ? (
     <Sparkles size={20} aria-hidden="true" />
   ) : (
@@ -482,7 +496,7 @@ export function ModelStep({
     next('use_model')
   }
 
-  const row = (option: ModelOption) => {
+  const row = (option: ModelOption, tabStop: boolean) => {
     const checked = option.key === picked?.key
     const meta =
       option.kind === 'hardware' ? (
@@ -534,6 +548,7 @@ export function ModelStep({
         key={option.key}
         type="button"
         role="radio"
+        tabIndex={tabStop ? 0 : -1}
         aria-checked={checked}
         className="ob-model"
         onClick={() => {
@@ -567,9 +582,10 @@ export function ModelStep({
       <h2 className="ob-model-section-title" id={id}>
         {title}
       </h2>
-      <div className="ob-model-list" role="radiogroup" aria-labelledby={id}>
-        {rows.map(row)}
-      </div>
+      <SetupChoices role="radiogroup" aria-labelledby={id}>
+        {rows.map((option, index) => row(option, option.key === picked?.key ||
+          (index === 0 && !rows.some(item => item.key === picked?.key))))}
+      </SetupChoices>
     </section>
   )
 

@@ -1,5 +1,5 @@
 import { memo, useId, type ReactNode } from 'react'
-import { IconInfoCircle } from '@tabler/icons-react'
+import { IconInfoCircle } from '@/components/icons/tabler'
 
 import {
   Tooltip,

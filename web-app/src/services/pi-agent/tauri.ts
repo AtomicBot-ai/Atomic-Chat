@@ -9,6 +9,7 @@ export type PiStart = {
   planMode?: boolean
   scheduled?: boolean
   disableSkills?: boolean
+  mutedSkills?: string[]
   cwd: string
   sessionFile?: string
   baseUrl: string

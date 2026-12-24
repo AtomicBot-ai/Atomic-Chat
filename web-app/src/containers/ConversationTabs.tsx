@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from '@tanstack/react-router'
-import { Plus, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Plus, X } from '@/components/icons/lucide'
 import { ContextMenu } from 'radix-ui'
+import { ContextMenuContent } from '@/components/ui/context-menu-content'
 import { cn } from '@/lib/utils'
 import { TEMPORARY_CHAT_ID } from '@/constants/chat'
 import {
@@ -28,7 +30,7 @@ type Drop =
 function destination(
   strip: HTMLElement,
   event: PointerEvent,
-  canSplit: boolean
+  pane?: Element | null
 ): Drop | undefined {
   const { clientX: x, clientY: y } = event
   const area = strip.getBoundingClientRect()
@@ -49,7 +51,6 @@ function destination(
     const last = tabs[tabs.length - 1]
     if (last) return { anchor: last.dataset.chatTabId!, after: true }
   }
-  const pane = canSplit && strip.closest('.conversation-split')
   if (!pane) return
   const box = pane.getBoundingClientRect()
   if (y > area.bottom && y < box.bottom && x >= box.left && x <= box.right)
@@ -76,7 +77,6 @@ export function ConversationTabs({
     getInitialValueInEffect: false,
   })
   const overlay = useHeaderOverlay((state) => state.rightOverlayButtons)
-  const current = useRef<HTMLButtonElement>(null)
   const strip = useRef<HTMLDivElement>(null)
   const origin = useRef<{ x: number; y: number; dragging: boolean } | null>(
     null
@@ -92,14 +92,26 @@ export function ConversationTabs({
       (threads[id].metadata?.kind === 'agent') === (mode === 'agent')
   )
   const canSplit = wide && fits && mode === 'chat' && tabs.length > 1
+  const splitTarget = () =>
+    canSplit ? strip.current?.closest('.conversation-split') : null
+  const draftTitle = t(mode === 'agent' ? 'chat:pi.new' : 'common:newChat')
 
   useLayoutEffect(() => {
     if (activeId)
       useConversationLayout.getState().open(activeId, mode === 'agent')
   }, [activeId, mode])
   useLayoutEffect(() => {
-    current.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
-  }, [activeId, openIds])
+    const row = strip.current
+    if (!row) return
+    const reveal = () => {
+      const current = row.querySelector<HTMLElement>('.chat-tab[data-active]')
+      current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+    }
+    reveal()
+    const observer = new ResizeObserver(reveal)
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [activeId, openIds, mode])
 
   const goTo = (id: string, replace = false) =>
     navigate({
@@ -157,12 +169,12 @@ export function ConversationTabs({
     )
       return
     start.dragging = true
-    setDrop(destination(strip.current, event, canSplit))
+    setDrop(destination(strip.current, event, splitTarget()))
   }
   const finish = (id: string, event: PointerEvent<HTMLButtonElement>) => {
     setDrop(undefined)
     if (!origin.current?.dragging || !strip.current) return
-    const target = destination(strip.current, event, canSplit)
+    const target = destination(strip.current, event, splitTarget())
     if (!target) return
     if ('side' in target) openInSplit(id, target.side)
     else
@@ -228,7 +240,6 @@ export function ConversationTabs({
                       <div className="chat-tab-surface">
                         <button
                           type="button"
-                          ref={active ? current : undefined}
                           title={label}
                           aria-current={active ? 'page' : undefined}
                           className="chat-tab-link"
@@ -289,7 +300,7 @@ export function ConversationTabs({
                     </div>
                   </ContextMenu.Trigger>
                   <ContextMenu.Portal>
-                    <ContextMenu.Content className="chat-action-menu chat-tab-menu z-50 border bg-popover text-popover-foreground">
+                    <ContextMenuContent className="chat-action-menu chat-tab-menu z-50 bg-popover text-popover-foreground">
                       {previous && (
                         <ContextMenu.Item
                           onSelect={() =>
@@ -329,20 +340,29 @@ export function ConversationTabs({
                       <ContextMenu.Item onSelect={() => void closeTab(id)}>
                         {t('chat:tabs.closeSingle')}
                       </ContextMenu.Item>
-                    </ContextMenu.Content>
+                    </ContextMenuContent>
                   </ContextMenu.Portal>
                 </ContextMenu.Root>
               )
             })}
+            {!threadId && (
+              <span className="chat-tab chat-tab-draft" data-active aria-current="page">
+                <span className="chat-tab-surface">
+                  <span className="chat-tab-link chat-tab-label truncate">{draftTitle}</span>
+                </span>
+              </span>
+            )}
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             className="chat-tabs-new"
             aria-label={t(mode === 'agent' ? 'chat:pi.new' : 'common:newChat')}
-            onClick={() => void navigate({ to: startNewChat() })}
+            onClick={() => void navigate({ to: startNewChat(mode) })}
           >
-            <Plus size={16} aria-hidden />
-          </button>
+            <Plus size={14} aria-hidden />
+          </Button>
         </div>
       </nav>
       {drop &&

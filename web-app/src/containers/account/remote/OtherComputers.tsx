@@ -6,7 +6,7 @@ import {
   useState,
   type FormEvent,
 } from 'react'
-import { Loader2, RefreshCw } from 'lucide-react'
+import { Loader2, RefreshCw } from '@/components/icons/lucide'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

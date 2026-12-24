@@ -1,6 +1,6 @@
 import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useNavigate } from '@tanstack/react-router'
-import { IconX } from '@tabler/icons-react'
+import { IconX } from '@/components/icons/tabler'
 import { useCallback, useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react'
 
 import { Button } from '@/components/ui/button'

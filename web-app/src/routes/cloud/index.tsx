@@ -102,7 +102,7 @@ const DEFAULT_CLOUD_PROVIDER = 'openrouter'
  * The pane a page too narrow for both shows: the catalog or the selected
  * provider's configuration. The breakpoint is the page body's own width,
  * not the window's — `@container/cloud` in the markup — at 58em of its text
- * (812 px at Medium, 1015 px at Extra Large): the catalog column plus a
+ * (754 px at Medium, 942.5 px at Extra Large): the catalog column plus a
  * configuration column about 35em wide. Wider, both panes show side by side
  * and this only decides which one a later narrowing keeps.
  */

@@ -58,7 +58,7 @@ const child: AgentWorkspaceEntry = {
 }
 beforeEach(() => {
   seedServiceHub()
-  useWorkspacePreviewStore.getState().reset()
+  useWorkspacePreviewStore.getState().clearViews()
   vi.mocked(listAgentWorkspace).mockReset()
 })
 
@@ -260,3 +260,73 @@ it.each([
     ).toBeVisible()
   }
 )
+
+it('uses the working root and plan mode for Agent access, independently of external permissions', async () => {
+  vi.mocked(listAgentWorkspace).mockResolvedValue([])
+  const panel = (canEdit: boolean) =>
+    withTranslations(
+      <AgentWorkspaceFiles
+        {...props}
+        workspace={{
+          primaryRoot: { ...root, canEdit },
+          externalRoots: [
+            {
+              ...root,
+              path: '/reference',
+              rootId: 'ref',
+              name: 'Reference',
+              canEdit: false,
+            },
+          ],
+        }}
+      />
+    )
+  const view = render(panel(true))
+  expect(screen.getByText('Agent · Read and write')).toBeVisible()
+  expect(screen.getByText('VIEW ONLY')).toBeVisible()
+  expect(await screen.findAllByText('Empty folder')).toHaveLength(2)
+  act(() => useAgentMode.getState().setPlanMode(props.threadId, true))
+  expect(screen.getByText('Agent · Read only')).toBeVisible()
+  act(() => useAgentMode.getState().setPlanMode(props.threadId, false))
+  view.rerender(panel(false))
+  expect(screen.getByText('Agent · Read only')).toBeVisible()
+})
+
+it('offers recovery after the first read fails and never reuses a listing for a different path', async () => {
+  const recover = vi.fn()
+  const list = vi.mocked(listAgentWorkspace)
+  list
+    .mockRejectedValueOnce(new Error('access denied'))
+    .mockResolvedValueOnce(listing)
+  const panel = (path: string) =>
+    withTranslations(
+      <AgentWorkspaceFiles
+        {...props}
+        workspace={{ primaryRoot: { ...root, path }, externalRoots: [] }}
+        recovery={<button onClick={recover}>Choose a folder</button>}
+      />
+    )
+  const view = render(panel('/missing'))
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Choose a folder' })
+  )
+  expect(recover).toHaveBeenCalledOnce()
+  view.rerender(panel('/first'))
+  const first = await screen.findByRole('button', { name: 'README.md' })
+  expect(first).toHaveAttribute('title', '/first/README.md')
+  let finish!: (files: AgentWorkspaceEntry[]) => void
+  list.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve
+      })
+  )
+  view.rerender(panel('/second'))
+  expect(screen.queryByRole('button', { name: 'README.md' })).toBeNull()
+  await act(async () => finish(listing))
+  fireEvent.click(await screen.findByRole('button', { name: 'README.md' }))
+  expect(useWorkspacePreviewStore.getState().tabs[0]).toMatchObject({
+    rootPath: '/second',
+    relativePath: 'README.md',
+  })
+})

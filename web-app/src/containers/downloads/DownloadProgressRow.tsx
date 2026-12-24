@@ -7,17 +7,14 @@ import { quantFromModelId } from '@/lib/telemetry'
 import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { Cpu, Download, Pause, Play, X } from '@/components/icons/downloads'
+import { DownloadActions } from './DownloadActions'
+import { Cpu, Download } from '@/components/icons/downloads'
 
 import './download-panel.css'
 import type { SharedDraftProgress } from '@/hooks/useDownloadStore'
 
 //* The first-run strip's teal: the same activity colour as the setup screen.
 export const DOWNLOAD_PROGRESS_INDICATOR = 'bg-[var(--dl-progress)]'
-
-/** The strip's round control: 32px, a hairline ring, the icon in teal. */
-const ROUND_BUTTON =
-  'grid size-8 cursor-pointer place-items-center rounded-full border border-[var(--dl-icon-line)] text-[var(--dl-strong)] transition-colors hover:bg-[var(--dl-icon-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dl-progress)]'
 
 /** Status while a transfer has no bytes to report — see `useDownloadStore`. */
 export type DownloadRowStage = {
@@ -55,6 +52,10 @@ export type DownloadRowProps = {
   paused?: boolean
   /** Pause/resume is offered only for resumable (GGUF) transfers. */
   pausable?: boolean
+  ready?: boolean
+  failure?: 'network' | 'disk'
+  onUse?: () => void
+  onRetry?: () => void
   onOpen?: () => void
   onPause?: () => void
   onResume?: () => void
@@ -87,7 +88,7 @@ export function DownloadProgressRow({
   queued,
   paused,
   pausable,
-  onOpen,
+  onOpen, ready, failure, onUse, onRetry,
   onPause,
   onResume,
   onCancel,
@@ -105,14 +106,16 @@ export function DownloadProgressRow({
     (quant && !label.toLowerCase().includes(quant.toLowerCase()) ? quant : null)
   // The panel is narrow: a running transfer's line is its size and estimate,
   // the icon, the bar and Pause already say it is downloading.
-  const line = queued
+  const line = ready ? t('downloads:queue.ready')
+    : failure ? t('downloads:queue.' + failure)
+    : queued
     ? t('onboarding:download.queued')
     : formatDownloadStatusLine(
         t,
         { current, total, bytesPerSecond, stage, paused },
         { runningWord: false }
       )
-  const preparing = !paused && isStrataPreparation(stage)
+  const preparing = !paused && (isStrataPreparation(stage) || stage?.kind === 'installing')
   const percent =
     total > 0 && !preparing && Number.isFinite(progress)
       ? Math.min(100, Math.max(0, Math.round(progress * 100)))
@@ -175,41 +178,10 @@ export function DownloadProgressRow({
             {percent}%
           </b>
         )}
-        <div className="flex shrink-0 items-center gap-1.5">
-          {pausable &&
-            (paused ? (
-              <button
-                type="button"
-                className={ROUND_BUTTON}
-                onClick={onResume}
-                aria-label={t('common:resumeDownload')}
-              >
-                <Play size={15} aria-hidden />
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={ROUND_BUTTON}
-                onClick={onPause}
-                aria-label={t('common:pauseDownload')}
-              >
-                <Pause size={15} aria-hidden />
-              </button>
-            ))}
-          {onCancel && (
-            <button
-              type="button"
-              className={ROUND_BUTTON}
-              onClick={onCancel}
-              aria-label={t('common:cancelDownload')}
-            >
-              <X size={15} aria-hidden />
-            </button>
-          )}
-        </div>
+        <DownloadActions {...{ ready, onUse, onRetry, pausable, paused, onPause, onResume, onCancel }} />
       </div>
 
-      <Progress
+      {!ready && !failure && <Progress
         value={percent}
         aria-label={label}
         aria-valuetext={percent === null ? line : `${percent}%`}
@@ -222,7 +194,7 @@ export function DownloadProgressRow({
             stage?.kind !== 'splash-confirmation' &&
             'dl-progress-sweep'
         )}
-      />
+      />}
     </li>
   )
 }

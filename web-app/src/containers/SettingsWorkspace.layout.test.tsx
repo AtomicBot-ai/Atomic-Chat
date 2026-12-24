@@ -16,7 +16,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
-import { SidebarProvider } from '@/components/ui/sidebar'
+import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { Button } from '@/components/ui/button'
 import { settingsSectionSearch } from '@/lib/settings-navigation'
 import {
@@ -70,6 +70,7 @@ function fixture(path = '/settings/general', compact = false) {
         minInsetWidth={compact ? 1000 : 500}
       >
         <SettingsProvider>
+          {compact && <SidebarTrigger aria-label="Toggle sidebar" />}
           <aside className="flex w-[240px] shrink-0 flex-col">
             <SettingsNavigation />
           </aside>
@@ -142,17 +143,19 @@ function fixture(path = '/settings/general', compact = false) {
   return router
 }
 
-it('opens both import sources from Chat history under Conversations', async () => {
+it('opens all sources from Import chats under Conversations', async () => {
   fixture()
-  const link = await screen.findByRole('link', { name: 'Chat history' })
+  const link = await screen.findByRole('link', { name: 'Import chats' })
   expect(link.parentElement?.querySelector('h2')?.textContent).toBe(
     'Conversations'
   )
   fireEvent.click(link)
-  await screen.findByRole('heading', { name: 'Chat history' })
-  screen.getByRole('heading', { name: 'Import' })
-  screen.getByRole('button', { name: 'Codex' })
-  screen.getByRole('button', { name: 'Claude Code' })
+  await screen.findByRole('heading', { name: 'Import chats' })
+  screen.getByRole('heading', { name: 'Choose a source' })
+  screen.getByRole('button', { name: 'Choose chats from Codex' })
+  screen.getByRole('button', { name: 'Choose chats from Claude Code' })
+  screen.getByRole('button', { name: 'Choose chats from Pi' })
+  screen.getByRole('button', { name: 'Choose chats from GitHub Copilot CLI' })
 })
 
 describe.each(['light', 'dark'] as const)('Settings in %s mode', (theme) => {
@@ -245,6 +248,34 @@ it('lists matches inside the overlay on a compact window', async () => {
     within(screen.getByRole('navigation')).getByText('Font Size')
   ).toBeVisible()
 })
+
+it.each(['click', 'Enter'])(
+  'closes the compact panel and focuses a selected search result via %s',
+  async (method) => {
+    await page.viewport(820, 540)
+    setFontSize(XL_FONT_SIZE)
+    setTheme('dark')
+    const router = fixture('/settings/general', true)
+    const toggle = await screen.findByRole('button', { name: 'Toggle sidebar' })
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const search = screen.getByRole('searchbox')
+    search.focus()
+    fireEvent.change(search, { target: { value: 'font size' } })
+    if (method === 'click') {
+      fireEvent.click(screen.getByRole('link', { name: /Font Size/ }))
+    } else {
+      expect(fireEvent.keyDown(search, { key: 'Enter' })).toBe(false)
+    }
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/settings/interface')
+    )
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await waitFor(() =>
+      expect(screen.getByRole('group', { name: 'Font Size' })).toHaveFocus()
+    )
+  }
+)
 
 it('expands advanced fields selected from search results', async () => {
   await page.viewport(1280, 800)

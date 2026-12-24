@@ -4,7 +4,7 @@ import {
   IconMicrophone,
   IconMusic,
   IconWaveSine,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 
 import {
   Collapsible,

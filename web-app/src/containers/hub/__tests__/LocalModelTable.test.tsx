@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HubEngineId } from '@/lib/hub-model-engines'
@@ -125,7 +125,7 @@ class Observers {
   }
 }
 
-function renderTable(props: Partial<LocalModelTableProps> = {}) {
+function renderTable(props: Partial<LocalModelTableProps> = {}, technical = true) {
   const items: LocalModelTableItem[] = props.items ?? [
     {
       model: gguf('Qwen/Qwen3.5-4B-GGUF', '2.50 GB'),
@@ -154,6 +154,7 @@ function renderTable(props: Partial<LocalModelTableProps> = {}) {
       items={items}
     />
   )
+  if (technical) fireEvent.click(screen.getByText('hub:showTechnical'))
   return { ...view, onSelect, items }
 }
 
@@ -181,6 +182,16 @@ describe('LocalModelTable', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it('opens the exact model from Options and reveals technical columns on request', () => {
+    const model = gguf('AtomicChat/Example', '2 GB', { tools: true })
+    const { onSelect } = renderTable({ items: [{ model }] }, false)
+    expect(screen.getByText('hub:supportsTools')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: /hub:optionsFor/ }))
+    expect(onSelect).toHaveBeenCalledWith(model.model_name)
+    fireEvent.click(screen.getByText('hub:showTechnical'))
+    expect(screen.getByText('hub:hideTechnical')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('heads each section with a row of its own and counts the models', () => {

@@ -1139,6 +1139,19 @@ describe('/hub route', () => {
     expect(screen.getByText('Bonsai 8B')).toBeInTheDocument()
   })
 
+  it('keeps only declared tool models even when the selected row lacks tools and RAM is unknown', () => {
+    mocks.memoryMiB = 0
+    mocks.staffPicks[0].pick.categories = ['tools']
+    mocks.search = { model: mocks.staffPicks[1].pick.model_name }
+    localStorage.setItem(HUB_FILTERS_STORAGE_KEY, serializeHubFilters({
+      formats: ['gguf'], sort: 'recommended', onlyFitting: true, uncensored: false, toolsOnly: true,
+    }))
+    render(<HubPage />)
+    expect(screen.getByText('Qwen3.5 4B')).toBeInTheDocument()
+    expect(screen.queryByText('Gemma 4 12B')).toBeNull()
+    expect(screen.queryByTestId('detail-panel')).toBeNull()
+  })
+
   it('asks for GGUF picks by default', () => {
     render(<HubPage />)
 

@@ -1,10 +1,8 @@
 import React, { memo, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { IconSearch, IconLoader2, IconSettings } from '@tabler/icons-react'
+import { IconLoader2, IconSettings } from '@/components/icons/tabler'
 import { toast } from 'sonner'
-import { ChevronRight } from 'lucide-react'
-import { Arrow as DropdownArrow } from '@radix-ui/react-dropdown-menu'
-import { ComposerMenuPointer } from '@/components/ComposerMenuPointer'
+import { ChevronRight } from '@/components/icons/lucide'
 import { useIsMobile } from '@/hooks/use-mobile'
 
 import {
@@ -21,6 +19,9 @@ import {
   DropDrawerSeparator,
   DropDrawerTrigger,
 } from '@/components/ui/dropdrawer'
+import { matchesSkill, skillTitle } from './agentSkillSlash'
+import { Input } from '@/components/ui/input'
+import type { ToolsLocation } from './ToolsHub'
 import { Switch } from '@/components/ui/switch'
 
 import { ServerIcon } from '@/containers/connectors/ServerIcon'
@@ -74,12 +75,8 @@ function visibleInToolsMenu(server: string, agent: boolean) {
 }
 
 interface DropdownPluginsProps {
-  // (isOpen, connectors whose tools ride this chat, connected connectors) -> trigger
-  children: (
-    isOpen: boolean,
-    sentConnectors: number,
-    activeConnectors: number
-  ) => React.ReactNode
+  // Counts include only usable entries in the current scope.
+  children: (isOpen: boolean, count: number) => React.ReactNode
   packageScope?: string
   agent?: boolean
   initialMessage?: boolean
@@ -93,7 +90,11 @@ interface DropdownPluginsProps {
    */
   skills?: AgentSkill[]
   skillsLoading?: boolean
+  onManage?: (location: ToolsLocation) => void
+  onSkills?: () => void
+  onUse?: (skill: AgentSkill) => void
   onToggleSkill?: (name: string, enabled: boolean) => void
+  appSkills?: AgentSkill[]
 }
 
 type ConnectorEntry = {
@@ -130,7 +131,7 @@ function SectionHeader({
       }}
       icon={
         count > 0 ? (
-          <span className="text-xs text-muted-foreground inline-flex items-center border px-1 rounded-sm">
+          <span className="text-xs text-muted-foreground inline-flex min-w-5 items-center justify-center tabular-nums">
             {count}
           </span>
         ) : undefined
@@ -149,18 +150,8 @@ function SectionHeader({
   )
 }
 
-/**
- * Plugins menu for the composer: connectors and skills, one collapsible
- * section each — the same grouping the sidebar uses, so "what is plugged into
- * the model" is one place in both.
- *
- * Every row is a switch over the whole thing: the connector's switch starts
- * or stops its server, a skill's flips the same flag the skills page and the
- * `/` menu read. Single tools, and the per-chat on/off of a connector, live
- * one step deeper — the row's settings button opens `ConnectorToolsDialog`
- * for this chat — and the row reports "k of N tools" so a half-off connector
- * is visible from here.
- */
+// Agent switches affect one task. The manager owns installation and global
+// configuration, while the gear opens individual tools in the current scope.
 export default memo(function DropdownPlugins({
   children,
   agent = false,
@@ -171,9 +162,16 @@ export default memo(function DropdownPlugins({
   skills,
   skillsLoading = false,
   onToggleSkill,
+  appSkills,
+  onManage,
+  onSkills,
+  onUse,
 }: DropdownPluginsProps) {
   const isMobile = useIsMobile()
   const [isOpen, setIsOpen] = useState(false)
+  const searchInput = useRef<HTMLInputElement>(null)
+  const [query, setQuery] = useState('')
+  const needle = query.trim().toLowerCase()
   const [packagesOpen, setPackagesOpen] = useState(false)
   // Connectors open on arrival — that is the row people came for. Skills stay
   // shut so a long list doesn't bury them.
@@ -188,8 +186,8 @@ export default memo(function DropdownPlugins({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const installed = usePiPackages((s) => s.installed)
-  const ids = usePackageSelection(
-    (s) => selectedPackageIds(s, packageScope ?? '')
+  const ids = usePackageSelection((s) =>
+    selectedPackageIds(s, packageScope ?? '')
   )
   const planning = useAgentMode((s) => s.planModes[packageScope ?? ''])
   React.useEffect(() => {
@@ -219,30 +217,29 @@ export default memo(function DropdownPlugins({
     for (const entry of toolCost?.perServer ?? []) map.set(entry.server, entry)
     return map
   }, [toolCost])
+  const task = agent ? packageScope : undefined
+  const scopeId = task || (!initialMessage && currentThread?.id) || ''
   // Connectors switched off for this chat only.
-  const mutedServers = useToolAvailable((state) =>
-    initialMessage
-      ? state.defaultMutedServers
-      : (state.mutedServers[currentThread?.id ?? ''] ??
-        state.defaultMutedServers)
+  const mutedServers = useToolAvailable(
+    (state) => state.mutedServers[scopeId] ?? state.defaultMutedServers
   )
   // Single tools switched off in this scope (see `ConnectorToolsDialog`).
-  const disabledToolKeys = useToolAvailable((state) =>
-    initialMessage
-      ? state.defaultDisabledTools
-      : (state.disabledTools[currentThread?.id ?? ''] ??
-        state.defaultDisabledTools)
+  const disabledToolKeys = useToolAvailable(
+    (state) => state.disabledTools[scopeId] ?? state.defaultDisabledTools
   )
   const disabledTools = useMemo(
     () => new Set(disabledToolKeys),
     [disabledToolKeys]
   )
-  const toolsScope: ConnectorToolsScope =
-    initialMessage || !currentThread?.id
-      ? { kind: 'default' }
-      : { kind: 'thread', threadId: currentThread.id }
+  const toolsScope: ConnectorToolsScope = scopeId
+    ? { kind: 'thread', threadId: scopeId }
+    : { kind: 'default' }
 
   const handleOpenChange = (open: boolean) => {
+    if (open) {
+      setQuery('')
+      if (onManage) requestAnimationFrame(() => searchInput.current?.focus())
+    }
     setIsOpen(open)
     onOpenChange?.(open)
   }
@@ -302,30 +299,84 @@ export default memo(function DropdownPlugins({
       Boolean(entry.config && isWebSearchServer(entry.key, entry.config))
     )
 
-  const activeConnectors = entries.filter((entry) => entry.active).length
-  // Connectors whose tools actually ride this chat's requests.
-  const sentConnectors = entries.filter(
-    (entry) =>
-      entry.active && !mutedServers.includes(entry.key) && !blockOf(entry)
-  ).length
-
-  const goToConnectors = () => {
-    navigate({ to: route.connectors.index })
-  }
-
-  const goToSkills = () => {
-    navigate({ to: route.skills.index })
-  }
-
-  // Counts what the model can actually reach: a skill that is switched on but
-  // broken or wrong-platform is off as far as the agent is concerned.
+  const availableConnector = (entry: ConnectorEntry) =>
+    entry.active &&
+    !blockOf(entry) &&
+    !mutedServers.includes(entry.key) &&
+    !(agent && planning) &&
+    !isServerPending(entry.key) &&
+    effectiveMcpStatus(entry.key, statusByName.get(entry.key), tools)
+      ?.status !== 'error' &&
+    entry.tools.some(
+      (tool) => !disabledTools.has(createToolKey(entry.key, tool.name))
+    )
+  const sentConnectors = entries.filter(availableConnector).length
   const enabledSkills =
     skills?.filter((skill) => skill.enabled && skill.compatible && !skill.error)
       .length ?? 0
+  const enabledPackages = agent
+    ? installed.filter(
+        (p) =>
+          ids.includes(p.id) && usablePackage(p, Boolean(secure || planning))
+      ).length
+    : 0
+  const count = sentConnectors + enabledSkills + enabledPackages
+  const matches = (...parts: (string | undefined)[]) =>
+    parts.join(' ').toLowerCase().includes(needle)
+  const servers = entries.filter(({ key, connector }) =>
+    matches(
+      key,
+      connector?.name,
+      connector?.taglineKey && t(connector.taglineKey)
+    )
+  )
+  const suggestions = needle
+    ? MCP_CONNECTORS.filter(
+        (c) =>
+          !c.hidden &&
+          !findInstalledServer(c, mcpServers) &&
+          matches(c.name, c.taglineKey && t(c.taglineKey))
+      )
+    : []
+  const visibleSkills = skills?.filter((s) => matchesSkill(s, needle)) ?? []
+  const packages = agent
+    ? installed.filter((p) =>
+        matches(p.name, p.description, ...p.skills, ...p.prompts)
+      )
+    : []
+  const openManager = (
+    page: ToolsLocation['page'],
+    search = query.trim(),
+    installedId?: string
+  ) => {
+    openingToolsDialog.current = true
+    handleOpenChange(false)
+    if (onManage)
+      return onManage({
+        page,
+        query: search,
+        ...(installedId && { installedId }),
+      })
+    if (page === 'packages') {
+      rememberCatalogOrigin()
+      void navigate({
+        to: route.piPackages,
+        search: {
+          scope: packageScope,
+          restricted: Boolean(secure || planning) || undefined,
+        },
+      })
+    } else
+      void navigate({
+        to: page === 'skills' ? route.skills.index : route.connectors.index,
+      })
+  }
 
   const renderServerSwitch = (entry: ConnectorEntry) => {
     const label = entry.connector?.name ?? entry.key
     const block = blockOf(entry)
+    if (task && planning)
+      return <Switch checked={false} disabled aria-label={label} />
     if (block) {
       // Off and locked here; the span carries the reason, since a disabled
       // switch gets no pointer events.
@@ -342,6 +393,43 @@ export default memo(function DropdownPlugins({
         >
           <Switch checked={false} disabled aria-label={label} />
         </span>
+      )
+    }
+    if (task && !isServerPending(entry.key)) {
+      const failed =
+        effectiveMcpStatus(entry.key, statusByName.get(entry.key), tools)
+          ?.status === 'error'
+      if (!entry.active || failed)
+        return (
+          <button
+            type="button"
+            className="truncate text-xs text-primary hover:underline"
+            onClick={(e) => {
+              e.stopPropagation()
+              openManager('connectors', label)
+            }}
+          >
+            {t(
+              failed ? 'common:taskTools.reconnect' : 'common:taskTools.connect'
+            )}
+          </button>
+        )
+      return (
+        <Switch
+          aria-label={label}
+          checked={availableConnector(entry)}
+          disabled={!entry.tools.length}
+          onClick={(event) => event.stopPropagation()}
+          onCheckedChange={(on) => {
+            const access = useToolAvailable.getState()
+            access.setServerMutedForThread(task, entry.key, !on)
+            const keys = entry.tools.map((tool) =>
+              createToolKey(entry.key, tool.name)
+            )
+            if (on && keys.every((key) => disabledTools.has(key)))
+              access.setToolsDisabledForThread(task, keys, false)
+          }}
+        />
       )
     }
     // A tools-only server has no stored config to flip, so it stays read-only.
@@ -366,13 +454,28 @@ export default memo(function DropdownPlugins({
   const renderSkillSwitch = (skill: AgentSkill) => {
     // A skill that failed to parse, or that this platform can't run, has
     // nothing to switch on — the skills page is where the reason lives.
-    const blocked = Boolean(skill.error) || !skill.compatible
+    const blocked =
+      Boolean(skill.error) ||
+      !skill.compatible ||
+      Boolean(
+        task &&
+          (skill.unavailableReasons.length ||
+            (planning && skill.reserved && skill.name === 'schedule-task'))
+      )
     return (
       <Switch
         aria-label={skill.name}
         checked={skill.enabled && !blocked}
         disabled={blocked || !onToggleSkill}
-        onCheckedChange={(checked) => onToggleSkill?.(skill.name, checked)}
+        onCheckedChange={(checked) => {
+          if (
+            task &&
+            checked &&
+            appSkills?.some((item) => item.name === skill.name && !item.enabled)
+          ) {
+            openManager('skills', skill.name)
+          } else onToggleSkill?.(skill.name, checked)
+        }}
         onClick={(e) => {
           e.stopPropagation()
         }}
@@ -380,7 +483,7 @@ export default memo(function DropdownPlugins({
     )
   }
 
-  const renderTrigger = () => children(isOpen, sentConnectors, activeConnectors)
+  const renderTrigger = () => children(isOpen, count)
 
   /**
    * The line under a connector's name. A catalog connector says what it does
@@ -473,7 +576,15 @@ export default memo(function DropdownPlugins({
    * so the row says at a glance that the dialog holds a change.
    */
   const renderToolsButton = (entry: ConnectorEntry, muted: boolean) => {
-    if (!entry.active) return null
+    if (
+      !entry.active ||
+      (task &&
+        (planning ||
+          blockOf(entry) ||
+          effectiveMcpStatus(entry.key, statusByName.get(entry.key), tools)
+            ?.status === 'error'))
+    )
+      return null
     const label = t('common:connectorsMenu.configureTools')
     const partial = entry.tools.some((tool) =>
       disabledTools.has(createToolKey(entry.key, tool.name))
@@ -508,13 +619,17 @@ export default memo(function DropdownPlugins({
       <DropDrawer open={isOpen} onOpenChange={handleOpenChange}>
         <DropDrawerTrigger asChild>{renderTrigger()}</DropDrawerTrigger>
         <DropDrawerContent
+          callout={!isMobile}
           side="top"
           align="start"
           className={cn(
-            'w-72 min-w-72',
-            isMobile ? 'overflow-hidden!' : 'composer-menu composer-plugins-menu p-2'
+            'w-72 min-w-72 max-h-[var(--radix-dropdown-menu-content-available-height)]',
+            skills && 'w-80',
+            isMobile
+              ? 'overflow-hidden!'
+              : 'composer-menu composer-plugins-menu p-2'
           )}
-          {...(!isMobile && { arrowPadding: 14, collisionPadding: 8 })}
+          {...(!isMobile && { arrowPadding: 16, collisionPadding: 8 })}
           onClick={(e) => e.stopPropagation()}
           // Closing to open the tools dialog must not hand focus back to the
           // trigger: its tooltip opens on focus and would sit over the dialog.
@@ -523,52 +638,122 @@ export default memo(function DropdownPlugins({
             openingToolsDialog.current = false
           }}
         >
-          {!isMobile && (
-            <DropdownArrow asChild width={28} height={11}>
-              <ComposerMenuPointer />
-            </DropdownArrow>
+          {isMobile && <DropDrawerLabel>{t('common:tools')}</DropDrawerLabel>}
+          {skills && (
+            <Input
+              ref={searchInput}
+              type="search"
+              aria-label={t('common:taskTools.search')}
+              placeholder={t('common:taskTools.search')}
+              value={query}
+              className="mb-1 shrink-0 rounded-xl border-0 bg-muted shadow-none"
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown') {
+                  event.preventDefault()
+                  event.currentTarget
+                    .closest('[role=menu]')
+                    ?.querySelector<HTMLElement>(
+                      '[role=menuitem]:not([data-disabled])'
+                    )
+                    ?.focus()
+                }
+                if (event.key !== 'Escape') event.stopPropagation()
+              }}
+              onChange={(event) => setQuery(event.target.value)}
+            />
           )}
-          {(isMobile || agent) && (
-            <>
-              <DropDrawerLabel className="px-2 py-1">
-                {t('common:pluginsMenu.title')}
-              </DropDrawerLabel>
-              <DropDrawerSeparator />
-            </>
-          )}
-          {/* Vertical only: WebKit lets a scrollable list be dragged sideways
-            on a horizontal swipe even with nothing to scroll to. */}
-          <div className="max-h-72 overflow-y-auto overflow-x-hidden overscroll-x-none [scrollbar-gutter:stable]">
-            {agent && (
+          <div className="min-h-0 max-h-72 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-gutter:stable]">
+            {skills && !count && !needle && (
+              <p className="p-2 text-xs text-muted-foreground">
+                {t('common:taskTools.hint')}
+              </p>
+            )}
+            {needle &&
+              !servers.length &&
+              !suggestions.length &&
+              !packages.length &&
+              !visibleSkills.length && (
+                <p className="p-2 text-sm text-muted-foreground">
+                  {t('common:taskTools.empty')}
+                </p>
+              )}
+            {onSkills && skills && (
               <>
-                <Collapsible open={packagesOpen} onOpenChange={setPackagesOpen}>
+                <DropDrawerItem
+                  onSelect={() => {
+                    openingToolsDialog.current = true
+                    handleOpenChange(false)
+                    onSkills()
+                  }}
+                  icon={
+                    agent ? (
+                      <span className="text-xs text-muted-foreground">
+                        {t('common:taskTools.scope')}
+                      </span>
+                    ) : undefined
+                  }
+                >
+                  <span className="flex items-center gap-1 font-medium">
+                    {t('common:skills')} <ChevronRight className="size-4" />
+                  </span>
+                </DropDrawerItem>
+                {visibleSkills.slice(0, needle ? undefined : 4).map((skill) => (
+                  <DropDrawerItem
+                    key={skill.name}
+                    icon={renderSkillSwitch(skill)}
+                    onSelect={() => {
+                      if (!skill.enabled || skill.error || !skill.compatible)
+                        return openManager('skills', skill.name)
+                      openingToolsDialog.current = true
+                      handleOpenChange(false)
+                      onUse?.(skill)
+                    }}
+                  >
+                    <span
+                      className="flex min-w-0 items-baseline gap-1.5 pe-2"
+                      title={skill.error || skill.description}
+                    >
+                      <span className="truncate">{skillTitle(skill.name)}</span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        /{skill.name}
+                      </span>
+                    </span>
+                  </DropDrawerItem>
+                ))}
+                <DropDrawerSeparator />
+              </>
+            )}
+            {agent && (!onManage || packages.length > 0) && (
+              <>
+                <Collapsible
+                  open={!!needle || packagesOpen}
+                  onOpenChange={setPackagesOpen}
+                >
                   <SectionHeader
                     label={t('common:pluginsMenu.packages')}
-                    count={
-                      installed.filter(
-                        (p) =>
-                          ids.includes(p.id) &&
-                          usablePackage(p, Boolean(secure || planning))
-                      ).length
-                    }
-                    open={packagesOpen}
+                    count={enabledPackages}
+                    open={!!needle || packagesOpen}
                     onToggle={() => setPackagesOpen((open) => !open)}
                   />
                   <CollapsibleContent
                     className={cn(collapsiblePanelAnimation, 'pl-3')}
                   >
                     {packageScope &&
-                      installed.map((p) => {
+                      packages.map((p) => {
                         const limited = Boolean(secure || planning)
                         const available = usablePackage(p, limited)
                         return (
                           <DropDrawerItem
                             key={p.id}
-                            onSelect={(e) => e.preventDefault()}
-                            onClick={(e) => e.preventDefault()}
+                            onSelect={(e) =>
+                              onManage
+                                ? openManager('packages', p.name, p.id)
+                                : e.preventDefault()
+                            }
                             icon={
                               <Switch
                                 aria-label={p.name}
+                                onClick={(event) => event.stopPropagation()}
                                 checked={available && ids.includes(p.id)}
                                 disabled={!available}
                                 onCheckedChange={(enabled) => {
@@ -591,51 +776,51 @@ export default memo(function DropdownPlugins({
                           </DropDrawerItem>
                         )
                       })}
-                    <DropDrawerItem
-                      className="py-2"
-                      onSelect={() => {
-                        rememberCatalogOrigin()
-                        void navigate({
-                          to: route.piPackages,
-                          search: {
-                            scope: packageScope,
-                            restricted:
-                              Boolean(secure || planning) || undefined,
-                          },
-                        })
-                      }}
-                    >
-                      <IconSearch
-                        size={16}
-                        aria-hidden="true"
-                        className="text-muted-foreground"
-                      />
-                      <span className="text-sm">
-                        {t('common:pluginsMenu.browsePackages')}
-                      </span>
-                    </DropDrawerItem>
+                    {!onManage && (
+                      <DropDrawerItem onSelect={() => openManager('packages')}>
+                        <span className="truncate">
+                          {t('common:pluginsMenu.browsePackages')}
+                        </span>
+                      </DropDrawerItem>
+                    )}
                   </CollapsibleContent>
                 </Collapsible>
                 <DropDrawerSeparator />
               </>
             )}
-            <Collapsible open={connectorsOpen} onOpenChange={setConnectorsOpen}>
+            <Collapsible
+              open={!!needle || connectorsOpen}
+              onOpenChange={setConnectorsOpen}
+            >
               <SectionHeader
-                label={t('common:connectors')}
-                open={connectorsOpen}
-                count={activeConnectors}
+                label={t('common:connectors') + (onManage ? ' · MCP' : '')}
+                open={!!needle || connectorsOpen}
+                count={sentConnectors}
                 onToggle={() => setConnectorsOpen((open) => !open)}
               />
               <CollapsibleContent
                 className={cn(collapsiblePanelAnimation, 'pl-3')}
               >
                 <DropDrawerGroup>
-                  {entries.length === 0 && (
+                  {!needle && entries.length === 0 && (
                     <DropDrawerItem disabled>
                       {t('common:connectorsMenu.empty')}
                     </DropDrawerItem>
                   )}
-                  {entries.map((entry) => {
+                  {suggestions.map((c) => (
+                    <DropDrawerItem
+                      key={c.serverKey}
+                      onSelect={() => openManager('connectors', c.name)}
+                      icon={
+                        <span className="text-xs text-primary">
+                          {t('common:taskTools.connect')}
+                        </span>
+                      }
+                    >
+                      {c.name}
+                    </DropDrawerItem>
+                  ))}
+                  {servers.map((entry) => {
                     const status = effectiveMcpStatus(
                       entry.key,
                       statusByName.get(entry.key),
@@ -702,7 +887,10 @@ export default memo(function DropdownPlugins({
                     )
                   })}
                 </DropDrawerGroup>
-                <DropDrawerItem className="py-2" onSelect={goToConnectors}>
+                <DropDrawerItem
+                  className="py-2"
+                  onSelect={() => openManager('connectors')}
+                >
                   <div className="flex items-center gap-2">
                     <IconSettings size={16} className="text-muted-foreground" />
                     <span className="text-sm">
@@ -714,7 +902,7 @@ export default memo(function DropdownPlugins({
             </Collapsible>
             {/* No skills section where skills don't exist at all — the web
               build has no `invoke` to list them with. */}
-            {skills && (
+            {skills && !onSkills && (
               <>
                 <DropDrawerSeparator />
                 <Collapsible open={skillsOpen} onOpenChange={setSkillsOpen}>
@@ -768,7 +956,10 @@ export default memo(function DropdownPlugins({
                         </DropDrawerItem>
                       ))}
                     </DropDrawerGroup>
-                    <DropDrawerItem className="py-2" onSelect={goToSkills}>
+                    <DropDrawerItem
+                      className="py-2"
+                      onSelect={() => openManager('skills')}
+                    >
                       <div className="flex items-center gap-2">
                         <IconSettings
                           size={16}
@@ -784,6 +975,32 @@ export default memo(function DropdownPlugins({
               </>
             )}
           </div>
+          {onManage && (
+            <>
+              <DropDrawerSeparator />
+              {agent && (
+                <DropDrawerItem
+                  className="shrink-0"
+                  onSelect={() => openManager('packages')}
+                  icon={<ChevronRight className="size-4" />}
+                >
+                  <span className="truncate">
+                    {needle
+                      ? t('common:taskTools.searchPackages', {
+                          query: query.trim(),
+                        })
+                      : t('common:pluginsMenu.browsePackages')}
+                  </span>
+                </DropDrawerItem>
+              )}
+              <DropDrawerItem
+                className="shrink-0"
+                onSelect={() => openManager('skills')}
+              >
+                <IconSettings size={16} /> {t('common:taskTools.manage')}
+              </DropDrawerItem>
+            </>
+          )}
         </DropDrawerContent>
       </DropDrawer>
       <ConnectorToolsDialog

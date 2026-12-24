@@ -5,7 +5,8 @@ import { useContext, useEffect } from 'react'
 import { SettingsCategoryContext } from '@/lib/settings-context'
 import { Card, CardItem } from '@/containers/Card'
 import { useHardware } from '@/hooks/useHardware'
-import { Progress } from '@/components/ui/progress'
+import { UsageMeter } from '@/containers/UsageMeter'
+import { memoryUsageInMiB } from '@/lib/memory-usage'
 import { route } from '@/constants/routes'
 import { formatMegaBytes } from '@/lib/utils'
 import { useTranslation } from '@/i18n/react-i18next-compat'
@@ -18,22 +19,6 @@ export const Route = createFileRoute(route.systemMonitor as any)({
   validateSearch: settingsSectionSearch,
   component: SystemMonitorContent,
 })
-
-function UsageMeter({ label, value }: { label: string; value: number | null }) {
-  if (value === null) return '—'
-  const formatted = `${value.toFixed(2)}%`
-  return (
-    <div className="flex items-center gap-2 tabular-nums">
-      <Progress
-        value={value}
-        aria-label={label}
-        getValueLabel={() => formatted}
-        className="w-14"
-      />
-      <span className="whitespace-nowrap">{formatted}</span>
-    </div>
-  )
-}
 
 function SystemMonitorContent() {
   const { t } = useTranslation()
@@ -74,7 +59,7 @@ function SystemMonitorContent() {
   }, [pollingPaused, hub, updateSystemUsage])
 
   const total = hardwareData.total_memory
-  const memory = total > 0 ? { total, used: systemUsage.used_memory } : null
+  const memory = memoryUsageInMiB(total, systemUsage)
   const rawCpu = systemUsage.cpu
   const cpu =
     typeof rawCpu === 'number' && rawCpu >= 0 && rawCpu <= 100 ? rawCpu : null

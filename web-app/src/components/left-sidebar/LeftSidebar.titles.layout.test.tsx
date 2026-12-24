@@ -377,13 +377,15 @@ it('uses the action space for a pending badge until the row is hovered or focuse
   try {
     render(<Shell />)
     const row = rowFor(task.title)
+    // The pin and menu animate alongside the link, outside its subtree.
+    const item = row.parentElement!
     const badge = screen.getByText('Needs input')
-    await settle(row)
+    await settle(item)
     expect(row.contains(badge)).toBe(true)
     expectOneLine(badge)
     const bounds = row.getBoundingClientRect()
     const title = row.querySelector('[data-row-name]')!
-    const pin = row.parentElement!.querySelector<HTMLElement>(
+    const pin = item.querySelector<HTMLElement>(
       '[data-sidebar="menu-action"]'
     )!
     const inset = parseFloat(getComputedStyle(row).paddingLeft)
@@ -401,13 +403,13 @@ it('uses the action space for a pending badge until the row is hovered or focuse
       expect(row.getBoundingClientRect().height).toBe(bounds.height)
     }
     await userEvent.hover(row)
-    await settle(row)
+    await settle(item)
     expectActions()
     await userEvent.unhover(row)
-    await settle(row)
+    await settle(item)
     expect(badge.getBoundingClientRect().width).toBeGreaterThan(1)
     await act(async () => pin.focus())
-    await settle(row)
+    await settle(item)
     expectActions()
   } finally {
     act(() => {
@@ -477,7 +479,10 @@ it('opens project chats by name and closes them by icon', async () => {
   expect(folder).toHaveAttribute('aria-expanded', 'true')
   await userEvent.click(icon)
   expect(folder).toHaveAttribute('aria-expanded', 'false')
-  await waitFor(() => expect(screen.queryByText(THREADS[0].title)).toBeNull())
+  const list = document.getElementById(folder.getAttribute('aria-controls')!)!
+  expect(list.inert).toBe(true)
+  await settle()
+  expect(list.getBoundingClientRect().height).toBe(0)
 })
 
 it.each(['Projects', 'Recents'])(

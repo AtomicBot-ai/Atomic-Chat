@@ -15,7 +15,7 @@
   min-width: 0;
   min-height: 0;
   padding: 0 8px 8px;
-  font-size: calc(var(--navigation-type, 16px) * 0.875);
+  font-size: var(--text-sm);
 }
 .settings-search {
   display: flex;
@@ -25,7 +25,7 @@
   height: 32px;
   margin: 0 0 16px;
   padding: 0 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-control, 10px);
   background: var(--settings-hover);
   color: var(--settings-secondary);
 }
@@ -136,7 +136,7 @@
 .settings-page-title {
   margin: 0;
   color: var(--foreground);
-  font-size: 24px;
+  font-size: var(--text-2xl);
   line-height: 32px;
   font-weight: 600;
   letter-spacing: -0.45px;
@@ -150,6 +150,13 @@
   margin-left: -8px;
   border-radius: 50%;
   cursor: pointer;
+}
+/* Let the title align with the content while the back action fits in the gutter. */
+@container settings-detail (min-width: 776px) {
+  .settings-back {
+    margin-inline-start: -36px;
+    margin-inline-end: 0;
+  }
 }
 .settings-back:hover {
   background: var(--settings-hover);
@@ -174,6 +181,11 @@
 
 .settings-detail {
   background: var(--settings-canvas);
+}
+.settings-support-text {
+  color: var(--settings-secondary, var(--muted-foreground));
+  font-size: clamp(12px, var(--text-sm), 13px);
+  line-height: 1.4;
 }
 .settings-category-body {
   display: flex;
@@ -224,11 +236,11 @@
   padding: 0;
   min-width: 0;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--radius-surface, 16px);
   background: transparent;
   box-shadow: none;
   color: inherit;
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 .settings-category-body [data-card-title] {
   margin: 0 0 8px;
@@ -240,31 +252,25 @@
 }
 .settings-category-body [data-card-body] {
   padding: 2px 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-surface, 16px);
   background: var(--settings-group);
+}
+.settings-category-body .engine-build-list {
+  margin-bottom: 12px;
+  background: var(--settings-hover);
+  border: 0;
+  border-radius: var(--radius-control, 10px);
+}
+.settings-category-body .engine-build-list > li {
+  border: 0;
 }
 .settings-category-body [data-card-row] {
   margin: 0;
-  min-height: 52px;
-  padding: 12px 0;
+  min-height: 48px;
+  padding: 10px 0;
   gap: 16px;
   border: 0;
-  border-radius: 10px;
-}
-.settings-category-body [data-card-body] > [data-card-row] ~ [data-card-row] {
-  position: relative;
-}
-.settings-category-body
-  [data-card-body]
-  > [data-card-row]
-  ~ [data-card-row]::before {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 0;
-  height: 1px;
-  background: color-mix(in srgb, var(--foreground) 6%, transparent);
-  pointer-events: none;
+  border-radius: var(--radius-control, 10px);
 }
 .settings-category-body [data-card-copy] {
   flex: 1;
@@ -273,7 +279,7 @@
 .settings-category-body [data-card-copy] :is(h1, h4) {
   margin: 0;
   color: var(--foreground);
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 20px;
   font-weight: 400;
 }
@@ -304,10 +310,13 @@
 }
 .settings-category-body [data-slot='input'],
 .settings-category-body select {
+  border: 0;
+  box-shadow: none;
+  background-color: var(--settings-hover);
   min-width: 0;
   height: 30px;
   min-height: 30px;
-  border-radius: 10px;
+  border-radius: var(--radius-control, 10px);
   font-size: 13px;
 }
 .settings-category-body select {
@@ -315,7 +324,7 @@
 }
 .settings-category-body [data-custom-settings-card] {
   padding: 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-surface, 16px);
   background: var(--settings-group);
 }
 .settings-category-body [data-settings-highlight] {
@@ -346,7 +355,7 @@
 .settings-category-body .sp-panel {
   border: 0;
   background: var(--settings-group);
-  border-radius: 16px;
+  border-radius: var(--radius-surface, 16px);
   box-shadow: none;
   padding: 16px;
 }
@@ -354,7 +363,7 @@
   border: 0;
 }
 .settings-category-body .sp-panel :is(h2, h3) {
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 20px;
   font-weight: 500;
 }
@@ -384,7 +393,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-control, 10px);
   color: inherit;
   background: var(--settings-group);
 }
@@ -410,7 +419,7 @@
 .settings-search-results strong,
 .settings-connection-row strong {
   display: block;
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 400;
 }
 .settings-search-results small,
@@ -453,20 +462,52 @@
 .settings-category-body [data-card-actions] :is(button, a) {
   max-width: 100%;
 }
-.settings-category-body [data-card-actions] :is(button, a)[data-variant] {
+.settings-detail :is([data-slot='button'], .sp-button, .sp-select) {
   border: none;
-  border-radius: 999px;
   box-shadow: none;
+  font-weight: 500;
 }
-.settings-category-body
-  [data-card-actions]
-  :is([data-variant='outline'], [data-variant='secondary']) {
-  background: color-mix(in srgb, var(--foreground) 5%, var(--settings-group));
+.settings-detail :is([data-slot='button'], .sp-button) {
+  border-radius: var(--radius-action, 999px);
 }
-.settings-category-body
-  [data-card-actions]
-  :is([data-variant='outline'], [data-variant='secondary']):hover {
-  background: color-mix(in srgb, var(--foreground) 9%, var(--settings-group));
+.settings-detail .sp-select {
+  border-radius: var(--radius-control, 10px);
+}
+.settings-detail
+  :is(
+    [data-variant='outline'],
+    [data-variant='secondary'],
+    .sp-button:not(.sp-primary),
+    .sp-select
+  ) {
+  color: var(--foreground);
+}
+.settings-detail [data-slot='button'][data-variant='destructive'] {
+  color: var(--destructive);
+}
+.settings-detail
+  :is(
+    [data-variant='outline'],
+    [data-variant='secondary'],
+    [data-slot='button'][data-variant='destructive'],
+    .sp-button:not(.sp-primary),
+    .sp-select
+  ) {
+  background: color-mix(in srgb, var(--foreground) 4%, var(--settings-group));
+}
+.settings-detail
+  :is(
+    [data-variant='outline'],
+    [data-variant='secondary'],
+    [data-slot='button'][data-variant='destructive'],
+    .sp-button:not(.sp-primary),
+    .sp-select
+  ):hover {
+  background: color-mix(in srgb, var(--foreground) 8%, var(--settings-group));
+}
+.settings-detail :is(button, input, select, a):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 .settings-search-results {
   overflow-wrap: anywhere;

@@ -15,7 +15,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { Loader } from 'lucide-react'
+import { Loader } from '@/components/icons/lucide'
 import { AudioHub } from '@/containers/hub/AudioHub'
 import { DecisionHub } from '@/containers/hub/DecisionHub'
 import { EmbeddingHub } from '@/containers/hub/EmbeddingHub'
@@ -102,7 +102,7 @@ import {
   managedSearchRows,
   type ManagedPrefilterContext,
 } from '@/lib/managed-engine/hub-feed'
-import { hubRepoId } from '@/lib/hub-model-facts'
+import { hubRepoId, hubSupportsTools } from '@/lib/hub-model-facts'
 import { modelEngineIds } from '@/lib/hub-model-engines'
 import { atomicEngineDiscoveryCards } from '@/services/models/hf-catalog'
 import { extractModelName, isAtomicChatRepo } from '@/lib/models'
@@ -272,7 +272,7 @@ function HubRoute() {
 
 // Keep search, filters and detail navigation inside the first-run window.
 // The app router only changes when the user commits a model or skips setup.
-export function EmbeddedHub() {
+export function EmbeddedHub({ agent = false }: { agent?: boolean } = {}) {
   const [search, setSearch] = useState<SearchParams>({})
   const navigate = useCallback<HubLocation['navigate']>(
     ({ search }) => setSearch(search),
@@ -280,7 +280,7 @@ export function EmbeddedHub() {
   )
   return (
     <HubLocationContext.Provider value={{ search, navigate }}>
-      <HubContent />
+      {agent ? <ChatHub agent /> : <HubContent />}
     </HubLocationContext.Provider>
   )
 }
@@ -749,9 +749,11 @@ function MediaHubContent({
 }
 
 function ChatHub({
+  agent,
   categoryTabs,
   onFindLoras,
 }: {
+  agent?: boolean
   categoryTabs?: ReactNode
   onFindLoras?: (source: string) => void
 }) {
@@ -818,7 +820,7 @@ function ChatHub({
   )
 
   const [searchValue, setSearchValue] = useState(
-    querySearchParam ?? (linkedRepo ? '' : getHubSearchQuery())
+    querySearchParam ?? (linkedRepo || agent ? '' : getHubSearchQuery())
   )
   const [debouncedSearchValue, setDebouncedSearchValue] = useState(searchValue)
   // Every managed engine's state in the Hub (vLLM, TensorRT-LLM), each by its own plan.
@@ -831,6 +833,7 @@ function ChatHub({
   // (`hub-session.ts`). A format this machine does not offer (yet) reads as GGUF.
   const [storedFilters, setFilters] = useState<HubFilterState>(() => {
     const saved = readHubFilters()
+    if (agent) return { ...saved, formats: ['gguf'], toolsOnly: true, uncensored: false }
     const format = getHubFormat()
     return format
       ? {
@@ -916,11 +919,12 @@ function ChatHub({
 
   const updateFilters = useCallback((next: HubFilterState) => {
     setFilters(next)
+    if (agent) return
     setHubFormat(next.formats[0] ?? null)
     setHubEngine(next.engine ?? null)
     setSplashHubFormat(next.splashFormat)
     writeHubFilters(next)
-  }, [])
+  }, [agent])
 
   // A link into the Hub that names a format (`?engine=`) opens on it, as if it
   // were picked from the filter, then leaves the URL: coming back to this page
@@ -1376,10 +1380,15 @@ function ChatHub({
       const installed = filters.uncensored
         ? installedResults.filter(isUncensoredModel)
         : installedResults
-      return sortModels(installed, filters.sort).map((model) => ({
-        model,
-        pick: pickByRepo.get(model.model_name),
-      }))
+      return sortModels(installed, filters.sort).map((model) => {
+        const pick = pickByRepo.get(model.model_name)
+        // The installed file's reported capability supersedes the staff pick.
+        if (!pick?.categories) return { model, pick }
+        return { model, pick: { ...pick, categories: [
+          ...pick.categories.filter((category) => category !== 'tools'),
+          ...(model.tools ? ['tools' as const] : []),
+        ] } }
+      })
     }
 
     if (foundryFormat) {
@@ -1821,8 +1830,10 @@ function ChatHub({
   const selectModel = useCallback(
     (repoId: string | null) => {
       const el = listScrollRef.current
-      hubScrollCache.q = searchValue.trim()
-      hubScrollCache.offset = el ? el.scrollTop : 0
+      if (!agent) {
+        hubScrollCache.q = searchValue.trim()
+        hubScrollCache.offset = el ? el.scrollTop : 0
+      }
       void navigate({
         to: route.hub.index,
         search: (prev: SearchParams) => ({
@@ -1832,7 +1843,7 @@ function ChatHub({
         replace: repoId === null,
       })
     },
-    [navigate, searchValue]
+    [navigate, searchValue, agent]
   )
 
   // A repository typed in full under a managed format opens its card at once, to
@@ -1856,19 +1867,19 @@ function ChatHub({
   useEffect(() => {
     const current = querySearchParam ?? ''
     const next = debouncedSearchValue.trim()
-    setHubSearchQuery(next)
+    if (!agent) setHubSearchQuery(next)
     if (next === current) return
     void navigate({
       to: route.hub.index,
       search: (prev: SearchParams) => ({ ...prev, q: next || undefined }),
       replace: true,
     })
-  }, [debouncedSearchValue, querySearchParam, navigate])
+  }, [debouncedSearchValue, querySearchParam, navigate, agent])
 
   const handleSearchChange = (next: string) => {
     setIsSearching(false)
     setSearchValue(next)
-    setHubSearchQuery(next)
+    if (!agent) setHubSearchQuery(next)
     // Only drop the "found outside catalog" card when the new query can not
     // yield a result anyway (matches the `< 3` early return in
     // `fetchExactRepo`); clearing it on every keystroke read as a flicker.
@@ -1890,7 +1901,7 @@ function ChatHub({
   const hasListItems = listItems.length > 0
   useEffect(() => {
     // A repository link reveals its own card, even if the previous visit saved an offset.
-    if (linkedRepo) {
+    if (agent || linkedRepo) {
       didRestoreScroll.current = true
       return
     }
@@ -1919,7 +1930,7 @@ function ChatHub({
     }
     frame = requestAnimationFrame(apply)
     return () => cancelAnimationFrame(frame)
-  }, [hasListItems, querySearchParam, linkedRepo])
+  }, [hasListItems, querySearchParam, linkedRepo, agent])
 
   // Whether the end of the list is on screen, as the table last measured it.
   // A ref, so a page that has just arrived is counted before the next is asked
@@ -2055,6 +2066,7 @@ function ChatHub({
         ids ? ids.has(model.model_name.toLowerCase()) : liked.includes(model.model_name)
       )
     }
+    if (filters.toolsOnly) rows = rows.filter(hubSupportsTools)
     const engine = filters.engine
     if (engine) {
       rows = rows.filter((item) =>
@@ -2064,6 +2076,9 @@ function ChatHub({
     if (
       !atomicSelected &&
       selectedItem &&
+      (!filters.toolsOnly || (showOnlyDownloaded
+        ? rows.some((item) => item.model.model_name === selectedItem.model.model_name)
+        : hubSupportsTools(selectedItem))) &&
       (!engine ||
         modelEngineIds(selectedItem.model, tableFormat).includes(engine))
     ) {
@@ -2082,6 +2097,8 @@ function ChatHub({
     onlyLiked,
     liked,
     filters.engine,
+    filters.toolsOnly,
+    showOnlyDownloaded,
     tableFormat,
     selectedItem,
     atomicSelected,
@@ -2242,7 +2259,7 @@ function ChatHub({
               items={tableItems}
               scrollElementRef={listScrollRef}
               initialScrollOffset={
-                !linkedRepo && hubScrollCache.q === searchValue.trim()
+                !agent && !linkedRepo && hubScrollCache.q === searchValue.trim()
                   ? hubScrollCache.offset
                   : 0
               }

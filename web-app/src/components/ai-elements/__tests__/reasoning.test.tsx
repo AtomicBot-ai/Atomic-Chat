@@ -30,9 +30,9 @@ describe('ReasoningContent', () => {
     )
 
     const trigger = getByRole('button')
-    const chevron = container.querySelector('.lucide-chevron-down')!
+    const chevron = container.querySelector('[data-iconoir="nav-arrow-down"]')!
     expect(trigger).toHaveClass('min-h-6', 'items-center')
-    expect(container.querySelector('.tabler-icon-bulb')).toHaveClass(
+    expect(container.querySelector('[data-iconoir="light-bulb"]')).toHaveClass(
       'size-[18px]',
       'shrink-0'
     )

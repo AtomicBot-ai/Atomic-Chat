@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ChevronRight, Network } from 'lucide-react'
+import { ChevronRight, Network } from '@/components/icons/lucide'
 import { route } from '@/constants/routes'
 import { AccountPage } from '@/containers/account/AccountPage'
 import { useTranslation } from '@/i18n/react-i18next-compat'

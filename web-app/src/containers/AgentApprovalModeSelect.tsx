@@ -1,8 +1,6 @@
-import { Arrow as DropdownArrow } from '@radix-ui/react-dropdown-menu'
-import { ComposerMenuPointer } from '@/components/ComposerMenuPointer'
 import { RoundedHand, RoundedShieldAlert } from '@/components/icons/composer'
 import { useState, type ReactNode } from 'react'
-import { Check, ChevronDown, CircleAlert, Hand } from 'lucide-react'
+import { Check, ChevronDown, CircleAlert, Hand } from '@/components/icons/lucide'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -135,19 +133,15 @@ export function AgentApprovalModeSelect({
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
+          callout={standardLayout}
           align="start"
           collisionPadding={16}
-          arrowPadding={standardLayout ? 20 : undefined}
+          alignOffset={standardLayout ? -6 : undefined}
           className={cn(
             'w-[26rem] max-w-[calc(100vw-2rem)] p-1',
             standardLayout && 'composer-menu composer-approval-menu'
           )}
         >
-          {standardLayout && (
-            <DropdownArrow asChild width={28} height={11}>
-              <ComposerMenuPointer />
-            </DropdownArrow>
-          )}
           <div
             className={
               standardLayout ? 'composer-approval-options' : 'contents'
@@ -212,11 +206,11 @@ export function AgentApprovalModeSelect({
                 <span
                   aria-hidden
                   data-state={toggle.checked ? 'checked' : 'unchecked'}
-                  className="inline-flex h-[18px] w-8.5 shrink-0 items-center rounded-full border shadow-xs transition-colors motion-reduce:transition-none data-[state=checked]:bg-primary data-[state=unchecked]:bg-input"
+                  className="atomic-switch inline-flex shrink-0 items-center rounded-full"
                 >
                   <span
                     data-state={toggle.checked ? 'checked' : 'unchecked'}
-                    className="block size-4 rounded-full bg-background transition-transform motion-reduce:transition-none data-[state=checked]:translate-x-full"
+                    className="atomic-switch-thumb block rounded-full"
                   />
                 </span>
               </DropdownMenuItem>

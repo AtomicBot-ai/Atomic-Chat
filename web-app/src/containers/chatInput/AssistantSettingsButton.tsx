@@ -1,7 +1,5 @@
 import { createContext, useContext, useState } from 'react'
 import { RoundedWrench } from '@/components/icons/composer'
-import { Popover as PopoverPrimitive } from 'radix-ui'
-import { ComposerMenuPointer } from '@/components/ComposerMenuPointer'
 import {
   Popover,
   PopoverContent,
@@ -14,7 +12,7 @@ type WorkspaceSettings = {
   threadId: string
   isGenerating: boolean
   closeSidebar: () => void
-  register: (button: HTMLButtonElement | null) => void
+  register?: (button: HTMLButtonElement | null) => void
 }
 
 const WorkspaceSettingsContext = createContext<WorkspaceSettings | null>(null)
@@ -55,9 +53,11 @@ function SettingsPopover({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        callout
         side="top"
         align="end"
         alignOffset={-20}
+        arrowPadding={16}
         collisionPadding={12}
         className="composer-menu assistant-settings-popover p-0"
         aria-label={label}
@@ -67,9 +67,6 @@ function SettingsPopover({
           isGenerating={isGenerating}
           onClose={() => setOpen(false)}
         />
-        <PopoverPrimitive.Arrow asChild width={28} height={11}>
-          <ComposerMenuPointer />
-        </PopoverPrimitive.Arrow>
       </PopoverContent>
     </Popover>
   )

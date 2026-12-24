@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { Check, ChevronDown, Settings } from 'lucide-react'
+import { Check, ChevronDown, Settings } from '@/components/icons/lucide'
 import { useId, useState } from 'react'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
 
@@ -49,7 +49,7 @@ export function ServerPage({
   )
 
   return (
-    <div className={cn('flex h-svh w-full min-w-0 flex-col', className)}>
+    <div className={cn('server-screen flex h-svh w-full min-w-0 flex-col', compact && 'server-screen-compact', className)}>
       <div
         className={cn(
           'server-page-scroll min-h-0 flex-1 overflow-y-auto p-4',

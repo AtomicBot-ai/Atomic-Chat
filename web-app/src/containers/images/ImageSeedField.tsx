@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { IconDice5, IconLock, IconLockOpen } from '@tabler/icons-react'
+import { IconDice5, IconLock, IconLockOpen } from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

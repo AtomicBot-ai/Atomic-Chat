@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Flag, RotateCcw } from 'lucide-react'
+import { Flag, RotateCcw } from '@/components/icons/lucide'
 
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import {

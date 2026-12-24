@@ -1,3 +1,13 @@
+/* The catalog and Server sit on the same canvas as the home composer. */
+.workspace-page,
+.models-catalog,
+.management-page.server-screen:not(.server-screen-compact) {
+  --background: var(--workspace-page-canvas, var(--chat-canvas));
+  --card: var(--workspace-page-card, var(--muted));
+  --workspace-surface: var(--background);
+  background-color: var(--background);
+}
+
 /* Neutral surfaces shared by Downloads, Server and provider pages. */
 .management-page {
   --management-blue: var(--color-blue-600);
@@ -28,7 +38,7 @@
   overflow: hidden;
   color: var(--foreground);
   font-family: var(--font-sans);
-  font-size: calc(var(--font-size-base) * 1.125);
+  font-size: var(--text-lg);
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.025em;

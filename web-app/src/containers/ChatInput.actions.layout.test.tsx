@@ -606,7 +606,7 @@ describe('Composer actions (Chromium)', () => {
       expect(row.map(name)).toEqual([
         'Attach files',
         'Auto',
-        'Plugins',
+        'Tools',
         expect.stringMatching(/web search/i),
         'model-picker-pill-shell',
         expect.stringMatching(/voice|dictat|microphone/i),
@@ -666,11 +666,14 @@ describe('Composer actions (Chromium)', () => {
       expect(icons).toHaveLength(4)
       for (const icon of icons) {
         const box = icon.getBoundingClientRect()
-        expect(box.width, name(icon)).toBeCloseTo(28, 0)
+        if (name(icon) === 'Tools') {
+          expect(icon).toHaveTextContent(/\d+$/)
+          expect(box.width).toBeGreaterThan(28)
+        } else expect(box.width, name(icon)).toBeCloseTo(28, 0)
         expect(box.height, name(icon)).toBeCloseTo(28, 0)
         expect(icon).toHaveAttribute('data-variant', 'ghost')
         const target = getComputedStyle(icon, '::after')
-        expect(parseFloat(target.width), name(icon)).toBeCloseTo(36, 0)
+        expect(parseFloat(target.width), name(icon)).toBeCloseTo(Math.max(36, box.width), 0)
         expect(parseFloat(target.height), name(icon)).toBeCloseTo(36, 0)
       }
 
@@ -695,8 +698,8 @@ describe('Composer actions (Chromium)', () => {
       const gap = (a: Element, b: Element) =>
         b.getBoundingClientRect().left - a.getBoundingClientRect().right
       expect(gap(at('Attach files'), at('Auto'))).toBeCloseTo(8, 0)
-      expect(gap(at('Auto'), at('Plugins'))).toBeCloseTo(8, 0)
-      expect(gap(at('Plugins'), at(/web search/i))).toBeCloseTo(8, 0)
+      expect(gap(at('Auto'), at('Tools'))).toBeCloseTo(8, 0)
+      expect(gap(at('Tools'), at(/web search/i))).toBeCloseTo(8, 0)
       expect(gap(pillShell(), at(/voice|dictat|microphone/i))).toBeCloseTo(8, 0)
       expect(gap(at(/voice|dictat|microphone/i), send)).toBeCloseTo(8, 0)
       // Every control in the row sits on one centre line.
@@ -757,9 +760,9 @@ describe('Composer actions (Chromium)', () => {
     const composer = input.closest('[data-composer-anchor]')!
     const tools = screen.getByRole('button', { name: 'Tools' })
     expect(composer.contains(tools)).toBe(true)
-    expect(tools).toHaveTextContent(/^$/)
+    expect(tools).toHaveTextContent(/\d+$/)
     const buttonBox = tools.getBoundingClientRect()
-    expect(buttonBox.width).toBeCloseTo(buttonBox.height, 0)
+    expect(buttonBox.width).toBeGreaterThanOrEqual(buttonBox.height)
     expect(
       screen.queryByRole('button', { name: /choose workspace/i })
     ).toBeNull()
@@ -772,7 +775,7 @@ describe('Composer actions (Chromium)', () => {
   it('D3: the tools button opens its menu from the keyboard and takes focus back', async () => {
     await renderComposer(false)
 
-    const tools = screen.getByRole('button', { name: 'Plugins' })
+    const tools = screen.getByRole('button', { name: 'Tools' })
     tools.focus()
     await userEvent.keyboard('{Enter}')
     expect(await screen.findByRole('menu')).toBeVisible()

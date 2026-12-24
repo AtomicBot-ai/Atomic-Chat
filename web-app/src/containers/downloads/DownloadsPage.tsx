@@ -10,19 +10,19 @@ import {
   Image,
   Mic,
   PieChart,
-  Play,
-  Pause,
   Puzzle,
   Search,
   Trash2,
-  X,
   Zap,
 } from '@/components/icons/downloads'
 import { toast } from 'sonner'
 import { useNavigate } from '@tanstack/react-router'
 import { route } from '@/constants/routes'
 import { splashJobIdFromTask } from '@/services/splash/install'
-import { isSplashTransferStage } from '@/lib/downloadControls'
+import { DownloadActions } from './DownloadActions'
+import { DownloadProgressRow } from './DownloadProgressRow'
+import { useDownloadResultRows } from './useDownloadResultRows'
+import { downloadActions } from '@/lib/downloadControls'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -47,7 +47,7 @@ import { useSplashSourceRemoval } from '@/hooks/useSplashSourceRemoval'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { copyToClipboard } from '@/lib/clipboard'
-import { downloadStatusLabel, formatProgressPair } from '@/lib/downloadFormat'
+import { downloadStatusLabel, formatDownloadStatusLine } from '@/lib/downloadFormat'
 import {
   INVENTORY_CATEGORIES,
   type InventoryCategory,
@@ -134,6 +134,7 @@ export function DownloadsPage() {
   const navigate = useNavigate()
   const { items, loading, totalBytes, remove, cancel, pause, resume } =
     useInstalledInventory()
+  const { rows, agentAction, error, busy } = useDownloadResultRows()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('all')
   const [confirming, setConfirming] = useState<InventoryItem | null>(null)
@@ -205,6 +206,10 @@ export function DownloadsPage() {
             .includes(needle))
     )
   }, [items, query, category, detailLine])
+
+  const failures = rows.filter((row) => row.failure &&
+    (category === 'all' || category === (row.kind === 'engine' ? 'engine' : 'local')) &&
+    (row.name ?? row.id).toLowerCase().includes(query.trim().toLowerCase()))
 
   const describeRefusal = (refusal: unknown): string => {
     const { code, message } = (refusal ?? {}) as Refusal
@@ -338,6 +343,12 @@ export function DownloadsPage() {
             ))}
           </select>
         </div>
+        {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
+        {failures.length > 0 && (
+          <ul className="dl-panel mb-3 overflow-hidden rounded-xl">
+            {failures.map((row) => <DownloadProgressRow key={row.id} {...row} />)}
+          </ul>
+        )}
         <div className="management-panel overflow-hidden">
           <table
             className="w-full table-fixed text-left text-sm"
@@ -351,7 +362,7 @@ export function DownloadsPage() {
                 <th className="w-[11em] p-3 font-medium">
                   {t('downloads:column.storage')}
                 </th>
-                <th className="w-[calc(2*var(--control-height)+0.75rem)] py-3 pr-3">
+                <th className="w-[calc(2*var(--control-height)+1rem)] py-3 pr-3">
                   <span className="sr-only">
                     {t('downloads:column.actions')}
                   </span>
@@ -363,7 +374,9 @@ export function DownloadsPage() {
                 const Icon = KIND_ICONS[item.kind]
                 const detail = detailLine(item)
                 const splashJob = item.download && splashJobIdFromTask(item.download.id)
-                const stage = item.download?.stage?.kind
+                const actions = item.download && downloadActions(item.download.id, item.download.stage?.kind)
+                const onUse = item.kind === 'model' && item.removal?.type === 'model'
+                  ? agentAction(item.removal.modelId, item.removal.provider) : undefined
                 return (
                   <tr
                     key={item.key}
@@ -390,6 +403,11 @@ export function DownloadsPage() {
                               </div>
                             )}
                             {item.modelId && <ModelIdCopy id={item.modelId} />}
+                            {onUse && (
+                              <Button size="sm" variant="ghost" disabled={busy} onClick={onUse}>
+                                {t('hub:agent.use')}
+                              </Button>
+                            )}
                           </div>
                           {detail && (
                             <div
@@ -410,10 +428,9 @@ export function DownloadsPage() {
                           </div>
                           {item.download.total > 0 && (
                             <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                              {formatProgressPair(
-                                item.download.current,
-                                item.download.total
-                              )}
+                              {formatDownloadStatusLine(t, { ...item.download, paused: false, stage: undefined,
+                                bytesPerSecond: item.download.paused || item.download.stage ? undefined : item.download.bytesPerSecond
+                              }, { runningWord: false })}
                             </div>
                           )}
                         </div>
@@ -430,37 +447,14 @@ export function DownloadsPage() {
                       )}
                     </td>
                     <td className="py-3 pr-3 text-right whitespace-nowrap">
-                      {/* A paused download, also one a quit cut off and the
-                          relaunch brought back, picks up from its bytes. */}
-                      {item.download?.paused && (
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={t('common:resumeDownload')}
-                          title={t('common:resumeDownload')}
-                          onClick={() => resume(item)}
-                          className="text-muted-foreground"
-                        >
-                          <Play size={15} />
-                        </Button>
-                      )}
-                      {splashJob && !item.download?.paused && isSplashTransferStage(stage) && (
-                        <Button variant="ghost" size="icon-sm"
-                          aria-label={t('common:pauseDownload')} onClick={() => pause(item)}>
-                          <Pause size={15} />
-                        </Button>
-                      )}
-                      {item.download ? (
-                        (!splashJob || stage !== 'splash-publishing') && <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={t('common:cancelDownload')}
-                          title={t('common:cancelDownload')}
-                          onClick={() => cancel(item)}
-                          className="text-muted-foreground"
-                        >
-                          <X size={15} />
-                        </Button>
+                      {item.download && actions ? (
+                        <DownloadActions
+                          paused={item.download.paused}
+                          pausable={actions.pausable}
+                          onPause={() => pause(item)}
+                          onResume={() => resume(item)}
+                          onCancel={actions.canCancel ? () => cancel(item) : undefined}
+                        />
                       ) : (
                         <Button
                           variant="ghost"

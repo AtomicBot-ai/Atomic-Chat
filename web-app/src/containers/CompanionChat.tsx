@@ -7,7 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
-import { X } from 'lucide-react'
+import { X } from '@/components/icons/lucide'
 import { Button } from '@/components/ui/button'
 import type { UIMessage } from 'ai'
 import { getServiceHub } from '@/hooks/useServiceHub'

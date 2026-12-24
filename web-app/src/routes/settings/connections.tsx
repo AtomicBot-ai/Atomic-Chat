@@ -1,5 +1,5 @@
 import { settingsCatalog } from '@/lib/settings-catalog'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight } from '@/components/icons/lucide'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { settingsDestination } from '@/lib/settings-navigation'

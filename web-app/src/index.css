@@ -17,6 +17,30 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Native application selection: chrome is not document content. Keep this
+   outside utility layers so isolated select-text helpers cannot opt UI back in. */
+:where(body, body *) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+:is([data-chat-selectable], [data-code-block-content], [data-streamdown='code-block-body']),
+:is([data-chat-selectable], [data-code-block-content], [data-streamdown='code-block-body']) * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* A code toolbar, message action or tooltip is still interface, even in chat. */
+[data-chat-selectable] :where(button, [role='button'], [role='menu'], [role='tooltip'], [data-streamdown='code-block-header']),
+[data-chat-selectable] :where(button, [role='button'], [role='menu'], [role='tooltip'], [data-streamdown='code-block-header']) * {
+  -webkit-user-select: none;
+  user-select: none;
+}
+:is(input, textarea, [contenteditable=''], [contenteditable='true'], [contenteditable='plaintext-only']),
+:is([contenteditable=''], [contenteditable='true'], [contenteditable='plaintext-only']) * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+
 /* A control drawn at its icon's own size, with no padding of its own, also
  * takes clicks 15% of its size beyond each edge (at most 4px, so it never
  * reaches over a neighbour). The control must be positioned. */
@@ -98,18 +122,23 @@
      StudioFeixenSans — because the text faces carve the emoji range out with a
      `unicode-range` of their own (styles/font.css); a ZWJ sequence built on one
      of those therefore stays in a single font. */
-  --font-studio: "StudioFeixenSans", "AtomicEmoji";
-  --font-sans: "Inter", "AtomicEmoji", sans-serif;
+  --font-studio:
+    -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', 'AtomicEmoji',
+    sans-serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', 'AtomicEmoji',
+    sans-serif;
 
-  /* Font scale based on --font-size-base */
-  --text-xs: calc(var(--font-size-base) * 0.75); /* ~12px */
-  --text-sm: calc(var(--font-size-base) * 0.875); /* ~14px */
-  --text-base: var(--font-size-base); /* ~16px */
-  --text-lg: calc(var(--font-size-base) * 1.125); /* ~18px */
-  --text-xl: calc(var(--font-size-base) * 1.25); /* ~20px */
-  --text-2xl: calc(var(--font-size-base) * 1.5); /* ~24px */
-  --text-3xl: calc(var(--font-size-base) * 1.875); /* ~30px */
-  --text-4xl: calc(var(--font-size-base) * 2.25); /* ~36px */
+  /* Keep the saved size scale independent of the desktop UI hierarchy. */
+  --text-xs: calc(var(--font-size-base) * 0.75);
+  --text-sm: max(12px, calc(var(--font-size-base) * 0.8125));
+  --text-body: calc(var(--font-size-base) * 0.875);
+  --text-base: max(13px, var(--text-body));
+  --text-lg: var(--font-size-base);
+  --text-xl: calc(var(--font-size-base) * 1.125);
+  --text-2xl: calc(var(--font-size-base) * 1.3125);
+  --text-3xl: calc(var(--font-size-base) * 1.625);
+  --text-4xl: calc(var(--font-size-base) * 2);
   --text-5xl: calc(var(--font-size-base) * 3); /* ~48px */
   --text-6xl: calc(var(--font-size-base) * 3.75); /* ~60px */
   --text-7xl: calc(var(--font-size-base) * 4.5); /* ~72px */
@@ -119,9 +148,24 @@
 }
 
 :root {
+  --font-size-base: 16px;
   --app-primary: oklch(0.55 0 0);
   --radius: 0.625rem;
+  --radius-popover: 20px;
+  --radius-surface: 16px;
+  --radius-control: 10px;
+  --radius-action: 999px;
+  --radius-row: var(--radius-control);
+  --radius-menu-row: 6px;
   --background: oklch(1 0 0);
+  --agent-spectrum: linear-gradient(105deg, #78b7ff 0%, #aa95ff 28%, #ef8dd9 52%, #ff969f 76%, #ffbe7b 100%);
+  --effort-spectrum: linear-gradient(105deg, #007aff 0%, #7542ff 28%, #ef12cb 52%, #ff305c 76%, #ff6000 100%);
+  --chat-canvas: #f8f8f8;
+  --workspace-page-canvas: var(--chat-canvas);
+  --chat-input-tint: 4%;
+  --chat-input-hover-tint: 6%;
+  --chat-input-pressed-tint: 8%;
+  --workspace-page-card: #ebebeb;
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
@@ -132,13 +176,13 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.52 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --ring: oklch(0.58 0 0);
   --chart-1: oklch(0.45 0 0);
   --chart-2: oklch(0.55 0 0);
   --chart-3: oklch(0.35 0 0);
@@ -157,6 +201,12 @@
 .dark {
   --app-primary: oklch(0.62 0 0);
   --background: oklch(0.18 0 0);
+  --chat-canvas: #1c1c1e;
+  --workspace-page-canvas: var(--chat-canvas);
+  --chat-input-tint: 8%;
+  --chat-input-hover-tint: 10%;
+  --chat-input-pressed-tint: 12%;
+  --workspace-page-card: #2c2c2f;
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
@@ -187,6 +237,12 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 14%);
   --sidebar-ring: oklch(0.72 0 0);
+}
+
+:root, .dark {
+  --chat-input-fill: color-mix(in srgb, var(--foreground) var(--chat-input-tint), var(--chat-canvas));
+  --chat-input-hover-fill: color-mix(in srgb, var(--foreground) var(--chat-input-hover-tint), var(--chat-canvas));
+  --chat-input-pressed-fill: color-mix(in srgb, var(--foreground) var(--chat-input-pressed-tint), var(--chat-canvas));
 }
 
 @layer base {
@@ -401,14 +457,14 @@
 }
 
 /* One control scale across the shell: regular actions, fields and selects are
- * 28px, compact icon actions 24px, large actions 32px. These rules sit outside
+ * 32px, compact icon actions 28px, large actions 36px. These rules sit outside
  * any layer on purpose, so they win over a call site's own `h-*`/`size-*` and
  * every screen lines up. Icon buttons stay square. Overlays render in portals
  * outside `.app-shell` and only get the Button variants' own heights. */
 :root {
-  --control-height: 1.75rem;
-  --control-height-compact: 1.5rem;
-  --control-height-large: 2rem;
+  --control-height: 2rem;
+  --control-height-compact: 1.75rem;
+  --control-height-large: 2.25rem;
   /* The row a page's title and actions sit in (containers/HeaderPage). */
   --page-header-height: 3rem;
 }
@@ -459,5 +515,32 @@
 
   .sidebar-thread-row:is(:hover, :focus-within, [data-menu-open]) [data-input-badge] {
     @apply sr-only;
+  }
+}
+
+/* WebKit can reset Tailwind's registered translation variables to zero.
+   Keep the shared centered dialog inside the viewport after its entrance. */
+:where([data-slot='dialog-content'][class~='translate-x-[-50%]'][class~='translate-y-[-50%]']) {
+  translate: -50% -50%;
+}
+[data-selectable-icon] > [data-icon-solid] { display: none; }
+
+/* Use the solid glyph in selected navigation rows, tabs, choices and toggles.
+   Icons in actions nested inside a selected item keep their own state. */
+:where(
+  [data-active='true'],
+  [data-selected='true']:not([data-compact-index]),
+  [data-icon-selected='true'],
+  [aria-current]:not([aria-current='false'], [data-active='false']),
+  [role='tab'][aria-selected='true'],
+  [role='tab'][data-state='active'],
+  [aria-pressed='true'],
+  [role='menuitemcheckbox'][aria-checked='true'],
+  [role='menuitemradio'][aria-checked='true']
+) {
+  & > [data-selectable-icon],
+  & > [data-selection-icon-slot] > [data-selectable-icon] {
+    & > [data-icon-outline] { display: none; }
+    & > [data-icon-solid] { display: block; }
   }
 }

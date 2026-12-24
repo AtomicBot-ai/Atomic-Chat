@@ -9,7 +9,7 @@
     "stop": "Stop server",
     "starting": "Starting server",
     "loadingModel": "Loading model",
-    "openLogs": "Open logs"
+    "openLogs": "Открыть журналы"
   },
   "strip": {
     "baseUrl": "Base URL",

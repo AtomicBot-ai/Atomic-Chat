@@ -1,5 +1,5 @@
 import { openUrl } from '@tauri-apps/plugin-opener'
-import { LoaderCircle, Network } from 'lucide-react'
+import { LoaderCircle, Network } from '@/components/icons/lucide'
 import { useRef, useState } from 'react'
 import {
   INTEGRATION_AGENTS,

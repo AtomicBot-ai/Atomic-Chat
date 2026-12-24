@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { ChevronRight } from 'lucide-react'
+import { ArrowRight, Bot } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -18,11 +18,13 @@ import { useThreadManagementStore } from '@/hooks/useThreadManagement'
 import { useThreads } from '@/hooks/useThreads'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { AgentIcon } from './AgentIcon'
-import { Card } from './Card'
+import './server/ServerPage.css'
 
 const agents = {
   codex: { id: 'codex', name: 'Codex' },
   claude: { id: 'claude-code', name: 'Claude Code' },
+  pi: { id: 'pi', name: 'Pi' },
+  copilot: { id: 'copilot', name: 'GitHub Copilot CLI' },
 }
 type Source = keyof typeof agents
 type Workspace = { key: string; name: string; path: string }
@@ -68,31 +70,52 @@ async function prepareProjects(chats: Preview[]) {
 export default function AgentHistoryCard() {
   const { t } = useTranslation()
   const [source, setSource] = useState<Source>()
+  const descriptionId = useId()
   return (
-    <Card grouped title={t('settings:agentHistory.title')}>
-      {(Object.keys(agents) as Source[]).map((id) => (
-        <button
-          key={id}
-          type="button"
-          data-card-row
-          aria-haspopup="dialog"
-          className="group flex w-full items-center gap-3 text-left text-foreground cursor-pointer hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-ring"
-          onClick={() => setSource(id)}
-        >
-          <div aria-hidden="true">
-            <AgentIcon agent={agents[id]} />
-          </div>
-          <span className="min-w-0 flex-1 truncate">{agents[id].name}</span>
-          <ChevronRight
-            aria-hidden="true"
-            className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
-          />
-        </button>
-      ))}
+    <section>
+      <h3 data-card-title>{t('settings:agentHistory.title')}</h3>
+      <div className="sp-tools-grid">
+        {(Object.keys(agents) as Source[]).map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={t('settings:agentHistory.chooseFrom', {
+              agent: agents[id].name,
+            })}
+            aria-describedby={`${descriptionId}-${id}`}
+            className="sp-tool group cursor-pointer bg-(--settings-group) text-left text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            onClick={() => setSource(id)}
+          >
+            <span className="sp-tool-heading">
+              <span className="sp-agent-icon" aria-hidden="true">
+                <AgentIcon agent={agents[id]} />
+              </span>
+              <span className="min-w-0 truncate text-[max(15px,var(--font-size-base))] font-semibold">
+                {agents[id].name}
+              </span>
+            </span>
+            <span
+              id={`${descriptionId}-${id}`}
+              className="mb-1 flex-1 text-[max(13px,var(--text-xs))] leading-normal text-muted-foreground"
+            >
+              {t(`settings:agentHistory.${id}`)}
+            </span>
+            <span className="sp-button min-h-9 border-0 bg-foreground/5 px-3.5 text-[max(13px,var(--text-xs))] font-medium group-hover:bg-foreground/10 group-focus-visible:bg-foreground/10">
+              {t('settings:agentHistory.choose')}
+              <ArrowRight size={14} aria-hidden="true" />
+            </span>
+          </button>
+        ))}
+      </div>
+      <p className="mt-4 flex items-center gap-2 px-0.5 text-[max(13px,var(--text-xs))] text-muted-foreground">
+        <Bot size={16} className="shrink-0" aria-hidden="true" />
+        {t('settings:agentHistory.destination')}
+      </p>
       {source && (
         <HistoryDialog source={source} close={() => setSource(undefined)} />
       )}
-    </Card>
+    </section>
   )
 }
 

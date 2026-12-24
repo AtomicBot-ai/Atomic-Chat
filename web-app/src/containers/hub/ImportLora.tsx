@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { ChevronDown, Upload } from 'lucide-react'
+import { ChevronDown, Upload } from '@/components/icons/lucide'
 import { toast } from 'sonner'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { Button } from '@/components/ui/button'

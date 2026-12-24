@@ -1,14 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { type ThreadMessage } from '@janhq/core'
-import {
-  IconArrowDown,
-  IconArrowUp,
-  IconArrowsMinimize,
-} from '@tabler/icons-react'
+import { IconArrowDown, IconArrowUp, IconArrowsMinimize } from '@/components/icons/tabler'
 import { toast } from 'sonner'
 
-import { Popover as PopoverPrimitive } from 'radix-ui'
-import { ComposerMenuPointer } from '@/components/ComposerMenuPointer'
 import { Button } from '@/components/ui/button'
 import {
   Popover,
@@ -492,6 +486,7 @@ function ContextUsagePopover({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        callout
         side="top"
         align="center"
         collisionPadding={16}
@@ -526,9 +521,6 @@ function ContextUsagePopover({
           </div>
           {children}
         </div>
-        <PopoverPrimitive.Arrow asChild width={28} height={11}>
-          <ComposerMenuPointer />
-        </PopoverPrimitive.Arrow>
       </PopoverContent>
     </Popover>
   )

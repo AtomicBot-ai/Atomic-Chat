@@ -9,7 +9,7 @@ import {
   SquareArrowOutUpRight,
   Trash2,
   X,
-} from 'lucide-react'
+} from '@/components/icons/lucide'
 import { useThreads } from '@/hooks/useThreads'
 import { useMessages } from '@/hooks/useMessages'
 import { useThreadManagementStore } from '@/hooks/useThreadManagement'

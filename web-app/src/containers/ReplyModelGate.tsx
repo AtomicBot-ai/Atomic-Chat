@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Cloud, FolderPlus, Loader2 } from 'lucide-react'
+import { Cloud, FolderPlus, Loader2 } from '@/components/icons/lucide'
 import { toast } from 'sonner'
 
 import {

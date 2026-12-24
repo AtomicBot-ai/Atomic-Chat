@@ -1,4 +1,4 @@
-import { IconCircleCheckFilled } from '@tabler/icons-react'
+import { IconCircleCheckFilled } from '@/components/icons/tabler'
 import { ModelLogo } from '@/containers/ModelLogo'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { DIFFUSION_FAMILY_ICON_KEYS } from '@/lib/model-logo'

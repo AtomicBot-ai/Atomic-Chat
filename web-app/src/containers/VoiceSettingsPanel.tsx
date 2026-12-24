@@ -1,20 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronsUpDown } from 'lucide-react'
-import {
-  IconLoader2,
-  IconPlayerStopFilled,
-  IconRefresh,
-} from '@tabler/icons-react'
+import { IconLoader2, IconPlayerStopFilled, IconRefresh } from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Switch } from '@/components/ui/switch'
 import { Card, CardItem } from '@/containers/Card'
+import { SettingsChoice } from '@/containers/SettingsChoice'
 import { VoicePermissionBlock } from '@/containers/dialogs/VoiceSetupDialog'
 import VoiceModelCard from '@/containers/VoiceModelCard'
 import VoiceLevelMeter from '@/containers/chatInput/VoiceLevelMeter'
@@ -108,16 +98,26 @@ export function VoiceSettingsPanel() {
     void refreshDevices()
   }, [refreshDevices])
 
-  const selectedDevice = devices.find((device) => device.id === inputDeviceId)
-  const deviceLabel =
-    selectedDevice?.name ?? t('settings:voice.deviceSystemDefault')
+  // The host can report a device without a stable ID. It can only be
+  // addressed through System default, so keep that selection unique.
+  const deviceOptions = [
+    {
+      value: '',
+      label: !devices.length && !loadingDevices
+        ? t('settings:voice.deviceNone')
+        : t('settings:voice.deviceSystemDefault'),
+    },
+    ...devices.flatMap((device) =>
+      device.id ? [{ value: device.id, label: device.name }] : []
+    ),
+  ]
 
   const languageLabel = (value: VoiceLanguage) =>
     value === 'auto' ? t('settings:voice.languageAuto') : value.toUpperCase()
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-muted-foreground">{t('settings:voice.subtitle')}</p>
+      <p className="settings-support-text">{t('settings:voice.subtitle')}</p>
 
       <Card title={t('settings:voice.modelTitle')}>
         <CardItem
@@ -164,47 +164,13 @@ export function VoiceSettingsPanel() {
           description={t('settings:voice.deviceDescription')}
           actions={
             <div className="flex items-center gap-2">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-56 justify-between"
-                    disabled={loadingDevices}
-                  >
-                    <span className="truncate">
-                      {devices.length === 0 && !loadingDevices
-                        ? t('settings:voice.deviceNone')
-                        : deviceLabel}
-                    </span>
-                    <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground ml-2" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem
-                    className={cn(
-                      'cursor-pointer my-0.5',
-                      inputDeviceId === null && 'bg-secondary-foreground/8'
-                    )}
-                    onClick={() => setInputDeviceId(null)}
-                  >
-                    {t('settings:voice.deviceSystemDefault')}
-                  </DropdownMenuItem>
-                  {devices.map((device) => (
-                    <DropdownMenuItem
-                      key={device.id ?? device.name}
-                      className={cn(
-                        'cursor-pointer my-0.5',
-                        inputDeviceId === device.id &&
-                          'bg-secondary-foreground/8'
-                      )}
-                      onClick={() => setInputDeviceId(device.id)}
-                    >
-                      <span className="truncate">{device.name}</span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <SettingsChoice
+                label={t('settings:voice.device')}
+                value={inputDeviceId ?? ''}
+                options={deviceOptions}
+                disabled={loadingDevices || devices.length === 0}
+                onChange={(value) => setInputDeviceId(value || null)}
+              />
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -264,32 +230,15 @@ export function VoiceSettingsPanel() {
           title={t('settings:voice.language')}
           description={t('settings:voice.languageDescription')}
           actions={
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-40 justify-between"
-                >
-                  {languageLabel(languageHint)}
-                  <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground ml-2" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-40">
-                {VOICE_LANGUAGES.map((value) => (
-                  <DropdownMenuItem
-                    key={value}
-                    className={cn(
-                      'cursor-pointer my-0.5',
-                      languageHint === value && 'bg-secondary-foreground/8'
-                    )}
-                    onClick={() => setLanguageHint(value)}
-                  >
-                    {languageLabel(value)}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <SettingsChoice
+              label={t('settings:voice.language')}
+              value={languageHint}
+              options={VOICE_LANGUAGES.map((value) => ({
+                value,
+                label: languageLabel(value),
+              }))}
+              onChange={setLanguageHint}
+            />
           }
         />
 
@@ -298,6 +247,7 @@ export function VoiceSettingsPanel() {
           description={t('settings:voice.liveModeDescription')}
           actions={
             <Switch
+              aria-label={t('settings:voice.liveMode')}
               checked={liveTranscription}
               onCheckedChange={setLiveTranscription}
             />
@@ -309,6 +259,7 @@ export function VoiceSettingsPanel() {
           description={t('settings:voice.unloadChatModelDescription')}
           actions={
             <Switch
+              aria-label={t('settings:voice.unloadChatModel')}
               checked={unloadChatModelWhileDictating}
               onCheckedChange={setUnloadChatModelWhileDictating}
             />

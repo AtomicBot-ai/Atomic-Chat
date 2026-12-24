@@ -2,7 +2,7 @@ import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useEffect, useState } from 'react'
 import { strataCanonicalDescriptor } from '@atomic-chat/core/client'
 import { useNavigate } from '@tanstack/react-router'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide'
 import type {
   StrataCheckResult,
   StrataModelDescriptor,

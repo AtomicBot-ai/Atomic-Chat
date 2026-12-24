@@ -322,7 +322,7 @@ export function deriveCapabilities(
   ) {
     caps.push({ label: 'Vision', className: CAP_COLORS.vision })
   }
-  if (model.tools || /function[- ]?calling|tool[- ]?use|\btools\b/.test(hay)) {
+  if (model.tools) {
     caps.push({ label: 'Tool Use', className: CAP_COLORS.tool })
   }
   if (/reasoning|thinking|chain[- ]of[- ]thought|\br1\b/.test(hay)) {

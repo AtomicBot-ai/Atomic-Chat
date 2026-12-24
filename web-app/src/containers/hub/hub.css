@@ -426,3 +426,34 @@
     max-width: none;
   }
 }
+/* Start with the task and device fit. The full sortable specification
+   remains available from the table toolbar and each expanded model. */
+.local-model-table[data-technical='false'] :is(thead tr, .local-model-summary) {
+  grid-template-columns: minmax(0, 1fr) clamp(min(10em, 27%), 18%, 13em) clamp(
+      6em,
+      18%,
+      13em
+    );
+}
+.local-model-table[data-technical='false'] thead th:nth-child(2),
+.local-model-table[data-technical='false'] thead th:nth-child(3),
+.local-model-table[data-technical='false'] thead th:nth-child(4),
+.local-model-table[data-technical='false'] thead th:nth-child(7),
+.local-model-table[data-technical='false'] .local-model-summary > td:nth-child(2),
+.local-model-table[data-technical='false'] .local-model-summary > td:nth-child(3),
+.local-model-table[data-technical='false'] .local-model-summary > td:nth-child(4),
+.local-model-table[data-technical='false'] .local-model-summary > td:nth-child(7),
+.local-model-table[data-technical='false']
+  :is(
+    .model-inline-meta,
+    .model-inline-engines,
+    .model-quant-details
+  ),
+.local-model-table[data-technical='true'] :is(.model-purpose, .model-options) {
+  display: none;
+}
+@container local-models (max-width: 39rem) {
+  .local-model-table .model-options {
+    display: none;
+  }
+}

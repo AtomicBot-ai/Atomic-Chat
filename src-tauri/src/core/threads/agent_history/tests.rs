@@ -6,6 +6,192 @@ use tempfile::tempdir;
 const ID: &str = "01234567-89ab-cdef-8123-456789abcdef";
 const OTHER: &str = "11111111-2222-3333-4444-555555555555";
 
+#[test]
+fn agent_roots_follow_the_user_profile_and_session_overrides() {
+    let home = Path::new("profile");
+    assert_eq!(pi_sessions(home, |_| None), home.join(".pi/agent/sessions"));
+    assert_eq!(
+        copilot_sessions(home, |_| None),
+        home.join(".copilot/session-state")
+    );
+    assert_eq!(
+        pi_sessions(home, |key| (key == "PI_CODING_AGENT_DIR")
+            .then(|| "~/pi".into())),
+        home.join("pi/sessions")
+    );
+    assert_eq!(
+        pi_sessions(home, |key| Some(format!("~/{key}"))),
+        home.join("PI_CODING_AGENT_SESSION_DIR")
+    );
+    assert_eq!(
+        copilot_sessions(home, |key| Some(format!("~/{key}"))),
+        home.join("COPILOT_HOME/session-state")
+    );
+}
+
+#[test]
+fn pi_and_copilot_share_a_project_but_have_separate_resumable_chats() {
+    let pi = tempdir().unwrap();
+    let copilot = tempdir().unwrap();
+    let data = tempdir().unwrap();
+    fixture(
+        &pi.path().join("--C-Work-Test--"),
+        &format!("2026-10-10T09-00-00-000Z_{ID}"),
+        &[
+            json!({"type":"session","version":3,"id":ID,"cwd":r"\\?\C:\Work\Тест"}),
+            json!({"type":"message","id":"a","parentId":null,"message":{"role":"user","content":"Question","timestamp":1234567890000_i64}}),
+            json!({"type":"message","id":"b","parentId":"a","message":{"role":"assistant","content":"private discarded branch"}}),
+            json!({"type":"message","id":"c","parentId":"a","message":{"role":"toolResult","content":"private command"}}),
+            json!({"type":"message","id":"d","parentId":"c","message":{"role":"assistant","content":[
+                {"type":"thinking","thinking":"private thought"},
+                {"type":"text","text":"Reply"},
+                {"type":"toolCall","arguments":"private args"}
+            ]}}),
+            json!({"type":"session_info","id":"e","parentId":"d","name":"Pi title"}),
+        ],
+    );
+    let dir = copilot.path().join(ID);
+    let events = fixture(
+        &dir,
+        "events",
+        &[
+            json!({"type":"session.start","data":{"context":{"cwd":"c:/work/тест"}}}),
+            json!({"type":"user.message","data":{"source":"skill-test","content":"private skill"}}),
+            json!({"type":"user.message","timestamp":"2009-02-13T23:31:30Z","data":{"content":"Question","transformedContent":"private model input"}}),
+            json!({"type":"assistant.message_delta","data":{"deltaContent":"private fragment"}}),
+            json!({"type":"assistant.message","agentId":"sub","data":{"content":"private subagent"}}),
+            json!({"type":"assistant.message","data":{"content":"Reply","reasoningText":"private reasoning"}}),
+            json!({"type":"user.message","checkpoint":true,"data":{"content":"private replay"}}),
+            json!({"type":"session.title_changed","data":{"title":"Copilot title"}}),
+        ],
+    );
+    let original = fs::read(&events).unwrap();
+    fixture(
+        &dir.join("subagents").join(OTHER),
+        "events",
+        &[json!({"type":"user.message","data":{"content":"private"}})],
+    );
+    fixture(
+        &dir,
+        "other",
+        &[json!({"type":"user.message","data":{"content":"private"}})],
+    );
+    let mut keys = HashSet::new();
+    for (source, root, prefix, name) in [
+        (Source::Pi, pi.path(), "pi", "Pi title"),
+        (Source::Copilot, copilot.path(), "copilot", "Copilot title"),
+    ] {
+        let mut listing = list(source, root, data.path()).unwrap();
+        assert_eq!((listing.failed, listing.chats.len()), (0, 1));
+        let chat = listing.chats.pop().unwrap();
+        assert_eq!(chat.title, name);
+        assert_eq!(chat.id, format!("agent-{prefix}-{ID}"));
+        assert!(!chat.imported);
+        keys.insert(chat.workspace.unwrap().key);
+        let project = Project {
+            id: "folder".into(),
+            name: "Test".into(),
+            updated_at: 1,
+        };
+        let result = import(
+            source,
+            root,
+            data.path(),
+            vec![chat.id.clone()],
+            HashMap::from([(chat.id.clone(), project)]),
+        )
+        .unwrap();
+        let thread = &result.threads[0];
+        assert_eq!(thread["title"], name);
+        assert_eq!(thread["metadata"]["importedFrom"], prefix);
+        assert_eq!(thread["metadata"]["kind"], "agent");
+        assert_eq!(thread["metadata"]["project"]["id"], "folder");
+        assert_eq!(thread["metadata"]["agent"]["cwd"], "");
+        let session =
+            fs::read_to_string(thread["metadata"]["agent"]["sessionFile"].as_str().unwrap())
+                .unwrap();
+        assert_eq!(session.lines().count(), 3);
+        assert!(!session.contains("private"));
+        let rows = list_messages(data.path(), &chat.id).unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["created_at"], 1234567890000_i64);
+        assert_eq!(rows[0]["content"][0]["text"]["value"], "Question");
+        assert_eq!(rows[1]["content"][0]["text"]["value"], "Reply");
+        assert_eq!(
+            import(source, root, data.path(), vec![chat.id], HashMap::new())
+                .unwrap()
+                .skipped,
+            1
+        );
+    }
+    assert_eq!(keys.len(), 1);
+    assert_eq!(fs::read(events).unwrap(), original);
+}
+
+#[test]
+fn copilot_reads_optional_workspace_metadata_without_requiring_it() {
+    let root = tempdir().unwrap();
+    let data = tempdir().unwrap();
+    let dir = root.path().join(ID);
+    fixture(
+        &dir,
+        "events",
+        &[json!({"type":"user.message","data":{"content":"First"}})],
+    );
+    let path = dir.join("workspace.yaml");
+    fs::write(&path, "cwd: 'C:\\Dev\\Example'\nsummary: Review code\n").unwrap();
+    let preview = || {
+        list(Source::Copilot, root.path(), data.path())
+            .unwrap()
+            .chats
+            .pop()
+            .unwrap()
+    };
+    assert_eq!(preview().workspace.unwrap().name, "Example");
+    assert_eq!(preview().title, "Review code");
+    fs::write(path, "cwd: [").unwrap();
+    assert_eq!(preview().title, "First");
+    assert!(preview().workspace.is_none());
+}
+
+#[test]
+fn pi_custom_ids_and_linear_sessions_keep_only_the_selected_root() {
+    let root = tempdir().unwrap();
+    let data = tempdir().unwrap();
+    fixture(
+        root.path(),
+        "2026-12-22T11-00-00Z_custom_name",
+        &[
+            json!({"type":"session","version":3,"id":"custom_name"}),
+            json!({"type":"message","id":"a","parentId":null,"message":{"role":"user","content":"Discard"}}),
+            json!({"type":"message","id":"b","parentId":null,"message":{"role":"user","content":[{"type":"text","text":"New root"}]}}),
+        ],
+    );
+    let chat = list(Source::Pi, root.path(), data.path())
+        .unwrap()
+        .chats
+        .pop()
+        .unwrap();
+    assert_eq!(chat.title, "New root");
+    assert!(!chat.id.contains("custom_name"));
+    let file = fixture(
+        root.path(),
+        "old",
+        &[
+            json!({"type":"session","version":1,"id":ID}),
+            json!({"type":"message","message":{"role":"user","content":"One"}}),
+            json!({"type":"message","message":{"role":"assistant","content":"Two"}}),
+        ],
+    );
+    assert_eq!(
+        transcript::read(Source::Pi, &file, false, 0)
+            .unwrap()
+            .turns
+            .len(),
+        2
+    );
+}
+
 fn fixture(dir: &Path, stem: &str, rows: &[Value]) -> PathBuf {
     fs::create_dir_all(dir).unwrap();
     let path = dir.join(format!("{stem}.jsonl"));

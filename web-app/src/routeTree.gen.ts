@@ -17,6 +17,7 @@ import { Route as DownloadsRouteImport } from './routes/downloads'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as VideosIndexRouteImport } from './routes/videos/index'
 import { Route as SkillsIndexRouteImport } from './routes/skills/index'
+import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as LaunchIndexRouteImport } from './routes/launch/index'
 import { Route as ImagesIndexRouteImport } from './routes/images/index'
 import { Route as HubIndexRouteImport } from './routes/hub/index'
@@ -100,6 +101,11 @@ const VideosIndexRoute = VideosIndexRouteImport.update({
 const SkillsIndexRoute = SkillsIndexRouteImport.update({
   id: '/skills/',
   path: '/skills/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsIndexRoute = SettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LaunchIndexRoute = LaunchIndexRouteImport.update({
@@ -371,6 +377,7 @@ export interface FileRoutesByFullPath {
   '/hub/': typeof HubIndexRoute
   '/images/': typeof ImagesIndexRoute
   '/launch/': typeof LaunchIndexRoute
+  '/settings/': typeof SettingsIndexRoute
   '/skills/': typeof SkillsIndexRoute
   '/videos/': typeof VideosIndexRoute
   '/settings/account/remote': typeof SettingsAccountRemoteRoute
@@ -424,6 +431,7 @@ export interface FileRoutesByTo {
   '/hub': typeof HubIndexRoute
   '/images': typeof ImagesIndexRoute
   '/launch': typeof LaunchIndexRoute
+  '/settings': typeof SettingsIndexRoute
   '/skills': typeof SkillsIndexRoute
   '/videos': typeof VideosIndexRoute
   '/settings/account/remote': typeof SettingsAccountRemoteRoute
@@ -479,6 +487,7 @@ export interface FileRoutesById {
   '/hub/': typeof HubIndexRoute
   '/images/': typeof ImagesIndexRoute
   '/launch/': typeof LaunchIndexRoute
+  '/settings/': typeof SettingsIndexRoute
   '/skills/': typeof SkillsIndexRoute
   '/videos/': typeof VideosIndexRoute
   '/settings/account/remote': typeof SettingsAccountRemoteRoute
@@ -535,6 +544,7 @@ export interface FileRouteTypes {
     | '/hub/'
     | '/images/'
     | '/launch/'
+    | '/settings/'
     | '/skills/'
     | '/videos/'
     | '/settings/account/remote'
@@ -588,6 +598,7 @@ export interface FileRouteTypes {
     | '/hub'
     | '/images'
     | '/launch'
+    | '/settings'
     | '/skills'
     | '/videos'
     | '/settings/account/remote'
@@ -642,6 +653,7 @@ export interface FileRouteTypes {
     | '/hub/'
     | '/images/'
     | '/launch/'
+    | '/settings/'
     | '/skills/'
     | '/videos/'
     | '/settings/account/remote'
@@ -697,6 +709,7 @@ export interface RootRouteChildren {
   HubIndexRoute: typeof HubIndexRoute
   ImagesIndexRoute: typeof ImagesIndexRoute
   LaunchIndexRoute: typeof LaunchIndexRoute
+  SettingsIndexRoute: typeof SettingsIndexRoute
   SkillsIndexRoute: typeof SkillsIndexRoute
   VideosIndexRoute: typeof VideosIndexRoute
   SettingsProvidersProviderNameRoute: typeof SettingsProvidersProviderNameRoute
@@ -759,6 +772,13 @@ declare module '@tanstack/react-router' {
       path: '/skills'
       fullPath: '/skills/'
       preLoaderRoute: typeof SkillsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/': {
+      id: '/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SettingsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/launch/': {
@@ -1133,6 +1153,7 @@ const rootRouteChildren: RootRouteChildren = {
   HubIndexRoute: HubIndexRoute,
   ImagesIndexRoute: ImagesIndexRoute,
   LaunchIndexRoute: LaunchIndexRoute,
+  SettingsIndexRoute: SettingsIndexRoute,
   SkillsIndexRoute: SkillsIndexRoute,
   VideosIndexRoute: VideosIndexRoute,
   SettingsProvidersProviderNameRoute: SettingsProvidersProviderNameRoute,

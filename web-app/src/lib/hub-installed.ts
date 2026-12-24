@@ -394,7 +394,9 @@ export function collectInstalledModels(
     const matches = candidateIds(entry).filter((id) => installed.has(id))
     if (matches.length === 0) continue
     for (const id of matches) taken.add(id)
-    rows.push(entry.is_managed ? entry : attach(entry, matches, LOCAL_PROVIDERS))
+    const row = entry.is_managed ? entry : attach(entry, matches, LOCAL_PROVIDERS)
+    const tools = matches.some((id) => installed.get(id)?.model.capabilities?.includes('tools'))
+    rows.push(tools || entry.tools ? { ...row, tools } : row)
   }
 
   for (const [installed, taken] of [
@@ -413,7 +415,8 @@ export function collectInstalledModels(
         : model.kind === 'mlx'
           ? [MLX_PROVIDER]
           : model.kind === 'strata' ? ['strata'] : []
-      rows.push(attach(synthesizeEntry(id, model), [id], engines))
+      const row = attach(synthesizeEntry(id, model), [id], engines)
+      rows.push(model.model.capabilities?.includes('tools') ? { ...row, tools: true } : row)
     }
   }
 

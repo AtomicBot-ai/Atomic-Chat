@@ -73,6 +73,7 @@ it.each([
   [1024, false],
   [1280, false],
   [1280, true],
+  [1440, true],
 ] as const)(
   'opens results at %i px and restores the conversation (with preview: %s)',
   async (width, withPreview) => {
@@ -81,9 +82,9 @@ it.each([
     render(
       withTranslations(
         <div style={{ display: 'flex', height: '100vh' }}>
-          <div style={{ width: width === 1280 ? 300 : 60, flexShrink: 0 }} />
+          <div style={{ width: width >= 1280 ? 300 : 60, flexShrink: 0 }} />
           <AgentWorkspaceLayout
-            threadId="chat"
+            threadId={`chat-${width}-${withPreview}`}
             piAgent={withPreview}
             onAddExternal={() => {}}
             workspace={{ externalRoots: [] }}
@@ -122,9 +123,13 @@ it.each([
     const panel = await screen.findByRole('complementary', { name: 'Results' })
     await act(settle)
     expectNoHorizontalOverflow(panel)
-    if (width === 1280) {
+    if (width >= 1280) {
       expect(panel.clientWidth).toBeCloseTo(workspaceWidth * 0.32, 0)
-      if (withPreview) {
+      if (withPreview && width === 1280) {
+        // A 980 px workspace shares the right column between preview and results.
+        expect(screen.queryByRole('tab', { name: 'Implementation plan' })).toBeNull()
+        expect(chat.clientWidth + panel.clientWidth).toBeCloseTo(workspaceWidth, 0)
+      } else if (withPreview) {
         expect(
           screen.getByRole('tab', { name: 'Implementation plan' })
         ).toBeVisible()
@@ -143,5 +148,8 @@ it.each([
     await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
     expect(screen.getByRole('button', { name: 'Open results' })).toHaveFocus()
     expect(chat.clientWidth).toBe(before)
+    if (withPreview) {
+      expect(screen.getByRole('tab', { name: 'Implementation plan' })).toBeVisible()
+    }
   }
 )

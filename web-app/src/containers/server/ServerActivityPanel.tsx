@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide'
 
 import { route } from '@/constants/routes'
 import { useApiServerLog } from '@/hooks/useApiServerLog'

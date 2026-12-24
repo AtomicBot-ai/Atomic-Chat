@@ -24,7 +24,7 @@ vi.mock('@/services/agent/tauri', () => ({
     content: '# ' + relativePath,
     truncated: false,
   }),
-  statAgentWorkspaceFile: vi.fn(),
+  statAgentWorkspaceFile: vi.fn(async () => ({ size: 15, modifiedMs: 1 })),
 }))
 
 afterEach(async () => {
@@ -56,7 +56,11 @@ it.each([
     const { container } = render(
       withTranslations(
         <div style={{ width, height: 480 }}>
-          <AgentWorkspacePreview modal onClose={store.reset} />
+          <AgentWorkspacePreview
+            showFileActions
+            tools={<span aria-hidden className="w-16 shrink-0" />}
+            onClose={() => store.setPreviewVisible(false)}
+          />
         </div>
       )
     )
@@ -67,6 +71,7 @@ it.each([
       const tab = screen.getByRole('tab', { name, selected: true })
       const bounds = list.getBoundingClientRect()
       const item = tab.parentElement!.getBoundingClientRect()
+      expect(item.width).toBeLessThanOrEqual(bounds.width * 0.86 + 1)
       expect(item.left).toBeGreaterThanOrEqual(bounds.left - 1)
       expect(item.right).toBeLessThanOrEqual(bounds.right + 1)
       const panel = screen.getByRole('tabpanel', { name })
@@ -88,15 +93,23 @@ it.each([
     }
     await userEvent.click(last)
     await userEvent.keyboard('{ArrowLeft}')
-    await checkActive(names[2])
+    const longTab = await checkActive(names[2])
+    expect(longTab).toHaveAttribute('title', '/workspace/' + names[2])
+    expect(screen.getByText('/workspace/' + names[2])).toBeVisible()
+    const filename = longTab.querySelector('.workspace-filename')!
+    expect(filename.scrollWidth).toBeGreaterThan(filename.clientWidth)
+    expect(getComputedStyle(filename).direction).toBe('rtl')
     await userEvent.keyboard('{Delete}')
     expect(await checkActive(names[3])).toHaveFocus()
     expect(screen.getAllByRole('tab')).toHaveLength(3)
     await userEvent.keyboard('{Home}')
     await checkActive(names[0])
     await userEvent.click(
-      screen.getByRole('button', { name: i18n.t('chat:tabs.closePane') })
+      screen.getByRole('button', {
+        name: i18n.t('chat:agentWorkspace.hidePreview'),
+      })
     )
-    expect(useWorkspacePreviewStore.getState().tabs).toHaveLength(0)
+    expect(useWorkspacePreviewStore.getState().preview).toBe('hidden')
+    expect(useWorkspacePreviewStore.getState().tabs).toHaveLength(3)
   }
 )

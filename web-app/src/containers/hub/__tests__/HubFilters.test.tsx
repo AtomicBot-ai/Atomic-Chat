@@ -468,6 +468,19 @@ describe('HubFilters', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('offers tool support even before memory detection, independently of fit', async () => {
+    hardware.state.hardwareData.total_memory = 0
+    const user = userEvent.setup()
+    const { onChange } = renderFilters()
+    await openFilters(user)
+    const tools = screen.getByRole('menuitemcheckbox', { name: 'hub:supportsTools' })
+    await user.click(tools)
+    expect(tools).toBeChecked()
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ onlyFitting: true, toolsOnly: true }))
+    await user.click(screen.getByRole('menuitem', { name: 'hub:filters.clear' }))
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ toolsOnly: false }))
+  })
+
   it('clears every filter at once, and only offers to when one is on', async () => {
     const user = userEvent.setup()
     const onShowOnlyDownloadedChange = vi.fn()

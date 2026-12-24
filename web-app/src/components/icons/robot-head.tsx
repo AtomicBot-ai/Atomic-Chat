@@ -35,3 +35,6 @@ export function RobotHeadIcon({ size = 24, ...props }: RobotHeadIconProps) {
     </svg>
   )
 }
+
+// Keep the established rail outline from the original desktop prototype.
+export { Bot as AgentRailIcon } from 'lucide-react'

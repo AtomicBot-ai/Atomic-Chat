@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Upload } from 'lucide-react'
+import { Upload } from '@/components/icons/lucide'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,

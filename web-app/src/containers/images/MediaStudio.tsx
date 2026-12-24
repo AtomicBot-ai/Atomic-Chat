@@ -33,7 +33,7 @@ export function MediaPromptCard({
 }) {
   return (
     <div
-      className="space-y-2.5 p-3"
+      className="min-w-0 space-y-2.5"
       data-media-prompt-card
       data-testid={testId}
     >

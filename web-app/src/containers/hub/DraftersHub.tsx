@@ -12,7 +12,7 @@ import {
   drafterModelRepo,
   useInstalledDrafterModels,
 } from './installedDrafterModel'
-import { IconArrowsSplit, IconX } from '@tabler/icons-react'
+import { IconArrowsSplit, IconX } from '@/components/icons/tabler'
 import { HubAddonRow } from './HubAddonRow'
 import { HubNoResults } from './HubSearch'
 import { HubSearchToolbar } from './HubSearchToolbar'

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Card, CardItem } from '../Card'
 
 describe('Card', () => {
-  it('draws the bordered content surface by default', () => {
+  it('draws the borderless content surface by default', () => {
     render(<Card title="Engine settings">body</Card>)
 
     const card = screen.getByText('Engine settings').parentElement!
@@ -11,11 +11,10 @@ describe('Card', () => {
       'content-card',
       'px-4',
       'py-3.5',
-      'border',
-      'border-border',
       'bg-card',
       'rounded-xl'
     )
+    expect(card).not.toHaveClass('border')
   })
 
   it('keeps the surface when a caller only adds layout classes', () => {
@@ -26,7 +25,7 @@ describe('Card', () => {
     )
 
     const card = screen.getByText('Connector').parentElement!
-    expect(card).toHaveClass('flex', 'bg-card', 'border', 'rounded-xl')
+    expect(card).toHaveClass('flex', 'bg-card', 'rounded-xl')
   })
 
   it('lets an embedded card drop its own surface', () => {

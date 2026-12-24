@@ -1,16 +1,22 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { spring } from 'motion'
-import { Link, useLocation } from '@tanstack/react-router'
+import { AgentRailIcon } from '@/components/icons/robot-head'
 import {
-  Bot,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { spring } from 'motion'
+import { Link, useLocation, useNavigate } from '@tanstack/react-router'
+import {
   CircleHelp,
   Github,
   Mail,
   MessageCircle,
   Settings,
-} from 'lucide-react'
+} from '@/components/icons/lucide'
 import { Home, Models, Server } from '@/components/icons/navigation'
-import { IconBrandDiscord } from '@tabler/icons-react'
+import { IconBrandDiscord } from '@/components/icons/tabler'
 import { cn } from '@/lib/utils'
 import type { NavigationSection } from '@/lib/navigation'
 import { useThreads } from '@/hooks/useThreads'
@@ -32,6 +38,7 @@ import {
 } from '@/components/ui/tooltip'
 import {
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
@@ -48,7 +55,7 @@ const NEW_ISSUE_URL = 'https://github.com/AtomicBot-ai/Atomic-Chat/issues/new'
 const SUPPORT_EMAIL = 'mailto:support@atomic.chat'
 
 const railButton =
-  'relative flex size-9 items-center justify-center rounded-[10px] text-muted-foreground transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  'relative flex size-8 items-center justify-center rounded-[9px] text-muted-foreground transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 const railButtonActive = 'bg-black/10 text-sidebar-foreground dark:bg-white/12'
 
@@ -127,17 +134,23 @@ function useModeDestination(mode: ChatMode) {
 
 export function NavigationRail({
   section,
+  mode: sectionMode,
+  showResources,
   peekedSection,
   onSectionHover,
+  onSelectSection,
   onLeave,
 }: {
   section: NavigationSection
+  mode?: ChatMode
+  showResources?: boolean
   peekedSection?: PeekSection
+  onSelectSection?: () => void
   onSectionHover?: (id: PeekSection) => void
   onLeave?: (relatedTarget: EventTarget | null) => void
 }) {
   const { t } = useTranslation()
-  const mode = useChatMode((state) => state.mode)
+  const mode = useChatMode((state) => sectionMode ?? state.mode)
   const desktop = currentDesktopPlatform()
   const chat = useModeDestination('chat')
   const agent = useModeDestination('agent')
@@ -153,12 +166,38 @@ export function NavigationRail({
   const serviceHub = useServiceHub()
   const [helpOpen, setHelpOpen] = useState(false)
   const setSupportOpen = useSupportChatStore((state) => state.setSheetOpen)
-  const { setOpen, setOpenMobile, isMobile, open, openMobile, compact } =
-    useSidebar()
-  const docked = open && !compact && !isMobile
+  const { setOpen, setOpenMobile, isMobile, open, openMobile } = useSidebar()
+  const navigate = useNavigate()
+  const [anchor, setAnchor] = useState<DOMRect | null>(null)
+  useEffect(() => {
+    const help = (event: Event) => {
+      const bounds = (event as CustomEvent).detail
+      if (
+        !bounds ||
+        ![bounds.x, bounds.y, bounds.width, bounds.height].every(
+          Number.isFinite
+        )
+      )
+        return
+      setAnchor(new DOMRect(bounds.x, bounds.y, bounds.width, bounds.height))
+      setHelpOpen((value) => !value)
+    }
+    const settings = () => {
+      setHelpOpen(false)
+      if (section !== 'settings') void navigate({ to: route.settings.general })
+      if (isMobile) setOpenMobile(true)
+      else setOpen(true)
+    }
+    window.addEventListener('atomic:open-help', help)
+    window.addEventListener('atomic:navigate-settings', settings)
+    return () => {
+      window.removeEventListener('atomic:open-help', help)
+      window.removeEventListener('atomic:navigate-settings', settings)
+    }
+  }, [navigate, section, isMobile, setOpenMobile, setOpen])
   const [rotation, setRotation] = useState(0)
   const accountsEnabled = PlatformFeatures[PlatformFeature.ACCOUNTS]
-  // Picking a section always shows its sidebar, even if it was collapsed.
+  // Selecting Chat or Agent from the other mode keeps the sidebar in place.
   const reveal = () => (isMobile ? setOpenMobile(true) : setOpen(true))
 
   const openExternal = async (target: string) => {
@@ -193,7 +232,11 @@ export function NavigationRail({
               onSectionHover?.(id)
           }}
           data-peeked={peekedSection === id || undefined}
-          onClick={reveal}
+          onClick={
+            section === 'chat' && (id === 'chat' || id === 'agent') && id !== mode
+              ? onSelectSection
+              : reveal
+          }
           className={cn(
             railButton,
             selected === id && 'text-sidebar-foreground hover:bg-transparent'
@@ -241,7 +284,7 @@ export function NavigationRail({
             project
               ? { to: pathname, search: { ...projectView, mode: 'agent' } }
               : agent,
-            <Bot
+            <AgentRailIcon
               size={18}
               viewBox="-1.3333 -1.3333 26.6667 26.6667"
               strokeWidth={1.8}
@@ -264,37 +307,46 @@ export function NavigationRail({
         {(isMobile ? !openMobile : !open) && (
           <>
             <DownloadStatus iconOnly />
-            {PlatformFeatures[PlatformFeature.HARDWARE_MONITORING] && (
-              <ResourceStatus iconOnly />
-            )}
+            {showResources &&
+              PlatformFeatures[PlatformFeature.HARDWARE_MONITORING] && (
+                <ResourceStatus iconOnly />
+              )}
           </>
         )}
         <Popover open={helpOpen} onOpenChange={setHelpOpen}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={t('common:navigation.help')}
-                  className={cn(
-                    railButton,
-                    helpOpen &&
-                      'bg-sidebar-foreground/15 text-sidebar-foreground'
-                  )}
-                >
-                  <CircleHelp size={20} strokeWidth={1.7} />
-                </button>
-              </PopoverTrigger>
-            </TooltipTrigger>
-            <TooltipContent side="right" sideOffset={12}>
-              {t('common:navigation.help')}
-            </TooltipContent>
-          </Tooltip>
+          {anchor && (
+            <PopoverAnchor
+              virtualRef={{ current: { getBoundingClientRect: () => anchor } }}
+            />
+          )}
+          {!accountsEnabled && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={() => setAnchor(null)}
+                    aria-label={t('common:navigation.help')}
+                    className={cn(
+                      railButton,
+                      helpOpen &&
+                        'bg-sidebar-foreground/15 text-sidebar-foreground'
+                    )}
+                  >
+                    <CircleHelp size={20} strokeWidth={1.7} />
+                  </button>
+                </PopoverTrigger>
+              </TooltipTrigger>
+              <TooltipContent side="right" sideOffset={12}>
+                {t('common:navigation.help')}
+              </TooltipContent>
+            </Tooltip>
+          )}
           <PopoverContent
             // Closing the menu would hand focus back to the Help button, and
             // out of the support chat it just opened.
             onCloseAutoFocus={(event) => {
-              if (useSupportChatStore.getState().sheetOpen)
+              if (anchor || useSupportChatStore.getState().sheetOpen)
                 event.preventDefault()
             }}
             side="right"
@@ -345,7 +397,6 @@ export function NavigationRail({
             <Link
               to={route.settings.general}
               data-testid="rail-settings"
-              data-docked={docked || undefined}
               aria-label={t('common:settings')}
               aria-current={section === 'settings' ? 'page' : undefined}
               className={cn(
@@ -361,12 +412,11 @@ export function NavigationRail({
             >
               <Settings
                 size={18}
-                strokeWidth={1.7}
                 style={{ rotate: rotation + 'deg' }}
               />
             </Link>
           </TooltipTrigger>
-          <TooltipContent side={docked ? 'top' : 'right'} sideOffset={8}>
+          <TooltipContent side="right" sideOffset={8}>
             {t('common:settings')}
           </TooltipContent>
         </Tooltip>

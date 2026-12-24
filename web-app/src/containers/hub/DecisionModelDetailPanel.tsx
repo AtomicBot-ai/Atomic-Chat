@@ -1,6 +1,6 @@
 import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useNavigate } from '@tanstack/react-router'
-import { IconExternalLink, IconLoader2 } from '@tabler/icons-react'
+import { IconExternalLink, IconLoader2 } from '@/components/icons/tabler'
 import { Button } from '@/components/ui/button'
 import DecisionModelCard from '@/containers/DecisionModelCard'
 import { ModelLogo } from '@/containers/ModelLogo'

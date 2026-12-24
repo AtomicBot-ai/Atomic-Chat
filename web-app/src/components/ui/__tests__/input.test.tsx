@@ -69,7 +69,8 @@ describe('Input', () => {
     expect(input).toHaveClass('h-[var(--control-height,1.75rem)]')
     expect(input).toHaveClass('w-full')
     expect(input).toHaveClass('rounded-md')
-    expect(input).toHaveClass('border')
+    expect(input).not.toHaveClass('border')
+    expect(input).toHaveClass('bg-muted', 'focus-visible:ring-[3px]')
   })
 
   it('forwards ref correctly', () => {

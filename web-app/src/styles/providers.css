@@ -24,22 +24,6 @@
   outline-offset: 2px;
 }
 
-.provider-page {
-  --control-height: 2rem;
-  --control-height-compact: 1.75rem;
-  --control-height-large: 2.25rem;
-}
-
-/* Portals use the prototype's dialog button sizes outside the app shell. */
-.provider-dialog {
-  --control-height: 2rem;
-}
-.provider-dialog [data-slot='button'][data-size='default'] {
-  --control-height: 2.5rem;
-}
-.provider-dialog [data-slot='button'][data-size='sm'] {
-  --control-height: 2.25rem;
-}
 :is(.provider-page, .provider-dialog) [data-slot='button'][data-size='sm'] {
   padding-inline: 12px;
   font-size: 13px;

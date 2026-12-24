@@ -9,8 +9,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { Popover as PopoverPrimitive } from 'radix-ui'
-import { ComposerMenuPointer } from '@/components/ComposerMenuPointer'
 import { cn } from '@/lib/utils'
 import { StatusDot } from '@/containers/api/ApiStatusIndicators'
 import { useSystemMetrics, type SystemMetrics } from '@/hooks/useSystemMetrics'
@@ -311,6 +309,7 @@ export function ResourceStatus({ iconOnly = false }: { iconOnly?: boolean }) {
         )}
       </div>
       <PopoverContent
+        callout
         side={iconOnly ? 'right' : 'top'}
         align={iconOnly ? 'end' : 'start'}
         collisionPadding={12}
@@ -330,9 +329,6 @@ export function ResourceStatus({ iconOnly = false }: { iconOnly?: boolean }) {
             onUnload={unload}
           />
         </div>
-        <PopoverPrimitive.Arrow asChild width={28} height={11}>
-          <ComposerMenuPointer />
-        </PopoverPrimitive.Arrow>
       </PopoverContent>
     </Popover>
   )

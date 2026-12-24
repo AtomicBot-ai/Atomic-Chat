@@ -241,16 +241,18 @@ const ToolTextBlock = memo(
             {html ? (
               <>
                 <div
+                  data-code-block-content
                   className={cn('dark:hidden', HIGHLIGHT_SURFACE)}
                   dangerouslySetInnerHTML={{ __html: html }}
                 />
                 <div
+                  data-code-block-content
                   className={cn('hidden dark:block', HIGHLIGHT_SURFACE)}
                   dangerouslySetInnerHTML={{ __html: darkHtml }}
                 />
               </>
             ) : (
-              <pre className="m-0 whitespace-pre-wrap wrap-anywhere p-4 font-mono text-sm text-foreground">
+              <pre data-code-block-content className="m-0 whitespace-pre-wrap wrap-anywhere p-4 font-mono text-sm text-foreground">
                 {displayText}
               </pre>
             )}

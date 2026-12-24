@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2 } from '@/components/icons/lucide'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'

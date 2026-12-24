@@ -1,8 +1,9 @@
+import { scrollFade } from '@/components/ui/scroll-fade'
 import { activeSparkProfile } from '@/lib/active-spark'
 import { SparkSettings } from './SparkSettings'
 import { useId, useState, type ReactNode } from 'react'
-import { ChevronDown, RotateCcw, X } from 'lucide-react'
-import { IconChevronDown, IconCirclePlus } from '@tabler/icons-react'
+import { ChevronDown, RotateCcw, X } from '@/components/icons/lucide'
+import { IconChevronDown, IconCirclePlus } from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -292,10 +293,11 @@ export function RunSettingsPanel({
         </div>
 
         <div
+          ref={inPopover ? scrollFade : undefined}
           className={cn(
             'min-h-0 flex-1 overflow-auto [scrollbar-gutter:stable]',
             inPopover
-              ? 'assistant-settings-scroll space-y-5 px-4 pt-1 pb-5'
+              ? 'assistant-settings-scroll menu-scroll-fade space-y-5 px-4 pt-1 pb-5'
               : 'space-y-3 p-3 pt-0'
           )}
         >

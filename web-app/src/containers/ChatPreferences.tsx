@@ -6,7 +6,7 @@ import {
   useGeneralSetting,
   type ReasoningBudgetLevel,
 } from '@/hooks/useGeneralSetting'
-import { ChevronsUpDown } from 'lucide-react'
+import { ChevronsUpDown } from '@/components/icons/lucide'
 import {
   DropdownMenu,
   DropdownMenuContent,

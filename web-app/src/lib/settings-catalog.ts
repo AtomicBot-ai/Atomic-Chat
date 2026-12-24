@@ -8,7 +8,7 @@ import {
   AppWindow,
   Keyboard,
   MessageCircleMore,
-  History,
+  Import,
   FileText,
   Mic,
   Image,
@@ -25,7 +25,7 @@ import {
   CircleUserRound,
   Network,
   type LucideIcon,
-} from 'lucide-react'
+} from '@/components/icons/lucide'
 
 export type SettingsEntry = {
   path: string
@@ -33,6 +33,8 @@ export type SettingsEntry = {
   Icon: LucideIcon
   group: 'app' | 'conversation' | 'models' | 'system'
   aliases: string
+  /** Previous category names still rank above matches in unrelated descriptions. */
+  formerLabel?: string
   /** Localized row names, not live values: never index tokens or private paths. */
   settings: string[]
   parent?: string
@@ -63,7 +65,10 @@ const categories: SettingsEntry[] = [
     aliases: 'appearance theme font size light dark system',
     settings: [
       'settings:interface.theme',
+      'settings:interface.fontFamily',
+      'settings:interface.fontSwiss',
       'settings:interface.fontSize',
+      ...(IS_TAURI && (IS_MACOS || IS_WINDOWS || IS_LINUX) ? ['settings:interface.tabsOnClose','settings:interface.confirmQuit'] : []),
       'settings:interface.composerLayout',
       'settings:interface.reduceTransparency',
       'settings:interface.reduceMotion',
@@ -114,10 +119,11 @@ const categories: SettingsEntry[] = [
   {
     path: route.settings.chatHistory,
     feature: PlatformFeature.SYSTEM_INTEGRATIONS,
-    label: 'common:settingsWindow.chatHistory',
-    Icon: History,
+    label: 'common:settingsWindow.importChats',
+    formerLabel: 'common:settingsWindow.chatHistory',
+    Icon: Import,
     group: 'conversation',
-    aliases: 'import chat history projects codex claude code',
+    aliases: 'import chats chat history projects codex claude code pi github copilot cli',
     settings: ['settings:agentHistory.title'],
   },
   {
@@ -350,7 +356,10 @@ export function searchSettings(
     const category = translate(entry.label)
     const aliases =
       settingsAliases[entry.label as keyof typeof settingsAliases] ?? ''
-    if (matches(category)) {
+    if (
+      matches(category) ||
+      (entry.formerLabel && matches(`${category} ${translate(entry.formerLabel)}`))
+    ) {
       exact.push({ entry, title: category })
       continue
     }
@@ -386,8 +395,19 @@ export function searchSettings(
   ]
 }
 
-export function settingsEntryForPath(path: string) {
+export function settingsEntryForPath(path: string): SettingsEntry {
   const clean = path.replace(/\/+$/, '')
+  // The legacy deep link has no sidebar row of its own.
+  if (clean === route.settings.extensions) {
+    return {
+      path: route.settings.extensions,
+      label: 'settings:extensions.title',
+      Icon: Puzzle,
+      group: 'models',
+      aliases: '',
+      settings: [],
+    } satisfies SettingsEntry
+  }
   const category = clean === route.settings.mcp_servers ? '/connectors' : clean
   return categories.find((entry) => entry.path === category) ?? categories[0]
 }

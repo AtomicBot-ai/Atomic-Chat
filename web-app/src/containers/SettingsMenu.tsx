@@ -1,6 +1,6 @@
 import { useContext, useLayoutEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from '@tanstack/react-router'
-import { Search, X } from 'lucide-react'
+import { Search, X } from '@/components/icons/lucide'
 import { useSidebar } from '@/components/ui/sidebar'
 import { NewBadge } from '@/components/left-sidebar/NavRow'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
@@ -16,7 +16,7 @@ export function SettingsNavigation() {
   const { t } = useTranslation()
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const { compact, isMobile, open, openMobile, setOpen } = useSidebar()
+  const { compact, isMobile, open, openMobile } = useSidebar()
   const { query, setQuery, results, select, focusSearch, didFocus } =
     useContext(SettingsSearchContext)
   const input = useRef<HTMLInputElement>(null)
@@ -52,8 +52,10 @@ export function SettingsNavigation() {
               setQuery('')
             }
             if (event.key === 'Enter' && results[0]) {
+              // Closing the overlay moves focus to the toggle. Prevent Enter
+              // from activating that button and reopening it in the same frame.
+              event.preventDefault()
               select(results[0])
-              if (compact) setOpen(false)
               void navigate(settingsDestination(results[0].entry.path))
             }
           }}

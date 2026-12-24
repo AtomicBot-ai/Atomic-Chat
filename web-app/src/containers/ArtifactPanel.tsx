@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { Code2, Eye } from 'lucide-react'
+import { Code2, Eye } from '@/components/icons/lucide'
 import { useShallow } from 'zustand/react/shallow'
 import { cn } from '@/lib/utils'
 import { useArtifactStore } from '@/stores/artifact-store'

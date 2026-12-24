@@ -1,6 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { CircleUserRound, Download, Pause, Settings } from 'lucide-react'
+import { CircleUserRound } from '@/components/icons/lucide'
+import {
+  CircleHelp,
+  Download,
+  Pause,
+  Settings,
+} from '@/components/icons/lucide'
 import { useShallow } from 'zustand/react/shallow'
 import {
   Popover,
@@ -14,6 +20,7 @@ import {
 } from '@/components/ui/tooltip'
 import { route } from '@/constants/routes'
 import { AccountAvatar } from '@/containers/account/AccountAvatar'
+import { engineDownloadLabel } from '@/lib/engineDownloadLabel'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { accountLabel } from '@/lib/account'
@@ -23,7 +30,7 @@ import { useAccountStore } from '@/stores/account-store'
 /** Only this control subscribes to transfer progress, independently of the lists. */
 export function DownloadStatus({ iconOnly = false }: { iconOnly?: boolean }) {
   const { t } = useTranslation()
-  const { count, percent, paused } = useDownloadStore(
+  const { count, percent, paused, name, stage } = useDownloadStore(
     useShallow(({ downloads, localDownloadingModels, pausedDownloads }) => {
       const ids = [
         ...new Set([...Object.keys(downloads), ...localDownloadingModels]),
@@ -34,6 +41,12 @@ export function DownloadStatus({ iconOnly = false }: { iconOnly?: boolean }) {
       )
       const progress = known ? overallProgress(items) : null
       return {
+        name:
+          ids.length === 1
+            ? engineDownloadLabel(ids[0])?.name ||
+              ids[0].split('/').pop()
+            : undefined,
+        stage: ids.length === 1 ? items[0]?.stage?.kind : undefined,
         count: ids.length,
         percent: progress === null ? null : Math.round(progress * 100),
         paused: ids.every((id) => pausedDownloads.has(id)),
@@ -41,27 +54,46 @@ export function DownloadStatus({ iconOnly = false }: { iconOnly?: boolean }) {
     })
   )
   if (!count) return null
-  const status = paused
-    ? t('common:downloadPanel.paused')
-    : percent === null
-      ? null
-      : percent + '%'
-  const label = [t('common:downloads') + ' (' + count + ')', status]
+  const status =
+    stage === 'installing'
+      ? t('downloads:queue.installing')
+      : stage === 'offline' || stage === 'disk-full'
+        ? t('common:retry')
+        : paused
+          ? t('common:downloadPanel.paused')
+          : percent === null
+            ? null
+            : percent + '%'
+  const label = [name ?? t('common:downloads') + ' (' + count + ')', status]
     .filter(Boolean)
     .join(' · ')
   const Icon = paused ? Pause : Download
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Link
-          to={route.downloads}
+        <button
+          type="button"
+          onClick={() =>
+            window.dispatchEvent(new Event('atomic-expand-downloads'))
+          }
           className="sidebar-transfer-status"
           aria-label={label}
           data-testid="sidebar-transfer-status"
         >
           <Icon size={16} aria-hidden />
-          {!iconOnly && <span className="truncate">{status ?? count}</span>}
-        </Link>
+          {!iconOnly && (
+            <span className="flex min-w-0">
+              {count > 1 ? (
+                <span className="truncate">{t('downloads:queue.count', { count })}</span>
+              ) : (
+                <>
+                  <span className="truncate">{name}</span>
+                  {status && <span className="shrink-0"> · {status}</span>}
+                </>
+              )}
+            </span>
+          )}
+        </button>
       </TooltipTrigger>
       <TooltipContent side={iconOnly ? 'right' : 'top'} sideOffset={8}>
         {label}
@@ -73,6 +105,8 @@ export function DownloadStatus({ iconOnly = false }: { iconOnly?: boolean }) {
 export function SidebarAccount({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const helpPending = useRef(false)
+  const accountRef = useRef<HTMLButtonElement>(null)
   const hydrate = useAccountStore((state) => state.hydrate)
   const user = useAccountStore((state) =>
     state.status.signedIn ? state.status.user : null
@@ -93,13 +127,14 @@ export function SidebarAccount({ onOpen }: { onOpen: () => void }) {
             <button
               type="button"
               className="sidebar-account-button"
+              ref={accountRef}
               data-testid="rail-account"
               aria-label={label}
             >
               {user ? (
                 <AccountAvatar
                   user={user}
-                  className="size-7"
+                  className="size-5"
                   fallbackClassName="text-xs"
                 />
               ) : (
@@ -118,6 +153,16 @@ export function SidebarAccount({ onOpen }: { onOpen: () => void }) {
         side="right"
         align="end"
         sideOffset={10}
+        onCloseAutoFocus={(event) => {
+          if (!helpPending.current) return
+          helpPending.current = false
+          event.preventDefault()
+          const rect = accountRef.current?.getBoundingClientRect()
+          if (rect)
+            window.dispatchEvent(
+              new CustomEvent('atomic:open-help', { detail: rect })
+            )
+        }}
         className="w-56 rounded-2xl p-1"
         aria-label={label}
       >
@@ -149,6 +194,17 @@ export function SidebarAccount({ onOpen }: { onOpen: () => void }) {
           <Settings size={16} aria-hidden />
           <span>{label}</span>
         </Link>
+        <button
+          type="button"
+          className="flex min-h-7 w-full items-center gap-2 rounded-xl px-2.5 py-1 text-sm hover:bg-foreground/8"
+          onClick={() => {
+            helpPending.current = true
+            setOpen(false)
+          }}
+        >
+          <CircleHelp size={16} aria-hidden />
+          {t('common:navigation.help')}
+        </button>
       </PopoverContent>
     </Popover>
   )

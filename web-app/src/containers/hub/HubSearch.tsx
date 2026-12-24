@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react'
-import { IconSearch, IconX } from '@tabler/icons-react'
-import { Loader } from 'lucide-react'
+import { IconSearch, IconX } from '@/components/icons/tabler'
+import { Loader } from '@/components/icons/lucide'
 import { Button } from '@/components/ui/button'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 
@@ -64,6 +64,7 @@ type HubNoResultsProps = {
   /** Present while a query is typed: the list is empty because of it. */
   onClearSearch?: () => void
   action?: ReactNode
+  searchRef?: { current: HTMLInputElement | null }
 }
 
 /** An empty Hub list, with the way back out of the search that emptied it. */
@@ -71,18 +72,31 @@ export function HubNoResults({
   message,
   onClearSearch,
   action,
+  searchRef,
 }: HubNoResultsProps) {
   const { t } = useTranslation()
 
   return (
     <div className="flex flex-col items-center gap-3 p-4 text-center">
-      <p className="wrap-anywhere text-sm text-muted-foreground">{message}</p>
+      <p
+        aria-live="polite"
+        className="wrap-anywhere text-sm text-muted-foreground"
+      >
+        {message}
+      </p>
       {onClearSearch && (
         <Button
           type="button"
           variant="outline"
           size="sm"
-          onClick={onClearSearch}
+          onClick={(event) => {
+            const scope = event.currentTarget.closest('main') ?? document
+            const field =
+              searchRef?.current ??
+              scope.querySelector<HTMLInputElement>('.hub-models-search-input')
+            onClearSearch()
+            field?.focus()
+          }}
         >
           {t('hub:clearSearch')}
         </Button>

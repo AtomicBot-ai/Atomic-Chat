@@ -20,6 +20,7 @@ import {
   schedules,
   useSchedules,
   type Draft,
+  type InitialReport,
   type Schedule,
 } from '@/lib/scheduled/store'
 import { Picker, Row, ScheduleDialogContent } from './shared'
@@ -31,7 +32,8 @@ const workdays = [1, 2, 3, 4, 5]
 
 export type EditorProps = {
   initial: Draft
-  close: () => void
+  initialReport?: InitialReport
+  close: (created?: string) => void
   taskId?: string
   revision?: number
   receipt?: string
@@ -40,6 +42,7 @@ export type EditorProps = {
 
 export function TaskEditor({
   initial,
+  initialReport,
   close,
   taskId,
   revision,
@@ -47,15 +50,17 @@ export function TaskEditor({
   openAdvanced = false,
 }: EditorProps) {
   const [d, set] = useState(initial)
+  const [review, setReview] = useState(false)
+  const unchanged = d.prompt.trim() === initial.prompt.trim()
+  const approvedPlan = unchanged ? initial.approvedPlan : undefined
   const [advanced, expand] = useState(openAdvanced || !initial.model)
   const advancedButton = useRef<HTMLButtonElement>(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const { label: l, stamp, day } = useLabels()
+  const { label: l, stamp, day, summary } = useLabels()
   const { t } = useTranslation('chat')
-  const linkedId = useSchedules(
-    (st) => st.tasks.find((t) => t.id === taskId)?.threadId
-  )
+  const linked = useSchedules((st) => st.tasks.find((t) => t.id === taskId))
+  const linkedId = linked?.threadId
   const missingThread = useThreads((st) => !!linkedId && !st.threads[linkedId])
   const s = d.schedule
   const next = useNext(s)
@@ -109,7 +114,9 @@ export function TaskEditor({
     if (!next || !chosen || !d.prompt.trim() || saving) return
     setSaving(true)
     try {
-      await schedules({
+      const book = await schedules({
+        expectedNext: next,
+        initialReport,
         kind: 'save',
         resetThread: !!linkedId && !!missingThread,
         taskId,
@@ -117,15 +124,101 @@ export function TaskEditor({
         receipt,
         draft: {
           ...d,
+          approvedPlan,
           title: d.title.trim() || d.prompt.trim().slice(0, 80),
           prompt: d.prompt.trim(),
         },
       })
-      close()
+      close(initialReport ? book.tasks.at(-1)?.id : undefined)
     } catch (e) {
       setError(String(e))
       setSaving(false)
     }
+  }
+  if (review) {
+    const back = () => {
+      setError('')
+      setReview(false)
+    }
+    const folder = secure
+      ? (secure.folders.find((f) => f.canEdit) ?? secure.folders[0])?.path
+      : d.cwd
+    return (
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open && !saving) back()
+        }}
+      >
+        <ScheduleDialogContent
+          key="review"
+          className="!max-w-[min(530px,90vw)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-0 gap-0"
+        >
+          <DialogTitle className="management-title pl-6 pr-14 pt-5 pb-4">
+            {l('confirmSchedule')}
+          </DialogTitle>
+          <div className="grid gap-3 min-w-0 overflow-y-auto overscroll-contain px-6 text-sm">
+            {d.title.trim() && (
+              <h3 className="font-semibold">{d.title.trim()}</h3>
+            )}
+            <p className="whitespace-pre-wrap">{d.prompt.trim()}</p>
+            {approvedPlan && (
+              <details>
+                <summary className="cursor-pointer font-medium">
+                  {l('approvedPlan')}
+                </summary>
+                <p className="mt-2 whitespace-pre-wrap">{approvedPlan}</p>
+              </details>
+            )}
+            {!unchanged && initial.approvedPlan && (
+              <p className="text-muted-foreground">{l('planRemoved')}</p>
+            )}
+            <dl className="management-panel grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-3 gap-y-2 p-4 [&_dt]:text-muted-foreground [&_dd]:text-right">
+              <dt>{l('repeat')}</dt>
+              <dd className="font-medium">{summary(s)}</dd>
+              <dt>{l('next')}</dt>
+              <dd>
+                {linked?.paused && <span>{l('paused')} · </span>}
+                {next ? stamp(next, s.zone) : l('invalid')} · {s.zone}
+              </dd>
+              <dt>{l('folder')}</dt>
+              <dd>{folder || l('default')}</dd>
+              <dt>{l('model')}</dt>
+              <dd>
+                {d.model} · {d.provider}
+              </dd>
+              <dt>{l('access')}</dt>
+              <dd>
+                {t(d.auto ? 'agentApprovals.skip' : 'agentApprovals.manual')} ·{' '}
+                {l(d.newChat ? 'fresh' : 'shared')}
+              </dd>
+            </dl>
+            <p>{l(d.auto ? 'autoHint' : 'manualAccess')}</p>
+            <p className="text-muted-foreground">
+              {l('local')} {l('catchUp')}
+            </p>
+          </div>
+          <div className="px-6 py-4 max-h-[35vh] overflow-y-auto space-y-2">
+            {(!chosen || error) && (
+              <p role="alert" className="text-destructive text-sm">
+                {error || l('unavailable')}
+              </p>
+            )}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="secondary" disabled={saving} onClick={back}>
+                {l('backToEdit')}
+              </Button>
+              <Button
+                disabled={saving || !chosen || !next}
+                onClick={() => void save()}
+              >
+                {l(taskId ? 'update' : 'createSchedule')}
+              </Button>
+            </div>
+          </div>
+        </ScheduleDialogContent>
+      </Dialog>
+    )
   }
   return (
     <Dialog
@@ -414,14 +507,21 @@ export function TaskEditor({
                 </div>
               )}
             </div>
-            <Button variant="secondary" disabled={saving} onClick={close}>
+            <Button
+              variant="secondary"
+              disabled={saving}
+              onClick={() => close()}
+            >
               {l('cancel')}
             </Button>
             <Button
               disabled={saving || !d.prompt.trim() || !chosen || !next}
-              onClick={() => void save()}
+              onClick={() => {
+                setError('')
+                setReview(true)
+              }}
             >
-              {l(taskId ? 'save' : 'create')}
+              {l('reviewSchedule')}
             </Button>
           </div>
         </div>

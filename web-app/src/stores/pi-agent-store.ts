@@ -1,3 +1,5 @@
+import { piAttachments, promptWithFiles } from '@/lib/pi/attachments'
+import { useToolAvailable } from '@/hooks/useToolAvailable'
 import {
   loadInstalled,
   selectedPackageIds,
@@ -102,6 +104,7 @@ import {
   piInterruption,
   type PiInterruption,
   piMessageTimestamp,
+  planDocumentId,
   planMetadata,
   proposedPlan,
   reducePiEvent,
@@ -482,7 +485,9 @@ function historyRow(id: string, message: UIMessage): ThreadMessage {
     completed_at: createdAt,
     status: MessageStatus.Ready,
     content: extractContentPartsFromUIMessage(message),
-    metadata: planMetadata(message),
+    metadata: piAttachments(message.metadata)
+      ? { piAttachments: piAttachments(message.metadata) }
+      : planMetadata(message),
   }
 }
 
@@ -561,6 +566,7 @@ function scheduleSave(id: string, serial: number) {
 function permission(dialog: Dialog):
   | {
       tool: string
+      overwrite?: boolean
       scope?: { kind: 'script' | 'site'; target: string; key: string }
       input: unknown
       connector?: { server: string; name: string }
@@ -1049,17 +1055,25 @@ export async function executeAgentPlan(
   t: Translate
 ) {
   const view = current(id)
+  const message = view.messages.at(-1)
+  if (!message) return
+  const mode = useAgentMode.getState()
+  const review = mode.planReviews[id]?.[planDocumentId(id, message)]
+  const approvedPlan = review?.markdown ?? proposedPlan(message)
   if (
     planControlsBusy(view) ||
-    !useAgentMode.getState().planModes[id] ||
-    proposedPlan(view.messages.at(-1)) !== displayedPlan
+    !mode.planModes[id] ||
+    !proposedPlan(message) ||
+    review?.skipped ||
+    !approvedPlan?.trim() ||
+    approvedPlan !== displayedPlan
   )
     return
   update(id, { executingPlan: true })
   try {
     await sendAgent(
       id,
-      t('chat:pi.executePlan') + '\n\n' + displayedPlan,
+      t('chat:pi.executePlan') + '\n\n' + approvedPlan,
       undefined,
       t,
       'steer',
@@ -1101,7 +1115,8 @@ export async function sendAgent(
   let preparationHold: ModelHold | undefined
   let stage: 'preparation' | 'submission' = 'preparation'
   try {
-    const images = (files ?? []).map((file) => {
+    const wireText = promptWithFiles(text, files)
+    const images = (files ?? []).filter(file => file.inlineContent === undefined).map((file) => {
       const match = /^data:(image\/[\w.+-]+);base64,(.+)$/.exec(file.url)
       if (!match) throw new Error(t('chat:pi.imageOnly'))
       return { type: 'image', mimeType: match[1], data: match[2] }
@@ -1137,7 +1152,7 @@ export async function sendAgent(
             id,
             streaming ? delivery : 'prompt',
             {
-              message: text,
+              message: wireText,
               images,
               ...(!streaming && {
                 streamingBehavior: delivery === 'steer' ? 'steer' : 'followUp',
@@ -1191,7 +1206,7 @@ export async function sendAgent(
       })
       signal.throwIfAborted()
     }
-    if (!scheduled && !planMode && !executingPlan && !images.length) {
+    if (!scheduled && !planMode && !executingPlan && !files?.length) {
       const card = await directSchedule(id, text)
       signal.throwIfAborted()
       if (card) {
@@ -1408,6 +1423,9 @@ export async function sendAgent(
       {
         threadId: id,
         packageIds: scheduled ? [] : selectedPackageIds(usePackageSelection.getState(), id),
+        mutedSkills: scheduled
+          ? scheduled.mutedSkills ?? []
+          : useToolAvailable.getState().mutedSkills[id] ?? [],
         ...(scheduled && { scheduled: true, disableSkills: !scheduled.skills }),
         cwd: agent.cwd,
         planMode,
@@ -1464,8 +1482,8 @@ export async function sendAgent(
       ],
     })
     preparations.delete(id)
-    const rename = !images.length && /^\/name\s+(.+)$/s.exec(text.trim())
-    if (rename || (!images.length && text.trim() === '/compact')) {
+    const rename = !files?.length && /^\/name\s+(.+)$/s.exec(text.trim())
+    if (rename || (!files?.length && text.trim() === '/compact')) {
       if (rename)
         await callPi(id, 'set_session_name', { name: rename[1].trim() })
       else await compactAgent(id, t)
@@ -1486,7 +1504,7 @@ export async function sendAgent(
     holdSessionModel(id, { id: target.model, provider: target.provider })
     stage = 'submission'
     const response = await callPi<{ disposition: string }>(id, 'prompt', {
-      message: text,
+      message: wireText,
       images,
     })
     if (executingPlan) useAgentMode.getState().setPlanMode(id, false)

@@ -7,7 +7,7 @@ import {
   DialogTitle,
   DialogHeader,
 } from '@/components/ui/dialog'
-import { IconInfoCircle } from '@tabler/icons-react'
+import { IconInfoCircle } from '@/components/icons/tabler'
 import {
   Tooltip,
   TooltipContent,

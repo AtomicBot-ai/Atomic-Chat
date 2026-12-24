@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react'
+import { Loader2 } from '@/components/icons/lucide'
 
 import { Button } from '@/components/ui/button'
 import { CardItem } from '@/containers/Card'

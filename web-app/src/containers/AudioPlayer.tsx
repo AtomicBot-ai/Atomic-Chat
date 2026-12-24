@@ -6,7 +6,7 @@ import {
   IconMusic,
   IconLoader2,
   IconAlertTriangle,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { Slider } from '@/components/ui/slider'
 import {
   DropdownMenu,

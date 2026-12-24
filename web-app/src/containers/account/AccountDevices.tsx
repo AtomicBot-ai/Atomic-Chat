@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Laptop, Loader2, Server, Smartphone } from 'lucide-react'
+import { Laptop, Loader2, Server, Smartphone } from '@/components/icons/lucide'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/containers/Card'

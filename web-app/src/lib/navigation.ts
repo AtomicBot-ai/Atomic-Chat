@@ -44,13 +44,13 @@ const matchesPath = (pathname: string, path: string) =>
 /** Which rail section owns a route; the contextual sidebar follows it. */
 export function navigationSection(pathname: string, search = ''): NavigationSection {
   if (
-    (pathname === '/system-monitor' ||
-      (matchesPath(pathname, '/settings') && !matchesPath(pathname, '/settings/providers'))) &&
+    (matchesPath(pathname, '/settings') && !matchesPath(pathname, '/settings/providers')) &&
     new URLSearchParams(search).get('section') === 'settings'
   ) return 'settings'
   if (MODELS_PATHS.some((path) => matchesPath(pathname, path))) return 'models'
   if (SERVER_PATHS.some((path) => matchesPath(pathname, path))) return 'server'
   if (
+    normalizePath(pathname) === '/system-monitor' ||
     matchesPath(pathname, '/settings') ||
     matchesPath(pathname, '/account') ||
     matchesPath(pathname, '/connectors') ||

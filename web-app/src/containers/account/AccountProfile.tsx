@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { Loader2 } from 'lucide-react'
+import { useState, useRef, useLayoutEffect, type FormEvent } from 'react'
+import { Loader2 } from '@/components/icons/lucide'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -41,6 +41,13 @@ export function AccountProfile({
   const [nameError, setNameError] = useState<string | null>(null)
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState<string | null>(null)
+
+  const editTrigger = useRef<HTMLButtonElement>(null)
+  const wasEditing = useRef(false)
+  useLayoutEffect(() => {
+    if (wasEditing.current && !editing) editTrigger.current?.focus({ preventScroll: true })
+    wasEditing.current = editing
+  }, [editing])
 
   const startEditing = () => {
     setDraft(user.displayName ?? '')
@@ -93,7 +100,17 @@ export function AccountProfile({
         />
         <div className="min-w-0 flex-1">
           {editing ? (
-            <form className="flex flex-col gap-1.5" onSubmit={save} noValidate>
+            <form
+              className="flex flex-col gap-1.5"
+              onSubmit={save}
+              noValidate
+              onKeyDown={(event) => {
+                if (event.key !== 'Escape' || event.nativeEvent.isComposing || saving) return
+                event.preventDefault()
+                event.stopPropagation()
+                setEditing(false)
+              }}
+            >
               <div className="account-inline-form account-name-form">
                 <Input
                   aria-label={t('account:profile.displayName')}
@@ -104,9 +121,6 @@ export function AccountProfile({
                   onChange={(event) => {
                     setDraft(event.target.value)
                     if (nameError) setNameError(null)
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape') setEditing(false)
                   }}
                   disabled={saving}
                 />
@@ -159,6 +173,7 @@ export function AccountProfile({
             variant="secondary"
             size="sm"
             className="account-device-actions shrink-0"
+            ref={editTrigger}
             onClick={startEditing}
             aria-label={t('account:profile.editName')}
           >

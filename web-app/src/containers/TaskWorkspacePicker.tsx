@@ -1,38 +1,12 @@
-import { ExternalLink, FolderOpen, PencilIcon, X } from 'lucide-react'
-import { toast } from 'sonner'
-import { useAgentMode } from '@/hooks/useAgentMode'
-import { useServiceHub } from '@/hooks/useServiceHub'
-import { useComposerSecureEnvironment } from '@/hooks/useSecureEnvironments'
+import {
+  ExternalLink,
+  FolderOpen,
+  PencilIcon,
+  X,
+} from '@/components/icons/lucide'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { agentPathBasename } from '@/lib/agent-path'
-import { taskDraftKey } from '@/lib/pi/navigation'
-import { chooseTaskWorkspace } from '@/lib/agent-workspace-actions'
 import { Button } from '@/components/ui/button'
-
-function useTaskWorkspaceFolder(projectId?: string) {
-  const hub = useServiceHub()
-  const key = taskDraftKey(projectId)
-  const root = useAgentMode((state) => state.workspaces[key]?.primaryRoot)
-  const environment = useComposerSecureEnvironment(true, projectId)
-  const secureFolder =
-    environment?.folders.find((item) => item.canEdit) ?? environment?.folders[0]
-  const path = environment ? secureFolder?.path : root?.path
-  return {
-    path,
-    name: path && ((!environment && root?.name) || agentPathBasename(path)),
-    secure: Boolean(environment),
-    select: () => {
-      const action = secureFolder
-        ? hub.opener().openPath(secureFolder.path)
-        : chooseTaskWorkspace(hub, key)
-      void action.catch((error) => toast.error(String(error)))
-    },
-    clear:
-      !environment && root
-        ? () => useAgentMode.getState().setPrimaryRoot(key)
-        : undefined,
-  }
-}
+import { useTaskWorkspaceFolder } from '@/hooks/useTaskWorkspaceFolder'
 
 function ClearFolderButton({
   onClick,
@@ -47,7 +21,7 @@ function ClearFolderButton({
     <Button
       type="button"
       variant={variant}
-      size={variant === 'outline' ? 'icon-sm' : 'icon-xs'}
+      size={variant === 'outline' ? 'icon' : 'icon-xs'}
       title={label}
       aria-label={label}
       onClick={onClick}
@@ -58,12 +32,25 @@ function ClearFolderButton({
 }
 
 export function TaskWorkspacePicker({ projectId }: { projectId?: string }) {
-  const { t } = useTranslation('chat')
   const folder = useTaskWorkspaceFolder(projectId)
+  return <TaskFolderButton folder={folder} />
+}
+
+export function TaskFolderButton({
+  folder,
+  inline = false,
+  disabled,
+}: {
+  folder: ReturnType<typeof useTaskWorkspaceFolder>
+  inline?: boolean
+  disabled?: boolean
+}) {
+  const { t } = useTranslation('chat')
   if (folder.secure && !folder.path) return null
-  const label = folder.secure
-    ? folder.name
-    : !folder.path && t('agentWorkspace.choose')
+  const label =
+    folder.secure || (inline && folder.path)
+      ? folder.name
+      : !folder.path && t('agentWorkspace.choose')
   return (
     <div className="flex min-w-0 items-center gap-1">
       <Button
@@ -71,8 +58,9 @@ export function TaskWorkspacePicker({ projectId }: { projectId?: string }) {
         variant="ghost"
         size={label ? 'sm' : 'icon-xs'}
         className={label ? 'min-w-0 shrink justify-start' : undefined}
+        disabled={disabled}
         title={
-          folder.secure
+          folder.secure || (inline && folder.path)
             ? folder.path
             : t(
                 folder.path
@@ -81,7 +69,7 @@ export function TaskWorkspacePicker({ projectId }: { projectId?: string }) {
               )
         }
         aria-label={
-          folder.secure
+          folder.secure || (inline && folder.path)
             ? folder.name
             : t(folder.path ? 'agentWorkspace.change' : 'agentWorkspace.choose')
         }
@@ -90,7 +78,7 @@ export function TaskWorkspacePicker({ projectId }: { projectId?: string }) {
         <FolderOpen className="size-4 shrink-0" />
         {label && <span className="truncate">{label}</span>}
       </Button>
-      {folder.clear && <ClearFolderButton onClick={folder.clear} />}
+      {!inline && folder.clear && <ClearFolderButton onClick={folder.clear} />}
     </div>
   )
 }
@@ -142,7 +130,7 @@ export function ProjectWorkingDirectory({ projectId }: { projectId: string }) {
           )}
         </div>
       </div>
-      <div className="ml-auto flex max-w-full items-center gap-1">
+      <div className="ml-auto flex max-w-full items-center gap-1 [&_button]:h-(--control-height) [&_button[data-size=icon-sm]]:w-(--control-height)">
         <Button
           type="button"
           variant="ghost"

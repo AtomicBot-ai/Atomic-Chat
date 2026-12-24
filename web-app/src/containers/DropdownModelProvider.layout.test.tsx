@@ -108,18 +108,18 @@ function checkContents(panel: HTMLElement) {
     .getByRole('slider')
     .closest<HTMLElement>('[data-orientation="horizontal"].touch-none')!
   expectSameWidth([effort, track])
-  // Consistent 16 px horizontal insets for explanatory text and the scale.
+  // Consistent 12 px horizontal insets for explanatory text and the scale.
   const bounds = panel.getBoundingClientRect()
   for (const element of [effort]) {
     const box = element.getBoundingClientRect()
     const style = getComputedStyle(element)
     expect(box.left + parseFloat(style.paddingLeft) - bounds.left).toBeCloseTo(
-      13,
+      12,
       0
     )
     expect(
       bounds.right - box.right + parseFloat(style.paddingRight)
-    ).toBeCloseTo(13, 0)
+    ).toBeCloseTo(12, 0)
   }
   expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toBe('Off')
 }
@@ -282,12 +282,12 @@ describe('composer model settings popover geometry', () => {
   })
 
   it('owns vertical scrolling in a short viewport', async () => {
-    await page.viewport(1024, 200)
+    await page.viewport(1024, 160)
     setFontSize('20px')
     const panel = await openPanel()
     const box = panel.getBoundingClientRect()
     expect(box.top).toBeGreaterThanOrEqual(16)
-    expect(box.bottom).toBeLessThanOrEqual(184)
+    expect(box.bottom).toBeLessThanOrEqual(144)
     expect(getComputedStyle(panel).overflowY).toBe('auto')
     expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight)
     expectNoHorizontalOverflow(panel)

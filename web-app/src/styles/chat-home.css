@@ -14,16 +14,76 @@
 .chat-start,
 .project-page,
 .chat-thread {
-  /* Medium is 13px in the app and 16px in the prototype. Keep the
-     prototype scale local to chat, respecting the larger presets. */
-  --home-type: min(20px, calc(var(--font-size-base) + 3px));
-  font-family: -apple-system, system-ui, 'Segoe UI', AtomicEmoji, sans-serif;
+  --home-type: var(--font-size-base, 16px);
+  font-family: var(--font-sans);
 }
 
 .chat-start {
-  --intro-size: calc(var(--home-type) * 2.75);
-  --descender: calc(var(--intro-size) * 0.12);
-  --intro-gap: calc(24px - var(--descender));
+  --intro-size: calc(var(--home-type) * 1.75);
+  --intro-gap: 16px;
+  --intro-height: max(36px, var(--intro-size) * 1.2);
+}
+
+.chat-start[data-home-start] {
+  --intro-size: calc(var(--home-type) * 2.25);
+  --intro-height: calc(44px + var(--intro-size) * 1.16);
+  --intro-gap: 18px;
+}
+
+[data-home-start] .home-heading {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+[data-home-start] .home-introduction-mark {
+  align-self: flex-start;
+}
+[data-home-start] .chat-introduction h1 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  font-weight: 400;
+  line-height: 1.16;
+}
+
+/* Both titles occupy one line. Only the active one is announced or selectable. */
+.home-title-line {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-title-line[aria-hidden='true'],
+.agent-start-actions[inert] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  [data-home-start] .agent-heading-accent {
+    background-image: linear-gradient(105deg, #006df5 0%, #008cf4 48%, #009bad 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .dark [data-home-start] .agent-heading-accent {
+    background-image: var(--agent-spectrum);
+  }
+}
+@media (forced-colors: active) {
+  [data-home-start] .agent-heading-accent,
+  .dark [data-home-start] .agent-heading-accent {
+    background-image: none;
+    color: inherit;
+  }
+}
+@media (max-width: 700px) {
+  .chat-start[data-home-start] {
+    --intro-size: calc(var(--home-type) * 1.75);
+  }
+}
+
+.chat-start-column {
+  max-width: var(--configured-composer-width, var(--container-3xl, 48rem));
 }
 
 .chat-start::before,
@@ -36,53 +96,33 @@
 /* Center the writing line, accounting for the header, mark, title and footer. */
 .chat-start::after {
   flex-basis: calc(
-    var(--page-header-height) + 50px + var(--intro-size) * 1.16 +
-      var(--intro-gap) - 36px
+    var(--page-header-height) + var(--intro-height) + var(--intro-gap) - 36px
   );
 }
 
 .chat-introduction {
+  display: flex;
+  align-items: center;
+  min-height: var(--intro-height);
+  gap: 12px;
   padding-inline: 2px;
   margin-bottom: var(--intro-gap);
 }
 
 .chat-introduction h1 {
-  font:
-    400 var(--intro-size) / 1.16 -apple-system,
-    system-ui,
-    'Segoe UI',
-    AtomicEmoji,
-    sans-serif;
+  font: 500 var(--intro-size) / 1.2 var(--font-sans);
   letter-spacing: -0.038em;
   overflow-wrap: anywhere;
 }
 
-@supports (background-clip: text) or (-webkit-background-clip: text) {
-  .agent-heading-accent {
-    background-image: linear-gradient(105deg, #006df5 0%, #008cf4 48%, #009bad 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  .dark .agent-heading-accent {
-    background-image: linear-gradient(105deg, #78b7ff 0%, #aa95ff 28%, #ef8dd9 52%, #ff969f 76%, #ffbe7b 100%);
-  }
-}
-@media (forced-colors: active) {
-  .agent-heading-accent,
-  .dark .agent-heading-accent {
-    background-image: none;
-    color: inherit;
-  }
-}
-
 @media (max-width: 700px) {
   .chat-start {
-    font-family: -apple-system, system-ui, 'Segoe UI', AtomicEmoji, sans-serif;
+    --intro-size: calc(var(--home-type) * 1.5);
   }
-
-  .chat-start {
-    --intro-size: calc(var(--home-type) * 2.125);
+  .chat-introduction {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
   }
 }
 
@@ -97,7 +137,7 @@
   transition: background-color 160ms ease-out;
 }
 
-.home-field:hover {
+.home-field:not([data-start-field]):hover {
   background: color-mix(
     in srgb,
     var(--foreground) calc(var(--field-tint) + 2%),
@@ -105,7 +145,7 @@
   );
 }
 
-.home-field:active {
+.home-field:not([data-start-field]):active {
   background: color-mix(
     in srgb,
     var(--foreground) calc(var(--field-tint) + 4%),
@@ -132,8 +172,31 @@
 
 .home-prompt textarea {
   max-height: 25dvh;
-  font-size: calc(var(--home-type) * 0.9375);
+  font-size: var(--text-body);
   line-height: calc(var(--home-type) * 1.375);
+}
+
+/* Composer tools retain their compact size regardless of the app shell scale.
+   The primary actions inside the standard prompt have larger hit areas. */
+[data-composer-anchor] {
+  --control-height: 28px;
+}
+
+/* Give the same puzzle the same position in both modes. Keep the tool
+   count visible even when the translated label no longer fits. */
+[data-composer-variant='compact'] :is(.composer-connectors, .composer-task-tools) > svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+[data-composer-variant='compact'] .composer-task-tools {
+  padding-inline: 7px;
+  font-size: 12px;
+}
+@container plan (max-width: 30rem) {
+  [data-composer-variant='compact'] .composer-task-tools > span:first-of-type {
+    display: none;
+  }
 }
 
 .home-actions {
@@ -146,6 +209,9 @@
   pointer-events: none;
 }
 
+.home-actions button {
+  border-radius: var(--radius-action);
+}
 .home-actions > * {
   pointer-events: auto;
 }
@@ -187,7 +253,7 @@
 
 .home-model:is(:hover, :has([aria-expanded='true'])) > div,
 .home-controls
-  :is([data-approval-mode], .composer-connectors, .composer-setting-control):is(
+  :is([data-approval-mode], .composer-connectors, .composer-task-tools, .composer-setting-control):is(
     :hover,
     [data-state='open']
   ) {
@@ -237,6 +303,230 @@
   white-space: nowrap;
 }
 
+[data-start-field] {
+  container: start-field / inline-size;
+}
+[data-composer-variant='compact'] [data-testid='chat-input'] {
+  font-size: var(--text-body);
+}
+[data-composer-variant='compact'] [data-start-field] {
+  border: 0;
+  background: color-mix(in srgb, var(--foreground) var(--field-tint), var(--home-canvas));
+}
+[data-composer-variant='compact'] [data-start-field] .home-actions {
+  position: static;
+  padding: 4px 8px;
+}
+.home-field[data-start-field] .home-prompt {
+  padding-inline: 16px;
+}
+.home-field[data-start-field] .home-prompt textarea {
+  font-size: var(--text-body);
+  line-height: calc(var(--home-type) * 1.25);
+  min-height: 2lh;
+}
+.home-field[data-start-field] .home-prompt textarea:placeholder-shown {
+  max-height: 2lh;
+  white-space: pre-wrap;
+}
+[data-start-field] .home-actions {
+  --control-height: 28px;
+  inset: auto 0 8px 8px;
+  padding-right: 8px;
+}
+[data-start-field] .home-actions button[data-variant='ghost']:not(:hover, :active, [data-state='open'], [aria-pressed='true']) {
+  background: transparent;
+}
+/* Keep the native prompt for accessibility, voice input and forced colours.
+   The visual copy never takes focus or covers text as the user starts typing. */
+.home-placeholder {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: 2lh;
+  padding-inline: inherit;
+  font-size: var(--text-body);
+  line-height: 1.4;
+  color: color-mix(in oklab, currentColor 50%, transparent);
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+[data-composer-variant='compact'] .home-placeholder {
+  top: 0.75rem;
+}
+.home-field .home-placeholder {
+  line-height: calc(var(--home-type) * 1.25);
+}
+.home-placeholder > span {
+  grid-area: 1 / 1;
+  overflow-wrap: anywhere;
+}
+textarea[data-mode-placeholder]:not(:placeholder-shown) + .home-placeholder {
+  display: none;
+}
+@media (forced-colors: none) {
+  textarea[data-mode-placeholder]::placeholder { color: transparent; }
+}
+@media (forced-colors: active) {
+  .home-placeholder { display: none; }
+}
+
+/* Only the labels change. Both controls share a fixed puzzle position. */
+.home-tool-switch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: none;
+}
+.home-tool-switch > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  grid-area: 1 / 1;
+}
+.home-tool-switch > [inert] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.home-tool-switch[data-shared-icon] > [inert] > button > svg {
+  visibility: hidden;
+}
+.home-placeholder > [data-inactive],
+.home-tool-switch > [inert] :is(.composer-chip, button:not(.composer-chip) > span),
+.home-tool-switch:not([data-shared-icon]) > [inert] > button > svg {
+  opacity: 0;
+}
+
+/* Keep the outgoing and incoming lines apart. Their matched opacity curves
+   reverse together, even when the user changes direction mid-transition. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion]) {
+    [data-home-start] {
+      --mode-slide: 340ms cubic-bezier(.29, .04, .32, 1);
+      --mode-fade: 290ms;
+      --mode-offset: -70%;
+    }
+    .home-mode-control {
+      --segment-slide: 290ms cubic-bezier(.28, .38, .26, 1);
+    }
+    .agent-start-actions {
+      transition: opacity 245ms ease-out, transform var(--mode-slide);
+    }
+    .agent-start-actions[inert] {
+      transform: translateX(-3px);
+      transition: opacity 200ms ease-out, transform 245ms ease-out, visibility 0s 200ms;
+    }
+    [data-home-start] .chat-introduction h1,
+    .home-placeholder {
+      overflow: visible;
+      clip-path: inset(-.22lh 0);
+    }
+    .home-tool-switch {
+      --mode-offset: -18px;
+      clip-path: inset(-5px);
+    }
+    .home-title-line:last-child,
+    .home-placeholder > span:last-child,
+    .home-tool-switch > div:last-child {
+      --mode-direction: -1;
+    }
+    .home-title-line,
+    .home-placeholder > span,
+    .home-tool-switch .composer-chip,
+    .home-tool-switch button:not(.composer-chip) > span,
+    .home-tool-switch:not([data-shared-icon]) > div > button > svg {
+      transition:
+        transform var(--mode-slide),
+        opacity var(--mode-fade) cubic-bezier(.40, .02, .32, 1),
+        visibility 0s var(--hide-after, 0s);
+    }
+    .home-title-line[aria-hidden='true'] {
+      --hide-after: var(--mode-fade);
+    }
+    .home-tool-switch > [inert] {
+      transition: visibility 0s var(--mode-fade);
+    }
+    .home-title-line[aria-hidden='true'],
+    .home-placeholder > [data-inactive],
+    .home-tool-switch > [inert] :is(.composer-chip, button:not(.composer-chip) > span),
+    .home-tool-switch:not([data-shared-icon]) > [inert] > button > svg {
+      transform: translateY(calc(var(--mode-direction, 1) * var(--mode-offset)));
+    }
+  }
+}
+
+.home-mode-control {
+  flex: none;
+  width: 108px;
+  height: 26px;
+  margin-inline: 6px;
+  font-size: 12px;
+}
+.home-mode-control svg {
+  display: none;
+}
+.home-actions .agent-start-actions button[data-variant='ghost'] {
+  min-width: 0;
+  flex-shrink: 1;
+  background: transparent;
+  font-size: 12px;
+  padding-inline: 6px;
+  gap: 5px;
+}
+.agent-start-actions > div {
+  max-width: 10rem;
+}
+.home-actions .agent-start-actions > button[data-variant='ghost'] {
+  flex-shrink: 0;
+}
+[data-start-field] .home-send {
+  padding-right: 6px;
+  margin-right: -6px;
+}
+.home-actions .agent-start-actions button[data-variant='ghost']:is(:hover, [data-state='open']) {
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+}
+@container start-field (max-width: 490px) {
+  .home-actions .agent-start-actions button[data-variant='ghost'] {
+    width: 28px;
+    padding-inline: 0;
+  }
+  .agent-start-actions button > span {
+    display: none;
+  }
+}
+@container start-field (max-width: 340px) {
+  .home-mode-control {
+    width: 102px;
+    margin-inline: 4px;
+    font-size: 12px;
+  }
+}
+@container start-field (max-width: 305px) {
+  .home-mode-control {
+    width: 64px;
+  }
+  .home-mode-control svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+  }
+  .home-mode-control span {
+    display: none;
+  }
+}
+@container start-field (max-width: 270px) {
+  .home-actions .home-send {
+    margin-right: 0;
+    padding-right: 0;
+  }
+  .home-mode-control {
+    width: 58px;
+  }
+}
+
 .home-controls {
   --compact-model-width: 84px;
   font-size: calc(var(--home-type) * 0.75);
@@ -250,7 +540,7 @@
   gap: 4px;
 }
 
-.home-controls :is([data-approval-mode], .composer-connectors) {
+.home-controls :is([data-approval-mode], .composer-connectors, .composer-task-tools) {
   height: 28px;
   min-width: 28px;
   width: auto;
@@ -265,7 +555,7 @@
 }
 
 .home-controls
-  :is([data-approval-mode], .composer-connectors, .composer-setting-control)
+  :is([data-approval-mode], .composer-connectors, .composer-task-tools, .composer-setting-control)
   > svg {
   flex: none;
   width: 14px;
@@ -289,11 +579,11 @@
   font-size: inherit;
 }
 
-.home-model .tabler-icon-chevron-down {
+.home-model [data-iconoir='nav-arrow-down'] {
   display: none;
 }
 
-.home-actions button:active {
+.home-actions button:not(.atomic-segment):active {
   scale: 0.94;
 }
 
@@ -302,21 +592,21 @@
   .home-actions button {
     transition: none;
   }
-  .home-actions button:active {
+  .home-actions button:not(.atomic-segment):active {
     scale: 1;
   }
 }
 
 :is(.assistant-settings-pane, .agent-files-pane) {
-  font-family: -apple-system, system-ui, 'Segoe UI', AtomicEmoji, sans-serif;
+  font-family: var(--font-sans);
 }
 
 :is(.assistant-settings-pane, .agent-files-pane) :is(.text-sm, .text-base) {
-  font-size: min(18px, calc(var(--font-size-base) + 1px));
+  font-size: var(--text-sm);
 }
 
 :is(.assistant-settings-pane, .agent-files-pane) .text-xs {
-  font-size: min(16px, var(--font-size-base));
+  font-size: var(--text-xs);
 }
 
 .composer-setting-control {
@@ -342,17 +632,16 @@
 
 .composer-menu {
   --composer-menu-surface: #fafafa;
-  --composer-menu-edge: rgb(0 0 0 / 16%);
   --composer-menu-shadow: rgb(0 0 0 / 16%);
   display: flex;
   flex-direction: column;
   overflow: visible;
   background: var(--composer-menu-surface);
-  border-color: var(--composer-menu-edge);
+  border: 0;
   border-radius: 20px;
   box-shadow: 0 7px 26px var(--composer-menu-shadow);
-  font-family: -apple-system, system-ui, 'Segoe UI', AtomicEmoji, sans-serif;
-  font-size: min(17px, calc(var(--font-size-base) + 1px));
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
 }
 .composer-menu .text-sm {
   font-size: inherit;
@@ -374,14 +663,17 @@
     var(--composer-menu-surface)
   );
 }
+.assistant-settings-popover > .atomic-menu-callout-body {
+  overflow: hidden;
+}
 .assistant-settings-popover .assistant-settings-pane {
   border-radius: 20px;
 }
 .assistant-settings-popover h2.text-base {
-  font-size: min(20px, calc(var(--font-size-base) + 3px));
+  font-size: var(--font-size-base, 16px);
 }
 .assistant-settings-popover .text-xs {
-  font-size: min(16px, calc(var(--font-size-base) - 1px));
+  font-size: var(--text-xs);
 }
 .assistant-settings-scroll {
   margin-bottom: 6px;
@@ -390,7 +682,20 @@
   scrollbar-color: color-mix(in srgb, var(--foreground) 40%, transparent)
     transparent;
   scroll-padding-block: 6px 20px;
-  mask-image: linear-gradient(to bottom, black calc(100% - 14px), transparent);
+}
+.menu-scroll-fade {
+  scroll-padding-block: 18px;
+}
+.menu-scroll-fade[data-fade-top] { --fade-top: 16px; }
+.menu-scroll-fade[data-fade-bottom] { --fade-bottom: 20px; }
+.menu-scroll-fade:is([data-fade-top], [data-fade-bottom]) {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black var(--fade-top, 0px),
+    black calc(100% - var(--fade-bottom, 0px)),
+    transparent
+  );
 }
 .assistant-settings-popover .assistant-settings-field {
   border: 0;
@@ -399,7 +704,7 @@
   color: var(--foreground);
   box-shadow: none;
   padding-inline: 12px;
-  font-size: min(17px, var(--font-size-base));
+  font-size: var(--text-sm);
 }
 .assistant-settings-popover :is(button, select).assistant-settings-field {
   height: max(36px, 2em);
@@ -435,26 +740,8 @@
 .composer-model-menu [role='radio']:is(:hover, :focus-visible) {
   background: color-mix(in srgb, var(--foreground) 6%, transparent);
 }
-.composer-model-menu [role='radio'] > [data-testid^='model-selection-'] {
-  width: 16px;
-  height: 16px;
-  border-color: color-mix(in srgb, var(--foreground) 25%, transparent);
-}
-.composer-model-menu
-  [role='radio'][aria-checked='true']
-  > [data-testid^='model-selection-'] {
-  background: var(--foreground);
-  border-color: var(--foreground);
-}
-.composer-model-menu [role='radio'] [data-testid^='model-selection-'] > span {
-  width: 6px;
-  height: 6px;
-  background: var(--background);
-}
-
 .dark .composer-menu {
   --composer-menu-surface: #29292d;
-  --composer-menu-edge: rgb(255 255 255 / 16%);
   --composer-menu-shadow: rgb(0 0 0 / 39%);
 }
 .composer-model-menu > div {
@@ -464,10 +751,16 @@
 .composer-model-menu > .model-effort-panel {
   overflow-y: auto;
 }
-.composer-menu-pointer {
-  overflow: visible;
-  fill: var(--composer-menu-surface);
-  stroke: var(--composer-menu-edge);
+.atomic-menu-surface.composer-plugins-menu {
+  --menu-callout-body-inset: 6px;
+  padding: 6px;
+}
+.composer-plugins-menu .atomic-menu-callout-body [data-slot='drop-drawer-item'] {
+  border-radius: 10px;
+  min-height: 32px;
+}
+.composer-plugins-menu .atomic-menu-callout-body > div:first-child {
+  min-height: 0;
 }
 .composer-model-menu [data-testid='model-picker-hugging-face-action'] {
   border-radius: 12px;
@@ -479,7 +772,7 @@
   border-radius: 15px;
 }
 .composer-approval-options .text-xs {
-  font-size: calc(min(20px, var(--font-size-base) + 3px) * 0.75);
+  font-size: calc(var(--font-size-base, 16px) * 0.75);
   line-height: 1.3333;
 }
 .composer-approval-options [role='menuitem'] {
@@ -487,13 +780,15 @@
   gap: 8px;
   padding: 5px 8px;
 }
-.composer-approval-menu [data-selected='true'],
-.composer-approval-menu [data-selected='true'] :is(svg, .text-xs) {
-  color: var(--color-blue-600);
+.composer-approval-menu {
+  --approval-selected: var(--color-blue-600);
 }
-.dark .composer-approval-menu [data-selected='true'],
-.dark .composer-approval-menu [data-selected='true'] :is(svg, .text-xs) {
-  color: var(--color-blue-400);
+.dark .composer-approval-menu {
+  --approval-selected: var(--color-blue-400);
+}
+.atomic-menu-surface.composer-approval-menu [role='menuitem'][data-approval-mode][data-selected='true'],
+.atomic-menu-surface.composer-approval-menu [role='menuitem'][data-approval-mode][data-selected='true'] :is(svg, .text-sm, .text-xs) {
+  color: var(--approval-selected);
 }
 
 .composer-approval-menu
@@ -628,3 +923,4 @@ html[data-reduce-motion] .composer-voice-waveform > span { scale: 1 .14; }
   .composer-voice-status-label { transition: none; }
   .composer-voice-waveform > span { scale: 1 .14; transition: none; }
 }
+.dark .home-introduction-mark { filter: invert(1); }

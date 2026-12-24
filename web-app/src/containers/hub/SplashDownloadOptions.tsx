@@ -1,6 +1,6 @@
 import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide'
 import { useNavigate } from '@tanstack/react-router'
 import { listen } from '@tauri-apps/api/event'
 import { projectSplashCollection } from '@atomic-chat/core/client'

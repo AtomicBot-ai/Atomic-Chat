@@ -15,6 +15,7 @@
   margin-block: -2px;
   overflow: auto hidden;
   scrollbar-width: none;
+  gap: 4px;
 }
 .chat-tabs-scroll::-webkit-scrollbar {
   display: none;
@@ -43,18 +44,17 @@
   flex: 1;
   align-items: center;
   border-radius: inherit;
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
 }
+.chat-tab-draft .chat-tab-label {
+  cursor: default;
+}
+.chat-tab-draft {
+  --chat-tab-end-inset: 10px;
+}
+
 .chat-tab:is([data-active], :hover, :has(:focus-visible)) {
   color: var(--foreground);
-}
-.chat-tab + .chat-tab::before {
-  content: '';
-  position: absolute;
-  inset-block: 7px;
-  inset-inline-start: -0.5px;
-  inline-size: 1px;
-  background: color-mix(in srgb, var(--foreground) 10%, transparent);
-  pointer-events: none;
 }
 .chat-tab[data-drop-side]::after {
   content: '';
@@ -78,7 +78,7 @@
   text-align: start;
   padding-inline: var(--chat-tab-start-inset) var(--chat-tab-end-inset);
   border-radius: inherit;
-  font-size: min(16px, var(--font-size-base));
+  font-size: 13px;
   font-weight: 500;
   line-height: 32px;
 }
@@ -102,9 +102,12 @@
   height: 24px;
   color: var(--muted-foreground);
 }
+.app-shell .chat-tabs-new[data-size='icon-sm'],
 .chat-tabs-new {
   width: 28px;
-  height: 32px;
+  height: 28px;
+  min-height: 28px;
+  border-radius: var(--radius-action);
   color: var(--muted-foreground);
 }
 .chat-tab-close:hover {
@@ -119,10 +122,6 @@
   outline-offset: -2px;
 }
 @media (hover: hover) {
-  .chat-tab:hover::before,
-  .chat-tab:hover + .chat-tab::before {
-    opacity: 0;
-  }
   .chat-tab:not(:hover, :has(:focus-visible)) .chat-tab-close {
     opacity: 0;
     pointer-events: none;
@@ -254,4 +253,12 @@
 .chat-tab-menu [data-highlighted] {
   background: var(--accent);
   color: var(--accent-foreground);
+}
+
+/* The selected conversation carries the strongest surface in the tab strip. */
+.chat-tab[data-active] .chat-tab-surface {
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+}
+.chat-tab[data-active]:hover .chat-tab-surface {
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
 }

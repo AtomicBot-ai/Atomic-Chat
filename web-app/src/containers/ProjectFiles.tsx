@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { FileText, Trash2, UploadIcon } from 'lucide-react'
+import { FileText, Trash2, UploadIcon } from '@/components/icons/lucide'
 import { Button } from '@/components/ui/button'
 import {
   Tooltip,
@@ -18,7 +18,7 @@ import { EMBEDDING_MODEL_ID } from '@/constants/models'
 import { ExtensionTypeEnum, FileStat, VectorDBExtension } from '@janhq/core'
 import { ExtensionManager } from '@/lib/extension'
 import { formatAttachmentError } from '@/lib/attachmentProcessing'
-import { IconLoader2, IconPaperclip } from '@tabler/icons-react'
+import { IconLoader2, IconPaperclip } from '@/components/icons/tabler'
 import { RemoveProjectFileDialog } from '@/containers/dialogs/RemoveProjectFileDialog'
 
 type ProjectFilesProps = {

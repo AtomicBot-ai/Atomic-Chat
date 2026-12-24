@@ -813,6 +813,7 @@ fn setup_window_theme_listener<R: Runtime>(
         #[cfg(target_os = "macos")]
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
+            let _ = window_for_close.emit("atomic-window-hidden", ());
             if window_for_close.is_fullscreen().unwrap_or(false) {
                 // macOS can't hide a window while it's in a native-fullscreen Space.
                 // Leave fullscreen first (a brief, unavoidable exit animation), then
@@ -864,6 +865,7 @@ fn setup_window_theme_listener<R: Runtime>(
                     }
                     match host {
                         Ok(Ok(true)) => {
+                            let _ = win.emit("atomic-window-hidden", ());
                             let _ = win.hide();
                         }
                         Ok(Ok(false)) => {
@@ -880,6 +882,10 @@ fn setup_window_theme_listener<R: Runtime>(
                         }
                     }
                 });
+            } else {
+                // Keep the main webview available for a pending quit question.
+                api.prevent_close();
+                app_handle_clone.exit(0);
             }
         }
         // On Windows closing the window used to quit outright, killing a reply that was still
@@ -894,13 +900,14 @@ fn setup_window_theme_listener<R: Runtime>(
             let downloads = active_download_count(&app_handle_clone);
             let tray_present = app_handle_clone.tray_by_id("tray").is_some();
             api.prevent_close();
-            let _ = window_for_close.hide();
             let scheduled = app_handle_clone
                 .state::<crate::core::scheduled_tasks::Scheduler>()
                 .keep_alive
                 .load(std::sync::atomic::Ordering::Acquire);
             match windows_close_action(tray_present, streams, downloads, scheduled) {
                 WindowsClose::HideToTray => {
+                    let _ = window_for_close.emit("atomic-window-hidden", ());
+                    let _ = window_for_close.hide();
                     log::info!(
                         "Close hides to the tray: {streams} stream(s) and {downloads} download(s) running"
                     );

@@ -5,7 +5,7 @@ use tauri::AppHandle;
 static APP: OnceLock<AppHandle> = OnceLock::new();
 
 extern "C" {
-    fn atomic_install_quit_handler(request: extern "C" fn() -> bool) -> bool;
+    fn atomic_install_quit_handler(request: extern "C" fn() -> i32) -> bool;
     fn atomic_finish_quit(code: i32, exit: extern "C" fn(i32));
 }
 
@@ -17,8 +17,14 @@ pub fn install(app: &AppHandle) {
     }
 }
 
-extern "C" fn request() -> bool {
-    super::defer_exit(APP.get().expect("quit handler installed"), None)
+extern "C" fn request() -> i32 {
+    let app = APP.get().expect("quit handler installed");
+    // Cancel AppKit's termination loop while the webview asks the question.
+    // On approval the regular Tauri shutdown path starts a fresh exit.
+    if super::window::prompt(app, None) {
+        return -1;
+    }
+    i32::from(super::defer_exit(app, None))
 }
 
 pub fn finish(code: i32) {

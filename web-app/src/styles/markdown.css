@@ -1,5 +1,6 @@
 .markdown {
   @apply text-inherit;
+  font-size: var(--text-body);
   /* Body leading: 1.6 of the text, but no more than about 24 px once the
      type is large. At Extra Large (17.5 px body) 1.6 made 28 px lines, and
      the conversation lost a fifth of its rows to air while the navigation
@@ -268,19 +269,4 @@
 }
 [data-tool-call-block] + [data-tool-call-block] {
   margin-top: 16px;
-}
-
-
-/* Give a saved plan that opens with prose the same clear lead as a titled plan. */
-.plan-excerpt .markdown {
-  font-size: var(--text-base);
-
-  & > div > :first-child:is(h1, h2, h3, p) {
-    margin-top: 0;
-    margin-bottom: 0.55em;
-    font-size: var(--text-xl);
-    font-weight: 600;
-    line-height: 1.3;
-    text-wrap: pretty;
-  }
 }

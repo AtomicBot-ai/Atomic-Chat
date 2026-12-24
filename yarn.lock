@@ -3048,6 +3048,7 @@ __metadata:
     fzf: "npm:0.5.2"
     globals: "npm:16.0.0"
     i18next: "npm:25.0.2"
+    iconoir-react: "npm:7.12.2"
     istanbul-api: "npm:3.0.0"
     istanbul-lib-coverage: "npm:2.0.5"
     istanbul-lib-report: "npm:2.0.8"
@@ -12759,6 +12760,15 @@ __metadata:
     typescript:
       optional: true
   checksum: 10c0/1f09bce7fa620c26e107c42a356c7e968fedd1f4df948ab5b9c885b3b5abf52113aba4b0042c00e2fadd0ce732ee3e25d994d595215e874136343684c78ce608
+  languageName: node
+  linkType: hard
+
+"iconoir-react@npm:7.12.2":
+  version: 7.12.2
+  resolution: "iconoir-react@npm:7.12.2"
+  peerDependencies:
+    react: 18 || 19
+  checksum: 10c0/47f522b1cd844898ccaf074fcf4688bc6005f88701fc60d7dc9bb68dd07578b7421a6b5689de02e5f9f1aeca6a9af83232174ee1f793fdc715b90bd0267e1eb0
   languageName: node
   linkType: hard
 

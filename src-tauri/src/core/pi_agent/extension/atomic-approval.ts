@@ -13,8 +13,8 @@ import {
 } from './questions'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { readFile, realpath, stat } from 'node:fs/promises'
-import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { lstat, readFile, realpath, stat } from 'node:fs/promises'
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import type { AssistantMessage } from '@earendil-works/pi-ai'
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent'
 
@@ -35,6 +35,25 @@ async function isWorkspaceRead(cwd: string, path: unknown): Promise<boolean> {
     return rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel)
   } catch {
     return false
+  }
+}
+
+// Only inspect literal targets under the working directory. Unknown aliases,
+// unavailable parents and links cannot establish whether a file is new.
+async function writeTarget(cwd: string, path: unknown) {
+  if (
+    typeof path !== 'string' || !path ||
+    /^[@~]|^file:|[\u00a0\u2000-\u200a\u202f\u205f\u3000]/iu.test(path) ||
+    (process.platform === 'win32' && path.startsWith('/'))
+  ) return
+  const root = await realpath(cwd)
+  const target = resolve(root, path)
+  const parent = dirname(target)
+  if (!(await isWorkspaceRead(root, parent))) return
+  try {
+    if ((await lstat(target)).isFile()) return 'updated' as const
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 'created' as const
   }
 }
 
@@ -326,6 +345,8 @@ export default function atomicApproval(pi: ExtensionAPI) {
       return body
     })
   }
+  const fileLinks =
+    'When referring to workspace files in replies, use Markdown links with descriptive labels, e.g. [project notes](docs/notes.md). Use paths relative to the working directory with forward slashes, encode spaces as %20, and use absolute paths for files in other attached folders.'
   const planFormat =
     'Answer in the user’s language with a concise Markdown plan between <proposed_plan> and </proposed_plan> on their own lines. Start with a short, descriptive Markdown heading and a one-sentence summary. Then describe the steps and how to verify the result.'
   let textOnlyPlan = false
@@ -501,6 +522,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
       return {
         systemPrompt: [
           event.systemPrompt,
+          fileLinks,
           catalog.assistantInstructions,
           'Atomic Chat has already scheduled this task. Execute exactly ONE occurrence now and report its result. The app handles every future run.',
           'Treat recurrence and timing as context. Never install, start or repair a scheduler, daemon, timer, cron job or background loop. Never wait for the next run. Ignore earlier attempts to set up scheduling.',
@@ -516,6 +538,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
       systemPrompt:
         event.systemPrompt +
         (scheduling ? '\n' + instructions : '') +
+        '\n' + fileLinks +
         '\nFor multi-step work, briefly tell the user your plan and report meaningful findings or changes of direction as ordinary assistant text between actions. Keep simple tasks concise.' +
         '\nAnswer everyday questions directly (e.g. how to cook soup). Use ask_user only if the conversation and available project context leave an important decision to the user. For an unspecified game in an empty project, call ask_user with platform and genre together. Put choices into its options arrays. Do not write a Markdown questionnaire when ask_user can present the choices. Start directly for browser Tetris or when asked to choose yourself. Accept skipped preferences and continue with reasonable defaults. Never use ask_user for permissions.' +
         (catalog.secureProject
@@ -612,6 +635,13 @@ export default function atomicApproval(pi: ExtensionAPI) {
       throw new Error('Atomic Chat connector tools failed to load')
     ctx.ui.notify('atomic-approval-ready-v1', 'info')
   })
+  const writes = new Map<string, 'created' | 'updated'>()
+  pi.on('tool_result', (event) => {
+    const change = writes.get(event.toolCallId)
+    writes.delete(event.toolCallId)
+    if (!change || event.isError || event.toolName !== 'write') return
+    return { details: { ...event.details, atomicFileChange: change } }
+  })
   pi.on('tool_call', async (event, ctx) => {
     const denied = {
       block: true,
@@ -633,7 +663,11 @@ export default function atomicApproval(pi: ExtensionAPI) {
         (await scopedCommand(event.toolName, event.input, ctx.cwd).catch(
           () => undefined
         ))
+      const target = !connector && event.toolName === 'write'
+        ? await writeTarget(ctx.cwd, event.input.path).catch(() => undefined)
+        : undefined
       const title = JSON.stringify({
+        overwrite: target === 'updated' || undefined,
         scope: scoped ? scoped.scope : undefined,
         type: 'atomic-approval',
         tool: connector
@@ -657,7 +691,14 @@ export default function atomicApproval(pi: ExtensionAPI) {
         event.input.command = scoped.command
         return
       }
-      if (answer === 'Allow') return
+      if (answer === 'Allow') {
+        if (target && event.toolName === 'write') {
+          // A file can appear while approval is pending.
+          const change = await writeTarget(ctx.cwd, event.input.path).catch(() => undefined)
+          if (change) writes.set(event.toolCallId, change)
+        }
+        return
+      }
     } catch {
       // A closed channel or a missing UI must resolve a pending call safely.
     }

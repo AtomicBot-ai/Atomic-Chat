@@ -43,7 +43,7 @@ describe('useInterfaceSettings', () => {
   it('should initialize with default values', () => {
     const { result } = renderHook(() => useInterfaceSettings())
 
-    expect(result.current.fontSize).toBe('13px')
+    expect(result.current.fontSize).toBe('16px')
     expect(result.current.accentColor).toBe('primary')
     expect(typeof result.current.setFontSize).toBe('function')
     expect(typeof result.current.setAccentColor).toBe('function')
@@ -96,6 +96,11 @@ describe('useInterfaceSettings', () => {
     // Change some values first
     act(() => {
       result.current.setFontSize('20px')
+      result.current.setFontFamily('swiss')
+      result.current.setSwissAlternateA(false)
+      result.current.setSwissAlternateAsterisk(false)
+      result.current.setKeepTabsOnClose(false)
+      result.current.setConfirmQuit(false)
       result.current.setComposerLayout('compact')
       result.current.setReduceMotion(true)
       result.current.setReduceTransparency(true)
@@ -111,8 +116,12 @@ describe('useInterfaceSettings', () => {
       await result.current.resetInterface()
     })
 
-    expect(result.current.fontSize).toBe('13px')
+    expect(result.current.fontSize).toBe('16px')
     expect(result.current.accentColor).toBe('primary')
+    expect(result.current).toMatchObject({
+      fontFamily: 'system', swissAlternateA: true, swissAlternateAsterisk: true,
+      keepTabsOnClose: true, confirmQuit: true,
+    })
     expect(result.current.composerLayout).toBe('standard')
     expect(result.current.reduceMotion).toBe(false)
     expect(result.current.reduceTransparency).toBe(false)
@@ -138,7 +147,7 @@ describe('useInterfaceSettings', () => {
 
       expect(document.documentElement.style.setProperty).toHaveBeenCalledWith(
         '--font-size-base',
-        '13px'
+        '16px'
       )
     })
   })
@@ -149,35 +158,44 @@ describe('useInterfaceSettings', () => {
 
       // These should work
       act(() => {
-        result.current.setFontSize('12px')
+        result.current.setFontSize('14px')
       })
-      expect(result.current.fontSize).toBe('12px')
-
-      act(() => {
-        result.current.setFontSize('13px')
-      })
-      expect(result.current.fontSize).toBe('13px')
+      expect(result.current.fontSize).toBe('14px')
 
       act(() => {
         result.current.setFontSize('16px')
       })
       expect(result.current.fontSize).toBe('16px')
+
+      act(() => {
+        result.current.setFontSize('18px')
+      })
+      expect(result.current.fontSize).toBe('18px')
     })
   })
 
   describe('migrateFontSize', () => {
-    it('moves a size saved before version 1 to the option with its label', () => {
-      expect(migrateFontSize('14px', 0)).toBe('12px')
-      expect(migrateFontSize('15px', 0)).toBe('13px')
-      expect(migrateFontSize('16px', 0)).toBe('13px')
-      expect(migrateFontSize('18px', 0)).toBe('16px')
+    it('preserves the labels chosen on the original size scale', () => {
+      expect(migrateFontSize('14px', 0)).toBe('14px')
+      expect(migrateFontSize('15px', 0)).toBe('16px')
+      expect(migrateFontSize('16px', 0)).toBe('16px')
+      expect(migrateFontSize('18px', 0)).toBe('18px')
       expect(migrateFontSize('20px', 0)).toBe('20px')
     })
 
-    it('keeps a current size and falls back to Medium for anything else', () => {
-      expect(migrateFontSize('16px', 1)).toBe('16px')
-      expect(migrateFontSize('18px', 1)).toBe('13px')
-      expect(migrateFontSize(undefined, 0)).toBe('13px')
+    it('upgrades the small version-1 defaults while preserving size labels', () => {
+      expect(migrateFontSize('12px', 1)).toBe('14px')
+      expect(migrateFontSize('13px', 1)).toBe('16px')
+      expect(migrateFontSize('16px', 1)).toBe('18px')
+      expect(migrateFontSize('20px', 1)).toBe('20px')
+    })
+
+    it('keeps current sizes stable across reloads and uses Medium as fallback', () => {
+      for (const size of ['14px', '16px', '18px', '20px']) {
+        expect(migrateFontSize(size, 2)).toBe(size)
+      }
+      expect(migrateFontSize('13px', 2)).toBe('16px')
+      expect(migrateFontSize(undefined, 0)).toBe('16px')
     })
   })
 })

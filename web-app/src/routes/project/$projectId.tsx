@@ -25,7 +25,7 @@ import {
   MoreHorizontal,
   PencilIcon,
   Trash2,
-} from 'lucide-react'
+} from '@/components/icons/lucide'
 import { ProjectWorkingDirectory } from '@/containers/TaskWorkspacePicker'
 import ProjectFiles from '@/containers/ProjectFiles'
 import {
@@ -136,6 +136,7 @@ function ProjectPageContent() {
           <TaskComposer project={project} />
         ) : (
           <ChatInput
+            startView={desktop ? 'new' : undefined}
             standardLayout
             projectId={projectId}
             initialMessage
@@ -187,11 +188,13 @@ function ProjectPageContent() {
           {mode === 'agent' ? (
             <TaskComposer
               key={projectId}
+              startView="project"
               project={project}
               containerClassName="max-w-none"
             />
           ) : (
             <ChatInput
+              startView={desktop ? 'project' : undefined}
               standardLayout
               showSpeedToken={false}
               initialMessage

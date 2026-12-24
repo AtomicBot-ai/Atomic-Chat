@@ -62,10 +62,10 @@ describe('ActiveModelIndicator', () => {
     render(<ActiveModelIndicator />)
 
     expect(indicator()).toHaveAttribute('data-status', 'ready')
-    expect(indicator()?.querySelector('.tabler-icon-circle-check')).toHaveClass(
+    expect(indicator()?.querySelector('[data-iconoir="check-circle"]')).toHaveClass(
       'text-emerald-600'
     )
-    expect(indicator()?.querySelector('.tabler-icon-circle-x')).toHaveClass(
+    expect(indicator()?.querySelector('[data-iconoir="xmark-circle"]')).toHaveClass(
       'hidden',
       'text-destructive'
     )
@@ -148,7 +148,7 @@ describe('ActiveModelIndicator', () => {
     render(<ActiveModelIndicator />)
 
     expect(indicator()).toHaveAttribute('data-status', 'failed')
-    expect(indicator()?.querySelector('.tabler-icon-circle-x')).toHaveClass(
+    expect(indicator()?.querySelector('[data-iconoir="xmark-circle"]')).toHaveClass(
       'text-destructive'
     )
   })

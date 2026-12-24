@@ -24,7 +24,7 @@ static FixtureApplication *fixtureApp;
 #import "../termination.m"
 #undef NSApp
 static int requests, exits;
-static bool start(void) { return ++requests == 1; }
+static int start(void) { return ++requests == 1 ? -1 : requests == 2; }
 static void exitTauri(int code) { assert(code == 7); exits++; }
 
 int main(void) {
@@ -33,9 +33,10 @@ int main(void) {
         fixtureApp.delegate = [FixtureDelegate new];
         assert(atomic_install_quit_handler(start));
         assert(!atomic_install_quit_handler(start));
+        assert([fixtureApp.delegate applicationShouldTerminate:(NSApplication *)(id)fixtureApp] == NSTerminateCancel);
         assert([fixtureApp.delegate applicationShouldTerminate:(NSApplication *)(id)fixtureApp] == NSTerminateLater);
         assert([fixtureApp.delegate applicationShouldTerminate:(NSApplication *)(id)fixtureApp] == NSTerminateLater);
-        assert(requests == 1);
+        assert(requests == 2);
         assert(fixtureApp.replies == 0);
         atomic_finish_quit(2, exitTauri);
         CFRunLoopRunInMode((__bridge CFStringRef)NSModalPanelRunLoopMode, 0.01, false);

@@ -30,6 +30,8 @@ pub struct StartRequest {
     #[serde(default)]
     pub disable_skills: bool,
     #[serde(default)]
+    pub muted_skills: Vec<String>,
+    #[serde(default)]
     pub reasoning: bool,
     #[serde(default)]
     pub local_model: bool,

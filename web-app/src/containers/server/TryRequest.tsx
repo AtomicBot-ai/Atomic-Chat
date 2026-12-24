@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconCheck, IconRefresh } from '@tabler/icons-react'
+import { IconAlertTriangle, IconCheck, IconRefresh } from '@/components/icons/tabler'
 import { useState } from 'react'
 
 import { StatusDot } from '@/containers/api/ApiStatusIndicators'

@@ -1,8 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { scrollFade } from '@/components/ui/scroll-fade'
 import { ComposerBulb } from '@/components/icons/composer'
-import { ComposerMenuPointer } from '@/components/ComposerMenuPointer'
-import { Search } from 'lucide-react'
-import { Popover as PopoverPrimitive } from 'radix-ui'
+import { Search } from '@/components/icons/lucide'
 import {
   Fragment,
   useEffect,
@@ -31,14 +30,7 @@ import {
   ModelSourceBadge,
   modelSourceLabel,
 } from '@/components/ModelSourceBadge'
-import {
-  IconChevronDown,
-  IconChevronLeft,
-  IconChevronRight,
-  IconLoader2,
-  IconSettings,
-  IconX,
-} from '@tabler/icons-react'
+import { IconChevronDown, IconChevronLeft, IconChevronRight, IconLoader2, IconSettings, IconX } from '@/components/icons/tabler'
 import { Button } from '@/components/ui/button'
 import { drafters } from '@/services/drafters'
 import ReasoningEffortPanel from '@/containers/ReasoningEffortPanel'
@@ -209,14 +201,10 @@ function PickerModelOption({
     >
       <span
         aria-hidden="true"
-        className={cn(
-          'flex size-4.5 shrink-0 items-center justify-center rounded-full border',
-          selected ? 'border-blue-500' : 'border-muted-foreground/40'
-        )}
+        className="atomic-radio"
+        data-state={selected ? 'checked' : 'unchecked'}
         data-testid={`model-selection-${item.value}`}
-      >
-        {selected && <span className="size-2 rounded-full bg-blue-500" />}
-      </span>
+      />
       {showProvider && (
         <div className="shrink-0">
           <ProvidersAvatar provider={item.provider} />
@@ -271,6 +259,8 @@ function composerModelLabel(name: string) {
 }
 
 type DropdownModelProviderProps = {
+  showFullName?: boolean
+  onChooseAgentModel?: () => void
   className?: string
   compact?: boolean
   standardLayout?: boolean
@@ -341,7 +331,7 @@ function PendingModelDownload({
     <section
       aria-label={t('onboarding-handoff:picker.section')}
       data-testid="model-picker-pending"
-      className="shrink-0 border-b p-3 text-xs"
+      className="shrink-0 p-3 text-xs"
     >
       <div className="flex min-w-0 items-center justify-between gap-3">
         <strong className="truncate text-sm font-medium" title={job.title}>
@@ -388,6 +378,8 @@ function PendingModelDownload({
 }
 
 const DropdownModelProvider = memo(function DropdownModelProvider({
+  showFullName = false,
+  onChooseAgentModel,
   className,
   compact: compactOverride,
   standardLayout = false,
@@ -1050,7 +1042,7 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
 
   if (!providers.length) return null
 
-  const shortName = standardLayout && selectedModel?.id
+  const shortName = standardLayout && selectedModel?.id && !showFullName
     ? composerModelLabel(displayModel)
     : displayModel
   const Anchor = standardLayout ? PopoverAnchor : Fragment
@@ -1076,7 +1068,7 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
             className
           )}
         >
-          <div className="inline-flex h-7 w-full min-w-0 items-center rounded-full border bg-secondary/40 text-xs transition-colors duration-200 hover:bg-secondary/70">
+          <div className="inline-flex h-7 w-full min-w-0 items-center rounded-full bg-secondary/40 text-xs transition-colors duration-200 hover:bg-secondary/70">
             {!pending && (
               <ActiveModelIndicator
                 dot={standardLayout}
@@ -1184,9 +1176,10 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
       </Anchor>
 
       <PopoverContent
+        callout={standardLayout}
         className={cn(
-          'w-70 p-0 backdrop-blur-2xl bg-background/95 border',
-          standardLayout && 'composer-menu composer-model-menu',
+          'w-70 p-0',
+          standardLayout && 'composer-model-menu',
           // The download section sits above either view; the models view
           // then takes the height that is left.
           pendingDownload && 'flex flex-col',
@@ -1224,21 +1217,16 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
           returnFocusToEffort.current = false
         }}
       >
-        {standardLayout && (
-          <PopoverPrimitive.Arrow asChild width={28} height={11} aria-hidden>
-            <ComposerMenuPointer />
-          </PopoverPrimitive.Arrow>
-        )}
         {pendingDownload && <PendingModelDownload pending={pendingDownload} />}
         {view === 'main' ? (
-          <div className="model-effort-panel flex min-w-0 flex-col p-3">
+          <div className="model-effort-panel atomic-menu-list model-menu-effort-section flex min-w-0 flex-col">
             {/* The model row: what is selected, and the way into the list. */}
             <button
               type="button"
               aria-label={t('common:changeModel')}
               data-test-id="model-picker-change"
               onClick={() => setView('models')}
-              className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm py-1.5 text-left text-sm transition-colors duration-200 hover:bg-secondary/40"
+              className="atomic-menu-row flex w-full min-w-0 cursor-pointer items-center gap-2 px-2 text-left text-sm"
             >
               {standardLayout && (
                 <IconChevronLeft
@@ -1254,7 +1242,7 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
               <span
                 title={detailDisplayModel}
                 className={cn(
-                  'min-w-0 flex-1 truncate font-medium',
+                  'min-w-0 flex-1 truncate font-normal',
                   !selectedModel?.id && 'text-muted-foreground'
                 )}
               >
@@ -1277,7 +1265,7 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
             {/* Mounted with the panel, so a fresh open always starts settled. */}
             <ReasoningEffortPanel
               showToggle={standardLayout}
-              className="mt-2 min-w-0 border-t pt-3"
+              className="model-menu-effort min-w-0 mx-2 py-2"
             />
           </div>
         ) : (
@@ -1342,7 +1330,7 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
 
             {/* Model list. With nothing to pick it fills the panel's fixed
                 height and scrolls inside it. */}
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div ref={scrollFade} className="menu-scroll-fade min-h-0 flex-1 overflow-y-auto">
               <div className={cn(!pickerEmpty && 'py-1')}>
                 {activeDownloads.length > 0 && (
                   <div
@@ -1428,11 +1416,6 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
                       />
                     ))}
                   </div>
-                )}
-
-                {/* Divider between favorites and regular providers */}
-                {favoriteItems.length > 0 && (
-                  <div className="border-b mx-2"></div>
                 )}
 
                 {/* Regular provider sections */}
@@ -1525,6 +1508,21 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
                 ) : null}
               </div>
             </div>
+            {onChooseAgentModel && (
+              <div className="shrink-0 px-2 pt-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start"
+                  onClick={() => {
+                    onOpenChange(false)
+                    requestAnimationFrame(onChooseAgentModel)
+                  }}
+                >
+                  {t('hub:agent.title')}
+                </Button>
+              </div>
+            )}
             <HuggingFaceAction
               onClick={() => {
                 setOpen(false)

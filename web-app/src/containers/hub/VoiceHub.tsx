@@ -4,7 +4,7 @@ import {
   IconChevronRight,
   IconCircleCheckFilled,
   IconExternalLink,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { ModelLogo } from '@/containers/ModelLogo'
 import VoiceModelCard from '@/containers/VoiceModelCard'
 import { HubNoResults } from '@/containers/hub/HubSearch'

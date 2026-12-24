@@ -114,7 +114,7 @@ import {
   Refresh,
   Search,
 } from '@/components/icons/providers'
-import { IconFolderPlus, IconRocket, IconUpload } from '@tabler/icons-react'
+import { IconFolderPlus, IconRocket, IconUpload } from '@/components/icons/tabler'
 import { useBackendMismatch } from '@/hooks/useBackendMismatch'
 import { toast } from 'sonner'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'

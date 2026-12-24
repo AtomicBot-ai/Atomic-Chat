@@ -15,7 +15,7 @@ export function ServerModelPage() {
   const { t } = useTranslation()
 
   return (
-    <ServerPage title={t('api:model.title')}>
+    <ServerPage className="workspace-page" title={t('api:model.title')}>
       <ServerModelPicker />
     </ServerPage>
   )

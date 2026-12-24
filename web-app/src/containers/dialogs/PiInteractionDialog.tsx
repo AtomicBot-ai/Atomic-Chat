@@ -77,6 +77,11 @@ export function PiInteractionDialog({
               {rule ? rule.tool : request.message}
             </DialogDescription>
           )}
+          {rule?.overwrite && (
+            <p role="alert" className="text-sm text-amber-700 dark:text-amber-300">
+              {t('pi.overwriteWarning')}
+            </p>
+          )}
         </DialogHeader>
         {rule ? (
           <pre className="min-w-0 max-h-52 overflow-auto whitespace-pre-wrap break-all rounded-md bg-secondary p-2 text-xs">

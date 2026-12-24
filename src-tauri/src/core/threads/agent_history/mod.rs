@@ -1,4 +1,4 @@
-//! Desktop-only, opt-in snapshots of local Codex and Claude Code conversations.
+//! Desktop-only, opt-in snapshots of local agent conversations.
 mod transcript;
 
 use super::{
@@ -8,8 +8,11 @@ use super::{
 use crate::core::{
     app::commands::get_jan_data_folder_path,
     system::{
-        agent_files::write_json, claude_config::resolve_claude_settings_path,
+        agent_files::write_json,
+        agent_user_env::{agent_env_var, expand_home},
+        claude_config::resolve_claude_settings_path,
         codex_config::resolve_codex_home,
+        commands::agent_home_dir,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -27,6 +30,25 @@ use uuid::Uuid;
 pub enum Source {
     Codex,
     Claude,
+    Pi,
+    Copilot,
+}
+
+fn pi_sessions(home: &Path, env: impl Fn(&str) -> Option<String>) -> PathBuf {
+    if let Some(dir) = env("PI_CODING_AGENT_SESSION_DIR") {
+        return expand_home(&dir, home);
+    }
+    env("PI_CODING_AGENT_DIR")
+        .map(|dir| expand_home(&dir, home))
+        .unwrap_or_else(|| home.join(".pi/agent"))
+        .join("sessions")
+}
+
+fn copilot_sessions(home: &Path, env: impl Fn(&str) -> Option<String>) -> PathBuf {
+    env("COPILOT_HOME")
+        .map(|dir| expand_home(&dir, home))
+        .unwrap_or_else(|| home.join(".copilot"))
+        .join("session-state")
 }
 
 impl Source {
@@ -34,6 +56,11 @@ impl Source {
         match self {
             Self::Codex => resolve_codex_home(),
             Self::Claude => resolve_claude_settings_path().map(|p| p.with_file_name("projects")),
+            Self::Pi => Ok(pi_sessions(Path::new(&agent_home_dir()?), agent_env_var)),
+            Self::Copilot => Ok(copilot_sessions(
+                Path::new(&agent_home_dir()?),
+                agent_env_var,
+            )),
         }
     }
 
@@ -46,6 +73,23 @@ impl Source {
             Self::Codex if !stem.starts_with("rollout-") => return None,
             Self::Codex => ("codex", stem.get(stem.len().checked_sub(36)?..)?),
             Self::Claude => ("claude", stem),
+            Self::Pi => {
+                let (_, id) = stem.split_once('_')?;
+                if id.is_empty() {
+                    return None;
+                }
+                // Pi also accepts user-defined IDs. Never put their text in a path.
+                if Uuid::parse_str(id).is_err() {
+                    use sha2::{Digest, Sha256};
+                    return Some(format!(
+                        "agent-pi-{}",
+                        hex::encode(&Sha256::digest(id)[..16])
+                    ));
+                }
+                ("pi", id)
+            }
+            Self::Copilot if stem == "events" => ("copilot", path.parent()?.file_name()?.to_str()?),
+            Self::Copilot => return None,
         };
         let uuid = Uuid::parse_str(id).ok()?;
         Some(format!("agent-{prefix}-{uuid}"))
@@ -121,7 +165,7 @@ fn discover(source: Source, root: &Path) -> io::Result<HashMap<String, Session>>
             let path = entry.path();
             if kind.is_dir() && depth > 0 {
                 visit(source, &path, depth - 1, files)?;
-            } else if kind.is_file() {
+            } else if kind.is_file() && (source != Source::Copilot || depth == 0) {
                 let Some(id) = source.key(&path) else {
                     continue;
                 };
@@ -176,6 +220,7 @@ fn list(source: Source, root: &Path, data: &Path) -> io::Result<Listing> {
                     workspace: snapshot.workspace,
                     title: session
                         .title
+                        .or(snapshot.title)
                         .filter(|s| !s.is_empty())
                         .unwrap_or_else(|| title(&first.text)),
                     updated: session.updated,
@@ -198,9 +243,9 @@ fn publish(
     project: Option<&Project>,
 ) -> Result<Option<Value>, String> {
     let dir = get_thread_dir(data, id);
-    let turns = transcript::read(source, &session.path, false, session.updated)
-        .map_err(|e| e.to_string())?
-        .turns;
+    let snapshot = transcript::read(source, &session.path, false, session.updated)
+        .map_err(|e| e.to_string())?;
+    let turns = snapshot.turns;
     let first = turns
         .iter()
         .find(|t| t.user)
@@ -208,6 +253,7 @@ fn publish(
     let name = session
         .title
         .clone()
+        .or(snapshot.title)
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| title(&first.text));
     let mut thread = json!({

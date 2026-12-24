@@ -1,7 +1,9 @@
+import { piAttachments } from './pi/attachments'
+import { completedFileOperation } from './pi/file-results'
 import type { UIMessage } from 'ai'
 import type { AttachmentPreviewSource } from '@/containers/AttachmentPreviewDialog'
 import type { AgentWorkspace } from '@/hooks/useAgentMode'
-import { agentFilePathFromHref } from './agent-file-links'
+import { agentFilePathFromHref, resolveWorkspaceFile } from './agent-file-links'
 import { agentPathBasename, isAbsoluteAgentPath } from './agent-path'
 import { classifyAttachmentPreview } from './attachment-preview'
 import {
@@ -35,33 +37,16 @@ function workspaceFile(
   workspace?: AgentWorkspace,
   label?: string
 ) {
-  if (!workspace || !path || path.includes('\0')) return
-  const normalized = path.replaceAll('\\', '/')
-  const root = isAbsoluteAgentPath(path)
-    ? [workspace.primaryRoot, ...workspace.externalRoots].find(
-        (candidate) =>
-          candidate &&
-          normalized.startsWith(
-            candidate.path.replaceAll('\\', '/').replace(/\/$/, '') + '/'
-          )
-      )
-    : workspace.primaryRoot
-  if (!root) return
-  const base = root.path.replaceAll('\\', '/').replace(/\/$/, '')
-  const relativePath = (
-    isAbsoluteAgentPath(path) ? normalized.slice(base.length + 1) : normalized
-  )
-    .split('/')
-    .filter((segment) => segment && segment !== '.')
-    .join('/')
-  if (!relativePath || relativePath.split('/').includes('..')) return
+  const scoped = resolveWorkspaceFile(path, workspace)
+  if (!scoped) return
+  const { rootId, relativePath } = scoped
   return file(
     {
       name: label || agentPathBasename(relativePath),
       fileType: fileNameExtension(relativePath),
-      workspace: { rootId: root.rootId, rootPath: root.path, relativePath },
+      workspace: scoped,
     },
-    `workspace:${root.rootId}:${relativePath}`
+    `workspace:${rootId}:${relativePath}`
   )
 }
 
@@ -139,11 +124,15 @@ function* textResults(text: string, id: string, workspace?: AgentWorkspace) {
 
 function* messageResources(message: UIMessage, workspace?: AgentWorkspace) {
   const user = message.role === 'user'
+  const snapshots = user ? piAttachments(message.metadata) : undefined
+  let imageIndex = 0
   for (const [index, part] of message.parts.entries()) {
     if (!part) continue
     const id = `${message.role}:${message.id}:${index}`
     if (part.type === 'file') {
-      const { url, mediaType, filename } = part
+      const { url, mediaType } = part
+      const imageName = mediaType.startsWith('image/') ? snapshots?.images[imageIndex++] : undefined
+      const filename = part.filename || imageName
       if (/^(blob:|data:(image|audio|video)\/)/i.test(url)) {
         yield file({ name: filename || '', mimeType: mediaType, url }, id)
       } else if (user && isAbsoluteAgentPath(url)) {
@@ -162,23 +151,17 @@ function* messageResources(message: UIMessage, workspace?: AgentWorkspace) {
       }
     } else if (!user && part.type === 'text') {
       yield* textResults(part.text, id, workspace)
-    } else if (
-      !user &&
-      'state' in part &&
-      part.state === 'output-available' &&
-      /^tool-(?:os\.fs\.)?(write|edit|patch)$/.test(part.type)
-    ) {
-      const output = part.output as
-        | { ok?: boolean; error?: unknown; isError?: boolean }
-        | undefined
-      if (output?.ok === false || output?.error || output?.isError) continue
-      const path = (part.input as { path?: unknown })?.path
-      if (typeof path !== 'string') continue
-      const resource = workspaceFile(path, workspace)
+    } else if (!user) {
+      const op = completedFileOperation(part)
+      if (!op || op.source === 'read') continue
+      const resource = workspaceFile(op.path, workspace)
       if (resource) yield resource
     }
   }
   if (user) {
+    for (const [index, document] of (snapshots?.documents ?? []).entries()) {
+      yield file({ name: document.name, inlineContent: document.inlineContent }, `input:${message.id}:document:${index}`)
+    }
     for (const source of messageAttachments(message.metadata)) {
       if (source.path) yield file(source, source.path)
     }

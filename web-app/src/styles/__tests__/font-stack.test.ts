@@ -75,15 +75,15 @@ const textFaces = faces.filter(
 )
 
 describe('font stacks: the text font leads, the emoji face follows', () => {
-  it('lists Inter before AtomicEmoji in --font-sans', () => {
+  it('lists the native UI font before AtomicEmoji in --font-sans', () => {
     const stack = themeStack('font-sans')
-    expect(stack[0]).toBe('Inter')
+    expect(stack[0]).toBe('-apple-system')
     expect(stack).toContain('AtomicEmoji')
   })
 
-  it('lists StudioFeixenSans before AtomicEmoji in --font-studio', () => {
+  it('lists the native UI font before AtomicEmoji in --font-studio', () => {
     const stack = themeStack('font-studio')
-    expect(stack[0]).toBe('StudioFeixenSans')
+    expect(stack[0]).toBe('-apple-system')
     expect(stack).toContain('AtomicEmoji')
   })
 })

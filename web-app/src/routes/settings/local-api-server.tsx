@@ -17,7 +17,7 @@ export function ServerConfigurationPage() {
   const { t } = useTranslation()
 
   return (
-    <ServerPage title={t('settings:serverConfig.title')}>
+    <ServerPage className="management-page" compact title={t('settings:serverConfig.title')}>
       <ServerConfiguration />
     </ServerPage>
   )

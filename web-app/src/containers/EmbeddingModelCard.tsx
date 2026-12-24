@@ -1,6 +1,6 @@
 import { memo, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { IconLoader2, IconTrash, IconX } from '@tabler/icons-react'
+import { IconLoader2, IconTrash, IconX } from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import {

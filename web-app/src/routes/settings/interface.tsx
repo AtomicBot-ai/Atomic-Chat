@@ -6,14 +6,7 @@ import { useTranslation } from '@/i18n/react-i18next-compat'
 import { ThemeSwitcher } from '@/containers/ThemeSwitcher'
 import { FontSizeSwitcher } from '@/containers/FontSizeSwitcher'
 import { Switch } from '@/components/ui/switch'
-import { ChevronDown } from 'lucide-react'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { SettingsChoice } from '@/containers/SettingsChoice'
 import { useInterfaceSettings } from '@/hooks/useInterfaceSettings'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
@@ -23,49 +16,87 @@ export const Route = createFileRoute(route.settings.interface as any)({
   component: InterfaceSettings,
 })
 
-function ComposerLayoutSwitcher() {
+function FontFamilySwitcher() {
   const { t } = useTranslation()
-  const layout = useInterfaceSettings((state) => state.composerLayout)
-  const setLayout = useInterfaceSettings((state) => state.setComposerLayout)
+  const { fontFamily, setFontFamily } = useInterfaceSettings()
+  return (
+    <SettingsChoice
+      label={t('settings:interface.fontFamily')}
+      value={fontFamily}
+      onChange={setFontFamily}
+      options={[
+        { value: 'system', label: t('settings:interface.fontSystem') },
+        { value: 'swiss', label: t('settings:interface.fontSwiss') },
+      ]}
+    />
+  )
+}
+
+function WindowBehaviorSettings() {
+  const { t } = useTranslation()
+  const keepTabs = useInterfaceSettings((state) => state.keepTabsOnClose)
+  const setKeepTabs = useInterfaceSettings((state) => state.setKeepTabsOnClose)
+  const confirmQuit = useInterfaceSettings((state) => state.confirmQuit)
+  const setConfirmQuit = useInterfaceSettings((state) => state.setConfirmQuit)
+  const tabsLabel = t('settings:interface.tabsOnClose')
+  const keepLabel = t('settings:interface.keepTabs')
+  const clearLabel = t('settings:interface.clearTabs')
+  const quitLabel = t('settings:interface.confirmQuit')
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          size="sm"
-          variant="secondary"
-          aria-label={t('settings:interface.composerLayout')}
-        >
-          {t(
-            layout === 'compact'
-              ? 'settings:interface.composerCompact'
-              : 'settings:interface.composerStandard'
-          )}
-          <ChevronDown size={14} aria-hidden />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuRadioGroup
-          value={layout}
-          onValueChange={(value) =>
-            setLayout(value === 'compact' ? 'compact' : 'standard')
-          }
-        >
-          <DropdownMenuRadioItem value="standard">
-            {t('settings:interface.composerStandard')}
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="compact">
-            {t('settings:interface.composerCompact')}
-          </DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Card title={t('settings:interface.windowBehavior')}>
+      <CardItem
+        title={tabsLabel}
+        actions={
+          <SettingsChoice
+            label={tabsLabel}
+            value={keepTabs ? 'keep' : 'clear'}
+            onChange={(value) => setKeepTabs(value === 'keep')}
+            options={[
+              { value: 'keep', label: keepLabel },
+              { value: 'clear', label: clearLabel },
+            ]}
+          />
+        }
+      />
+      <CardItem
+        title={quitLabel}
+        actions={
+          <Switch
+            aria-label={quitLabel}
+            checked={confirmQuit}
+            onCheckedChange={setConfirmQuit}
+          />
+        }
+      />
+    </Card>
+  )
+}
+
+function ComposerLayoutSwitcher() {
+  const { t } = useTranslation()
+  const { composerLayout, setComposerLayout } = useInterfaceSettings()
+  return (
+    <SettingsChoice
+      label={t('settings:interface.composerLayout')}
+      value={composerLayout}
+      onChange={setComposerLayout}
+      options={[
+        { value: 'standard', label: t('settings:interface.composerStandard') },
+        { value: 'compact', label: t('settings:interface.composerCompact') },
+      ]}
+    />
   )
 }
 
 function InterfaceSettings() {
   const { t } = useTranslation()
   const {
+    fontFamily,
+    swissAlternateA,
+    swissAlternateAsterisk,
+    setSwissAlternateA,
+    setSwissAlternateAsterisk,
     resetInterface,
     reduceMotion,
     setReduceMotion,
@@ -87,10 +118,56 @@ function InterfaceSettings() {
           <div className="flex flex-col justify-between gap-4 gap-y-3 w-full">
             <Card title={t('common:settingsWindow.typography')}>
               <CardItem
+                title={t('settings:interface.fontFamily')}
+                actions={<FontFamilySwitcher />}
+              />
+              <CardItem
                 title={t('settings:interface.fontSize')}
                 description={t('settings:interface.fontSizeDesc')}
                 actions={<FontSizeSwitcher />}
               />
+              {fontFamily === 'swiss' && (
+                <>
+                  <CardItem
+                    title={t('settings:interface.swissAlternateA')}
+                    actions={
+                      <div className="inline-flex items-center gap-3">
+                        <span
+                          aria-hidden="true"
+                          className="w-5 text-center text-xl leading-none"
+                        >
+                          a
+                        </span>
+                        <Switch
+                          aria-label={t('settings:interface.swissAlternateA')}
+                          checked={swissAlternateA}
+                          onCheckedChange={setSwissAlternateA}
+                        />
+                      </div>
+                    }
+                  />
+                  <CardItem
+                    title={t('settings:interface.swissAlternateAsterisk')}
+                    actions={
+                      <div className="inline-flex items-center gap-3">
+                        <span
+                          aria-hidden="true"
+                          className="w-5 text-center text-xl leading-none"
+                        >
+                          *
+                        </span>
+                        <Switch
+                          aria-label={t(
+                            'settings:interface.swissAlternateAsterisk',
+                          )}
+                          checked={swissAlternateAsterisk}
+                          onCheckedChange={setSwissAlternateAsterisk}
+                        />
+                      </div>
+                    }
+                  />
+                </>
+              )}
             </Card>
             <Card title={t('common:settingsWindow.appearance')}>
               <CardItem
@@ -127,6 +204,9 @@ function InterfaceSettings() {
                 actions={<ComposerLayoutSwitcher />}
               />
             </Card>
+            {IS_TAURI && (IS_MACOS || IS_WINDOWS || IS_LINUX) && (
+                <WindowBehaviorSettings />
+              )}
             <Card>
               <CardItem
                 title={t('settings:interface.resetToDefault')}
@@ -141,10 +221,10 @@ function InterfaceSettings() {
                       } catch (error) {
                         console.error(
                           'Failed to reset interface settings:',
-                          error
+                          error,
                         )
                         toast.error(
-                          t('settings:interface.resetInterfaceFailed')
+                          t('settings:interface.resetInterfaceFailed'),
                         )
                         return
                       }
@@ -153,9 +233,9 @@ function InterfaceSettings() {
                         {
                           id: 'reset-interface',
                           description: t(
-                            'settings:interface.resetInterfaceSuccessDesc'
+                            'settings:interface.resetInterfaceSuccessDesc',
                           ),
-                        }
+                        },
                       )
                     }}
                   >

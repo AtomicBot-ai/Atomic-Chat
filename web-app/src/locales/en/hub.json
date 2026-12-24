@@ -1,4 +1,28 @@
 {
+  "supportsTools": "Supports tools",
+  "showTechnical": "Show technical details",
+  "hideTechnical": "Hide technical details",
+  "options": "Options",
+  "optionsFor": "Options for {{name}}",
+  "codePurpose": "Writing and reviewing code",
+  "visionPurpose": "Working with images",
+  "toolsPurpose": "File tasks and tool use",
+  "agent": {
+    "title": "Choose a model for Agent",
+    "unsupported": "{{name}} doesn’t support tools.",
+    "draft": "Your draft, files and folder will stay here.",
+    "ready": "Ready to use",
+    "use": "Use in Agent",
+    "remote": "Remote",
+    "local": "On this device",
+    "download": "Download a local model",
+    "browse": "Browse models with tools",
+    "cloud": "Connect a cloud model",
+    "privacy": "The provider receives your prompt, attachments and file excerpts used by tools.",
+    "connect": "Connect",
+    "chat": "Continue in Chat",
+    "unavailable": "This model is unavailable for Agent. Check the connection or choose another model."
+  },
   "atomicEngineDownloadOnly": "This quantization is available for download only in Atomic Engine.",
   "atomicEngine": {
     "autoContext": "Auto",

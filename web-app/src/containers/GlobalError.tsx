@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { CircleAlert, RefreshCw } from 'lucide-react'
+import { CircleAlert, RefreshCw } from '@/components/icons/lucide'
 import { Button } from '@/components/ui/button'
 import { ErrorDetails } from '@/components/ui/error-details'
 import i18n from '@/i18n/setup'

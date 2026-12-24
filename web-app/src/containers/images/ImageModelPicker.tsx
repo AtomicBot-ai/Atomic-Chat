@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { IconChevronDown, IconMovie, IconPhoto } from '@tabler/icons-react'
+import { IconChevronDown, IconMovie, IconPhoto } from '@/components/icons/tabler'
 
 import {
   Popover,

@@ -97,7 +97,7 @@ describe('NavProjects', () => {
       useChatMode.getState().select(mode)
       renderProjects()
       const row = within(screen.getByText('Research').closest('li')!)
-      fireEvent.click(row.getByRole('button', { name: 'common:newChat' }))
+      fireEvent.click(row.getByRole('button', { name: mode === 'agent' ? 'chat:pi.new' : 'common:newChat' }))
       expect(screen.queryByRole('menu')).toBeNull()
       expect(navigate).toHaveBeenCalledWith({
         to: '/project/$projectId',

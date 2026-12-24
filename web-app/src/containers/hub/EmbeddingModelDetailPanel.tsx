@@ -1,6 +1,6 @@
 import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useNavigate } from '@tanstack/react-router'
-import { IconExternalLink } from '@tabler/icons-react'
+import { IconExternalLink } from '@/components/icons/tabler'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/containers/CopyButton'
 import EmbeddingModelCard from '@/containers/EmbeddingModelCard'

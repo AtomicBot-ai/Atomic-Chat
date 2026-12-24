@@ -20,12 +20,14 @@ import { useResolvedRecommendedModels } from '@/hooks/useResolvedRecommendedMode
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useStaffPicks } from '@/hooks/useStaffPicks'
 import { judgeMemoryFit, type MemoryFit } from '@/lib/hardware-tier'
+import type { StaffPick } from '@/services/staff-picks-registry'
 import { findPinnedQuant, parseFileSizeToBytes } from '@/lib/model-card'
 import { prettyModelName } from '@/lib/model-display-name'
 import { getTotalDownloadFileSize } from '@/lib/models'
 import type { CatalogModel, ModelQuant } from '@/services/models/types'
 
 export type RecommendedDownload = {
+  categories?: StaffPick['categories']
   /** Hugging Face repo id, e.g. `AtomicChat/Qwen3.5-4B-GGUF`. */
   repo: string
   title: string
@@ -124,6 +126,9 @@ function useDownloadBuilder() {
               true,
               resumableDownloads.has(variant.model_id)
             )
+            .catch(() => {
+              // The model service also emits the failure for the download queue.
+            })
           return variant.model_id
         },
       }
@@ -275,6 +280,7 @@ export function useRecommendedListDownloads(): {
     const presentedLead = lead
       ? {
           ...lead,
+          categories: leadPick?.categories,
           ...(leadPick?.title ? { title: leadPick.title } : {}),
           ...(leadPick?.summary ? { summary: leadPick.summary } : {}),
           ...(leadPick?.icon ? { icon: leadPick.icon } : {}),
@@ -292,7 +298,7 @@ export function useRecommendedListDownloads(): {
       seen.add(key)
       rows.push({
         icon: pick.icon,
-        item: build({
+        item: { categories: pick.categories, ...build({
           repo: pick.model_name,
           title: pick.title ?? prettyModelName(model.model_name),
           descriptionKey: pick.description_key ?? 'hub:recEverydayUse',
@@ -300,7 +306,7 @@ export function useRecommendedListDownloads(): {
           icon: pick.icon,
           model,
           variant,
-        }),
+        }) },
       })
     }
 

@@ -1,6 +1,7 @@
+import { GitHubStarPrompt } from '@/components/GitHubStarPrompt'
 import { useGitHubStarPrompt } from '@/hooks/useGitHubStarPrompt'
 import { usePiScreenView } from '@/hooks/usePiScreenView'
-import { CircleHelp, Loader2 } from 'lucide-react'
+import { CircleHelp, Loader2 } from '@/components/icons/lucide'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { createFileRoute, Navigate, redirect } from '@tanstack/react-router'
 import { currentDesktopPlatform } from '@/constants/integrations'
@@ -12,6 +13,15 @@ import {
 } from '@/components/ai-elements/conversation'
 import { AgentContextSizeControl } from '@/containers/ContextSizeControl'
 import ChatInput from '@/containers/ChatInput'
+import { attachmentSnapshots } from '@/lib/pi/attachments'
+import { TaskCard } from '@/containers/TaskDocument'
+import { workspacePath } from '@/lib/agent-path'
+import { agentPathBasename } from '@/lib/agent-path'
+import { openLinkedFile } from '@/lib/pi/file-links'
+import { resultsByTurn } from '@/lib/pi/file-results'
+import { PlanReviewProvider } from '@/containers/PlanReview'
+import { useChatAttachments } from '@/hooks/useChatAttachments'
+import { ScheduleResult } from '@/containers/scheduled/ScheduleResult'
 import { MessageItem } from '@/containers/MessageItem'
 import { PiQuestionCard, PiAnswerSummary } from '@/containers/PiQuestionCard'
 import {
@@ -21,6 +31,7 @@ import {
 } from '@/lib/pi/questions'
 import { PiInteractionDialog } from '@/containers/dialogs/PiInteractionDialog'
 import { collectChatResources } from '@/lib/chat-results'
+import { WorkspaceRecovery } from '@/containers/WorkspaceRecovery'
 import { AgentWorkspaceLayout } from '@/containers/AgentWorkspaceLayout'
 import { ConversationTabs } from '@/containers/ConversationTabs'
 import ConversationHeader from '@/components/ConversationHeader'
@@ -51,6 +62,7 @@ import { usePrompt, selectDraft } from '@/hooks/usePrompt'
 import {
   groupPiSteps,
   piMessageTimestamp,
+  planDocumentId,
   proposedPlan,
 } from '@/lib/pi/protocol'
 import { ToolActivityGroup } from '@/components/ai-elements/tools/activity-group'
@@ -71,11 +83,6 @@ function AgentThreadRoute() {
   return <AgentThread key={threadId} id={threadId} thread={thread} />
 }
 
-function planMessageKey(message: UIMessage) {
-  const timestamp = piMessageTimestamp(message)
-  return Number.isFinite(timestamp) ? String(timestamp) : message.id
-}
-
 function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
   useTools()
   const { t } = useTranslation()
@@ -86,8 +93,9 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
   const planLocked = !connected || Boolean(initial) || planControlsBusy(view)
   const lastMessage = view.messages.at(-1)
   const plan = planning && proposedPlan(lastMessage)
-  const planKey = plan && lastMessage ? planMessageKey(lastMessage) : undefined
-  const [dismissedPlan, setDismissedPlan] = useState<string>()
+  const planKey = plan && lastMessage ? planDocumentId(id, lastMessage) : undefined
+  const reviewingPlan = useAgentMode(s => Boolean(planKey && !s.planReviews[id]?.[planKey]?.skipped))
+  const hasAttachments = useChatAttachments(s => s.getAttachments(id).length > 0)
   const pending = view.pendingPrompt ?? initial
   const messages = useMemo(() => {
     // Pi replaces live IDs with entry IDs on save. Keep both the React rows
@@ -106,10 +114,11 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
     if (pending) {
       groups.push({
         id: 'pending-' + id,
+        metadata: { piAttachments: attachmentSnapshots(pending.files) },
         role: 'user',
         parts: [
           { type: 'text', text: pending.text },
-          ...(pending.files ?? []).map((file) => ({
+          ...(pending.files ?? []).filter(file => file.inlineContent === undefined).map((file) => ({
             type: 'file' as const,
             mediaType: file.mediaType,
             url: file.url,
@@ -120,7 +129,7 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
     }
     return groups
   }, [view.messages, pending, id])
-  useGitHubStarPrompt(view.streaming)
+  const starPending = useGitHubStarPrompt(view.streaming, id)
 
   const reasoningScroll = useReasoningAutoScroll(view.streaming, messages)
   // The optimistic user message is replaced by its persisted copy mid-turn.
@@ -141,6 +150,12 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
     Boolean(pending || view.starting || view.streaming) &&
     (latest?.role !== 'assistant' || emptyReply)
   const workspace = useAgentMode((s) => s.workspaces[id])
+  const results = useMemo(() => resultsByTurn(messages, workspace), [messages, workspace])
+  const agentFiles = useMemo(
+    // The workspace decides which panes fit after accounting for the sidebar.
+    () => ({ threadId: id, workspace, docked: true }),
+    [id, workspace]
+  )
   // The display groups are rebuilt on every delta. Keep unchanged messages
   // intact so that their files and completed code blocks stay cached.
   const resources = useMemo(
@@ -163,7 +178,10 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
   const exists = Boolean(agent)
   usePiScreenView('thread', exists ? id : undefined)
   const folderPath = environment ? secureFolder?.path : agent?.cwd || undefined
-  const folderCanEdit = secureFolder?.canEdit ?? true
+  const folderCanEdit = environment ? Boolean(secureFolder?.canEdit) : true
+  const [folderRevision, setFolderRevision] = useState(0)
+  const [folderResolutionFailed, setFolderUnavailable] = useState(false)
+  const folderUnavailable = folderResolutionFailed && !workspace?.primaryRoot
   useEffect(() => {
     if (!exists) return
     let active = true
@@ -171,6 +189,7 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
     void resolveAgentWorkspaceRoot(folderPath, id)
       .then((root) => {
         if (active) {
+          setFolderUnavailable(false)
           useAgentMode.getState().setPrimaryRoot(id, {
             ...root,
             canEdit: folderCanEdit,
@@ -178,12 +197,15 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
         }
       })
       .catch((e) => {
-        if (active) recordPiError(id, e)
+        if (!active) return
+        setFolderUnavailable(true)
+        useAgentMode.getState().setPrimaryRoot(id)
+        recordPiError(id, e)
       })
     return () => {
       active = false
     }
-  }, [exists, folderPath, folderCanEdit, id])
+  }, [exists, folderPath, folderCanEdit, folderRevision, id])
   useEffect(() => {
     if (!exists) return
     let active = true
@@ -272,11 +294,36 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
       })
   }
   return (
+    <PlanReviewProvider
+      threadId={id}
+      activeId={planKey}
+      locked={planLocked || Boolean(pending || dialog)}
+      hasInput={folderUnavailable || hasAttachments || Boolean(prompt.trim())}
+      execute={(approved) => {
+        if (plan) void executeAgentPlan(id, approved, t)
+      }}
+    >
     <AgentWorkspaceLayout
       resources={resources}
       threadId={id}
       piAgent
       workspace={workspace ?? { externalRoots: [] }}
+      recovery={(workspace?.primaryRoot || folderUnavailable) && (
+        <>
+          {folderUnavailable && (
+            <p role="status" className="text-xs text-muted-foreground wrap-anywhere">
+              {t('chat:agentWorkspace.unavailable')} {folderPath}
+            </p>
+          )}
+          <WorkspaceRecovery
+            threadId={id}
+            disabled={planLocked}
+            retry={environment || thread.metadata?.scheduledTaskId
+              ? () => setFolderRevision((value) => value + 1)
+              : undefined}
+          />
+        </>
+      )}
       onAddExternal={() => void addFolder().catch((e) => recordPiError(id, e))}
       refreshKey={view.fileRevision}
       isGenerating={view.streaming}
@@ -293,7 +340,7 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
               {messages.map((message, i) => {
                 if (waiting && emptyReply && message === latest) return null
                 const planPreviewId = proposedPlan(message)
-                  ? `plan:${id}:${planMessageKey(message)}`
+                  ? planDocumentId(id, message)
                   : undefined
                 const part = message.parts[0]
                 if (
@@ -314,6 +361,7 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
                     {message.role === 'user' &&
                       failuresBefore(piMessageTimestamp(message))}
                     <MessageItem
+                      agentFiles={agentFiles}
                       planPreviewId={planPreviewId}
                       message={
                         i === messages.length - 1 && written
@@ -327,10 +375,44 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
                       onReasoningScroll={reasoningScroll.onScroll}
                       hideActions
                     />
+                    {results.has(i) && !(view.streaming && i === messages.length - 1) && (
+                      <div className="mb-4 flex min-w-0 flex-col gap-2">
+                        {results.get(i)?.map(({ file, source }) => (
+                          <TaskCard
+                            key={file.rootId + ':' + file.relativePath}
+                            name={agentPathBasename(file.relativePath)}
+                            source={source}
+                            path={workspacePath(file.rootPath, file.relativePath)}
+                            open={() => void openLinkedFile(agentFiles, file)}
+                          />
+                        ))}
+                      </div>
+                    )}
+                    {message === latest &&
+                      message.role === 'assistant' &&
+                      thread &&
+                      !thread.metadata?.scheduledTaskId &&
+                      !planLocked &&
+                      !planning &&
+                      !view.saving &&
+                      !view.interrupted &&
+                      !view.error &&
+                      !followUpQuestion && (
+                        <ScheduleResult
+                          thread={thread}
+                          model={view.sessionModel}
+                          messages={view.messages}
+                        />
+                      )}
                   </Fragment>
                 )
               })}
               {failuresBefore(Number.POSITIVE_INFINITY)}
+              {starPending && latest?.role === 'assistant' && !emptyReply &&
+                !planLocked && !planning && !pending && !view.saving && !view.interrupted &&
+                !view.error && !view.status && !dialog && !followUpQuestion && !prompt && (
+                  <GitHubStarPrompt key={latest.id} />
+                )}
               {waiting && !view.status && !dialog && !followUpQuestion && (
                 <div role="status" className="empty:hidden">
                   <ToolActivityGroup active working tools={[]} />
@@ -375,7 +457,9 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
                       <div className="whitespace-pre-wrap wrap-anywhere">
                         {item.text}
                       </div>
-                      {item.files?.map((file, index) => (
+                      {item.files?.map((file, index) => file.inlineContent !== undefined ? (
+                        <p key={index} className="truncate text-sm">{file.name}</p>
+                      ) : (
                         <img
                           key={index}
                           src={file.url}
@@ -486,19 +570,8 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
                 )
               }
               mode="agent"
+              reviewingPlan={reviewingPlan}
               planModeLocked={planLocked}
-              planDecision={
-                plan &&
-                planKey &&
-                planKey !== dismissedPlan &&
-                !pending &&
-                !dialog
-                  ? {
-                      onExecute: () => void executeAgentPlan(id, plan, t),
-                      onSkip: () => setDismissedPlan(planKey),
-                    }
-                  : undefined
-              }
               threadId={id}
               projectId={thread.metadata?.project?.id}
               chatStatus={
@@ -519,5 +592,6 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
         </div>
       </div>
     </AgentWorkspaceLayout>
+    </PlanReviewProvider>
   )
 }

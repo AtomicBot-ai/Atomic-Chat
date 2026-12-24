@@ -83,9 +83,15 @@ it('installs an exact version from search, enables it by default and returns', a
   await user.click(await screen.findByRole('button', { name: /pi-reviewer/ }))
   await user.click(
     await screen.findByRole('button', {
-      name: 'Install and enable in this chat',
+      name: 'Install',
     })
   )
+  expect(present).toBe(false)
+  expect(screen.getByText(/enabled in all Agent tasks/)).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Confirm installation' }))
+  expect(await screen.findByRole('status')).toHaveTextContent('Installed')
+  expect(back).not.toHaveBeenCalled()
+  await user.click(screen.getByRole('button', { name: 'Back to task' }))
   await waitFor(() => expect(back).toHaveBeenCalledOnce())
   expect(usePackageSelection.getState().byChat).toEqual({
     draft: ['review-id'],
@@ -102,9 +108,14 @@ it('allows removal from the installed tab offline', async () => {
   render(withTranslations(<PackagesPage restricted={false} back={vi.fn()} />))
   await user.click(screen.getByRole('button', { name: 'Installed' }))
   await user.click(await screen.findByRole('button', { name: /pi-reviewer/ }))
-  const remove = screen.getByRole('button', { name: 'Remove' })
+  const remove = screen.getByRole('button', { name: 'Remove from app' })
   expect(remove).toHaveAttribute('data-variant', 'destructive')
   await user.click(remove)
+  expect(invoke).not.toHaveBeenCalledWith(
+    'pi_packages_remove',
+    expect.anything()
+  )
+  await user.click(screen.getByRole('button', { name: 'Confirm removal' }))
   expect(await screen.findByText('No packages installed')).toBeInTheDocument()
   expect(invoke).toHaveBeenCalledWith('pi_packages_remove', { id: 'review-id' })
 })
@@ -172,4 +183,54 @@ it('rejects invalid config and pins an unlisted npm package to the resolved vers
   expect(
     await screen.findByRole('button', { name: 'Manage pi-reviewer' })
   ).toBeInTheDocument()
+})
+
+it('retries the exact install after an error and never assumes the scope is a publisher', async () => {
+  const item = { ...installed, name: '@scope/pi-reviewer' }
+  let attempts = 0
+  vi.mocked(invoke).mockImplementation(async (command, args) => {
+    if (command === 'pi_packages_list') return attempts === 2 ? [item] : []
+    expect(args).toEqual({ name: item.name, version: item.version })
+    if (++attempts === 1) throw new Error('No space')
+    return item
+  })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      Response.json(
+        url.includes('registry.npmjs')
+          ? {
+              ...item,
+              _npmUser: { name: 'actual-publisher' },
+              pi: { prompts: ['review.md'] },
+            }
+          : {
+              schemaVersion: 1,
+              generatedAt: '2026-12-09',
+              packages: [{ ...item, downloads: 1 }],
+            }
+      )
+    )
+  )
+  const user = userEvent.setup()
+  render(
+    withTranslations(
+      <PackagesPage
+        scope="task"
+        initialQuery="reviewer"
+        restricted={false}
+        back={vi.fn()}
+      />
+    )
+  )
+  expect(screen.getByRole('searchbox')).toHaveValue('reviewer')
+  await user.click(await screen.findByRole('button', { name: /@scope/ }))
+  expect(await screen.findByText(/actual-publisher/)).toBeVisible()
+  expect(screen.getByText('/review')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Install' }))
+  await user.click(screen.getByRole('button', { name: 'Confirm installation' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('No space')
+  await user.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(await screen.findByRole('status')).toHaveTextContent('Installed')
+  expect(attempts).toBe(2)
 })

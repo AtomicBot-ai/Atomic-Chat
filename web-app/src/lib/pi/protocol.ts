@@ -1,3 +1,4 @@
+import { readPromptFiles } from './attachments'
 import type { UIMessage } from 'ai'
 
 export type Block = {
@@ -10,7 +11,9 @@ export type Block = {
   mimeType?: string
   data?: string
 }
+type ToolDetails = { atomicFileChange?: 'created' | 'updated' }
 export type PiMessage = {
+  details?: ToolDetails
   role: string
   timestamp: number
   content: Block[] | string
@@ -46,7 +49,7 @@ export type PiEvent = Partial<Omit<Dialog, 'message'>> & {
   toolName?: string
   toolCallId?: string
   isError?: boolean
-  result?: { content?: Block[] }
+  result?: { content?: Block[]; details?: ToolDetails }
   partialResult?: { content?: Block[] }
   assistantMessageEvent?: {
     type: string
@@ -69,6 +72,11 @@ export function piMessageTimestamp(message: UIMessage) {
     ?.createdAt
   const saved = (message as UIMessage & { createdAt?: Date }).createdAt
   return live ?? saved?.getTime() ?? Number.POSITIVE_INFINITY
+}
+
+export function planDocumentId(threadId: string, message: UIMessage) {
+  const timestamp = piMessageTimestamp(message)
+  return `plan:${threadId}:${Number.isFinite(timestamp) ? timestamp : message.id}`
 }
 
 export type PiInterruption = 'outputLimit' | 'streamInterrupted'
@@ -187,6 +195,10 @@ export function messageToUi(
       : (message.content ?? [])
           .map(part)
           .filter((p): p is Part => p !== undefined)
+  const question =
+    message.role === 'user' && parts.find((p) => p.type === 'text')
+  const files = question && readPromptFiles(question.text)
+  if (files && question) question.text = files.text
   let planTextIndex: number | undefined
   if (
     message.role === 'assistant' &&
@@ -221,6 +233,7 @@ export function messageToUi(
         : parts,
     metadata: {
       createdAt: message.timestamp,
+      ...(files && { piAttachments: files.attachments }),
       ...(planTextIndex !== undefined && { proposedPlan: true, planTextIndex }),
     },
   }
@@ -230,7 +243,8 @@ function output(
   call: string | undefined,
   content: Block[] | string,
   failed?: boolean,
-  partial = false
+  partial = false,
+  details?: ToolDetails
 ) {
   return messages.map((message) => {
     const matched = message.parts.findIndex(
@@ -248,7 +262,9 @@ function output(
         ? { state: 'output-error', errorText: text }
         : {
             state: partial ? 'input-available' : 'output-available',
-            output: text,
+            output: details?.atomicFileChange
+              ? { text, atomicFileChange: details.atomicFileChange }
+              : text,
           }),
     } as Part
     return { ...message, parts }
@@ -319,7 +335,9 @@ export function historyFromEntries(entries: Entry[]): UIMessage[] {
         messages,
         entry.message.toolCallId,
         entry.message.content,
-        entry.message.isError
+        entry.message.isError,
+        false,
+        entry.message.details
       )
   }
   return messages
@@ -390,7 +408,8 @@ export function reducePiEvent(
       event.toolCallId,
       (event.partialResult ?? event.result)?.content ?? [],
       event.isError,
-      event.type === 'tool_execution_update'
+      event.type === 'tool_execution_update',
+      event.result?.details
     )
   }
   const delta = event.assistantMessageEvent

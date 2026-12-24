@@ -1,10 +1,5 @@
 import { memo } from 'react'
-import {
-  IconDownload,
-  IconMovie,
-  IconPhoto,
-  IconWaveSine,
-} from '@tabler/icons-react'
+import { IconDownload, IconMovie, IconPhoto, IconWaveSine } from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import { useTranslation } from '@/i18n/react-i18next-compat'
@@ -47,11 +42,11 @@ export const ImageEmptyState = memo(function ImageEmptyState({
       data-modality={modality}
     >
       <div className="flex flex-col items-center gap-3">
-        <div className="grid size-16 place-items-center rounded-2xl bg-(--chat-input-fill) text-muted-foreground">
-          <Icon size={30} stroke={1.5} aria-hidden="true" />
+        <div className="grid size-12 place-items-center rounded-xl bg-(--chat-input-fill) text-muted-foreground">
+          <Icon size={24} stroke={1.5} aria-hidden="true" />
         </div>
         <div className="flex flex-col items-center gap-1">
-          <p className="font-studio text-lg font-medium">
+          <p className="font-studio text-base font-medium leading-snug">
             {t(`${ns}:gallery.empty.title`)}
           </p>
           <p className="max-w-md text-sm leading-snug text-muted-foreground">

@@ -1,4 +1,6 @@
 import { readQuotedReply } from '@/lib/quoted-reply'
+import { File, FileSpreadsheet, FileText, Image as FileImage } from '@/components/icons/lucide'
+import { agentFileLinks, openLinkedFile, type AgentFiles } from '@/lib/pi/file-links'
 import { planMetadata } from '@/lib/pi/protocol'
 import { messageAttachments } from '@/lib/message-attachments'
 import {
@@ -11,6 +13,10 @@ import {
   type UIEventHandler,
 } from 'react'
 import type { UIMessage, ChatStatus } from 'ai'
+import { useRunSettingsPanel } from '@/stores/run-settings-panel-store'
+import { TaskCard } from './TaskDocument'
+import { piAttachments } from '@/lib/pi/attachments'
+import { useWorkspacePreviewStore } from '@/stores/workspace-preview-store'
 import { PlanCard } from './PlanCard'
 import { RenderMarkdown } from './RenderMarkdown'
 import { cn } from '@/lib/utils'
@@ -22,7 +28,7 @@ import {
 } from '@/components/ai-elements/reasoning'
 import { CopyButton } from './CopyButton'
 import { useModelProvider } from '@/hooks/useModelProvider'
-import { IconAlertCircle, IconPencil, IconRefresh } from '@tabler/icons-react'
+import { IconAlertCircle, IconPencil, IconRefresh } from '@/components/icons/tabler'
 import { AudioPlayer } from '@/containers/AudioPlayer'
 import { InlineMessageEditor } from '@/containers/InlineMessageEditor'
 import { MessageMoreMenu } from './MessageMoreMenu'
@@ -45,11 +51,13 @@ import type { AgentRunSummary } from '@/types/agent'
 import { ToolActivityGroup } from '@/components/ai-elements/tools/activity-group'
 import { TraceBlock } from '@/lib/tools/types'
 import {
+  FILE_LINK_PREFIX,
   agentFilePathFromHref,
   containsAgentFileLink,
   type AgentFileReference,
   extractAgentToolPaths,
   linkAgentFileReferences,
+  resolveWorkspaceFile,
 } from '@/lib/agent-file-links'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { agentErrorCopy } from '@/lib/agent-error-copy'
@@ -61,6 +69,13 @@ import {
   linkDocCitations,
 } from '@/lib/doc-citations'
 import { DocCitationChip } from '@/containers/DocCitationChip'
+
+function workspaceLinkIcon(path: string) {
+  if (/\.(csv|xlsx?|ods)$/i.test(path)) return FileSpreadsheet
+  if (/\.(png|jpe?g|gif|webp|svg)$/i.test(path)) return FileImage
+  if (/\.(pdf|docx?|txt)$/i.test(path)) return FileText
+  return File
+}
 
 const CHAT_STATUS = {
   STREAMING: 'streaming',
@@ -95,6 +110,7 @@ export type MessageItemProps = {
   isAnimating?: boolean
   planPreviewId?: string
   hideActions?: boolean
+  agentFiles?: AgentFiles
   agentAttachmentReferences?: readonly AgentFileReference[]
 }
 
@@ -113,6 +129,7 @@ export const MessageItem = memo(
     onRegenerate,
     onEdit,
     onDelete,
+    agentFiles,
     agentAttachmentReferences = [],
   }: MessageItemProps) => {
     const { t } = useTranslation('chat')
@@ -189,6 +206,13 @@ export const MessageItem = memo(
           : emptyDocCitationIndex(),
       [message.parts, message.role]
     )
+    const fileLinks = useMemo(
+      () =>
+        agentFiles && message.role === 'assistant'
+          ? agentFileLinks(message.parts, agentFiles.workspace)
+          : undefined,
+      [agentFiles, message.role, message.parts]
+    )
     const messageMarkdownComponents = useMemo(
       () => ({
         a: ({
@@ -209,6 +233,27 @@ export const MessageItem = memo(
           }
 
           const filePath = href ? agentFilePathFromHref(href) : null
+          if (agentFiles && (filePath || href?.startsWith(FILE_LINK_PREFIX))) {
+            const file =
+              filePath && resolveWorkspaceFile(filePath, agentFiles.workspace)
+            if (!file) return <span>{children}</span>
+            const Icon = workspaceLinkIcon(file.relativePath)
+            return (
+              <button
+                type="button"
+                role="link"
+                title={filePath}
+                className="inline cursor-pointer text-start font-medium text-blue-600 hover:underline focus-visible:underline underline-offset-2 [overflow-wrap:anywhere] dark:text-blue-400"
+                onClick={() => void openLinkedFile(agentFiles, file)}
+              >
+                <Icon
+                  aria-hidden
+                  className="inline size-[1em] align-[-0.13em] me-[0.3em]"
+                />
+                {children}
+              </button>
+            )
+          }
           if (!filePath) {
             return (
               <a
@@ -246,7 +291,7 @@ export const MessageItem = memo(
           )
         },
       }),
-      [serviceHub, docCitations]
+      [serviceHub, docCitations, agentFiles]
     )
 
     // Extract file metadata from message text (for user messages with attachments)
@@ -419,12 +464,14 @@ export const MessageItem = memo(
           ) : (
             <RenderMarkdown
               content={assistantText}
+              fileLinks={fileLinks}
               taskScope={
                 chatThreadId
                   ? { threadId: chatThreadId, part: block.key }
                   : undefined
               }
               components={
+                agentFiles ||
                 isAgentMessage ||
                 docCitations.byKey.size > 0 ||
                 containsAgentFileLink(assistantText)
@@ -601,6 +648,13 @@ export const MessageItem = memo(
       return { traceBlocks, cards }
     }, [message, isRequestActive])
 
+    const openInput = (source: { name: string; url?: string; mimeType?: string; inlineContent?: string }, key: string) => {
+      const preview = useWorkspacePreviewStore.getState()
+      if (!agentFiles || preview.threadId !== agentFiles.threadId) return
+      useRunSettingsPanel.getState().close()
+      preview.openAttachment({ ...source, kind: 'attachment', id: `attachment:${message.id}:${key}` })
+    }
+    const inputs = agentFiles && message.role === 'user' ? piAttachments(message.metadata) : undefined
     const plan = planPreviewId && planMetadata(message)
     const planBlock = plan
       ? traceBlocks.filter((block) => block.kind === 'text')[plan.planTextIndex]
@@ -621,13 +675,40 @@ export const MessageItem = memo(
         data-message-role={message.role}
         data-last-message={isLastMessage || undefined}
       >
+        {agentFiles && message.role === 'user' && (
+          <div className="mb-2 ml-auto flex w-fit max-w-[90%] min-w-0 flex-col gap-2 empty:hidden">
+            {inputs?.documents.map(({ name, inlineContent }, index) => (
+              <TaskCard
+                key={index}
+                source="attached"
+                name={name}
+                size={new TextEncoder().encode(inlineContent).length}
+                open={() => openInput({ name, inlineContent }, `document:${index}`)}
+              />
+            ))}
+            {traceBlocks.filter(block => block.kind === 'file').map((block, index) => {
+              const name = block.filename || inputs?.images[index] || t('attachmentPreview.image')
+              const encoded = block.url.slice(block.url.indexOf(',') + 1)
+              const size = block.url.startsWith('data:') ? Math.floor(encoded.replace(/=+$/, '').length * 3 / 4) : undefined
+              return (
+                <TaskCard
+                  key={block.key}
+                  source="attached"
+                  name={name}
+                  size={size}
+                  open={() => openInput({ name, url: block.url, mimeType: block.mediaType }, `image:${index}`)}
+                />
+              )
+            })}
+          </div>
+        )}
         {/* Render message parts */}
         {traceBlocks.map((block, index) => {
           switch (block.kind) {
             case 'text':
               return renderTextBlock(block, index)
             case 'file':
-              return renderFileBlock(block)
+              return agentFiles && message.role === 'user' ? null : renderFileBlock(block)
             case 'audio':
               return renderAudioBlock(block)
             case 'reasoning':
@@ -757,6 +838,7 @@ export const MessageItem = memo(
     }
 
     return (
+      prevProps.agentFiles === nextProps.agentFiles &&
       prevProps.chatThreadId === nextProps.chatThreadId &&
       prevProps.message === nextProps.message &&
       prevProps.isFirstMessage === nextProps.isFirstMessage &&

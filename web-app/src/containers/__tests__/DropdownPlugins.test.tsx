@@ -201,6 +201,27 @@ describe('DropdownPlugins', () => {
     }
   )
 
+  it('searches task tools, hands the query to Packages and mutes a connector only for this task', async () => {
+    const onManage = vi.fn()
+    const onUse = vi.fn()
+    const audio = skill('audio-transcribe')
+    useMCPServers.setState({mcpServers:{exa:{command:'',args:[],env:{},active:true}}})
+    useAppState.setState({tools:[tool('exa','web_search_exa')]})
+    renderDropdown({agent:true, packageScope:'draft-tools', skills:[audio,skill('pdf',{enabled:false})], onUse,onManage,onSkills:vi.fn()})
+    expect(screen.getByText('connectors:2')).toBeVisible()
+    await userEvent.click(screen.getByRole('switch',{name:'Exa'}))
+    expect(useToolAvailable.getState().mutedServers['draft-tools']).toContain('exa')
+    expect(useMCPServers.getState().mcpServers.exa.active).toBe(true)
+    expect(screen.getByText('connectors:1')).toBeVisible()
+    await userEvent.type(screen.getByRole('searchbox'),'aud')
+    expect(screen.queryByRole('switch',{name:'pdf'})).toBeNull()
+    await userEvent.click(screen.getByText('/audio-transcribe'))
+    expect(onUse).toHaveBeenCalledWith(audio)
+    await userEvent.click(screen.getByText('common:taskTools.searchPackages'))
+    expect(onManage).toHaveBeenCalledWith({page:'packages',query:'aud'})
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
   it('omits Packages in regular chats', () => {
     renderDropdown({ agent: false, skills: [] })
     expect(screen.queryByText('common:pluginsMenu.packages')).toBeNull()

@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { AnimatePresence, usePresence, useReducedMotion } from 'motion/react'
-import { IconX } from '@tabler/icons-react'
+import { IconX } from '@/components/icons/tabler'
 
 import VoiceElapsedTimer from '@/containers/chatInput/VoiceElapsedTimer'
 import { Button } from '@/components/ui/button'

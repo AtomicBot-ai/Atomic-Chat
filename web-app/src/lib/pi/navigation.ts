@@ -1,3 +1,4 @@
+import { useToolAvailable } from '@/hooks/useToolAvailable'
 import { useAgentHeading, useHomeHeading } from '@/hooks/useHomeHeading'
 import { isPathActive } from '@/lib/navigation'
 import { useAgentMode } from '@/hooks/useAgentMode'
@@ -55,6 +56,7 @@ export function projectDestination(
 
 export const currentModeHome = () => homeFor(useChatMode.getState().mode)
 export function resetStandaloneDraft() {
+  useToolAvailable.getState().moveTaskTools(AGENT_HOME_DRAFT)
   useAgentMode.getState().removeThread(AGENT_HOME_DRAFT)
 }
 

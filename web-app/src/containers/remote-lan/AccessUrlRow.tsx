@@ -1,4 +1,4 @@
-import { IconQrcode } from '@tabler/icons-react'
+import { IconQrcode } from '@/components/icons/tabler'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'

@@ -53,7 +53,7 @@ it('renders one plan card between the surrounding Markdown paragraphs', async ()
   )
   await settle()
   const card = screen.getByRole('region', { name: 'Plan' })
-  expect(card.querySelector('.plan-excerpt')?.textContent).toBe('Move to VPS')
+  expect(card).toHaveTextContent('Move to VPS')
   expect(container.textContent).not.toContain('proposed_plan')
   expect(
     screen.getByText('Project reviewed.').getBoundingClientRect().bottom
@@ -118,6 +118,61 @@ const cases = [1024, 1280].flatMap((width) =>
   ['16px', '20px'].flatMap((fontSize) =>
     (['light', 'dark'] as const).map((theme) => ({ width, fontSize, theme }))
   )
+)
+
+it.each(cases)(
+  'keeps file links readable at $width / $fontSize / $theme',
+  async ({ width, fontSize, theme }) => {
+    await page.viewport(width, 720)
+    setTheme(theme)
+    setFontSize(fontSize)
+    const name = 'onboarding'.repeat(20) + '.md'
+    const { container } = render(
+      withTranslations(
+        <div style={{ marginLeft: 256, padding: 24 }}>
+          <MessageItem
+            agentFiles={{
+              threadId: 'task',
+              docked: true,
+              workspace: {
+                primaryRoot: {
+                  rootId: 'work',
+                  path: '/work',
+                  name: 'work',
+                  canEdit: true,
+                },
+                externalRoots: [],
+              },
+            }}
+            message={{
+              id: 'notes',
+              role: 'assistant',
+              parts: [
+                {
+                  type: 'text',
+                  text: `Updated the [project rules](AGENTS.md) and [${name}](${name}).`,
+                },
+              ],
+            }}
+            isFirstMessage={false}
+            isLastMessage
+            status="ready"
+            hideActions
+            isAnimating={false}
+          />
+        </div>
+      )
+    )
+    await settle()
+    const link = screen.getByRole('link', { name: 'project rules' })
+    const icon = link.querySelector('svg')!.getBoundingClientRect()
+    expect(icon.width).toBeGreaterThan(10)
+    expect(icon.height).toBeLessThanOrEqual(link.getBoundingClientRect().height)
+    expect(
+      screen.getByRole('link', { name }).getBoundingClientRect().height
+    ).toBeGreaterThan(link.getBoundingClientRect().height)
+    expectNoHorizontalOverflow(container)
+  }
 )
 
 function viewport(container: HTMLElement) {
@@ -279,7 +334,7 @@ describe('Live reasoning geometry (Chromium)', () => {
 
         for (const trigger of [thinking, activity]) {
           const chevron = trigger.querySelector(
-            '.lucide-chevron-down, .lucide-chevron-right'
+            '[data-iconoir="nav-arrow-down"], [data-iconoir="nav-arrow-right"]'
           )
           if (!chevron) continue // No disclosure before the first tool exists.
           const summary = chevron.previousElementSibling as HTMLElement
@@ -351,7 +406,7 @@ describe('Live reasoning geometry (Chromium)', () => {
       await frame()
     })
 
-    for (const selector of ['.lucide-chevron-down', '.lucide-chevron-right']) {
+    for (const selector of ['[data-iconoir="nav-arrow-down"]', '[data-iconoir="nav-arrow-right"]']) {
       const chevron = container.querySelector<SVGElement>(selector)!
       const summary = chevron.previousElementSibling as HTMLElement
       const wrapper = chevron.parentElement!
