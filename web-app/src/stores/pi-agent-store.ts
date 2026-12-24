@@ -61,6 +61,9 @@ import { usePrompt } from '@/hooks/usePrompt'
 import { useThreads } from '@/hooks/useThreads'
 import { getServiceHub } from '@/hooks/useServiceHub'
 import { useAgentMode } from '@/hooks/useAgentMode'
+import { resolveAgentWorkspaceRoot } from '@/services/agent/tauri'
+import { comparablePath } from '@/lib/agent-file-links'
+import { isAbsoluteAgentPath, workspacePathKey } from '@/lib/agent-path'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useAppState } from '@/hooks/useAppState'
@@ -121,6 +124,9 @@ type View = {
   historyLoaded: boolean
   messages: UIMessage[]
   streaming: boolean
+  // Only a user submission can start this sequence. A restored transcript,
+  // a background schedule or a tool step must not trigger onboarding.
+  interactiveReply?: 'waiting' | 'answered' | 'settled'
   fileRevision: number
   saving?: boolean
   interrupted?: boolean
@@ -791,6 +797,27 @@ async function compactAgent(id: string, serial: number, t: Translate) {
   }
 }
 
+function folderAlreadyVisible(id: string, folder: string) {
+  const { primaryRoot, externalRoots } = useAgentMode.getState().getWorkspace(id)
+  const key = (path: string) =>
+    workspacePathKey(path, comparablePath(path).replace(/\/$/, '') + '/')
+  const target = key(folder)
+  return [primaryRoot, ...externalRoots].some(
+    (root) => root && target.startsWith(key(root.path))
+  )
+}
+
+async function showExternalFolder(id: string, serial: number, folder: string) {
+  if (!isAbsoluteAgentPath(folder) || folderAlreadyVisible(id, folder)) return
+  const root = await resolveAgentWorkspaceRoot(folder)
+  if (
+    generation.get(id) !== serial ||
+    !useThreads.getState().threads[id]?.metadata?.agent ||
+    folderAlreadyVisible(id, root.path)
+  ) return
+  useAgentMode.getState().addExternalRoot(id, { ...root, canEdit: false })
+}
+
 function receive(id: string, serial: number, event: PiEvent) {
   if (generation.get(id) !== serial) return
   const view = current(id)
@@ -846,6 +873,13 @@ function receive(id: string, serial: number, event: PiEvent) {
       releaseModel(id)
       update(id, {
         streaming: false,
+        interactiveReply:
+          view.streaming &&
+          view.interactiveReply === 'answered' &&
+          !view.error &&
+          !view.interrupted
+            ? 'settled'
+            : undefined,
         ...(preparations.has(id)
           ? {}
           : { starting: false, pendingPrompt: undefined }),
@@ -935,6 +969,16 @@ function receive(id: string, serial: number, event: PiEvent) {
       update(id, { status: undefined })
       break
     default: {
+      const folder = event.result?.details?.atomicExternalFolder
+      if (
+        event.type === 'tool_execution_end' &&
+        !event.isError &&
+        typeof folder === 'string' &&
+        ['read', 'write', 'edit', 'ls'].includes(event.toolName ?? '')
+      ) {
+        // A directory can disappear after success. Keep the tool result intact.
+        void showExternalFolder(id, serial, folder).catch(() => {})
+      }
       if (
         event.type === 'tool_execution_end' &&
         !event.isError &&
@@ -960,11 +1004,21 @@ function receive(id: string, serial: number, event: PiEvent) {
         persistContext(id)
       const messages = reducePiEvent(view.messages, event)
       if (messages !== view.messages) {
-        const receivedPrompt =
-          typeof event.message === 'object' && event.message.role === 'user'
+        const msg = typeof event.message === 'object' ? event.message : undefined
+        const answered =
+          event.type === 'message_end' &&
+          msg?.role === 'assistant' &&
+          msg.stopReason === 'stop' &&
+          !msg.errorMessage &&
+          messages.at(-1)?.parts.some(
+            (part) => part.type === 'text' && part.text.trim()
+          )
         update(id, {
           messages,
-          ...(receivedPrompt && { pendingPrompt: undefined }),
+          ...(view.interactiveReply && {
+            interactiveReply: answered ? 'answered' : 'waiting',
+          }),
+          ...(msg?.role === 'user' && { pendingPrompt: undefined }),
         })
       }
       if (event.type === 'message_end' && typeof event.message === 'object') {
@@ -1188,6 +1242,7 @@ export async function sendAgent(
       starting: true,
       pendingPrompt: manualCompaction ? undefined : { text, files },
       scheduledNotify: scheduled?.notify,
+      interactiveReply: undefined,
       interrupted: false,
       error: undefined,
     })
@@ -1508,6 +1563,7 @@ export async function sendAgent(
     })
     holdSessionModel(id, { id: target.model, provider: target.provider })
     stage = 'submission'
+    if (!scheduled) update(id, { interactiveReply: 'waiting' })
     const response = await callPi<{ disposition: string }>(id, 'prompt', {
       message: wireText,
       images,

@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-642 records, 2026-05-19 → 2026-12-24.
+643 records, 2026-05-19 → 2026-12-24.
 
 ---
 
@@ -113,8 +113,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-02** — [Add a `/v1/responses` translation shim to the local proxy so Codex CLI works on llama.cpp models](2026-06-02-add-a-v1-responses-translation-shim-to-the-local-proxy-so-codex.md)
 - **2026-06-01** — [Add a "Launch" page to install + configure external coding agents / assistants against the local OpenAI-compatible API](2026-06-01-add-a-launch-page-to-install-configure-external-coding-agents.md)
 
-## Agent mode — autonomous loop, tools, skills, workspace (81)
+## Agent mode — autonomous loop, tools, skills, workspace (82)
 
+- **2026-12-24** — [Show external folders used by Pi in Files](2026-12-24-pi-external-folders.md)
 - **2026-12-24** — [Separate Skills, Connectors and Packages in the composer](2026-12-24-composer-tools-sections.md)
 - **2026-12-24** — [Place Files in the active conversation](2026-12-24-thread-files-control.md)
 - **2026-12-24** — [Allow manual compaction of short Agent tasks](2026-12-24-manual-agent-compaction.md)

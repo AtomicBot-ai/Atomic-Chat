@@ -32,6 +32,9 @@ import { PiInteractionDialog } from '@/containers/dialogs/PiInteractionDialog'
 import { collectChatResources } from '@/lib/chat-results'
 import { WorkspaceRecovery } from '@/containers/WorkspaceRecovery'
 import { AgentWorkspaceLayout } from '@/containers/AgentWorkspaceLayout'
+import { AgentHistoryPrompt } from '@/containers/AgentHistoryCard'
+import { PlatformFeatures } from '@/lib/platform/const'
+import { PlatformFeature } from '@/lib/platform/types'
 import { ConversationTabs } from '@/containers/ConversationTabs'
 import ConversationHeader from '@/components/ConversationHeader'
 import { useReasoningAutoScroll } from '@/hooks/useReasoningAutoScroll'
@@ -281,6 +284,11 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
         (written && { id: written.message.id, questions: written.questions }))
       : undefined
   const questions = dialog?.awaitingInput ? dialogQuestions(dialog) : undefined
+  const offerImport =
+    PlatformFeatures[PlatformFeature.SYSTEM_INTEGRATIONS] &&
+    view.interactiveReply === 'settled' &&
+    !hasAttachments
+  const starPrompt = starPending && <GitHubStarPrompt key={latest?.id} />
   async function addFolder() {
     const path = await getServiceHub()
       .dialog()
@@ -391,11 +399,12 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
                   )
                 })}
                 {failuresBefore(Number.POSITIVE_INFINITY)}
-                {starPending && latest?.role === 'assistant' && !emptyReply &&
+                {(offerImport || starPending) && latest?.role === 'assistant' && !emptyReply &&
                   !planLocked && !planning && !pending && !view.saving && !view.interrupted &&
-                  !view.error && !view.status && !dialog && !followUpQuestion && !prompt && (
-                    <GitHubStarPrompt key={latest.id} />
-                  )}
+                  !view.error && !view.status && !dialog && !followUpQuestion && !prompt &&
+                  (offerImport ? (
+                    <AgentHistoryPrompt>{starPrompt}</AgentHistoryPrompt>
+                  ) : starPrompt)}
                 {waiting && !view.status && !dialog && !followUpQuestion && (
                   <div role="status" className="empty:hidden">
                     <ToolActivityGroup active working tools={[]} />

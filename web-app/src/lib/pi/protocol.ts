@@ -11,7 +11,10 @@ export type Block = {
   mimeType?: string
   data?: string
 }
-type ToolDetails = { atomicFileChange?: 'created' | 'updated' }
+type ToolDetails = {
+  atomicFileChange?: 'created' | 'updated'
+  atomicExternalFolder?: string
+}
 export type PiMessage = {
   details?: ToolDetails
   role: string

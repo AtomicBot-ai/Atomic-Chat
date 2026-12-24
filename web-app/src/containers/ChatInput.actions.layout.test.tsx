@@ -26,6 +26,7 @@ import { MessageItem } from './MessageItem'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { ChatStart } from '@/components/ConversationHome'
 import { Route as AgentTaskRoute } from '@/routes/agent/$threadId'
+import { localStorageKey } from '@/constants/localStorage'
 import { historyFromEntries, reducePiEvent } from '@/lib/pi/protocol'
 import { promptWithFiles } from '@/lib/pi/attachments'
 import { useChatAttachments } from '@/hooks/useChatAttachments'
@@ -57,7 +58,7 @@ vi.mock('@/lib/platform/const', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/platform/const')>()
   return {
     ...actual,
-    PlatformFeatures: { ...actual.PlatformFeatures, voiceInput: true },
+    PlatformFeatures: { ...actual.PlatformFeatures, voiceInput: true, systemIntegrations: true },
   }
 })
 vi.mock('motion/react', async (importOriginal) => ({
@@ -597,6 +598,51 @@ describe('Composer actions (Chromium)', () => {
     expect(screen.getByText(reply.content)).toBe(answer)
     expect(answer.getBoundingClientRect().top).toBeCloseTo(top, 0)
   })
+
+  it.each([1024, 1280])(
+    'offers import after a saved live reply but not a restored reply at %i px',
+    async (width) => {
+      await page.viewport(width, 800)
+      setFontSize(width === 1024 ? XL_FONT_SIZE : DEFAULT_FONT_SIZE)
+      setTheme(width === 1024 ? 'dark' : 'light')
+      localStorage.removeItem(localStorageKey.agentHistoryPromptShown)
+      const id = 'agent-history-' + width
+      await renderAgentTask(id)
+      const messages = historyFromEntries([
+        { type: 'message', id: 'user', message: { role: 'user', timestamp: 1, content: 'Hello' } },
+        { type: 'message', id: 'reply', message: { role: 'assistant', timestamp: 2, content: 'Hi!' } },
+      ])
+      const show = async (interactiveReply?: 'settled', saving = false) => {
+        await act(async () => {
+          usePiStore.setState({
+            threads: {
+              [id]: { ...emptyView, historyLoaded: true, messages, interactiveReply, saving },
+            },
+          })
+          await settle()
+        })
+      }
+      await show()
+      expect(screen.queryByRole('dialog')).toBeNull()
+      await show('settled', true)
+      expect(screen.queryByRole('dialog')).toBeNull()
+      await show('settled')
+      const dialog = await screen.findByRole('dialog', { name: 'Import chats from other agents?' })
+      await act(settle)
+      expectNoHorizontalOverflow(dialog)
+      for (const agent of ['Codex', 'Claude Code', 'Pi', 'GitHub Copilot CLI']) {
+        const button = within(dialog).getByRole('button', { name: `Choose chats from ${agent}` })
+        expectNoHorizontalOverflow(button)
+      }
+      await act(async () => {
+        await userEvent.keyboard('{Escape}')
+      })
+      await act(settle)
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(screen.getByText('Hi!')).toBeVisible()
+      localStorage.removeItem(localStorageKey.agentHistoryPromptShown)
+    }
+  )
 
   it('keeps the task composer in place and sends Enter as a clarification while running', async () => {
     const id = 'streaming-task'

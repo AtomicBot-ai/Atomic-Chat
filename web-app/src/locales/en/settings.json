@@ -1,5 +1,7 @@
 {
   "agentHistory": {
+    "promptTitle": "Import chats from other agents?",
+    "promptDescription": "Choose an agent to see its local chats. You decide which ones to import.",
     "title": "Choose a source",
     "codex": "Local chats from the Codex app and CLI, including archived sessions.",
     "claude": "Local conversations from Claude Code, grouped by project folder.",

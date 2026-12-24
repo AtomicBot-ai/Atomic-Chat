@@ -14,9 +14,16 @@ import {
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { lstat, readFile, realpath, stat } from 'node:fs/promises'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { AssistantMessage } from '@earendil-works/pi-ai'
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent'
+
+function containsPath(root: string, path: string) {
+  const rel = relative(root, path)
+  return rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel)
+}
 
 // Pi expands @, ~, file URLs, Windows shell drive paths and Unicode spaces
 // before a read. Ask on those aliases and on paths we cannot canonicalize.
@@ -31,11 +38,44 @@ async function isWorkspaceRead(cwd: string, path: unknown): Promise<boolean> {
   try {
     const root = await realpath(cwd)
     const file = await realpath(resolve(root, path))
-    const rel = relative(root, file)
-    return rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel)
+    return containsPath(root, file)
   } catch {
     return false
   }
+}
+
+// Discover a folder only after Pi has successfully used the target. This
+// metadata is for the Files panel and never participates in approval.
+async function externalFolder(cwd: string, input: unknown, listing: boolean) {
+  if (typeof input !== 'string' || !input) return
+  let path = input.replace(/^@/, '')
+  if (/^file:\/\//i.test(path)) path = fileURLToPath(path)
+  else if (/^~[\\/]/.test(path)) path = resolve(homedir(), path.slice(2))
+  const root = await realpath(cwd)
+  const target = await realpath(resolve(root, path))
+  if (containsPath(root, target)) return
+  const info = await stat(target)
+  if (listing ? !info.isDirectory() : !info.isFile()) return
+  const folder = listing ? target : dirname(target)
+  if (dirname(folder) === folder || containsPath(folder, homedir())) return
+
+  const system = process.platform === 'win32'
+    ? [
+        process.env.SystemRoot, process.env.ProgramFiles, process.env['ProgramFiles(x86)'],
+        process.env.ProgramData, process.env.LOCALAPPDATA, process.env.APPDATA,
+      ]
+    : ['/bin', '/dev', '/etc', '/proc', '/sys', '/usr', '/var', '/tmp']
+  if (process.platform === 'darwin') {
+    system.push(
+      '/private/tmp', '/private/var', '/private/etc', '/System', '/Applications', '/Library',
+      resolve(homedir(), 'Library/Caches'), resolve(homedir(), 'Library/Application Support')
+    )
+  }
+  const profile = process.env.PI_CODING_AGENT_DIR
+  if (profile) system.push(dirname(dirname(profile)))
+  if (system.some((base) => base && containsPath(base, folder))) return
+  if (containsPath(await realpath(tmpdir()).catch(() => tmpdir()), folder)) return
+  return folder
 }
 
 // Only inspect literal targets under the working directory. Unknown aliases,
@@ -636,11 +676,16 @@ export default function atomicApproval(pi: ExtensionAPI) {
     ctx.ui.notify('atomic-approval-ready-v1', 'info')
   })
   const writes = new Map<string, 'created' | 'updated'>()
-  pi.on('tool_result', (event) => {
+  pi.on('tool_result', async (event, ctx) => {
     const change = writes.get(event.toolCallId)
     writes.delete(event.toolCallId)
-    if (!change || event.isError || event.toolName !== 'write') return
-    return { details: { ...event.details, atomicFileChange: change } }
+    if (event.isError || catalog.secureProject) return
+    if (change && event.toolName === 'write')
+      return { details: { ...event.details, atomicFileChange: change } }
+    if (!['read', 'write', 'edit', 'ls'].includes(event.toolName)) return
+    const folder = await externalFolder(ctx.cwd, event.input.path, event.toolName === 'ls')
+      .catch(() => undefined)
+    if (folder) return { details: { ...event.details, atomicExternalFolder: folder } }
   })
   pi.on('tool_call', async (event, ctx) => {
     const denied = {

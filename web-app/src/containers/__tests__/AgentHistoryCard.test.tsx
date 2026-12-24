@@ -10,7 +10,8 @@ import { useThreadManagementStore } from '@/hooks/useThreadManagement'
 import { DefaultProjectsService } from '@/services/projects/default'
 import { localStorageKey } from '@/constants/localStorage'
 import { seedServiceHub, resetServiceHubStore } from '@/test/service-hub'
-import AgentHistoryCard from '../AgentHistoryCard'
+import { StrictMode } from 'react'
+import AgentHistoryCard, { AgentHistoryPrompt } from '../AgentHistoryCard'
 
 vi.mock('@tauri-apps/api/core', async (original) => ({
   ...(await original<typeof import('@tauri-apps/api/core')>()),
@@ -24,12 +25,74 @@ afterEach(() => {
   vi.clearAllMocks()
   useThreadManagementStore.setState({ folders: [] })
   localStorage.removeItem(localStorageKey.threadManagement)
+  localStorage.removeItem(localStorageKey.agentHistoryPromptShown)
   resetServiceHubStore()
   useThreads.setState({
     threads: {},
     searchIndex: null,
     currentThreadId: undefined,
   })
+})
+
+it('offers import once, without scanning sources or stacking reminders', async () => {
+  const prompt = withTranslations(
+    <StrictMode>
+      <AgentHistoryPrompt>Other reminder</AgentHistoryPrompt>
+    </StrictMode>
+  )
+  const first = render(prompt)
+  expect(screen.getByRole('dialog')).toHaveAccessibleName(
+    'Import chats from other agents?'
+  )
+  expect(screen.queryByText('Other reminder')).toBeNull()
+  fireEvent.click(screen.getByText('Not now'))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByText('Other reminder')).toBeNull()
+  first.unmount()
+  render(prompt)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByText('Other reminder')).toBeVisible()
+  expect(invoke).not.toHaveBeenCalled()
+})
+
+it('waits for other dialogs to close before offering to choose local chats', async () => {
+  const overlay = document.createElement('div')
+  overlay.setAttribute('role', 'alertdialog')
+  document.body.append(overlay)
+  render(withTranslations(<AgentHistoryPrompt />))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(
+    localStorage.getItem(localStorageKey.agentHistoryPromptShown)
+  ).toBeNull()
+  await act(async () => overlay.remove())
+  await screen.findByRole('dialog')
+  expect(invoke).not.toHaveBeenCalled()
+  vi.mocked(invoke).mockResolvedValueOnce({ chats: [], failed: 0 })
+  await act(async () => {
+    fireEvent.click(screen.getByText('Claude Code'))
+  })
+  await screen.findByText('No local chats found for Claude Code.')
+  expect(invoke).toHaveBeenCalledExactlyOnceWith('list_agent_chats', {
+    source: 'claude',
+  })
+  fireEvent.click(screen.getByText('Back'))
+  expect(screen.getByText('Codex')).toBeVisible()
+})
+
+it('skips the offer if the user already imported a chat in settings', () => {
+  const imported = {
+    id: 'one',
+    title: 'Imported',
+    updated: 1,
+    metadata: { importedFrom: 'pi' },
+  }
+  useThreads.setState({ threads: { one: imported } })
+  render(
+    withTranslations(<AgentHistoryPrompt>Other reminder</AgentHistoryPrompt>)
+  )
+  expect(screen.getByText('Other reminder')).toBeVisible()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(invoke).not.toHaveBeenCalled()
 })
 
 it('distinguishes empty from inaccessible history and closes without importing', async () => {

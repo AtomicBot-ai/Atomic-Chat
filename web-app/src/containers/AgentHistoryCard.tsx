@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { ArrowRight, Bot } from 'lucide-react'
 import { toast } from 'sonner'
@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { localStorageKey } from '@/constants/localStorage'
 import { getServiceHub } from '@/hooks/useServiceHub'
 import { useThreadManagementStore } from '@/hooks/useThreadManagement'
 import { useThreads } from '@/hooks/useThreads'
@@ -119,12 +120,125 @@ export default function AgentHistoryCard() {
   )
 }
 
+// Reserve this reply for a single prompt, even if another reminder is due.
+export function AgentHistoryPrompt({ children }: { children?: ReactNode }) {
+  const { t } = useTranslation()
+  const descriptionId = useId()
+  const [state, setState] = useState<'pending' | 'open' | 'skip' | 'closed'>(
+    'pending'
+  )
+  const [source, setSource] = useState<Source>()
+  const claimed = useRef(false)
+
+  useEffect(() => {
+    if (state !== 'pending') return
+    const reveal = () => {
+      if (
+        claimed.current ||
+        document.hidden ||
+        document.querySelector(
+          'dialog[open],[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]'
+        )
+      )
+        return
+      try {
+        const key = localStorageKey.agentHistoryPromptShown
+        if (localStorage.getItem(key)) return setState('skip')
+        const imported = Object.values(useThreads.getState().threads).some(
+          (thread) => thread.metadata?.importedFrom
+        )
+        localStorage.setItem(key, '1')
+        claimed.current = true
+        setState(imported ? 'skip' : 'open')
+      } catch {
+        setState('skip')
+      }
+    }
+    const observer = new MutationObserver(reveal)
+    observer.observe(document.body, { childList: true })
+    document.addEventListener('visibilitychange', reveal)
+    reveal()
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', reveal)
+    }
+  }, [state])
+
+  if (state === 'skip') return children
+  if (state !== 'open') return null
+  const close = () => setState('closed')
+  if (source)
+    return (
+      <HistoryDialog
+        source={source}
+        close={close}
+        back={() => setSource(undefined)}
+      />
+    )
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) close()
+      }}
+    >
+      <DialogContent
+        aria-describedby={descriptionId}
+        className="gap-5 rounded-2xl"
+      >
+        <DialogHeader className="min-w-0 pe-5 text-start">
+          <DialogTitle className="leading-tight">
+            {t('settings:agentHistory.promptTitle')}
+          </DialogTitle>
+          <DialogDescription>
+            <span id={descriptionId}>
+              {t('settings:agentHistory.promptDescription')}
+            </span>
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid min-w-0 gap-2">
+          {(Object.keys(agents) as Source[]).map((id) => (
+            <Button
+              key={id}
+              variant="secondary"
+              className="h-auto min-w-0 justify-start gap-3 rounded-xl px-3 text-sm"
+              aria-haspopup="dialog"
+              aria-label={t('settings:agentHistory.chooseFrom', {
+                agent: agents[id].name,
+              })}
+              onClick={() => setSource(id)}
+            >
+              <span aria-hidden="true" className="[&_svg]:size-6">
+                <AgentIcon agent={agents[id]} />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-start">
+                {agents[id].name}
+              </span>
+              <ArrowRight
+                aria-hidden="true"
+                className="text-muted-foreground"
+              />
+            </Button>
+          ))}
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={close}>
+            {t('onboarding-permissions:notNow')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 function HistoryDialog({
   source,
   close,
+  back,
 }: {
   source: Source
   close: () => void
+  back?: () => void
 }) {
   const { t, i18n } = useTranslation()
   const descriptionId = useId()
@@ -389,8 +503,8 @@ function HistoryDialog({
               ? t('settings:agentHistory.clear')
               : t('settings:agentHistory.all', { total: available.length })}
           </Button>
-          <Button variant="outline" disabled={busy} onClick={close}>
-            {t('settings:cancel')}
+          <Button variant="outline" disabled={busy} onClick={back ?? close}>
+            {t(back ? 'common:back' : 'settings:cancel')}
           </Button>
           <Button disabled={busy || !chosen.length} onClick={submit}>
             {busy

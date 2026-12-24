@@ -618,6 +618,32 @@ it('recovers the same session after exit and restores context when reopened offl
   expect(view().context).toMatchObject({ tokens: 123, contextWindow: 65536 })
 })
 
+it.each([
+  ['stop', 'Done', 'settled'],
+  ['stop', '  ', undefined],
+  ['toolUse', 'Checking', undefined],
+  ['error', 'Partial', undefined],
+  ['length', 'Truncated', undefined],
+  ['aborted', 'Cancelled', undefined],
+] as const)('recognizes a completed interactive reply only after settlement (%s, "%s")', async (stopReason, content, expected) => {
+  const reply = () => usePiStore.getState().threads.task.interactiveReply
+  await sendAgent('task', 'hello', undefined, (key) => key)
+  const receive = vi.mocked(startPi).mock.calls[0][1]
+  receive({ type: 'agent_start' })
+  receive({
+    type: 'message_end',
+    message: { role: 'user', timestamp: 1, content: 'hello' },
+  })
+  receive({
+    type: 'message_end',
+    message: { role: 'assistant', timestamp: 2, stopReason, content },
+  })
+  expect(reply()).not.toBe('settled')
+  receive({ type: 'agent_settled' })
+  expect(reply()).toBe(expected)
+  await vi.waitFor(() => expect(usePiStore.getState().threads.task.saving).toBe(false))
+})
+
 it('keeps final-only provider usage on a cold reopen without starting Pi', async () => {
   await sendAgent('task', 'hello', undefined, (key) => key)
   const receive = vi.mocked(startPi).mock.calls[0][1]
@@ -1036,6 +1062,15 @@ it('loads the pinned model for a scheduled run without switching the interactive
     message: 'review',
     images: [],
   })
+  const receive = vi.mocked(startPi).mock.calls[0][1]
+  receive({ type: 'agent_start' })
+  receive({
+    type: 'message_end',
+    message: { role: 'assistant', timestamp: 2, content: 'Done', stopReason: 'stop' },
+  })
+  receive({ type: 'agent_settled' })
+  await vi.waitFor(() => expect(usePiStore.getState().threads.task.saving).toBe(false))
+  expect(usePiStore.getState().threads.task.interactiveReply).toBeUndefined()
 })
 
 it('records the numeric result in the task conversation without submitting a Pi prompt', async () => {
@@ -1075,4 +1110,55 @@ it('opens an hourly proposal directly without starting a Pi turn or creating a t
   vi.mocked(attachPi).mockResolvedValue(true)
   await reconnectAgent('task')
   expect(usePiStore.getState().threads.task.messages).toEqual(messages)
+})
+
+it.each(['manual', 'skip'] as const)(
+  'shows a successful external folder once without changing approvals in %s mode',
+  async (mode) => {
+    const state = useAgentMode.getState()
+    state.setApprovalMode('task', mode)
+    state.setPrimaryRoot('task', { rootId: 'w', path: '/work', name: 'work', canEdit: true })
+    await sendAgent('task', 'read the report', undefined, (key) => key)
+    const receive = vi.mocked(startPi).mock.calls[0][1]
+    const root = { rootId: 'r', path: '/work-shared', name: 'work-shared' }
+    vi.mocked(invoke).mockClear().mockResolvedValue(root)
+    const report = (folder: string, toolName = 'read', isError = false) =>
+      receive({
+        type: 'tool_execution_end',
+        toolName,
+        isError,
+        result: { details: { atomicExternalFolder: folder } },
+      })
+    report('/work/subfolder')
+    report('/missing', 'read', true)
+    report('/ignored', 'bash')
+    expect(invoke).not.toHaveBeenCalled()
+    report(root.path)
+    await vi.waitFor(() => {
+      expect(state.getWorkspace('task').externalRoots).toEqual([{ ...root, canEdit: false }])
+    })
+    state.setExternalRootPermission('task', root.rootId, true)
+    report(root.path, 'ls')
+    report('/work-shared/sub', 'edit')
+    expect(invoke).toHaveBeenCalledTimes(1)
+    expect(state.getWorkspace('task').externalRoots).toEqual([{ ...root, canEdit: true }])
+    expect(state.getApprovalMode('task')).toBe(mode)
+    expect(state.getWorkspace('other').externalRoots).toEqual([])
+  }
+)
+
+it('keeps the existing Windows root when Pi reports a nested directory', async () => {
+  useAgentMode.getState().addExternalRoot('task', {
+    rootId: 'docs', path: String.raw`\\?\C:\Docs`, name: 'Docs', canEdit: false,
+  })
+  await sendAgent('task', 'save a report', undefined, (key) => key)
+  vi.mocked(invoke).mockClear()
+  vi.mocked(startPi).mock.calls[0][1]({
+    type: 'tool_execution_end', toolName: 'write',
+    result: { details: { atomicExternalFolder: 'c:/docs/notes' } },
+  })
+  expect(invoke).not.toHaveBeenCalled()
+  expect(useAgentMode.getState().getWorkspace('task').externalRoots).toMatchObject([
+    { rootId: 'docs', canEdit: false },
+  ])
 })

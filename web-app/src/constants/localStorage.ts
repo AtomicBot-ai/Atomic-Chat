@@ -44,6 +44,7 @@ export const localStorageKey = {
   // timeout) and cleared once the bottom-right reminder has been acted on or
   // dismissed. Survives a restart so the offer is not lost with the session.
   onboardingModelReminder: 'atomic-onboarding-model-reminder',
+  agentHistoryPromptShown: 'atomic-agent-history-prompt-shown',
   agentMode: 'agent-mode',
   scheduleCards: 'schedule-cards',
   factoryResetPending: 'factory-reset-pending',

@@ -1,5 +1,7 @@
 {
   "agentHistory": {
+    "promptTitle": "Importer des discussions d’autres agents ?",
+    "promptDescription": "Choisissez un agent pour voir ses discussions locales, puis sélectionnez celles à importer.",
     "title": "Choisir une source",
     "codex": "Discussions locales de l’application Codex et du CLI, y compris les sessions archivées.",
     "claude": "Discussions locales de Claude Code, regroupées par dossier de projet.",

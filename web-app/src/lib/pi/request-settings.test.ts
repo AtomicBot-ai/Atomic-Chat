@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -382,14 +382,49 @@ it('warns about an existing write target and reports only successful approved wr
   const event = { toolName: 'write', toolCallId: 'a', input: { path: 'report.md' } }
   await hook('tool_call')(event, ctx)
   expect(JSON.parse(select.mock.calls[0][0]).overwrite).toBeUndefined()
-  expect(hook('tool_result')(event)).toMatchObject({details:{atomicFileChange:'created'}})
+  expect(await hook('tool_result')(event, ctx)).toMatchObject({details:{atomicFileChange:'created'}})
   writeFileSync(join(scratch,'report.md'),'previous')
   await hook('tool_call')(event, ctx)
   expect(JSON.parse(select.mock.calls[1][0]).overwrite).toBe(true)
-  expect(hook('tool_result')(event)).toMatchObject({details:{atomicFileChange:'updated'}})
+  expect(await hook('tool_result')(event, ctx)).toMatchObject({details:{atomicFileChange:'updated'}})
   await hook('tool_call')(event, ctx)
-  expect(hook('tool_result')({...event,isError:true})).toBeUndefined()
+  expect(await hook('tool_result')({...event,isError:true}, ctx)).toBeUndefined()
   select.mockResolvedValueOnce('Deny')
   expect(await hook('tool_call')(event, ctx)).toMatchObject({block:true})
-  expect(hook('tool_result')(event)).toBeUndefined()
+  expect(await hook('tool_result')(event, ctx)).toBeUndefined()
+})
+
+it('reports only existing external targets from successful filesystem tools', async () => {
+  vi.stubEnv('ATOMIC_PI_INTEGRATIONS', '')
+  const on = vi.fn()
+  register({ on, registerTool: vi.fn() } as unknown as Parameters<typeof register>[0])
+  const result = on.mock.calls.find(([name]) => name === 'tool_result')![1]
+  // Keep the positive fixture outside the OS temporary directory.
+  const folder = mkdtempSync(join(process.cwd(), 'atomic-external-'))
+  try {
+    const cwd = join(folder, 'workspace')
+    mkdirSync(cwd)
+    const report = (toolName: string, path: string, isError = false) =>
+      result({ toolName, input: { path }, isError, details: { marker: 1 } }, { cwd })
+    const local = join(cwd, 'local.txt')
+    const temp = join(scratch, 'temp.txt')
+    writeFileSync(local, '')
+    writeFileSync(temp, '')
+    expect(await report('read', local)).toBeUndefined()
+    expect(await report('read', temp)).toBeUndefined()
+    const path = join(folder, 'my file.txt')
+    writeFileSync(path, 'example')
+    const expected = { details: { marker: 1, atomicExternalFolder: realpathSync(folder) } }
+    for (const tool of ['read', 'write', 'edit']) {
+      expect(await report(tool, path)).toEqual(expected)
+      expect(await report(tool, path, true)).toBeUndefined()
+    }
+    expect(await report('ls', folder)).toEqual(expected)
+    expect(await report('read', '../my file.txt')).toEqual(expected)
+    expect(await report('read', join(folder, 'missing'))).toBeUndefined()
+    expect(await report('bash', path)).toBeUndefined()
+    expect(await report('read', folder)).toBeUndefined()
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
 })
