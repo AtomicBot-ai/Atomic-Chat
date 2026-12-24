@@ -1,10 +1,17 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useStickToBottomContext } from 'use-stick-to-bottom'
 import { ChatFind } from '@/containers/ChatFindBar'
 import { ChatSelectionQuote } from '@/containers/ChatSelectionQuote'
 import type { QuotedReply } from '@/lib/quoted-reply'
 import { ConversationTabs } from '@/containers/ConversationTabs'
+import { AgentWorkspaceLayout } from '@/containers/AgentWorkspaceLayout'
 import { CompanionChat, SplitPaneClose } from '@/containers/CompanionChat'
 import { useThreads } from '@/hooks/useThreads'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
@@ -56,6 +63,7 @@ export function ChatThreadLayout({
   onQuote,
   children,
   composer,
+  workspaceProps = { workspace: { externalRoots: [] } },
 }: {
   threadId: string
   title?: string
@@ -63,6 +71,10 @@ export function ChatThreadLayout({
   onQuote?: (quote: QuotedReply) => void
   children: ReactNode
   composer: ReactNode
+  workspaceProps?: Pick<
+    ComponentProps<typeof AgentWorkspaceLayout>,
+    'resources' | 'projectId' | 'workspace' | 'onAddExternal' | 'isGenerating'
+  >
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -129,25 +141,32 @@ export function ChatThreadLayout({
               />
             </header>
           )}
-          <div className="relative min-h-0 flex-1">
-            <Conversation
-              key={threadId}
-              className="absolute inset-0 text-start"
-              initial={readingPositions.has(threadId) ? false : 'instant'}
-            >
-              <ConversationContent className="thread-messages mx-auto py-6">
-                {children}
-              </ConversationContent>
-              <ChatFind />
-              {onQuote && <ChatSelectionQuote onQuote={onQuote} />}
-              <ReadingPosition threadId={threadId} />
-              <ConversationAutoScroll trigger={scrollTrigger} />
-              <ConversationScrollButton />
-            </Conversation>
-          </div>
-          <div className="thread-composer mx-auto shrink-0 pt-4 pb-2">
-            {composer}
-          </div>
+          <AgentWorkspaceLayout
+            threadView
+            threadId={threadId}
+            refreshKey={0}
+            {...workspaceProps}
+          >
+            <div className="relative min-h-0 flex-1">
+              <Conversation
+                key={threadId}
+                className="absolute inset-0 text-start"
+                initial={readingPositions.has(threadId) ? false : 'instant'}
+              >
+                <ConversationContent className="thread-messages mx-auto py-6">
+                  {children}
+                </ConversationContent>
+                <ChatFind />
+                {onQuote && <ChatSelectionQuote onQuote={onQuote} />}
+                <ReadingPosition threadId={threadId} />
+                <ConversationAutoScroll trigger={scrollTrigger} />
+                <ConversationScrollButton />
+              </Conversation>
+            </div>
+            <div className="thread-composer mx-auto shrink-0 pt-4 pb-2">
+              {composer}
+            </div>
+          </AgentWorkspaceLayout>
         </section>
         {companion && otherId && side && (
           <section

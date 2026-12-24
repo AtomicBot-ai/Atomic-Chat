@@ -4,7 +4,7 @@ import {
   File,
   Folder,
   FolderPlus,
-  PanelRight,
+  X,
   RefreshCw,
 } from '@/components/icons/lucide'
 import { Button } from '@/components/ui/button'
@@ -183,11 +183,9 @@ function indent(depth: number) {
 
 export function ProjectFolderPanel({
   projectId,
-  tools,
   onClose,
 }: {
   projectId: string
-  tools?: ReactNode
   onClose?: () => void
 }) {
   const { t } = useTranslation('chat')
@@ -276,16 +274,16 @@ export function ProjectFolderPanel({
         >
           <PickerIcon className="size-4" />
         </Button>
-        {tools}
         {onClose && (
           <Button
             variant="ghost"
             size="icon-xs"
             title={t('agentWorkspace.closeFiles')}
             aria-label={t('agentWorkspace.closeFiles')}
+            data-close-files
             onClick={onClose}
           >
-            <PanelRight className="size-4" />
+            <X className="size-3.5" />
           </Button>
         )}
       </header>

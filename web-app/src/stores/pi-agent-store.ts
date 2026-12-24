@@ -768,9 +768,7 @@ async function refreshAgentContext(id: string, serial: number) {
   }
 }
 
-export async function compactAgent(id: string, t: Translate) {
-  if (current(id).status === 'compaction_start') return
-  const serial = generation.get(id)
+async function compactAgent(id: string, serial: number, t: Translate) {
   update(id, { status: 'compaction_start', error: undefined })
   try {
     queuedCapture('atomic_agent_action_requested', {
@@ -779,8 +777,12 @@ export async function compactAgent(id: string, t: Translate) {
       agent_action: 'compact',
     })
     await callPi(id, 'compact')
-    if (serial !== undefined) await refreshAgentContext(id, serial)
+    if (generation.get(id) !== serial) return
+    toast.success(t('chat:contextCompaction.dividerTitle'))
+    // The summary is committed even if the follow-up usage read fails.
+    await refreshAgentContext(id, serial).catch(() => {})
   } catch (reason) {
+    if (generation.get(id) !== serial) return
     if (/nothing to compact|already compacted/i.test(String(reason)))
       toast.info(t('chat:contextCompaction.nothing'))
     else recordPiError(id, reason)
@@ -1095,8 +1097,10 @@ export async function sendAgent(
 ) {
   const thread = useThreads.getState().threads[id]
   const agent = thread?.metadata?.agent
+  const manualCompaction = !files?.length && text.trim() === '/compact'
   if (
     !agent ||
+    (manualCompaction && (planControlsBusy(current(id)) || current(id).cloning)) ||
     current(id).starting ||
     preparations.has(id) ||
     (current(id).executingPlan && !executingPlan)
@@ -1182,7 +1186,7 @@ export async function sendAgent(
     preparations.set(id, preparation)
     update(id, {
       starting: true,
-      pendingPrompt: { text, files },
+      pendingPrompt: manualCompaction ? undefined : { text, files },
       scheduledNotify: scheduled?.notify,
       interrupted: false,
       error: undefined,
@@ -1206,7 +1210,7 @@ export async function sendAgent(
       })
       signal.throwIfAborted()
     }
-    if (!scheduled && !planMode && !executingPlan && !files?.length) {
+    if (!manualCompaction && !scheduled && !planMode && !executingPlan && !files?.length) {
       const card = await directSchedule(id, text)
       signal.throwIfAborted()
       if (card) {
@@ -1429,6 +1433,7 @@ export async function sendAgent(
         ...(scheduled && { scheduled: true, disableSkills: !scheduled.skills }),
         cwd: agent.cwd,
         planMode,
+        manualCompaction,
         sessionFile: agent.sessionFile,
         baseUrl,
         apiKey: server.apiKey,
@@ -1466,7 +1471,7 @@ export async function sendAgent(
     signal.throwIfAborted()
     if (generation.get(id) !== serial) return
     recordPackageCommands(id, commands.commands)
-    void refreshAgentContext(id, serial).catch(() => {})
+    if (!manualCompaction) void refreshAgentContext(id, serial).catch(() => {})
     // A resumed session can carry the level of its previous turn.
     if (state.thinkingLevel !== effort.level)
       await callPi(id, 'set_thinking_level', { level: effort.level })
@@ -1483,10 +1488,10 @@ export async function sendAgent(
     })
     preparations.delete(id)
     const rename = !files?.length && /^\/name\s+(.+)$/s.exec(text.trim())
-    if (rename || (!files?.length && text.trim() === '/compact')) {
+    if (rename || manualCompaction) {
       if (rename)
         await callPi(id, 'set_session_name', { name: rename[1].trim() })
-      else await compactAgent(id, t)
+      else await compactAgent(id, serial, t)
       update(id, { starting: false, pendingPrompt: undefined })
       return
     }
@@ -1524,7 +1529,7 @@ export async function sendAgent(
     if (signal.aborted) return
     if (!current(id).streaming) releaseModel(id)
     capturePiFailure(stage, reason, id)
-    if (!scheduled && !executingPlan && !usePrompt.getState().getDraft(id))
+    if (!manualCompaction && !scheduled && !executingPlan && !usePrompt.getState().getDraft(id))
       usePrompt.getState().setDraft(id, text)
     update(id, { pendingPrompt: undefined })
     recordPiError(id, reason)

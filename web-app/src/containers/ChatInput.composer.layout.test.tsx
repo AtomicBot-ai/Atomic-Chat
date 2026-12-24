@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { page, userEvent } from '@vitest/browser/context'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ChatInput from './ChatInput'
+import { ChatStart } from '@/components/ConversationHome'
 import { PlanReviewProvider } from './PlanReview'
 import { PlanCard } from './PlanCard'
 import { TaskComposer } from './TaskComposer'
@@ -84,10 +85,11 @@ vi.mock('@/containers/VoiceInputToggle', () => ({
 vi.mock('@/containers/DropdownPlugins', () => ({
   default: ({
     children,
+    agent,
   }: Pick<
     React.ComponentProps<typeof import('./DropdownPlugins').default>,
-    'children'
-  >) => children(false, 0),
+    'children' | 'agent'
+  >) => children(false, agent ? 3 : 0),
 }))
 vi.mock('@/containers/ReplyModelGate', () => ({ ReplyModelGate: () => null }))
 vi.mock('@/components/TokenCounter', () => ({ TokenCounter: () => null }))
@@ -135,6 +137,97 @@ const cases = [1280, 1024, 360].flatMap((width) =>
 )
 
 describe('Composer toolbar and Send reveal (Chromium)', () => {
+  it.each([
+    [1024, '16px', 'light', 'standard'],
+    [1280, XL_FONT_SIZE, 'dark', 'standard'],
+    [1024, XL_FONT_SIZE, 'dark', 'compact'],
+  ] as const)(
+    'animates both start routes without moving the editor at %i / %s / %s / %s',
+    async (width, font, theme, composerLayout) => {
+      await page.viewport(width, 800)
+      setFontSize(font)
+      setTheme(theme)
+      useInterfaceSettings.setState({ composerLayout })
+      const frame = (agent: boolean) => withTranslations(
+        <div className="chat-home flex h-screen flex-col" style={{ marginLeft: 304 }}>
+          <ChatStart key={String(agent)} agent={agent}>
+            {agent ? <TaskComposer /> : (
+              <ChatInput standardLayout startView="new" initialMessage />
+            )}
+          </ChatStart>
+        </div>
+      )
+      const view = render(frame(false))
+      const bounds = () => [
+        screen.getByTestId('chat-input'),
+        screen.getByRole('radiogroup'),
+        screen.getByTestId('voice-toggle'),
+        screen.getByTestId('model-pill'),
+      ].map((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect()
+        return [x, y, width, height].map(Math.round)
+      })
+      try {
+        await typeMessage('')
+        await settle()
+        const initial = bounds()
+        for (const agent of [true, false]) {
+          fireEvent.click(screen.getByRole('radio', { name: agent ? 'Agent' : 'Chat' }))
+          view.rerender(frame(agent))
+          await nextFrames()
+          expect(bounds()).toEqual(initial)
+          expect(screen.getByTestId('tools-count')).toHaveTextContent(agent ? '3' : '0')
+          for (const selector of [
+            '.home-title-line', '.home-placeholder', '.home-mode-control',
+            '.agent-start-actions', '[data-testid="tools-count"]',
+          ]) {
+            const node = view.container.querySelector(selector)!
+            expect(node?.getAnimations({ subtree: true }).length, selector).toBeGreaterThan(0)
+          }
+          await settle()
+          expect(bounds()).toEqual(initial)
+          expectNoHorizontalOverflow(screen.getByTestId('composer-toolbar'))
+          expect(view.container.querySelector('.agent-start-actions')?.hasAttribute('inert')).toBe(!agent)
+        }
+        await typeMessage('My draft')
+        expect(view.container.querySelector('.home-placeholder')).not.toBeVisible()
+      } finally {
+        view.unmount()
+        useInterfaceSettings.setState({ composerLayout: 'standard' })
+      }
+    }
+  )
+
+  it('reverses the hint in place and skips motion when requested', async () => {
+    const chat = withTranslations(
+      <ChatInput key="chat" standardLayout startView="new" initialMessage />
+    )
+    const agent = withTranslations(<TaskComposer key="agent" />)
+    const view = render(chat)
+    await typeMessage('')
+    const change = (name: 'Agent' | 'Chat') => {
+      fireEvent.click(screen.getByRole('radio', { name }))
+      view.rerender(name === 'Agent' ? agent : chat)
+    }
+    const hint = () => view.container.querySelector('.home-placeholder > span:last-child')!
+    change('Agent')
+    const animation = hint().getAnimations()[0]
+    animation.pause()
+    animation.currentTime = 110
+    const midway = Number(getComputedStyle(hint()).opacity)
+    expect(midway).toBeGreaterThan(0)
+    expect(midway).toBeLessThan(1)
+    change('Chat')
+    expect(Number(getComputedStyle(hint()).opacity)).toBeCloseTo(midway, 2)
+    await settle()
+    expect(getComputedStyle(hint()).opacity).toBe('0')
+    motionPrefs.reduced = true
+    change('Agent')
+    expect(hint().getAnimations()).toHaveLength(0)
+    expect(getComputedStyle(hint()).opacity).toBe('1')
+    expect(screen.getByTestId('chat-input')).toHaveFocus()
+  })
+
   it('restores a keyboard selection and resumes only the task just left', async () => {
     const chat = withTranslations(
       <ChatInput key="chat" standardLayout startView="new" initialMessage />
@@ -186,12 +279,20 @@ describe('Composer toolbar and Send reveal (Chromium)', () => {
       )
     )
     await typeMessage('Keep my instructions')
-    const input = screen.getByTestId('chat-input')
+    const input = screen.getByTestId('chat-input') as HTMLTextAreaElement
     const choose = async (label: string) => {
       await userEvent.click(screen.getByRole('button', { name: 'Examples' }))
       await userEvent.click(await screen.findByRole('menuitem', { name: label }))
       await waitFor(() => expect(input).toHaveFocus())
     }
+    await choose('Research a topic')
+    expect(input).toHaveValue(
+      'Keep my instructions\nSearch the web for three recent studies on how a four-day workweek affects productivity. Compare their findings and link to each study.'
+    )
+    expect(input.value.slice(input.selectionStart, input.selectionEnd)).toBe(
+      'how a four-day workweek affects productivity'
+    )
+    expect(open).not.toHaveBeenCalled()
     await choose('Summarize a folder')
     expect(input).toHaveValue(
       'Keep my instructions\nSummarize this folder and highlight key files.'

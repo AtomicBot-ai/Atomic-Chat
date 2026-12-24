@@ -39,6 +39,7 @@ export function ConversationHome({
       projectId={project?.id}
       workspace={workspace ?? { externalRoots: [] }}
       piAgent={piAgent}
+      startView
       workspacePicker={
         piAgent && <TaskWorkspacePicker projectId={project?.id} />
       }
@@ -97,9 +98,10 @@ export function ChatStart({
   const agentTitle = project
     ? t('chat:agentHeadings.project', { name: projectName })
     : t(`chat:${agentKey}`)
-  const [before, accent, after] = !project && agentKey === 'agentMode.agent'
-    ? ['', agentTitle]
-    : splitAgentHeading(agentTitle)
+  const [before, accent, after] =
+    !project && agentKey === 'agentMode.agent'
+      ? ['', agentTitle]
+      : splitAgentHeading(agentTitle)
   const agentLabel = (
     <>
       {before}
@@ -123,15 +125,19 @@ export function ChatStart({
               alt="Atomic Chat"
             />
             <h1
-              className={projectName ? 'min-w-0 flex-1 wrap-anywhere' : 'min-w-0 flex-1 truncate'}
+              className={
+                projectName
+                  ? 'min-w-0 flex-1 wrap-anywhere'
+                  : 'min-w-0 flex-1 truncate'
+              }
               ref={setHeading}
             >
-              {project ? (agent ? agentLabel : chatTitle) : (
-                <>
-                  <span className="home-title-line" aria-hidden={agent}>{chatTitle}</span>
-                  <span className="home-title-line" aria-hidden={!agent}>{agentLabel}</span>
-                </>
-              )}
+              <span className="home-title-line" aria-hidden={agent}>
+                {chatTitle}
+              </span>
+              <span className="home-title-line" aria-hidden={!agent}>
+                {agentLabel}
+              </span>
             </h1>
           </div>
         </div>

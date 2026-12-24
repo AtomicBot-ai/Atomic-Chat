@@ -17,10 +17,13 @@ export function WorkspaceSidebar({
     const panel = element?.parentElement
     if (!element || !panel || typeof ResizeObserver === 'undefined') return
     // Keep the last nonzero width while the collapsed column releases its space.
-    const observer = new ResizeObserver(([entry]) => {
-      const width = entry.contentRect.width
+    const rememberWidth = (width: number) => {
       if (width > 0) element.style.setProperty('--exit-width', `${width}px`)
-    })
+    }
+    rememberWidth(panel.getBoundingClientRect().width)
+    const observer = new ResizeObserver(([entry]) =>
+      rememberWidth(entry.contentRect.width)
+    )
     observer.observe(panel)
     return () => observer.disconnect()
   }, [])

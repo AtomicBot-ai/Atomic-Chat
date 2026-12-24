@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useId,
@@ -10,6 +11,7 @@ import { Code2, Eye } from '@/components/icons/lucide'
 import { useShallow } from 'zustand/react/shallow'
 import { cn } from '@/lib/utils'
 import { useArtifactStore } from '@/stores/artifact-store'
+import { useWorkspacePreviewStore } from '@/stores/workspace-preview-store'
 import { HtmlArtifact, estimateHtmlProgress } from './HtmlArtifact'
 
 /**
@@ -41,7 +43,18 @@ export function ArtifactTrigger({
   const id = useId()
   const open = useArtifactStore((s) => s.open)
   const update = useArtifactStore((s) => s.update)
-  const isActive = useArtifactStore((s) => s.isOpen && s.sourceId === id)
+  const isSource = useArtifactStore((s) => s.isOpen && s.sourceId === id)
+  const isActive = useWorkspacePreviewStore(
+    (s) =>
+      isSource &&
+      (!s.tabs.some((tab) => tab.id === 'artifact') ||
+        (s.activeTabId === 'artifact' && s.preview === 'front'))
+  )
+  const openPreview = useCallback(() => {
+    open(id, code, streaming)
+    // Hiding the panel keeps its tabs, so the artifact may already be open.
+    useWorkspacePreviewStore.getState().selectTab('artifact')
+  }, [open, id, code, streaming])
   const [progress, setProgress] = useState(0)
 
   useEffect(() => {
@@ -60,9 +73,9 @@ export function ArtifactTrigger({
     }
     if (wasGeneratingRef.current && !autoOpenedRef.current && code) {
       autoOpenedRef.current = true
-      open(id, code, false)
+      openPreview()
     }
-  }, [generating, code, id, open])
+  }, [generating, code, openPreview])
 
   useEffect(() => {
     if (!generating) return
@@ -80,7 +93,7 @@ export function ArtifactTrigger({
   return (
     <button
       type="button"
-      onClick={() => open(id, code, streaming)}
+      onClick={openPreview}
       className={cn(
         'my-4 flex w-full cursor-pointer items-center gap-3 rounded-xl border border-input bg-white p-3 text-left transition-colors hover:border-ring/60 dark:bg-input/30 dark:hover:border-ring/60',
         isActive && 'border-primary/50',

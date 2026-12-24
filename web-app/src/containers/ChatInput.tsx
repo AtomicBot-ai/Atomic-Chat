@@ -3388,7 +3388,9 @@ const ChatInput = memo(function ChatInput({
     isVoiceActive || planModeLocked || queuedSend || setupSend || isPreparingDocumentAttachments
   )
   const sendBlocked = incompatibleFiles || Boolean(startView && planModeLocked)
-  const showToolLabels = standardLayout && (!compactComposer || mode === 'agent')
+  const showToolLabels =
+    standardLayout && (!compactComposer || (!startView && mode === 'agent'))
+  const modePlaceholder = startView && !reviewingPlan && !isVoiceActive
   const toolsLabel = t('common:tools')
   const SendIcon = standardLayout ? ArrowUp : ArrowRight
   const sendActionClass = standardLayout
@@ -3679,7 +3681,7 @@ const ChatInput = memo(function ChatInput({
         <div
           className={cn(
             'relative p-0.5 rounded-3xl',
-            mode === 'agent' && '@container/plan',
+            (startView || mode === 'agent') && '@container/plan',
             // Always visible: the skills slash menu pops above the composer
             // in both modes and would be clipped by overflow-hidden.
             'overflow-visible'
@@ -3694,7 +3696,7 @@ const ChatInput = memo(function ChatInput({
                 standardLayout
                   ? 'home-field relative'
                   : 'relative z-20 px-0 pb-10 border rounded-3xl border-input bg-white dark:bg-input/30 group-has-[[data-slot=composer-approval]]/approval:rounded-t-none',
-                !standardLayout && mode === 'agent' && '@max-[30rem]/plan:pb-20',
+                !standardLayout && (startView || mode === 'agent') && '@max-[30rem]/plan:pb-20',
                 !standardLayout && isStreaming && 'opacity-70',
                 !standardLayout && isFocused && 'ring-1 ring-ring/50',
                 isDragOver && 'ring-2 ring-ring/50 border-primary'
@@ -3727,6 +3729,7 @@ const ChatInput = memo(function ChatInput({
                           return (
                             <AttachmentChip
                               key={`${att.type}-${idx}-${att.name}`}
+                              compact={att.type === 'document'}
                               name={att.name}
                               fileType={att.fileType}
                               mimeType={att.mimeType}
@@ -4089,6 +4092,7 @@ const ChatInput = memo(function ChatInput({
                     )
                   }}
                   onPaste={handlePaste}
+                  data-mode-placeholder={modePlaceholder || undefined}
                   placeholder={
                     isVoiceActive && !prompt
                       ? // Nothing is captured until the voice model is up, so
@@ -4119,6 +4123,16 @@ const ChatInput = memo(function ChatInput({
                     className
                   )}
                 />
+                {modePlaceholder && (
+                  <span className="home-placeholder" aria-hidden="true">
+                    <span data-inactive={mode === 'agent' || undefined}>
+                      {t('common:placeholder.chatInput')}
+                    </span>
+                    <span data-inactive={mode !== 'agent' || undefined}>
+                      {t('chat:pi.taskPlaceholder')}
+                    </span>
+                  </span>
+                )}
                 {connectorPicker.mentions.length > 0 && (
                   <ConnectorMentionMirror
                     textareaRef={textareaRef}
@@ -4134,8 +4148,9 @@ const ChatInput = memo(function ChatInput({
                 <div className="home-actions">
                   <div className="mr-auto flex min-w-0 items-center gap-1 pr-0.5">
                     {attachButton}
-                    {startView && mode === 'agent' && (
+                    {startView && (
                       <TaskStartActions
+                        active={mode === 'agent'}
                         projectId={projectId}
                         editor={textareaRef}
                         draftKey={composerThreadKey}
@@ -4180,7 +4195,7 @@ const ChatInput = memo(function ChatInput({
               className={cn(
                 'flex justify-between items-center w-full',
                 !standardLayout && 'pb-1',
-                mode === 'agent' &&
+                (startView || mode === 'agent') &&
                   '@max-[30rem]/plan:flex-col @max-[30rem]/plan:items-stretch @max-[30rem]/plan:gap-1'
               )}
             >
@@ -4356,12 +4371,6 @@ const ChatInput = memo(function ChatInput({
                           skillsLoading={agentSkillsLoading}
                           onManage={IS_TAURI ? setManager : undefined}
                           onUse={handleAgentSkillSelect}
-                          onSkills={IS_TAURI ? () => {
-                            setAgentSkillSlashQuery(null)
-                            setAgentSkillActiveIndex(0)
-                            setAgentSkillMenuOpen(true)
-                            requestAnimationFrame(() => textareaRef.current?.focus())
-                          } : undefined}
                           onToggleSkill={handleAgentSkillToggle}
                           onOpenChange={(isOpen) => {
                             setDropdownToolsAvailable(isOpen)
@@ -4370,7 +4379,7 @@ const ChatInput = memo(function ChatInput({
                             }
                           }}
                         >
-                          {(_isOpen, count) => {
+                          {(_isOpen, count, summary) => {
                             const ConnectorIcon = standardLayout
                               ? RoundedPuzzle
                               : PuzzleIcon
@@ -4385,7 +4394,7 @@ const ChatInput = memo(function ChatInput({
                                     'h-7 gap-1 px-1.5 py-0'
                                   )}
                                   aria-label={toolsLabel}
-                                  aria-description={String(count)}
+                                  aria-description={summary ?? String(count)}
                                   onClick={(e) => e.stopPropagation()}
                                 >
                                   <ConnectorIcon
@@ -4400,15 +4409,26 @@ const ChatInput = memo(function ChatInput({
                                       {toolsLabel}
                                     </span>
                                   )}
-                                  <span className="text-xs tabular-nums text-muted-foreground" data-testid="tools-count">{count}</span>
+                                  <span
+                                    className="relative text-xs tabular-nums text-muted-foreground"
+                                    data-testid="tools-count"
+                                  >
+                                    {startView ? (
+                                      <>
+                                        <span
+                                          className="previous-tool-count absolute inset-0 opacity-0"
+                                          aria-hidden="true"
+                                        />
+                                        <span className="current-tool-count block">{count}</span>
+                                      </>
+                                    ) : count}
+                                  </span>
+                                  <TooltipContent>{summary ?? toolsLabel}</TooltipContent>
                                 </Button>
                               </TooltipTrigger>
                             )
                           }}
                         </DropdownPlugins>
-                        <TooltipContent>
-                          <p>{toolsLabel}</p>
-                        </TooltipContent>
                       </Tooltip>
                     ))}
 
@@ -4416,6 +4436,7 @@ const ChatInput = memo(function ChatInput({
                   {standardLayout ? (
                     <div
                       className="flex min-w-0 items-center gap-2 empty:hidden"
+                      data-mode-chips={startView || undefined}
                       ref={setChipSlot}
                     />
                   ) : (mode === 'agent' || supportsTools) && (
@@ -4427,11 +4448,11 @@ const ChatInput = memo(function ChatInput({
                   )}
                   {/* Reserve the translated Plan control's width so toggling it
                       also keeps the model picker and Send in place. */}
-                  {!standardLayout && mode === 'agent' && (
+                  {!standardLayout && (mode === 'agent' || startView) && (
                     <div
                       className={cn(
                         'flex shrink-0 items-center border-s border-border ps-1',
-                        !planning && 'invisible'
+                        (!planning || mode !== 'agent') && 'invisible'
                       )}
                     >
                       <Tooltip>

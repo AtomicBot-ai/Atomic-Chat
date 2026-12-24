@@ -21,7 +21,6 @@ import { openLinkedFile } from '@/lib/pi/file-links'
 import { resultsByTurn } from '@/lib/pi/file-results'
 import { PlanReviewProvider } from '@/containers/PlanReview'
 import { useChatAttachments } from '@/hooks/useChatAttachments'
-import { ScheduleResult } from '@/containers/scheduled/ScheduleResult'
 import { MessageItem } from '@/containers/MessageItem'
 import { PiQuestionCard, PiAnswerSummary } from '@/containers/PiQuestionCard'
 import {
@@ -48,7 +47,6 @@ import {
   agentAction,
   answerPi,
   dismissWrittenQuestion,
-  compactAgent,
   emptyView,
   executeAgentPlan,
   planControlsBusy,
@@ -303,295 +301,277 @@ function AgentThread({ id, thread }: { id: string; thread?: Thread }) {
         if (plan) void executeAgentPlan(id, approved, t)
       }}
     >
-    <AgentWorkspaceLayout
-      resources={resources}
-      threadId={id}
-      piAgent
-      workspace={workspace ?? { externalRoots: [] }}
-      recovery={(workspace?.primaryRoot || folderUnavailable) && (
-        <>
-          {folderUnavailable && (
-            <p role="status" className="text-xs text-muted-foreground wrap-anywhere">
-              {t('chat:agentWorkspace.unavailable')} {folderPath}
-            </p>
-          )}
-          <WorkspaceRecovery
-            threadId={id}
-            disabled={planLocked}
-            retry={environment || thread.metadata?.scheduledTaskId
-              ? () => setFolderRevision((value) => value + 1)
-              : undefined}
-          />
-        </>
-      )}
-      onAddExternal={() => void addFolder().catch((e) => recordPiError(id, e))}
-      refreshKey={view.fileRevision}
-      isGenerating={view.streaming}
-    >
-      <div className="chat-thread flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="chat-thread flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <ConversationHeader mode="agent" threadId={id}>
           <div className="flex min-w-0 items-center gap-2">
             <ConversationTabs mode="agent" threadId={id} title={thread?.title} />
           </div>
         </ConversationHeader>
-        <div className="relative min-h-0 flex-1">
-          <Conversation className="absolute inset-0 text-start">
-            <ConversationContent className="thread-messages mx-auto py-6">
-              {messages.map((message, i) => {
-                if (waiting && emptyReply && message === latest) return null
-                const planPreviewId = proposedPlan(message)
-                  ? planDocumentId(id, message)
-                  : undefined
-                const part = message.parts[0]
-                if (
-                  part?.type === 'tool-ask_user' &&
-                  part.state !== 'output-error'
-                ) {
-                  const input = (
-                    part.input as { questions?: unknown } | undefined
-                  )?.questions
-                  if (part.state !== 'output-available') return null
-                  const rows =
-                    validQuestions(input) && readAnswers(part.output, input)
-                  if (rows)
-                    return <PiAnswerSummary key={message.id} answers={rows} />
-                }
-                return (
-                  <Fragment key={message.id}>
-                    {message.role === 'user' &&
-                      failuresBefore(piMessageTimestamp(message))}
-                    <MessageItem
-                      agentFiles={agentFiles}
-                      planPreviewId={planPreviewId}
-                      message={
-                        i === messages.length - 1 && written
-                          ? { ...written.message, id: message.id }
-                          : message
-                      }
-                      status={view.streaming ? 'streaming' : 'ready'}
-                      isFirstMessage={i === 0}
-                      isLastMessage={i === messages.length - 1}
-                      reasoningContainerRef={reasoningScroll.containerRef}
-                      onReasoningScroll={reasoningScroll.onScroll}
-                      hideActions
-                    />
-                    {results.has(i) && !(view.streaming && i === messages.length - 1) && (
-                      <div className="mb-4 flex min-w-0 flex-col gap-2">
-                        {results.get(i)?.map(({ file, source }) => (
-                          <TaskCard
-                            key={file.rootId + ':' + file.relativePath}
-                            name={agentPathBasename(file.relativePath)}
-                            source={source}
-                            path={workspacePath(file.rootPath, file.relativePath)}
-                            open={() => void openLinkedFile(agentFiles, file)}
+        <AgentWorkspaceLayout
+          resources={resources}
+          threadView
+          threadId={id}
+          piAgent
+          workspace={workspace ?? { externalRoots: [] }}
+          recovery={(workspace?.primaryRoot || folderUnavailable) && (
+            <>
+              {folderUnavailable && (
+                <p role="status" className="text-xs text-muted-foreground wrap-anywhere">
+                  {t('chat:agentWorkspace.unavailable')} {folderPath}
+                </p>
+              )}
+              <WorkspaceRecovery
+                threadId={id}
+                disabled={planLocked}
+                retry={environment || thread.metadata?.scheduledTaskId
+                  ? () => setFolderRevision((value) => value + 1)
+                  : undefined}
+              />
+            </>
+          )}
+          onAddExternal={() => void addFolder().catch((e) => recordPiError(id, e))}
+          refreshKey={view.fileRevision}
+          isGenerating={view.streaming}
+        >
+          <div className="relative min-h-0 flex-1">
+            <Conversation className="absolute inset-0 text-start">
+              <ConversationContent className="thread-messages mx-auto py-6">
+                {messages.map((message, i) => {
+                  if (waiting && emptyReply && message === latest) return null
+                  const planPreviewId = proposedPlan(message)
+                    ? planDocumentId(id, message)
+                    : undefined
+                  const part = message.parts[0]
+                  if (
+                    part?.type === 'tool-ask_user' &&
+                    part.state !== 'output-error'
+                  ) {
+                    const input = (
+                      part.input as { questions?: unknown } | undefined
+                    )?.questions
+                    if (part.state !== 'output-available') return null
+                    const rows =
+                      validQuestions(input) && readAnswers(part.output, input)
+                    if (rows)
+                      return <PiAnswerSummary key={message.id} answers={rows} />
+                  }
+                  return (
+                    <Fragment key={message.id}>
+                      {message.role === 'user' &&
+                        failuresBefore(piMessageTimestamp(message))}
+                      <MessageItem
+                        agentFiles={agentFiles}
+                        planPreviewId={planPreviewId}
+                        message={
+                          i === messages.length - 1 && written
+                            ? { ...written.message, id: message.id }
+                            : message
+                        }
+                        status={view.streaming ? 'streaming' : 'ready'}
+                        isFirstMessage={i === 0}
+                        isLastMessage={i === messages.length - 1}
+                        reasoningContainerRef={reasoningScroll.containerRef}
+                        onReasoningScroll={reasoningScroll.onScroll}
+                        hideActions
+                      />
+                      {results.has(i) && !(view.streaming && i === messages.length - 1) && (
+                        <div className="mb-4 flex min-w-0 flex-col gap-2">
+                          {results.get(i)?.map(({ file, source }) => (
+                            <TaskCard
+                              key={file.rootId + ':' + file.relativePath}
+                              name={agentPathBasename(file.relativePath)}
+                              source={source}
+                              path={workspacePath(file.rootPath, file.relativePath)}
+                              open={() => void openLinkedFile(agentFiles, file)}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </Fragment>
+                  )
+                })}
+                {failuresBefore(Number.POSITIVE_INFINITY)}
+                {starPending && latest?.role === 'assistant' && !emptyReply &&
+                  !planLocked && !planning && !pending && !view.saving && !view.interrupted &&
+                  !view.error && !view.status && !dialog && !followUpQuestion && !prompt && (
+                    <GitHubStarPrompt key={latest.id} />
+                  )}
+                {waiting && !view.status && !dialog && !followUpQuestion && (
+                  <div role="status" className="empty:hidden">
+                    <ToolActivityGroup active working tools={[]} />
+                  </div>
+                )}
+                {view.status && (
+                  <div
+                    role="status"
+                    className="flex items-center gap-2 text-sm text-muted-foreground"
+                  >
+                    {['auto_retry_start', 'compaction_start'].includes(
+                      view.status
+                    )
+                      ? t(`chat:pi.${view.status}`)
+                      : view.status}
+                    {view.status === 'auto_retry_start' && (
+                      <button onClick={() => void agentAction(id, 'abort_retry')}>
+                        {t('common:stop')}
+                      </button>
+                    )}
+                  </div>
+                )}
+                {(followUpQuestion || questions) && (
+                  <div
+                    role="status"
+                    className="flex items-center gap-2 text-sm text-muted-foreground"
+                  >
+                    <CircleHelp className="size-4" aria-hidden="true" />
+                    {t('chat:pi.inputRequired')}
+                  </div>
+                )}
+                {view.queue.length > 0 && (
+                  <div
+                    aria-live="polite"
+                    className="flex min-w-0 flex-col items-end gap-2"
+                  >
+                    {view.queue.map((item) => (
+                      <div
+                        key={item.id}
+                        className="max-w-[85%] rounded-xl bg-muted px-3 py-2"
+                      >
+                        <div className="whitespace-pre-wrap wrap-anywhere">
+                          {item.text}
+                        </div>
+                        {item.files?.map((file, index) => file.inlineContent !== undefined ? (
+                          <p key={index} className="truncate text-sm">{file.name}</p>
+                        ) : (
+                          <img
+                            key={index}
+                            src={file.url}
+                            alt={file.name}
+                            className="max-h-24 max-w-full rounded"
                           />
                         ))}
+                        <span className="text-xs text-muted-foreground">
+                          {t(`chat:pi.${item.delivery}`)}
+                        </span>
                       </div>
-                    )}
-                    {message === latest &&
-                      message.role === 'assistant' &&
-                      thread &&
-                      !thread.metadata?.scheduledTaskId &&
-                      !planLocked &&
-                      !planning &&
-                      !view.saving &&
-                      !view.interrupted &&
-                      !view.error &&
-                      !followUpQuestion && (
-                        <ScheduleResult
-                          thread={thread}
-                          model={view.sessionModel}
-                          messages={view.messages}
-                        />
-                      )}
-                  </Fragment>
-                )
-              })}
-              {failuresBefore(Number.POSITIVE_INFINITY)}
-              {starPending && latest?.role === 'assistant' && !emptyReply &&
-                !planLocked && !planning && !pending && !view.saving && !view.interrupted &&
-                !view.error && !view.status && !dialog && !followUpQuestion && !prompt && (
-                  <GitHubStarPrompt key={latest.id} />
-                )}
-              {waiting && !view.status && !dialog && !followUpQuestion && (
-                <div role="status" className="empty:hidden">
-                  <ToolActivityGroup active working tools={[]} />
-                </div>
-              )}
-              {view.status && (
-                <div
-                  role="status"
-                  className="flex items-center gap-2 text-sm text-muted-foreground"
-                >
-                  {['auto_retry_start', 'compaction_start'].includes(
-                    view.status
-                  )
-                    ? t(`chat:pi.${view.status}`)
-                    : view.status}
-                  {view.status === 'auto_retry_start' && (
-                    <button onClick={() => void agentAction(id, 'abort_retry')}>
-                      {t('common:stop')}
-                    </button>
-                  )}
-                </div>
-              )}
-              {(followUpQuestion || questions) && (
-                <div
-                  role="status"
-                  className="flex items-center gap-2 text-sm text-muted-foreground"
-                >
-                  <CircleHelp className="size-4" aria-hidden="true" />
-                  {t('chat:pi.inputRequired')}
-                </div>
-              )}
-              {view.queue.length > 0 && (
-                <div
-                  aria-live="polite"
-                  className="flex min-w-0 flex-col items-end gap-2"
-                >
-                  {view.queue.map((item) => (
-                    <div
-                      key={item.id}
-                      className="max-w-[85%] rounded-xl bg-muted px-3 py-2"
-                    >
-                      <div className="whitespace-pre-wrap wrap-anywhere">
-                        {item.text}
-                      </div>
-                      {item.files?.map((file, index) => file.inlineContent !== undefined ? (
-                        <p key={index} className="truncate text-sm">{file.name}</p>
-                      ) : (
-                        <img
-                          key={index}
-                          src={file.url}
-                          alt={file.name}
-                          className="max-h-24 max-w-full rounded"
-                        />
-                      ))}
-                      <span className="text-xs text-muted-foreground">
-                        {t(`chat:pi.${item.delivery}`)}
-                      </span>
-                    </div>
-                  ))}
-                  <button
-                    type="button"
-                    className="text-xs text-muted-foreground hover:underline"
-                    onClick={() => void agentAction(id, 'clear_queue')}
-                  >
-                    {t('chat:pi.clearQueue')}
-                  </button>
-                </div>
-              )}
-            </ConversationContent>
-            <ConversationAutoScroll trigger={activeTurn} />
-            <ConversationScrollButton />
-          </Conversation>
-        </div>
-        <div className="thread-composer mx-auto min-w-0 shrink-0 pt-4 pb-2">
-          {!followUpQuestion &&
-            !questions &&
-            prompt.startsWith('/') &&
-            !prompt.includes(' ') &&
-            view.commands.some((c) => c.startsWith(prompt.slice(1))) && (
-              <div
-                aria-label={t('chat:pi.commands')}
-                className="mb-2 flex max-h-[20dvh] flex-wrap gap-1 overflow-y-auto p-0.5"
-              >
-                {view.commands
-                  .filter((c) => c.startsWith(prompt.slice(1)))
-                  .slice(0, 12)
-                  .map((c) => (
+                    ))}
                     <button
-                      key={c}
                       type="button"
-                      className="max-w-full truncate rounded-full bg-foreground/5 px-2.5 py-1 text-xs hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring"
-                      title={`/${c}`}
-                      onClick={() =>
-                        usePrompt.getState().setDraft(id, '/' + c + ' ')
-                      }
+                      className="text-xs text-muted-foreground hover:underline"
+                      onClick={() => void agentAction(id, 'clear_queue')}
                     >
-                      /{c}
+                      {t('chat:pi.clearQueue')}
                     </button>
-                  ))}
-              </div>
+                  </div>
+                )}
+              </ConversationContent>
+              <ConversationAutoScroll trigger={activeTurn} />
+              <ConversationScrollButton />
+            </Conversation>
+          </div>
+          <div className="thread-composer mx-auto min-w-0 shrink-0 pt-4 pb-2">
+            {!followUpQuestion &&
+              !questions &&
+              prompt.startsWith('/') &&
+              !prompt.includes(' ') &&
+              view.commands.some((c) => c.startsWith(prompt.slice(1))) && (
+                <div
+                  aria-label={t('chat:pi.commands')}
+                  className="mb-2 flex max-h-[20dvh] flex-wrap gap-1 overflow-y-auto p-0.5"
+                >
+                  {view.commands
+                    .filter((c) => c.startsWith(prompt.slice(1)))
+                    .slice(0, 12)
+                    .map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        className="max-w-full truncate rounded-full bg-foreground/5 px-2.5 py-1 text-xs hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring"
+                        title={`/${c}`}
+                        onClick={() =>
+                          usePrompt.getState().setDraft(id, '/' + c + ' ')
+                        }
+                      >
+                        /{c}
+                      </button>
+                    ))}
+                </div>
+              )}
+            {dialog?.awaitingInput && !questions && (
+              <PiInteractionDialog
+                key={dialog.id}
+                threadId={id}
+                request={dialog}
+              />
             )}
-          {dialog?.awaitingInput && !questions && (
-            <PiInteractionDialog
-              key={dialog.id}
-              threadId={id}
-              request={dialog}
-            />
-          )}
-          {followUpQuestion && (
-            <PiQuestionCard
-              key={followUpQuestion.id}
-              questions={followUpQuestion.questions}
-              onDismiss={() => dismissWrittenQuestion(id)}
-              submit={(rows) =>
-                sendAgent(
-                  id,
-                  rows
-                    .map(
-                      (row) =>
-                        row.question +
-                        ' — ' +
-                        (row.answers.join(', ') || t('chat:pi.questionSkipped'))
-                    )
-                    .concat(t('common:continue'))
-                    .join('\n'),
-                  undefined,
-                  t
-                )
-              }
-            />
-          )}
-          {questions && dialog && (
-            <PiQuestionCard
-              key={dialog.id}
-              questions={questions}
-              onStop={() => void agentAction(id, 'abort')}
-              submit={(rows) => answerPi(id, dialog, JSON.stringify(rows))}
-            />
-          )}
-          {!followUpQuestion && !questions && (
-            <ChatInput
-              standardLayout
-              agentContextControl={
-                view.context && view.context.contextWindow > 0 && (
-                  <AgentContextSizeControl
-                    tokens={view.context.tokens}
-                    capacity={view.context.contextWindow}
-                    busy={
-                      view.streaming ||
-                      view.starting ||
-                      view.status === 'compaction_start'
-                    }
-                    onCompact={() => void compactAgent(id, t)}
-                  />
-                )
-              }
-              mode="agent"
-              reviewingPlan={reviewingPlan}
-              planModeLocked={planLocked}
-              threadId={id}
-              projectId={thread.metadata?.project?.id}
-              chatStatus={
-                view.streaming
-                  ? 'streaming'
-                  : view.starting
-                    ? 'submitted'
-                    : 'ready'
-              }
-              onInputError={(message) => recordPiError(id, message)}
-              onFollowUp={(text, files) =>
-                void sendAgent(id, text, files, t, 'follow_up')
-              }
-              onStop={() => void agentAction(id, 'abort')}
-              onSubmit={(text, files) => void sendAgent(id, text, files, t)}
-            />
-          )}
-        </div>
+            {followUpQuestion && (
+              <PiQuestionCard
+                key={followUpQuestion.id}
+                questions={followUpQuestion.questions}
+                onDismiss={() => dismissWrittenQuestion(id)}
+                submit={(rows) =>
+                  sendAgent(
+                    id,
+                    rows
+                      .map(
+                        (row) =>
+                          row.question +
+                          ' — ' +
+                          (row.answers.join(', ') || t('chat:pi.questionSkipped'))
+                      )
+                      .concat(t('common:continue'))
+                      .join('\n'),
+                    undefined,
+                    t
+                  )
+                }
+              />
+            )}
+            {questions && dialog && (
+              <PiQuestionCard
+                key={dialog.id}
+                questions={questions}
+                onStop={() => void agentAction(id, 'abort')}
+                submit={(rows) => answerPi(id, dialog, JSON.stringify(rows))}
+              />
+            )}
+            {!followUpQuestion && !questions && (
+              <ChatInput
+                standardLayout
+                agentContextControl={
+                  view.context && view.context.contextWindow > 0 && (
+                    <AgentContextSizeControl
+                      tokens={view.context.tokens}
+                      capacity={view.context.contextWindow}
+                      busy={planLocked || Boolean(view.cloning)}
+                      compacting={view.status === 'compaction_start'}
+                      onCompact={() => void sendAgent(id, '/compact', undefined, t)}
+                    />
+                  )
+                }
+                mode="agent"
+                reviewingPlan={reviewingPlan}
+                planModeLocked={planLocked}
+                threadId={id}
+                projectId={thread.metadata?.project?.id}
+                chatStatus={
+                  view.streaming
+                    ? 'streaming'
+                    : view.starting
+                      ? 'submitted'
+                      : 'ready'
+                }
+                onInputError={(message) => recordPiError(id, message)}
+                onFollowUp={(text, files) =>
+                  void sendAgent(id, text, files, t, 'follow_up')
+                }
+                onStop={() => void agentAction(id, 'abort')}
+                onSubmit={(text, files) => void sendAgent(id, text, files, t)}
+              />
+            )}
+          </div>
+        </AgentWorkspaceLayout>
       </div>
-    </AgentWorkspaceLayout>
     </PlanReviewProvider>
   )
 }

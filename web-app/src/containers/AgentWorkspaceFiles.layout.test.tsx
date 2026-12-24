@@ -94,6 +94,81 @@ it('reveals the selected file on return without loading unrelated directories', 
   ])
 })
 
+it('lists snapshots beside external folders without exposing source paths or folder permissions', async () => {
+  vi.mocked(listAgentWorkspace).mockResolvedValue([])
+  const external = { ...root, name: 'Shared', rootId: 'other', path: '/shared' }
+  const store = useWorkspacePreviewStore.getState()
+  store.enter('draft', [root, external])
+  const file = {
+    name: 'report.md',
+    kind: 'file' as const,
+    inlineContent: 'First version',
+    path: '/private/report.md',
+  }
+  render(
+    withTranslations(
+      <AgentWorkspaceFiles
+        {...props}
+        workspace={{ primaryRoot: root, externalRoots: [external] }}
+        inputs={[
+          { ...file, id: 'one' },
+          { ...file, id: 'repeat' },
+          { ...file, id: 'two', inlineContent: 'Updated version' },
+          {
+            id: 'local',
+            kind: 'file',
+            name: 'local.txt',
+            path: '/private/local.txt',
+          },
+        ]}
+      />
+    )
+  )
+  await act(settle)
+  expect(screen.getByText('Shared')).toBeVisible()
+  expect(
+    screen.getAllByRole('button', { name: 'Folder options' })
+  ).toHaveLength(1)
+  expect(screen.queryByText('local.txt')).toBeNull()
+  const rows = screen.getAllByRole('button', { name: file.name })
+  expect(rows).toHaveLength(2)
+  for (const row of rows) fireEvent.click(row)
+  const { tabs } = useWorkspacePreviewStore.getState()
+  expect(tabs).toMatchObject([
+    { kind: 'attachment', inlineContent: 'First version' },
+    { kind: 'attachment', inlineContent: 'Updated version' },
+  ])
+  for (const tab of tabs) expect(tab).not.toHaveProperty('path')
+  expect(listAgentWorkspace).toHaveBeenCalledTimes(2)
+})
+
+it('keeps both ends of a long filename visible in the tree', async () => {
+  const name = 'launch-readiness-checklist-final-release-v2.md'
+  vi.mocked(listAgentWorkspace).mockResolvedValue([
+    { kind: 'file', name, path: name },
+  ])
+  render(
+    withTranslations(
+      <div style={{ width: 252, height: 600 }}>
+        <AgentWorkspaceFiles
+          {...props}
+          workspace={{ primaryRoot: root, externalRoots: [] }}
+        />
+      </div>
+    )
+  )
+  const row = await screen.findByRole('button', { name })
+  const label = row.querySelector('.workspace-filename')!
+  const start = label.firstElementChild!
+  const end = label.lastElementChild!
+  expect(label.textContent).toBe(name)
+  expect(start.scrollWidth).toBeGreaterThan(start.clientWidth)
+  expect(end.textContent).toMatch(/ease-v2.md$/)
+  expect(end.getBoundingClientRect().right).toBeLessThanOrEqual(
+    row.getBoundingClientRect().right
+  )
+})
+
 it('offers to choose a folder under Project Files before the first send', () => {
   render(
     withTranslations(
@@ -149,8 +224,12 @@ it.each([
     fireEvent.click(file)
     expect(file).toHaveAttribute('aria-current', 'true')
     await settle()
-    const top = () => screen.getByText('External').getBoundingClientRect().top
-    const initialTop = top()
+    const rows = () =>
+      Array.from(
+        container.querySelectorAll('.workspace-tree-row, [data-file-skeleton]'),
+        (row) => row.getBoundingClientRect().top
+      )
+    const initialRows = rows()
     let completeDirectory!: (files: AgentWorkspaceEntry[]) => void
     list.mockImplementation(({ relativePath }) =>
       relativePath
@@ -163,13 +242,13 @@ it.each([
     await screen.findByRole('button', { name: 'Refresh' })
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeDisabled()
     expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(6)
-    expect(top()).toBe(initialTop)
+    expect(rows()).toEqual(initialRows)
     await act(async () =>
       completeDirectory([{ ...child, path: 'src/index.ts', name: 'index.ts' }])
     )
     await screen.findByText('index.ts')
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled()
-    expect(top()).toBe(initialTop)
+    expect(rows()).toEqual(initialRows)
     expect(container.querySelector('[data-slot="skeleton"]')).toBeNull()
   }
 )
@@ -205,6 +284,17 @@ it.each([
     const { container } = render(withTranslations(<Panel />))
     await screen.findByText('README.md')
     expect(screen.getAllByText(folder.name)).toHaveLength(1)
+    const folderRow = screen.getByText(folder.name).closest('button')!
+    expect(
+      folderRow
+        .querySelector('.workspace-tree-chevron')!
+        .getBoundingClientRect().left
+    ).toBeGreaterThan(
+      screen.getByText(folder.name).getBoundingClientRect().right
+    )
+    expect(
+      screen.getByText('Agent · Read and write').getBoundingClientRect().top
+    ).toBeGreaterThanOrEqual(folderRow.getBoundingClientRect().bottom)
     expectOneLine(screen.getByText(folder.name))
     expectNoHorizontalOverflow(container.firstElementChild as HTMLElement)
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))

@@ -1,10 +1,16 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { composerDestination, takeSwitch } from '@/lib/pi/composer-switch'
+import { useAppReducedMotion } from '@/hooks/useAppReducedMotion'
+import {
+  animateSwitch,
+  composerDestination,
+  takeSwitch,
+} from '@/lib/pi/composer-switch'
 import { useNavigate } from '@tanstack/react-router'
 import {
   CalendarDays,
   FolderOpen,
+  Globe,
   Lightbulb,
   MessageCircle,
 } from '@/components/icons/lucide'
@@ -43,14 +49,16 @@ export function StartModeControl({
   // Resume only the task this editor just left. A fresh Chat must never
   // inherit the previous task's working directory or permissions.
   const resume = useRef(false)
+  const reduced = useAppReducedMotion()
   useLayoutEffect(() => {
     const selection = takeSwitch(mode, projectId)
     if (!selection) return
+    if (!reduced && editor.current) animateSwitch(editor.current, selection)
     resume.current = mode === 'chat'
     const { start, end, direction } = selection
     editor.current?.focus({ preventScroll: true })
     editor.current?.setSelectionRange(start, end, direction)
-  }, [editor, mode, projectId])
+  }, [editor, mode, projectId, reduced])
 
   function changeMode(target: ChatMode) {
     if (target === mode || disabled) return
@@ -98,12 +106,14 @@ export function StartModeControl({
 }
 
 export function TaskStartActions({
+  active,
   projectId,
   draftKey,
   editor,
   disabled,
 }: {
   projectId?: string
+  active: boolean
   draftKey: string
   editor: StartProps['editor']
   disabled: boolean
@@ -111,20 +121,30 @@ export function TaskStartActions({
   const { t } = useTranslation()
   const folder = useTaskWorkspaceFolder(projectId)
   const menu = useMenuDialogAction()
+  const topic = t('chat:pi.researchTopic')
   const examples = [
     {
       icon: FolderOpen,
       title: t('chat:pi.summarizeFolder'),
       prompt: t('chat:pi.summaryPrompt'),
+      needsFolder: true,
     },
     {
       icon: CalendarDays,
       title: t('chat:pi.reviewWeek'),
       prompt: t('chat:pi.weeklyPrompt'),
+      needsFolder: true,
+    },
+    {
+      icon: Globe,
+      title: t('chat:pi.research'),
+      prompt: t('chat:pi.researchPrompt', { topic }),
+      needsFolder: false,
+      select: topic,
     },
   ]
 
-  function insert(prompt: string) {
+  function insert({ prompt, needsFolder, select }: (typeof examples)[number]) {
     const drafts = usePrompt.getState()
     const previous = drafts.getDraft(draftKey)
     const lines = previous ? previous.split('\n') : []
@@ -134,13 +154,22 @@ export function TaskStartActions({
       const input = editor.current
       if (!input) return
       input.focus({ preventScroll: true })
-      input.setSelectionRange(input.value.length, input.value.length)
-      if (!folder.path && !folder.secure) folder.select()
+      const start = select ? input.value.lastIndexOf(select) : -1
+      if (select && start >= 0) {
+        input.setSelectionRange(start, start + select.length)
+      } else {
+        input.setSelectionRange(input.value.length, input.value.length)
+      }
+      if (needsFolder && !folder.path && !folder.secure) folder.select()
     })
   }
 
   return (
-    <div className="agent-start-actions flex min-w-0 items-center gap-1">
+    <div
+      inert={!active}
+      aria-hidden={!active}
+      className="agent-start-actions flex min-w-0 items-center gap-1"
+    >
       <TaskFolderButton folder={folder} inline disabled={disabled} />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -161,9 +190,12 @@ export function TaskStartActions({
           align="end"
           onCloseAutoFocus={menu.onCloseAutoFocus}
         >
-          {examples.map(({ icon: Icon, title, prompt }) => (
-            <DropdownMenuItem key={title} onSelect={() => insert(prompt)}>
-              <Icon /> {title}
+          {examples.map((example) => (
+            <DropdownMenuItem
+              key={example.title}
+              onSelect={() => insert(example)}
+            >
+              <example.icon /> {example.title}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>

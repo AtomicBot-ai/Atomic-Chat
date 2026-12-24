@@ -1,5 +1,6 @@
 import { useToolAvailable } from '@/hooks/useToolAvailable'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { toast } from 'sonner'
 import { usePackageSelection, usePiPackages } from './pi-packages'
 import { savedAgentInput } from './agent-input-status'
 import { queuedCapture } from '@/lib/telemetry-queue'
@@ -47,6 +48,7 @@ vi.mock('@tauri-apps/api/core', async (original) => ({
 vi.mock('@/utils/switchModel', () => ({ pendingModelSwitch: pendingSwitch }))
 vi.mock('@/lib/sentry', () => ({ captureHandledError: captureStreamError }))
 vi.mock('@/lib/telemetry-queue', () => ({ queuedCapture: vi.fn() }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() } }))
 vi.mock('@/services/provider-registry', async (original) => {
   const { BASELINE_PROVIDERS } = await import('@/constants/providers')
   return {
@@ -163,6 +165,54 @@ beforeEach(() => {
       ? { entries: [] }
       : { commands: [], thinkingLevel: 'off' }
   )
+})
+
+it('resumes a short task for manual compaction without sending a prompt or losing the draft', async () => {
+  const view = () => usePiStore.getState().threads.task
+  const prompt = (text: string) => sendAgent('task', text, undefined, (key) => key)
+  threads.task.metadata = {
+    agent: { cwd: '/work', sessionFile: 'session' },
+    piContext: { model: served(), tokens: 4890, contextWindow: 32768 },
+  }
+  usePrompt.getState().setDraft('task', 'unfinished')
+  vi.mocked(servedSessionWindow).mockResolvedValue(32768)
+  vi.mocked(callPi).mockImplementation(async (_, command) => {
+    if (command === 'compact') {
+      expect(view().status).toBe('compaction_start')
+      expect(view().pendingPrompt).toBeUndefined()
+      await prompt('/compact')
+      vi.mocked(startPi).mock.calls[0][1]({ type: 'compaction_end', result: {} })
+      return { summary: 'A short summary' }
+    }
+    if (command === 'get_session_stats')
+      return { contextUsage: { tokens: null, contextWindow: 32768 } }
+    return { commands: [], thinkingLevel: 'off' }
+  })
+  await prompt('/compact')
+  expect(startPi).toHaveBeenCalledOnce()
+  expect(startPi).toHaveBeenCalledWith(
+    expect.objectContaining({ sessionFile: 'session', manualCompaction: true }),
+    expect.any(Function)
+  )
+  expect(vi.mocked(callPi).mock.calls.filter(([, type]) => type === 'compact')).toHaveLength(1)
+  expect(vi.mocked(callPi).mock.calls.some(([, type]) => type === 'prompt')).toBe(false)
+  expect(toast.success).toHaveBeenCalledWith('chat:contextCompaction.dividerTitle')
+  expect(view()).toMatchObject({ starting: false, context: { tokens: null } })
+  expect(view().status).toBeUndefined()
+  expect(usePrompt.getState().getDraft('task')).toBe('unfinished')
+  await prompt('continue')
+  expect(vi.mocked(startPi).mock.calls[1][0].manualCompaction).toBe(false)
+})
+
+it('reports when there is no history to compact and releases the task', async () => {
+  vi.mocked(callPi).mockImplementation(async (_, command) => {
+    if (command === 'compact') throw new Error('Already compacted')
+    return { commands: [], thinkingLevel: 'off' }
+  })
+  await sendAgent('task', '/compact', undefined, key => key)
+  expect(toast.info).toHaveBeenCalledWith('chat:contextCompaction.nothing')
+  expect(toast.success).not.toHaveBeenCalled()
+  expect(usePiStore.getState().threads.task).toMatchObject({ starting: false, failures: [] })
 })
 
 it('resumes imported text on the first follow-up without rewriting the transcript', async () => {

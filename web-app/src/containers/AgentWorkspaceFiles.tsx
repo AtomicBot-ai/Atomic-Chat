@@ -3,16 +3,15 @@ import type { ReactNode } from 'react'
 import {
   IconDots,
   IconEye,
-  IconFile,
+  IconFileText,
   IconFolder,
-  IconFolderOpen,
   IconFolderPlus,
   IconPencil,
-  IconPlus,
+  IconPhoto,
   IconRefresh,
   IconTrash,
 } from '@/components/icons/tabler'
-import { ChevronRight, PanelRight } from '@/components/icons/lucide'
+import { ChevronRight, X } from '@/components/icons/lucide'
 import { toast } from 'sonner'
 import {
   listAgentWorkspace,
@@ -23,7 +22,10 @@ import { useAgentMode } from '@/hooks/useAgentMode'
 import { useWorkspacePathHint } from './useWorkspacePathHint'
 import { WorkspaceFilename } from './WorkspacePath'
 import { chooseTaskWorkspace } from '@/lib/agent-workspace-actions'
+import type { ChatResource } from '@/lib/chat-results'
 import {
+  sameAttachment,
+  type WorkspaceAttachmentTab,
   workspaceRootKey,
   useWorkspacePreviewStore,
 } from '@/stores/workspace-preview-store'
@@ -44,6 +46,7 @@ import {
 
 type AgentWorkspaceFilesProps = {
   threadId: string
+  inputs?: ChatResource[]
   workspace: AgentWorkspace
   refreshKey: number
   isGenerating: boolean
@@ -51,7 +54,6 @@ type AgentWorkspaceFilesProps = {
   onAddExternal: () => void
   workspacePicker?: ReactNode
   recovery?: ReactNode
-  tools?: ReactNode
 }
 
 type DirectoryState = {
@@ -81,7 +83,6 @@ type WorkspaceSectionProps = {
     removeLabel: string
     menuLabel: string
   }
-  action?: ReactNode
   children?: ReactNode
 }
 
@@ -109,12 +110,17 @@ function scrollToSelection(row: HTMLButtonElement | null) {
   row?.scrollIntoView?.({ block: 'nearest' })
 }
 
+function treeIndent(depth: number) {
+  return `min(${8 + Math.min(depth - 1, 5) * 16}px, 43%)`
+}
+
 function FileRowSkeleton({ depth }: { depth: number }) {
   return (
     <div
       aria-hidden="true"
+      data-file-skeleton
       className="flex h-8 items-center gap-2 pr-2"
-      style={{ paddingInlineStart: 26 + Math.min(depth, 5) * 19 }}
+      style={{ paddingInlineStart: treeIndent(depth) }}
     >
       <Skeleton className="size-4 shrink-0 motion-reduce:animate-none" />
       <Skeleton className="h-3 w-24 max-w-full motion-reduce:animate-none" />
@@ -130,17 +136,22 @@ function WorkspaceSection({
   renderEntries,
   accessLabel,
   rootActions,
-  action,
   children,
 }: WorkspaceSectionProps) {
   const { t } = useTranslation('chat')
+  const primary = !rootActions && roots.length > 0
   return (
-    <section className="mt-3">
-      <div className="flex min-h-8 items-center justify-between gap-2 pl-2 text-xs font-medium text-muted-foreground">
-        <h3>{title}</h3>
-        {action}
-      </div>
-      {roots.length === 0 && children}
+    <section className={primary ? undefined : 'mt-3'}>
+      <h3
+        className={
+          primary
+            ? 'sr-only'
+            : 'px-2 py-1 text-xs font-medium text-muted-foreground'
+        }
+      >
+        {title}
+      </h3>
+      {children}
       {roots.map((root) => {
         const key = entryKey(root, '')
         const rootExpanded = expanded.has(key)
@@ -163,18 +174,12 @@ function WorkspaceSection({
                 title={root.path}
                 onClick={() => void onToggle(root, '')}
               >
-                <ChevronRight className="workspace-tree-chevron" />
-                {rootExpanded ? (
-                  <IconFolderOpen className="size-4 shrink-0 text-sidebar-foreground/70" />
-                ) : (
-                  <IconFolder className="size-4 shrink-0 text-sidebar-foreground/70" />
+                {!primary && (
+                  <ChevronRight className="workspace-tree-chevron" />
                 )}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{root.name}</span>
-                  <span className="block wrap-anywhere text-xs font-normal text-muted-foreground">
-                    {access}
-                  </span>
-                </span>
+                <IconFolder className="size-4 shrink-0" />
+                <span className="min-w-0 flex-1 truncate">{root.name}</span>
+                {primary && <ChevronRight className="workspace-tree-chevron" />}
               </button>
               {rootActions && (
                 <DropdownMenu>
@@ -216,6 +221,9 @@ function WorkspaceSection({
                 </DropdownMenu>
               )}
             </div>
+            <p className="px-2 py-1.5 text-xs wrap-anywhere text-muted-foreground">
+              {access}
+            </p>
             {rootExpanded && renderEntries(root, '', 1)}
           </div>
         )
@@ -224,8 +232,36 @@ function WorkspaceSection({
   )
 }
 
+// Attachments are snapshots sent with a prompt. Never turn a source path
+// into a workspace root or pass native file handles to the preview.
+function attachmentTabs(inputs: ChatResource[], imageLabel: string) {
+  const tabs: WorkspaceAttachmentTab[] = []
+  for (const { id, name, inlineContent, url, mimeType } of inputs) {
+    const key = `attachment:${id}`
+    let tab: WorkspaceAttachmentTab
+    if (inlineContent !== undefined) {
+      tab = { kind: 'attachment', id: key, name, inlineContent }
+    } else if (
+      url &&
+      /^(data:image\/|blob:)/i.test(url) &&
+      mimeType?.startsWith('image/')
+    ) {
+      tab = {
+        kind: 'attachment',
+        id: key,
+        name: name || imageLabel,
+        url,
+        mimeType,
+      }
+    } else continue
+    if (!tabs.some((item) => sameAttachment(item, tab))) tabs.push(tab)
+  }
+  return tabs
+}
+
 export function AgentWorkspaceFiles({
   threadId,
+  inputs,
   workspace,
   refreshKey,
   isGenerating,
@@ -233,7 +269,6 @@ export function AgentWorkspaceFiles({
   onAddExternal,
   workspacePicker,
   recovery,
-  tools,
 }: AgentWorkspaceFilesProps) {
   const { t } = useTranslation('chat')
   const serviceHub = useServiceHub()
@@ -256,6 +291,10 @@ export function AgentWorkspaceFiles({
       </Button>
     ))
   const openFile = useWorkspacePreviewStore((state) => state.openFile)
+  const attachments = useMemo(
+    () => attachmentTabs(inputs ?? [], t('attachmentPreview.image')),
+    [inputs, t]
+  )
   const activeFile = useWorkspacePreviewStore((state) =>
     state.tabs.find((tab) => tab.id === state.activeTabId)
   )
@@ -445,7 +484,7 @@ export function AgentWorkspaceFiles({
         <div
           role="status"
           className="py-2 pr-3 text-xs text-destructive wrap-anywhere"
-          style={{ paddingInlineStart: 26 + Math.min(depth, 5) * 19 }}
+          style={{ paddingInlineStart: treeIndent(depth) }}
           title={state.error}
         >
           {t('agentWorkspace.directoryUnavailable')}
@@ -496,8 +535,9 @@ export function AgentWorkspaceFiles({
                 entry.kind === 'unknown' && 'text-sidebar-foreground/70'
               )}
               style={{
-                paddingInlineStart: `min(${8 + Math.min(depth, 5) * 19}px, 43%)`,
+                paddingInlineStart: treeIndent(depth),
               }}
+              aria-label={entry.name}
               aria-expanded={isDirectory ? isExpanded : undefined}
               ref={selected ? scrollToSelection : undefined}
               aria-current={selected || undefined}
@@ -516,20 +556,14 @@ export function AgentWorkspaceFiles({
               title={workspacePath(root.path, entry.path)}
             >
               {isDirectory ? (
-                <ChevronRight className="workspace-tree-chevron" />
+                <>
+                  <ChevronRight className="workspace-tree-chevron" />
+                  <IconFolder className="size-4 shrink-0" />
+                </>
               ) : (
-                <span className="workspace-tree-chevron" aria-hidden />
+                <IconFileText className="size-4 shrink-0 text-muted-foreground" />
               )}
-              {isDirectory ? (
-                isExpanded ? (
-                  <IconFolderOpen className="size-4 shrink-0 text-sidebar-foreground/70" />
-                ) : (
-                  <IconFolder className="size-4 shrink-0 text-sidebar-foreground/70" />
-                )
-              ) : (
-                <IconFile className="size-4 shrink-0 text-sidebar-foreground/70" />
-              )}
-              <WorkspaceFilename name={entry.name} />
+              <WorkspaceFilename name={entry.name} middleEllipsis />
             </button>
           )}
           {isExpanded && renderEntries(root, entry.path, depth + 1)}
@@ -546,46 +580,19 @@ export function AgentWorkspaceFiles({
         className="agent-files-pane flex h-full min-w-0 flex-col overflow-hidden text-foreground"
       >
         <header className="flex min-h-12 shrink-0 items-center gap-1 p-2">
-          <h2 className="min-w-0 flex-1 wrap-anywhere pl-2 text-sm font-semibold">
+          <h2 className="min-w-0 flex-1 wrap-anywhere pl-1 text-sm font-medium">
             {t('agentWorkspace.projectFiles')}
           </h2>
-          {roots.length > 0 && (
-            <button
-              type="button"
-              className={cn(
-                'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-sidebar-foreground/70 outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-foreground focus-visible:ring-2 disabled:cursor-default disabled:opacity-50',
-                IS_WINDOWS && 'order-2'
-              )}
-              aria-label={t('common:refresh')}
-              title={t('common:refresh')}
-              disabled={isRefreshing}
-              onClick={() => {
-                setIsRefreshing(true)
-                setRefreshRevision((revision) => revision + 1)
-              }}
-            >
-              <IconRefresh
-                className={cn(
-                  'size-4',
-                  isRefreshing && 'motion-safe:animate-spin'
-                )}
-              />
-            </button>
-          )}
-
-          {tools}
           {onClose && (
             <button
               type="button"
-              className={cn(
-                'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-sidebar-foreground/70 outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-foreground/8 hover:text-sidebar-foreground focus-visible:ring-2',
-                IS_WINDOWS && 'order-1'
-              )}
+              data-close-files
+              className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-foreground/8 focus-visible:ring-2"
               aria-label={t('agentWorkspace.closeFiles')}
               title={t('agentWorkspace.closeFiles')}
               onClick={onClose}
             >
-              <PanelRight className="size-4" />
+              <X className="size-3.5" />
             </button>
           )}
         </header>
@@ -602,56 +609,112 @@ export function AgentWorkspaceFiles({
               onToggle={toggleDirectory}
               renderEntries={renderEntries}
               accessLabel={accessLabel}
-              action={workspace.primaryRoot ? workspacePicker : undefined}
             >
-              <div className="px-2 pt-1">{workspacePicker ?? recovery}</div>
+              {!workspace.primaryRoot && (
+                <div className="px-2 pt-1">{workspacePicker ?? recovery}</div>
+              )}
             </WorkspaceSection>
           )}
-          <WorkspaceSection
-            title={t('agentWorkspace.external')}
-            roots={workspace.externalRoots}
-            expanded={expanded}
-            onToggle={toggleDirectory}
-            renderEntries={renderEntries}
-            accessLabel={accessLabel}
-            rootActions={{
-              disabled: isGenerating,
-              setPermission: (root, canEdit) =>
-                setExternalRootPermission(threadId, root.rootId, canEdit),
-              remove: removeRoot,
-              canEditLabel: t('agentWorkspace.allowEditing'),
-              viewOnlyLabel: t('agentWorkspace.makeViewOnly'),
-              removeLabel: t('agentWorkspace.removeFolder'),
-              menuLabel: t('agentWorkspace.folderOptions'),
-            }}
-            action={
-              workspace.externalRoots.length > 0 && (
-                <button
+          {(attachments.length > 0 ||
+            workspace.externalRoots.length > 0 ||
+            !workspace.primaryRoot) && (
+            <WorkspaceSection
+              title={t('agentWorkspace.external')}
+              roots={workspace.externalRoots}
+              expanded={expanded}
+              onToggle={toggleDirectory}
+              renderEntries={renderEntries}
+              accessLabel={accessLabel}
+              rootActions={{
+                disabled: isGenerating,
+                setPermission: (root, canEdit) =>
+                  setExternalRootPermission(threadId, root.rootId, canEdit),
+                remove: removeRoot,
+                canEditLabel: t('agentWorkspace.allowEditing'),
+                viewOnlyLabel: t('agentWorkspace.makeViewOnly'),
+                removeLabel: t('agentWorkspace.removeFolder'),
+                menuLabel: t('agentWorkspace.folderOptions'),
+              }}
+            >
+              {attachments.map((tab) => {
+                const selected =
+                  activeFile?.kind === 'attachment' &&
+                  sameAttachment(activeFile, tab)
+                const Icon = tab.url ? IconPhoto : IconFileText
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    className="workspace-tree-row w-full"
+                    title={tab.name}
+                    aria-label={tab.name}
+                    aria-description={t('pi.attached')}
+                    aria-current={selected || undefined}
+                    ref={selected ? scrollToSelection : undefined}
+                    onClick={() => {
+                      const preview = useWorkspacePreviewStore.getState()
+                      if (preview.threadId === threadId)
+                        preview.openAttachment(tab)
+                    }}
+                  >
+                    <Icon
+                      className="size-4 shrink-0 text-muted-foreground"
+                      aria-hidden
+                    />
+                    <WorkspaceFilename name={tab.name} middleEllipsis />
+                  </button>
+                )
+              })}
+              {roots.length === 0 && (
+                <Button
                   type="button"
-                  className="flex size-8 items-center justify-center rounded-full text-sidebar-foreground/70 outline-none hover:bg-sidebar-foreground/8 focus-visible:ring-2 focus-visible:ring-ring"
+                  variant="ghost"
+                  size="sm"
+                  className="h-auto min-h-8 max-w-full whitespace-normal text-start"
                   onClick={onAddExternal}
-                  aria-label={t('agentWorkspace.addFolder')}
-                  title={t('agentWorkspace.addFolder')}
                 >
-                  <IconPlus className="size-4" />
-                </button>
-              )
-            }
-          >
-            <div className="px-2 pt-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-auto min-h-8 max-w-full whitespace-normal text-start"
-                onClick={onAddExternal}
-              >
-                <IconFolderPlus className="size-4" aria-hidden />
-                {t('agentWorkspace.addFolder')}
-              </Button>
-            </div>
-          </WorkspaceSection>
+                  <IconFolderPlus className="size-4" aria-hidden />
+                  {t('agentWorkspace.addFolder')}
+                </Button>
+              )}
+            </WorkspaceSection>
+          )}
         </div>
+        {roots.length > 0 && (
+          <footer className="flex shrink-0 items-center gap-1 p-2 text-muted-foreground">
+            {workspace.primaryRoot && workspacePicker}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="ms-auto"
+              onClick={onAddExternal}
+              aria-label={t('agentWorkspace.addFolder')}
+              title={t('agentWorkspace.addFolder')}
+            >
+              <IconFolderPlus className="size-4" aria-hidden />
+            </Button>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t('common:refresh')}
+              title={t('common:refresh')}
+              disabled={isRefreshing}
+              onClick={() => {
+                setIsRefreshing(true)
+                setRefreshRevision((revision) => revision + 1)
+              }}
+            >
+              <IconRefresh
+                className={cn(
+                  'size-4',
+                  isRefreshing && 'motion-safe:animate-spin'
+                )}
+              />
+            </Button>
+          </footer>
+        )}
       </aside>
     </div>
   )

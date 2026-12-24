@@ -10,13 +10,15 @@
  * and closed, Send and the model pill stay on screen and no control overlaps
  * another.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { page, userEvent } from '@vitest/browser/context'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ChatInput from './ChatInput'
 import { AgentWorkspaceLayout } from './AgentWorkspaceLayout'
+import { ArtifactTrigger } from './ArtifactPanel'
 import { useConversationLayout } from '@/stores/conversation-layout-store'
+import { useWorkspacePreviewStore } from '@/stores/workspace-preview-store'
 import { useMessages } from '@/hooks/useMessages'
 import { convertUIMessageToThreadMessage } from '@/lib/messages'
 import { ChatThreadLayout } from '@/components/ChatThreadLayout'
@@ -25,6 +27,8 @@ import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { ChatStart } from '@/components/ConversationHome'
 import { Route as AgentTaskRoute } from '@/routes/agent/$threadId'
 import { historyFromEntries, reducePiEvent } from '@/lib/pi/protocol'
+import { promptWithFiles } from '@/lib/pi/attachments'
+import { useChatAttachments } from '@/hooks/useChatAttachments'
 import { emptyView, usePiStore } from '@/stores/pi-agent-store'
 import { attachPi, callPi } from '@/services/pi-agent/tauri'
 import { useAgentMode } from '@/hooks/useAgentMode'
@@ -404,6 +408,108 @@ describe('Composer actions (Chromium)', () => {
     return thread
   }
 
+  it.each([1024, 1280])(
+    'shows sent attachments in External and reuses the message preview at %i px',
+    async (width) => {
+      await page.viewport(width, 800)
+      setFontSize(width === 1024 ? XL_FONT_SIZE : DEFAULT_FONT_SIZE)
+      setTheme(width === 1024 ? 'dark' : 'light')
+      const id = 'agent-attachments-' + width
+      await renderAgentTask(id)
+      const name = 'AGENTS.md'
+      const inlineContent = 'Saved task input'
+      const file = {
+        name,
+        inlineContent,
+        url: '',
+        type: 'file',
+        mediaType: 'text/plain',
+      }
+      const photo = {
+        type: 'file',
+        name: 'screen.png',
+        mediaType: 'image/png',
+        url: 'data:image/png;base64,AA==',
+      }
+      const files = [file, photo]
+      act(() => {
+        useThreads.setState({ currentThreadId: id })
+        useChatAttachments
+          .getState()
+          .setAttachments(id, [
+            { type: 'document', name, fileType: 'md', inlineContent, size: 16 },
+          ])
+      })
+      await act(settle)
+      const chip = screen.getByRole('button', { name })
+      const icon = chip.querySelector('svg')!
+      expect(icon.getBoundingClientRect().height).toBe(24)
+      expect(chip).toHaveTextContent('MD · 16 B')
+      expectNoHorizontalOverflow(chip)
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Open files sidebar' })
+      )
+      await act(settle)
+      const panel = screen.getByRole('complementary', { name: 'Project Files' })
+      expect(within(panel).queryByRole('button', { name })).toBeNull()
+      act(() => {
+        useChatAttachments.getState().clearAttachments(id)
+        usePiStore.setState({
+          threads: {
+            [id]: {
+              ...emptyView,
+              historyLoaded: true,
+              starting: true,
+              pendingPrompt: { text: 'Review', files },
+            },
+          },
+        })
+      })
+      await act(settle)
+      const external = within(panel).getByText('External').closest('section')!
+      const row = within(external).getByRole('button', { name })
+      expect(
+        within(external).getByRole('button', { name: photo.name })
+      ).toBeVisible()
+      expectNoHorizontalOverflow(panel)
+      fireEvent.click(row)
+      expect(await screen.findByText(inlineContent)).toBeVisible()
+      const messages = historyFromEntries([
+        {
+          type: 'message',
+          id: 'saved',
+          message: {
+            role: 'user',
+            timestamp: 10,
+            content: [
+              { type: 'text', text: promptWithFiles('Review', files) },
+              { type: 'image', data: 'AA==', mimeType: photo.mediaType },
+            ],
+          },
+        },
+      ])
+      act(() =>
+        usePiStore.setState({
+          threads: { [id]: { ...emptyView, historyLoaded: true, messages } },
+        })
+      )
+      await act(settle)
+      expect(
+        within(panel).getByRole('button', { name, current: true })
+      ).toBeVisible()
+      expect(
+        within(panel).getByRole('button', { name: photo.name })
+      ).toBeVisible()
+      fireEvent.click(
+        screen.getByRole('button', { name: /AGENTS\.md.*Attached/i })
+      )
+      expect(screen.getAllByRole('tab', { name })).toHaveLength(1)
+      expect(useAgentMode.getState().workspaces[id].externalRoots).toHaveLength(
+        0
+      )
+    }
+  )
+
   it.each([360, 540, 1024, 1280])(
     'keeps the Agent draft clear of delivery options and Stop at %i px',
     async (width) => {
@@ -505,6 +611,10 @@ describe('Composer actions (Chromium)', () => {
     )
     expect(screen.queryByRole('heading', { name: thread.title })).toBeNull()
     const history = screen.getByRole('log')
+    const files = screen.getByRole('button', { name: 'Open files sidebar' })
+    const header = screen.getByRole('button', { name: thread.title }).closest('[data-page-header]')!
+    expect(files.getBoundingClientRect().top).toBeGreaterThan(header.getBoundingClientRect().bottom)
+    expect(files.getBoundingClientRect().bottom).toBeLessThanOrEqual(history.getBoundingClientRect().top)
     const idleHeight = history.getBoundingClientRect().height
     const editor = screen.getByRole('textbox') as HTMLTextAreaElement
     const row = editor.parentElement!
@@ -1450,6 +1560,7 @@ describe('Open chat and Add menu', () => {
 
 describe('chat tabs and split panes', () => {
   afterEach(() => {
+    useWorkspacePreviewStore.getState().clearViews()
     useConversationLayout.setState({
       ids: [],
       split: null,
@@ -1556,9 +1667,19 @@ describe('chat tabs and split panes', () => {
             <ChatThreadLayout
               threadId="first"
               title="First chat"
+              workspaceProps={{
+                workspace: { externalRoots: [] },
+                resources: {
+                  inputs: [],
+                  results: [
+                    { id: 'one', kind: 'code', name: 'file.js', code: '42' },
+                  ],
+                },
+              }}
               composer={<ChatInput standardLayout threadId="first" />}
             >
               <p>Active pane</p>
+              <ArtifactTrigger code="<h1>Sample</h1>" />
             </ChatThreadLayout>
           </main>
         )
@@ -1576,6 +1697,52 @@ describe('chat tabs and split panes', () => {
       expect(screen.getByText('From the other chat')).toBeVisible()
       const other = screen.getByRole('button', { name: 'A parked draft' })
       const active = document.querySelector<HTMLElement>('.split-active-pane')!
+      const results = screen.getByRole('button', { name: 'Open results' })
+      expect(active).toContainElement(results)
+      const adjacent = other.getBoundingClientRect()
+      const tabs = nav.getBoundingClientRect()
+      await act(async () => {
+        await userEvent.click(results)
+      })
+      await act(settle)
+      const panel = screen.getByRole('complementary', { name: 'Results' })
+      expect(active).toContainElement(panel)
+      expect(results.closest('[inert]')).not.toBeNull()
+      const panelTop = panel.getBoundingClientRect().top
+      expect(panelTop).toBeGreaterThanOrEqual(tabs.bottom)
+      expect(panel.getBoundingClientRect().right).toBeCloseTo(
+        active.getBoundingClientRect().right,
+        0
+      )
+      expect(other.getBoundingClientRect().left).toBe(adjacent.left)
+      expect(nav.getBoundingClientRect().width).toBe(tabs.width)
+      await act(async () => {
+        await userEvent.click(
+          within(panel).getByRole('button', { name: 'Close results' })
+        )
+      })
+      await act(settle)
+      expect(results).toHaveFocus()
+      const source = within(active).getByRole('button', { name: /HTML preview/ })
+      await act(async () => {
+        await userEvent.click(source)
+      })
+      await act(settle)
+      const preview = within(active).getByRole('region', { name: 'Preview' })
+      expect(preview.getBoundingClientRect().top).toBe(panelTop)
+      expect(preview.getBoundingClientRect().width).toBeCloseTo(
+        active.clientWidth,
+        0
+      )
+      expect(other.getBoundingClientRect().left).toBe(adjacent.left)
+      await act(async () => {
+        await userEvent.click(
+          within(preview).getByRole('button', { name: 'Hide preview' })
+        )
+      })
+      await act(settle)
+      expect(source.closest('[inert]')).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Show preview' })).toBeNull()
       expect(other.getBoundingClientRect().left).toBeGreaterThan(
         active.getBoundingClientRect().right
       )

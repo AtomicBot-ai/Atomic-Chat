@@ -7,13 +7,11 @@
    handles overlap the gutter and do not consume any column width. */
 .workspace-file-frame {
   height: 100%;
-  padding-block: 8px;
-  padding-inline-end: 8px;
+  padding-inline-start: 4px;
 }
 .workspace-file-frame > :is(aside, .workspace-preview) {
   border-radius: 16px;
   background: color-mix(in srgb, var(--muted) 32%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 7%, transparent);
 }
 .workspace-preview-slot {
   position: absolute;
@@ -22,9 +20,6 @@
   width: 100%;
   overflow: hidden;
   pointer-events: none;
-}
-.workspace-preview-panel.with-files .workspace-preview-slot {
-  padding-inline-end: 4px;
 }
 .workspace-preview-slot[data-exiting] {
   width: var(--workspace-preview-exit-width, 0px);
@@ -166,4 +161,81 @@
   white-space: nowrap;
   direction: rtl;
   text-align: left;
+}
+
+.workspace-filename-split {
+  display: flex;
+  flex: 1;
+  direction: ltr;
+}
+.workspace-filename-split > :last-child {
+  max-width: 46%;
+  flex-shrink: 0;
+  direction: rtl;
+}
+.agent-files-pane .workspace-tree-chevron {
+  width: 14px;
+  height: 14px;
+  color: currentColor;
+}
+
+.workspace-files-trigger {
+  display: grid;
+  grid-template-columns: 1fr;
+  transform-origin: right center;
+}
+.workspace-files-trigger > div {
+  min-width: 0;
+  overflow: clip;
+}
+.workspace-files-trigger[inert] {
+  grid-template-columns: 0fr;
+  margin-inline-start: -6px;
+  opacity: 0;
+  transform: scale(.94);
+  pointer-events: none;
+}
+.workspace-files-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: max-content;
+  height: 28px;
+  padding-inline: 10px;
+  border-radius: 999px;
+  color: var(--foreground);
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.workspace-files-button:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.thread-files .workspace-files-trigger[inert] {
+  margin-inline-start: 0;
+}
+.thread-files .workspace-files-button:not(:hover) {
+  background: transparent;
+}
+.workspace-files-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-files-trigger:not([data-reduced]) {
+    transition: grid-template-columns 220ms cubic-bezier(.2,.72,.24,1),
+      margin-inline-start 220ms cubic-bezier(.2,.72,.24,1),
+      transform 180ms ease-out, opacity 140ms ease-out;
+  }
+  @starting-style {
+    .workspace-files-trigger:not([data-reduced]) {
+      opacity: 0;
+      transform: scale(.94);
+    }
+  }
+  .workspace-files-button {
+    transition: background-color 140ms ease-out;
+  }
 }

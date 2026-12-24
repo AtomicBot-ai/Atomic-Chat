@@ -1,14 +1,8 @@
-/* Match the desktop type scale inside the page, transcript and Radix portals. */
-:root {
-  --scheduled-type: min(20px, calc(var(--font-size-base, 13px) + 3px));
-}
-
 .scheduled-ui {
-  --font-size-base: var(--scheduled-type);
   --control-height: 34px;
   --control-height-large: 38px;
-  font-family: -apple-system, system-ui, 'Segoe UI', AtomicEmoji, sans-serif;
-  font-size: calc(var(--scheduled-type) * 0.875);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
 }
 
 .scheduled-ui.management-page {

@@ -22,7 +22,6 @@
     "historyUnavailable": "Impossible de charger cette conversation."
   },
   "scheduled": {
-    "scheduleThis": "Planifier cette tâche",
     "reviewSchedule": "Vérifier la planification",
     "confirmSchedule": "Confirmer la planification",
     "createSchedule": "Créer la planification",
@@ -204,6 +203,9 @@
     "summaryPrompt": "Résume ce dossier et mets en évidence les fichiers importants.",
     "reviewWeek": "Examiner les changements de la semaine",
     "weeklyPrompt": "Examine les changements de cette semaine et enregistre un résumé dans weekly-review.md.",
+    "research": "Explorer un sujet",
+    "researchTopic": "l’effet de la semaine de quatre jours sur la productivité",
+    "researchPrompt": "Cherche sur le web trois études récentes sur {{topic}}. Compare leurs conclusions et donne un lien vers chaque étude.",
     "unsupportedDraftFiles": "L’agent accepte les images et les fichiers texte. Retirez les autres pièces jointes ou passez au Chat.",
     "imageOnly": "L’agent accepte les images et les fichiers texte (TXT, Markdown, CSV, TSV, JSON).",
     "splashContext": "Réglez le contexte du modèle Splash sur au moins {{minimum}} jetons, rechargez le modèle et réessayez.",
@@ -551,7 +553,6 @@
   "agentWorkspace": {
     "unavailable": "Dossier inaccessible",
     "hidePreview": "Masquer l’aperçu",
-    "showPreview": "Afficher l’aperçu",
     "readWrite": "Agent · Lecture et écriture",
     "readOnly": "Agent · Lecture seule",
     "private": "Visible uniquement par vous",

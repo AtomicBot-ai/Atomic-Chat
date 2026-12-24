@@ -22,7 +22,6 @@
     "historyUnavailable": "Could not load this conversation."
   },
   "scheduled": {
-    "scheduleThis": "Schedule this task",
     "reviewSchedule": "Review schedule",
     "confirmSchedule": "Confirm schedule",
     "createSchedule": "Create schedule",
@@ -204,6 +203,9 @@
     "summaryPrompt": "Summarize this folder and highlight key files.",
     "reviewWeek": "Review this week’s changes",
     "weeklyPrompt": "Review this week’s changes and save a summary as weekly-review.md.",
+    "research": "Research a topic",
+    "researchTopic": "how a four-day workweek affects productivity",
+    "researchPrompt": "Search the web for three recent studies on {{topic}}. Compare their findings and link to each study.",
     "unsupportedDraftFiles": "Agent accepts images and text files. Remove unsupported attachments or switch to Chat.",
     "imageOnly": "Agent accepts images and text files (TXT, Markdown, CSV, TSV, JSON).",
     "strataContext": "Set the Strata model’s context length to at least {{minimum}} tokens, reload it, and try again.",
@@ -550,7 +552,6 @@
   "agentWorkspace": {
     "unavailable": "Folder unavailable",
     "hidePreview": "Hide preview",
-    "showPreview": "Show preview",
     "readWrite": "Agent · Read and write",
     "readOnly": "Agent · Read only",
     "private": "Only visible to you",

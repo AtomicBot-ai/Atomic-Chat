@@ -19,6 +19,7 @@ import {
 } from '@/test/layout'
 import { seedServiceHub } from '@/test/service-hub'
 import { AgentWorkspaceLayout } from './AgentWorkspaceLayout'
+import HeaderPage from './HeaderPage'
 import { MessageItem } from './MessageItem'
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -44,8 +45,10 @@ function renderWorkspace(files: boolean) {
         />
         <WindowTitlebar section="chat" onSearch={vi.fn()} />
         <SidebarInset>
+          <HeaderPage>Project task</HeaderPage>
           <AgentWorkspaceLayout
             piAgent={files}
+            threadView
             resources={{
               results: [
                 { id: 'demo', kind: 'code', name: 'demo.js', code: '42' },
@@ -57,7 +60,9 @@ function renderWorkspace(files: boolean) {
             onAddExternal={vi.fn()}
             refreshKey={0}
           >
-            <div className="chat-thread flex-1" data-testid="conversation" />
+            <div className="chat-thread flex min-w-0 flex-1 flex-col" data-testid="conversation">
+              <div data-testid="messages" className="min-h-0 flex-1 overflow-y-auto" />
+            </div>
           </AgentWorkspaceLayout>
         </SidebarInset>
       </SidebarProvider>
@@ -66,7 +71,7 @@ function renderWorkspace(files: boolean) {
 }
 
 it.each([true, false])(
-  'keeps the results toggle in the toolbar with files available: %s',
+  'keeps the results toggle below the tabs with files available: %s',
   async (files) => {
     await page.viewport(1280, 800)
     seedServiceHub()
@@ -75,16 +80,12 @@ it.each([true, false])(
     const left = screen.getByRole('button', { name: 'Toggle sidebar' })
     const toggle = screen.getByRole('button', { name: 'Open results' })
     const rect = toggle.getBoundingClientRect()
-    expect(rect.top).toBe(left.getBoundingClientRect().top)
+    const header = screen.getByText('Project task').closest('[data-page-header]')!
+    const bounds = header.getBoundingClientRect()
+    expect(rect.top).toBeGreaterThanOrEqual(bounds.bottom)
     expect(rect.width).toBe(left.getBoundingClientRect().width)
     expect(toggle).not.toHaveAttribute('title')
-    expect(rect.right).toBe(
-      files
-        ? screen
-            .getByRole('button', { name: 'Open files sidebar' })
-            .getBoundingClientRect().left - 6
-        : 1268
-    )
+    expect(left.closest('[data-window-titlebar]')).not.toContainElement(toggle)
     const chat = screen.getByTestId('conversation')
     const before = chat.clientWidth
     const center = chat.getBoundingClientRect().left + before / 2
@@ -97,7 +98,11 @@ it.each([true, false])(
     const size = panel.getBoundingClientRect().width
     expect(size).toBeCloseTo(before * 0.32, 0)
     expect(screen.getByRole('button', { name: 'Close results' })).toBe(toggle)
-    expect(toggle.getBoundingClientRect().right).toBe(rect.right)
+    expect(panel.getBoundingClientRect().top).toBe(bounds.bottom)
+    expect(header.getBoundingClientRect().width).toBe(bounds.width)
+    expect(toggle.getBoundingClientRect().right).toBeLessThanOrEqual(
+      chat.getBoundingClientRect().right
+    )
     act(() => toggle.click())
     expect(panel.getBoundingClientRect().width).toBeCloseTo(size, 0)
     expect(panel.closest('[inert]')).not.toBeNull()
@@ -160,7 +165,7 @@ it.each([
   [1024, 'dark', XL_FONT_SIZE],
   [1024, 'light', DEFAULT_FONT_SIZE],
 ] as const)(
-  'keeps the files toggle in the window toolbar at %i px in %s mode',
+  'exchanges Files for an in-panel close button at %i px in %s mode',
   async (width, theme, fontSize) => {
     await page.viewport(width, 800)
     seedServiceHub()
@@ -171,10 +176,18 @@ it.each([
     const left = screen.getByRole('button', { name: 'Toggle sidebar' })
     const toggle = screen.getByRole('button', { name: 'Open files sidebar' })
     const rect = toggle.getBoundingClientRect()
-    expect(rect.top).toBe(left.getBoundingClientRect().top)
-    expect(rect.right).toBe(width - 12)
-    expect(left.closest('[data-window-titlebar]')).toContainElement(toggle)
+    expect(toggle).toHaveTextContent('Files')
+    expect(rect.width).toBeGreaterThan(54)
     const chat = screen.getByTestId('conversation')
+    const header = screen.getByText('Project task').closest('[data-page-header]')!
+    const bounds = header.getBoundingClientRect()
+    const messages = screen.getByTestId('messages')
+    const messagesTop = messages.getBoundingClientRect().top
+    expect(chat.parentElement).toContainElement(toggle)
+    expect(left.closest('[data-window-titlebar]')).not.toContainElement(toggle)
+    expect(rect.top).toBeCloseTo(header.getBoundingClientRect().bottom + 8, 0)
+    expect(rect.right).toBeCloseTo(chat.getBoundingClientRect().right - 8, 0)
+    expect(rect.bottom).toBeLessThanOrEqual(messagesTop)
     const background = getComputedStyle(chat).backgroundColor
     const workspace = chat.closest('main')!
     expect(getComputedStyle(workspace).backgroundColor).toBe(background)
@@ -183,17 +196,20 @@ it.each([
     })
     expect(getComputedStyle(workspace).backgroundColor).toBe(background)
     await act(settle)
-    expect(screen.getByRole('button', { name: 'Hide files' })).toBe(toggle)
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const files = screen.getByRole('complementary')
+    const close = screen.getByRole('button', { name: 'Hide files' })
+    expect(files).toContainElement(close)
+    expect(files.getBoundingClientRect().top).toBe(bounds.bottom)
+    expect(header.getBoundingClientRect().width).toBe(bounds.width)
+    expect(messages.getBoundingClientRect().top).toBe(messagesTop)
+    expect(toggle.closest('[inert]')).not.toBeNull()
+    expect(toggle.closest('.workspace-files-trigger')!.getBoundingClientRect().width).toBe(0)
+    expect(screen.queryByRole('button', { name: 'Open files sidebar' })).toBeNull()
+    expectVerticallyCentered(close, screen.getByRole('heading', { name: 'Project Files' }))
     await act(async () => {
       await userEvent.click(left)
     })
     await act(settle)
-    expect(toggle.getBoundingClientRect()).toMatchObject({
-      top: rect.top,
-      right: rect.right,
-    })
-    const files = screen.getByRole('complementary')
     expectNoHorizontalOverflow(files)
     for (
       let node = files.parentElement;
@@ -205,10 +221,16 @@ it.each([
       )
     }
     await act(async () => {
-      await userEvent.click(toggle)
+      await userEvent.click(close)
     })
     await act(settle)
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    const restored = screen.getByRole('button', { name: 'Open files sidebar' })
+    expect(restored).toHaveFocus()
+    expect(messages.getBoundingClientRect().top).toBe(messagesTop)
+    expect(restored.getBoundingClientRect()).toMatchObject({
+      top: rect.top,
+      right: rect.right,
+    })
     await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
   }
 )
@@ -311,7 +333,15 @@ it.each([
       const documentBox = preview.getBoundingClientRect()
       const filesBox = files.getBoundingClientRect()
       expectSameHeight([preview, files])
+      const bounds = preview.closest('.workspace-layout')!.getBoundingClientRect()
       expect(documentBox.top).toBe(filesBox.top)
+      expect(documentBox.top).toBe(bounds.top)
+      expect(documentBox.bottom).toBe(bounds.bottom)
+      expect(filesBox.right).toBeCloseTo(bounds.right, 0)
+      for (const panel of [preview, files]) {
+        expect(getComputedStyle(panel).boxShadow).toBe('none')
+        expect(getComputedStyle(panel).borderWidth).toBe('0px')
+      }
       expect(filesBox.left - documentBox.right).toBeCloseTo(4, 0)
       expectVerticallyCentered(
         screen.getByRole('tab', { selected: true }),
@@ -320,10 +350,82 @@ it.each([
       expect(file.getBoundingClientRect().left).toBeGreaterThan(
         heading.getBoundingClientRect().right
       )
+      // Files and the preview release their columns independently.
+      act(() => screen.getByRole('button', { name: 'Hide files' }).click())
+      expect(preview.getBoundingClientRect().left).toBeCloseTo(documentBox.left, 0)
+      await act(settle)
+      const expandedLeft = preview.getBoundingClientRect().left
+      expect(expandedLeft).toBeGreaterThan(documentBox.left)
+      act(() => screen.getByRole('button', { name: 'Open files sidebar' }).click())
+      expect(preview.getBoundingClientRect().left).toBeCloseTo(expandedLeft, 0)
+      await act(settle)
+      expect(preview.getBoundingClientRect().left).toBeCloseTo(documentBox.left, 0)
     }
     expectNoHorizontalOverflow(screen.getByRole('complementary'))
   }
 )
+
+it('offers Files only after the Agent draft becomes a task', async () => {
+  await page.viewport(1280, 800)
+  seedServiceHub()
+  const workspace = {
+    primaryRoot: {
+      rootId: 'draft',
+      path: '/Downloads',
+      name: 'Downloads',
+      canEdit: true,
+    },
+    externalRoots: [],
+  }
+  const layout = (startView: boolean) =>
+    withTranslations(
+      <div style={{ height: 720 }}>
+        <AgentWorkspaceLayout
+          startView={startView}
+          piAgent
+          threadView
+          threadId={startView ? 'start' : 'submitted'}
+          workspace={workspace}
+          onAddExternal={vi.fn()}
+          refreshKey={0}
+        >
+          <div className="flex-1" data-testid="conversation" />
+        </AgentWorkspaceLayout>
+      </div>
+    )
+  const view = render(layout(true))
+  const open = { name: 'Open files sidebar' }
+  await act(settle)
+  const width = screen.getByTestId('conversation').clientWidth
+  expect(screen.queryByRole('button', open)).toBeNull()
+  expect(screen.queryByRole('complementary')).toBeNull()
+
+  view.rerender(layout(false))
+  await act(settle)
+  expect(screen.getByTestId('conversation').clientWidth).toBe(width)
+  act(() => screen.getByRole('button', open).click())
+  await act(settle)
+  expect(screen.getByText('Downloads')).toBeVisible()
+  expect(screen.getByTestId('conversation').clientWidth).toBeLessThan(width)
+  act(() => screen.getByRole('button', { name: 'docs' }).click())
+  await act(settle)
+  expect(screen.getByText('notes.md')).toBeVisible()
+
+  view.rerender(layout(true))
+  await act(settle)
+  expect(screen.queryByRole('button', open)).toBeNull()
+  expect(screen.queryByRole('complementary')).toBeNull()
+  expect(screen.getByTestId('conversation').clientWidth).toBe(width)
+
+  view.rerender(layout(false))
+  await act(settle)
+  expect(screen.getByText('notes.md')).toBeVisible()
+  await act(async () => {
+    await userEvent.keyboard('{Escape}')
+  })
+  await act(settle)
+  expect(screen.getByRole('button', open)).toHaveFocus()
+})
 
 it('returns to the selected nested file without carrying it into another task', async () => {
   await page.viewport(1280, 800)
@@ -333,6 +435,7 @@ it('returns to the selected nested file without carrying it into another task', 
       <div style={{ height: 720 }}>
         <AgentWorkspaceLayout
           piAgent
+          threadView
           threadId={id}
           workspace={{
             primaryRoot: {
@@ -362,11 +465,13 @@ it('returns to the selected nested file without carrying it into another task', 
   expect(await screen.findByRole('heading', heading)).toBeVisible()
   view.rerender(task('research'))
   await act(settle)
+  expect(screen.getByRole('button', { name: 'Open files sidebar' })).toBeVisible()
   expect(screen.queryByRole('tablist')).toBeNull()
   expect(screen.queryByRole('complementary')).toBeNull()
   view.rerender(task('design'))
   await screen.findByRole('heading', heading)
   await act(settle)
+  expect(screen.queryByRole('button', { name: 'Open files sidebar' })).toBeNull()
   expect(
     screen.getByRole('tab', { name: 'notes.md', selected: true })
   ).toBeVisible()
@@ -402,8 +507,10 @@ it.each([
     }
     const { container } = render(
       withTranslations(
-        <div style={{ width, height: 680 }}>
+        <div className="flex flex-col" style={{ width, height: 680 }}>
+          <HeaderPage>Active task</HeaderPage>
           <AgentWorkspaceLayout
+            threadView
             piAgent
             threadId={'adaptive-' + width}
             workspace={workspace}
@@ -435,8 +542,18 @@ it.each([
       screen.getByRole('complementary', { name: 'Project Files' })
     expect(screen.getByText('Agent · Read and write')).toBeVisible()
     expectNoHorizontalOverflow(files())
-    const filesWidth = files().getBoundingClientRect().width
-    if (width <= 620) expect(filesWidth).toBeGreaterThan(width - 20)
+    const header = screen.getByText('Active task').closest('[data-page-header]')!
+    const top = header.getBoundingClientRect().bottom
+    const filesRect = files().getBoundingClientRect()
+    expect(filesRect.top).toBe(top)
+    if (width <= 620) {
+      expect(filesRect.width).toBeCloseTo(width, 0)
+    } else {
+      expect(filesRect.left - chat.getBoundingClientRect().right).toBeCloseTo(4, 0)
+      if (width <= 990) {
+        expect(filesRect.width).toBeCloseTo(Math.min(width * 0.45, 280) - 4, 0)
+      }
+    }
     await click('docs')
     await click('Hide files')
     await click('Open files sidebar')
@@ -457,26 +574,28 @@ it.each([
       'title',
       '/work/docs/notes.md'
     )
-    if (width > 620 && width <= 990) {
-      expect(filesWidth).toBeCloseTo(Math.min(width * 0.45, 280) - 8, 0)
-    }
     await click('Hide preview')
     expect(screen.queryByRole('tab')).toBeNull()
     expect(
       await screen.findByRole('button', { name: 'notes.md', current: true })
     ).toBeVisible()
-    await click('Show preview')
+    expect(screen.queryByRole('button', { name: 'Show preview' })).toBeNull()
+    await click('notes.md')
+    expect(screen.getAllByRole('tab', { name: 'notes.md' })).toHaveLength(1)
     expect(preview()).toBeVisible()
     const host = container.firstElementChild as HTMLElement
     host.style.width = '600px'
     await act(settle)
     expect(preview().clientWidth).toBe(600)
+    expect(preview().getBoundingClientRect().top).toBe(top)
+    expect(header.closest('[inert]')).toBeNull()
     expect(chat.closest('[inert]')).not.toBeNull()
     host.style.width = '1000px'
     await act(settle)
     expect(files().clientWidth).toBeGreaterThan(190)
     expect(preview().clientWidth).toBeCloseTo(420 - 4, 0)
     expectSameHeight([preview(), files()])
+    expect(preview().getBoundingClientRect().top).toBe(top)
     expectVerticallyCentered(
       screen.getByRole('tab', { selected: true }),
       screen.getByRole('heading', { name: 'Project Files' })

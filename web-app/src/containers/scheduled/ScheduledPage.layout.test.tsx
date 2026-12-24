@@ -32,7 +32,7 @@ import { ScheduledPage } from './ScheduledPage'
 import { resolveAgentWorkspaceRoot } from '@/services/agent/tauri'
 import { seedServiceHub } from '@/test/service-hub'
 import { MessageItem } from '../MessageItem'
-import { ScheduleResult } from './ScheduleResult'
+import { TaskEditor } from './TaskEditor'
 import { ScheduleCard } from './ScheduleCard'
 
 vi.mock('@tanstack/react-router', async (load) => ({
@@ -166,7 +166,7 @@ it('keeps the Scheduled indicator until every unread run chat is read', async ()
 })
 
 for (const width of [1024, 1280])
-  for (const size of ['13px', '20px'])
+  for (const size of ['13px', '16px', '20px'])
     for (const theme of ['light', 'dark'] as const) {
       it(
         'keeps task actions visible at ' + width + ' ' + size + ' ' + theme,
@@ -202,7 +202,19 @@ for (const width of [1024, 1280])
           await act(async () => {
             await settle()
           })
-          expectNoHorizontalOverflow(screen.getByRole('main'))
+          const main = screen.getByRole('main')
+          expectNoHorizontalOverflow(main)
+          if (size === '16px') {
+            for (const element of [
+              main,
+              within(main).getByRole('searchbox'),
+              within(main).getByText(draft.title),
+            ]) {
+              expect(getComputedStyle(element).fontSize).toBe('13px')
+            }
+            expect(getComputedStyle(within(main).getByText(draft.prompt)).fontSize)
+              .toBe('12px')
+          }
           const link = screen.getByRole('link', { name: /Scheduled/ })
           expectNoHorizontalOverflow(link)
           for (const text of ['Scheduled', draft.title]) {
@@ -475,7 +487,7 @@ it('fits translated task controls and the time zone menu at Extra Large', async 
   }
 })
 
-it('reviews the executed plan and original report before creating a schedule from Agent', async () => {
+it('reviews the approved plan and only saves the schedule after confirmation', async () => {
   await page.viewport(1024, 720)
   useSchedules.setState({ loaded: true, tasks: [] })
   vi.mocked(schedules)
@@ -483,36 +495,17 @@ it('reviews the executed plan and original report before creating a schedule fro
     .mockResolvedValueOnce({ tasks: [], receipts: {} })
   render(
     withTranslations(
-      <ScheduleResult
-        thread={{ id: 'source', title: 'Review changes', updated: 1 }}
-        messages={[
-          {
-            id: 'request',
-            role: 'user',
-            parts: [{ type: 'text', text: 'Write the report' }],
-          },
-          {
-            id: 'plan',
-            role: 'assistant',
-            metadata: { proposedPlan: true },
-            parts: [{ type: 'text', text: 'First draft' }],
-          },
-          {
-            id: 'go',
-            role: 'user',
-            parts: [{ type: 'text', text: 'Execute plan\n\nEdited steps' }],
-          },
-          {
-            id: 'result',
-            role: 'assistant',
-            metadata: { createdAt: 123 },
-            parts: [{ type: 'text', text: 'Friday report' }],
-          },
-        ]}
+      <TaskEditor
+        initial={{
+          ...draft,
+          prompt: 'Write the report',
+          approvedPlan: 'Edited steps',
+          auto: false,
+        }}
+        close={vi.fn()}
       />
     )
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Schedule this task' }))
   const editor = await screen.findByRole('dialog')
   await settle(editor)
   expect(
@@ -523,7 +516,6 @@ it('reviews the executed plan and original report before creating a schedule fro
   )
   const review = await screen.findByRole('dialog', { name: 'Confirm schedule' })
   expect(review).toHaveTextContent('Edited steps')
-  expect(review).not.toHaveTextContent('First draft')
   expect(schedules).not.toHaveBeenCalled()
   fireEvent.click(within(review).getByRole('button', { name: 'Back to edit' }))
   const prompt = await screen.findByRole('textbox', {
@@ -550,11 +542,6 @@ it('reviews the executed plan and original report before creating a schedule fro
         approvedPlan: 'Edited steps',
         auto: false,
       }),
-      initialReport: {
-        threadId: 'source',
-        completed: 123,
-        report: { text: 'Friday report', files: [] },
-      },
     })
   )
 })

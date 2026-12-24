@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-638 records, 2026-05-19 → 2026-12-24.
+642 records, 2026-05-19 → 2026-12-24.
 
 ---
 
@@ -113,8 +113,11 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-02** — [Add a `/v1/responses` translation shim to the local proxy so Codex CLI works on llama.cpp models](2026-06-02-add-a-v1-responses-translation-shim-to-the-local-proxy-so-codex.md)
 - **2026-06-01** — [Add a "Launch" page to install + configure external coding agents / assistants against the local OpenAI-compatible API](2026-06-01-add-a-launch-page-to-install-configure-external-coding-agents.md)
 
-## Agent mode — autonomous loop, tools, skills, workspace (78)
+## Agent mode — autonomous loop, tools, skills, workspace (81)
 
+- **2026-12-24** — [Separate Skills, Connectors and Packages in the composer](2026-12-24-composer-tools-sections.md)
+- **2026-12-24** — [Place Files in the active conversation](2026-12-24-thread-files-control.md)
+- **2026-12-24** — [Allow manual compaction of short Agent tasks](2026-12-24-manual-agent-compaction.md)
 - **2026-12-24** — [Keep Agent plan revisions separate from Pi history](2026-12-24-review-agent-documents.md)
 - **2026-12-24** — [Scope tool and skill choices to the Agent task](2026-12-24-task-tools-and-skills.md)
 - **2026-12-24** — [Keep Project Files and preview state with the task](2026-12-24-project-files-and-preview.md)
@@ -476,8 +479,9 @@ decision is reversed, add a new one that says which record it supersedes.
 ## UI / UX (2)
 - **2026-10-20** — [Show hosted providers on Cloud and the user's own servers on Custom Endpoint](2026-10-20-show-hosted-providers-on-cloud-and-own-servers-on-custom-endpoint.md)
 - **2026-10-20** — [List everything downloaded on a Downloads page](2026-10-20-list-everything-downloaded-on-a-downloads-page.md)
-## UI / UX (145)
+## UI / UX (146)
 
+- **2026-12-24** — [Preserve motion across the Chat and Agent start routes](2026-12-24-start-composer-motion.md)
 - **2026-12-24** — [Keep desktop window preferences in the main session](2026-12-24-desktop-window-preferences.md)
 - **2026-12-24** — [Share a draft between Chat and Agent before the first send](2026-12-24-share-start-draft.md)
 - **2026-12-21** — [Keep project browsing separate from agent access](2026-12-21-project-folder-browser.md)

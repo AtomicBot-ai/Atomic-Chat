@@ -89,7 +89,25 @@ async fn completion(request: Request<Body>) -> Result<Response<Body>, Infallible
             assert_eq!(names, ["ask_user", "read", "find", "grep", "ls"].into());
         }
     }
-    let (delta, reason) = if planning
+    let (delta, reason) = if chat["model"] == "summary-fixture" {
+        let content = &last_message["content"];
+        let text = match content.as_str().or_else(|| content[0]["text"].as_str()) {
+            Some("First fixture request") => "First fixture reply",
+            Some("Latest fixture request") => "Latest fixture reply",
+            Some("Continue fixture") => {
+                let context = messages[..messages.len() - 1]
+                    .iter()
+                    .map(|message| message["content"].to_string())
+                    .collect::<String>();
+                assert!(context.contains("Saved fixture summary"));
+                assert!(context.contains("Latest fixture reply"));
+                assert!(!context.contains("First fixture request"));
+                "Resumed fixture"
+            }
+            _ => "Saved fixture summary",
+        };
+        (json!({"role":"assistant","content":text}), "stop")
+    } else if planning
         && !finished
         && last_message["content"]
             .to_string()
@@ -152,6 +170,96 @@ async fn next(events: &mut UnboundedReceiver<Value>, kind: &str) -> Value {
     })
     .await
     .expect("expected RPC event")
+}
+
+#[tokio::test]
+#[ignore = "requires the bundled Pi distribution and a loopback fixture server"]
+async fn shipped_pi_compacts_a_short_task_and_resumes_with_the_summary() {
+    let scratch = tempfile::tempdir().unwrap();
+    let dir = profile_dir(scratch.path(), "fixture").unwrap();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = Server::from_tcp(listener)
+        .unwrap()
+        .serve(make_service_fn(|_| async {
+            Ok::<_, Infallible>(service_fn(completion))
+        }));
+    let http = tokio::spawn(server);
+    let binary = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("resources/pi")
+        .join(if cfg!(windows) { "pi.exe" } else { "pi" });
+    let mut req: StartRequest = serde_json::from_value(json!({
+        "threadId":"fixture","cwd":scratch.path(),"model":"summary-fixture",
+        "baseUrl":format!("http://{address}/custom"),"localModel":true,
+        "apiKey":"fixture","contextWindow":32768
+    }))
+    .unwrap();
+    let timeout = Duration::from_secs(10);
+    let (sink, mut events) = channel();
+    let session = process::launch(binary.clone(), dir.clone(), req.clone(), sink, None)
+        .await
+        .unwrap();
+    for message in ["First fixture request", "Latest fixture request"] {
+        session
+            .call(json!({"type":"prompt","message":message}), timeout)
+            .await
+            .unwrap();
+        next(&mut events, "agent_settled").await;
+    }
+    req.session_file = Some(
+        session.info.lock().unwrap()["sessionFile"]
+            .as_str()
+            .unwrap()
+            .into(),
+    );
+    session.stop().await;
+
+    req.manual_compaction = true;
+    let (sink, _events) = channel();
+    let manual = process::launch(binary.clone(), dir.clone(), req.clone(), sink, None)
+        .await
+        .unwrap();
+    let result = manual
+        .call(json!({"type":"compact"}), timeout)
+        .await
+        .unwrap();
+    assert!(result["tokensBefore"].as_u64().unwrap() < 20_000);
+    assert!(result["summary"]
+        .as_str()
+        .unwrap()
+        .contains("Saved fixture summary"));
+    manual.stop().await;
+
+    req.manual_compaction = false;
+    let (sink, mut events) = channel();
+    let resumed = process::launch(binary, dir, req, sink, None).await.unwrap();
+    resumed
+        .call(
+            json!({"type":"prompt","message":"Continue fixture"}),
+            timeout,
+        )
+        .await
+        .unwrap();
+    next(&mut events, "agent_settled").await;
+    let entries = resumed
+        .call(json!({"type":"get_entries"}), timeout)
+        .await
+        .unwrap();
+    let transcript = entries["entries"].as_array().unwrap();
+    assert!(transcript.iter().any(|e| e["type"] == "compaction"));
+    let reply = transcript
+        .iter()
+        .rev()
+        .find(|e| e["message"]["role"] == "assistant")
+        .unwrap();
+    assert!(
+        reply["message"]["content"]
+            .to_string()
+            .contains("Resumed fixture"),
+        "{reply}"
+    );
+    resumed.stop().await;
+    http.abort();
 }
 
 #[tokio::test]

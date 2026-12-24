@@ -1,5 +1,5 @@
 import type { UIMessage } from 'ai'
-import { piMessageTimestamp, proposedPlan } from '@/lib/pi/protocol'
+import { proposedPlan } from '@/lib/pi/protocol'
 import { agentTextExtensions } from '@/lib/pi/attachments'
 import { completedFileOperation } from '@/lib/pi/file-results'
 import type { Report } from './store'
@@ -46,32 +46,5 @@ export function captureReport(messages: UIMessage[]): Report | undefined {
   return {
     text,
     files: Array.from(files, ([name, content]) => ({ name, content })),
-  }
-}
-
-export function scheduleSource(messages: UIMessage[], executeLabels: string[]) {
-  const index = messages.findLastIndex((message) => message.role === 'user')
-  if (index < 0) return
-  const report = captureReport(messages)
-  if (!report) return
-  const instruction = visibleText(messages[index])
-  // Use the submitted revision, including edits made in the plan preview.
-  const [label, ...body] = instruction.split('\n\n')
-  const approvedPlan =
-    proposedPlan(messages[index - 1]) && executeLabels.includes(label)
-      ? body.join('\n\n').trim() || undefined
-      : undefined
-  const prompt = approvedPlan
-    ? visibleText(
-        messages.slice(0, index - 1).findLast((m) => m.role === 'user')
-      )
-    : instruction
-  if (!prompt) return
-  const at = piMessageTimestamp(messages.at(-1)!)
-  return {
-    prompt,
-    approvedPlan,
-    report,
-    completed: Number.isFinite(at) ? at : Date.now(),
   }
 }

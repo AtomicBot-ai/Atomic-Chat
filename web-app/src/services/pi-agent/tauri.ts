@@ -7,6 +7,7 @@ export type PiStart = {
   threadId: string
   packageIds?: string[]
   planMode?: boolean
+  manualCompaction?: boolean
   scheduled?: boolean
   disableSkills?: boolean
   mutedSkills?: string[]
@@ -41,7 +42,12 @@ export const callPi = <T = unknown>(
   threadId: string,
   type: string,
   fields: Record<string, unknown> = {}
-) => invoke<T>('pi_agent_call', { threadId, command: { ...fields, type } })
+) => invoke<T>('pi_agent_call', {
+  threadId,
+  command: { ...fields, type },
+  // Unlike prompt acknowledgement, compact waits for model generation.
+  ...(type === 'compact' && { timeoutMs: 600_000 }),
+})
 export const replyPi = (
   threadId: string,
   id: string,

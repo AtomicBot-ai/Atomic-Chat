@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { forwardRef, useImperativeHandle, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { seedServiceHub } from '@/test/service-hub'
+import { ArtifactTrigger } from './ArtifactPanel'
 import { PlanCard } from './PlanCard'
 import { AssistantSettingsButton } from './chatInput/AssistantSettingsButton'
 import { AgentWorkspaceLayout } from './AgentWorkspaceLayout'
@@ -435,28 +436,31 @@ describe('AgentWorkspaceLayout', () => {
     ).toBeInTheDocument()
   })
 
-  it('projects an opened HTML artifact into the shared preview tabs', async () => {
+  it('reopens a hidden HTML preview from the message without a toolbar shortcut', async () => {
     render(
       <AgentWorkspaceLayout
-        piAgent
+        threadView
         threadId="thread"
         workspace={agentWorkspace}
-        onAddExternal={onAddExternal}
         refreshKey={0}
       >
-        <div>Chat</div>
+        <ArtifactTrigger code="<h1>Artifact</h1>" />
       </AgentWorkspaceLayout>
     )
-
-    act(() => {
-      useArtifactStore.getState().open('source', '<h1>Artifact</h1>')
-    })
-
-    await waitFor(() => {
-      expect(useWorkspacePreviewStore.getState().tabs).toEqual([
-        { id: 'artifact', kind: 'artifact', name: 'HTML' },
-      ])
-    })
+    const trigger = screen.getByRole('button', { name: /HTML preview/ })
+    fireEvent.click(trigger)
+    await screen.findByRole('tab', { name: 'HTML' })
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat:agentWorkspace.hidePreview' })
+    )
+    expect(trigger).toHaveTextContent('Click to open the live preview')
+    expect(screen.queryByRole('button', { name: 'chat:agentWorkspace.showPreview' })).toBeNull()
+    fireEvent.click(trigger)
+    expect(trigger).toHaveTextContent('Showing in panel')
+    expect(useWorkspacePreviewStore.getState().tabs).toEqual([
+      { id: 'artifact', kind: 'artifact', name: 'HTML' },
+    ])
+    expect(useWorkspacePreviewStore.getState().preview).toBe('front')
   })
 
   it('holds the preview until generation finishes', async () => {

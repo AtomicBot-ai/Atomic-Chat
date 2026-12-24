@@ -175,6 +175,8 @@ describe('composer model settings popover geometry', () => {
     expect(trigger.querySelector('img,div')).toBeNull()
     const status = screen.getByTestId('active-model-indicator')
     expect(status).toHaveAttribute('data-status', 'ready')
+    const name = trigger.querySelector('span')!.getBoundingClientRect()
+    expect(name.left - status.getBoundingClientRect().right).toBeCloseTo(6, 0)
     expect(status.querySelector('span')!.getBoundingClientRect().width).toBe(6)
     expectNoHorizontalOverflow(screen.getByTestId('model-picker-pill-shell'))
   })

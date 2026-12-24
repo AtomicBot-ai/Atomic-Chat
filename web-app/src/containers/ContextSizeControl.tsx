@@ -193,9 +193,11 @@ function CompactHistoryRow({ messages }: { messages: ThreadMessage[] }) {
 
 function CompactContextRow({
   disabled,
+  hint,
   onCompact,
 }: {
   disabled: boolean
+  hint?: string
   onCompact: () => void
 }) {
   const { t } = useTranslation()
@@ -205,7 +207,7 @@ function CompactContextRow({
       data-testid="context-compact-row"
     >
       <p className="min-w-0 text-sm leading-snug text-muted-foreground">
-        {t('chat:contextCompaction.compactHint')}
+        {hint ?? t('chat:contextCompaction.compactHint')}
       </p>
       <Button
         type="button"
@@ -530,16 +532,26 @@ export function AgentContextSizeControl({
   tokens,
   capacity,
   busy,
+  compacting = false,
   onCompact,
 }: {
   tokens: number | null
   capacity: number
   busy: boolean
+  compacting?: boolean
   onCompact: () => void
 }) {
   const { t } = useTranslation()
   const percentage = (100 * (tokens ?? 0)) / capacity
-  // The pinned pi profile retains the latest 20,000 tokens when compacting (pi 1.6).
+  const hint = compacting
+    ? t('chat:pi.compaction_start')
+    : busy
+      ? t('chat:pi.cloneWait')
+      : tokens === null
+        ? t('chat:pi.usagePending')
+        : tokens === 0
+          ? t('chat:contextCompaction.nothing')
+          : undefined
   return (
     <ContextUsagePopover
       percentage={percentage}
@@ -548,13 +560,9 @@ export function AgentContextSizeControl({
       capacityLabel={formatTokenCount(capacity)}
       showGauge={tokens !== null}
     >
-      {tokens === null && (
-        <p className="text-sm text-muted-foreground">
-          {t('chat:pi.usagePending')}
-        </p>
-      )}
       <CompactContextRow
-        disabled={busy || tokens === null || tokens <= 20_000}
+        disabled={busy || compacting || tokens === null || tokens <= 0}
+        hint={hint}
         onCompact={onCompact}
       />
     </ContextUsagePopover>

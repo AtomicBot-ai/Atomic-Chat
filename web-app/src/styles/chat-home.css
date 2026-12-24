@@ -38,14 +38,16 @@
 [data-home-start] .home-introduction-mark {
   align-self: flex-start;
 }
-[data-home-start] .chat-introduction h1 {
+.chat-introduction h1 {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+}
+[data-home-start] .chat-introduction h1 {
   font-weight: 400;
   line-height: 1.16;
 }
 
-/* Both titles occupy one line. Only the active one is announced or selectable. */
+/* Both titles share one grid cell. Only the active one is announced or selectable. */
 .home-title-line {
   grid-area: 1 / 1;
   overflow: hidden;
@@ -275,7 +277,7 @@
   margin-inline-start: 8px;
 }
 .home-model .composer-model-status + button {
-  padding-inline-start: 2px;
+  padding-inline-start: 6px;
 }
 .home-model[data-compact='true'] .composer-model-status {
   margin-inline-start: 4px;
@@ -315,6 +317,7 @@
 }
 [data-composer-variant='compact'] [data-start-field] .home-actions {
   position: static;
+  min-height: 40px;
   padding: 4px 8px;
 }
 .home-field[data-start-field] .home-prompt {
@@ -331,8 +334,12 @@
 }
 [data-start-field] .home-actions {
   --control-height: 28px;
+  min-height: 32px;
   inset: auto 0 8px 8px;
   padding-right: 8px;
+}
+[data-start-field] .home-actions > div:first-child {
+  height: 32px;
 }
 [data-start-field] .home-actions button[data-variant='ghost']:not(:hover, :active, [data-state='open'], [aria-pressed='true']) {
   background: transparent;
@@ -373,88 +380,24 @@ textarea[data-mode-placeholder]:not(:placeholder-shown) + .home-placeholder {
   .home-placeholder { display: none; }
 }
 
-/* Only the labels change. Both controls share a fixed puzzle position. */
-.home-tool-switch {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  flex: none;
-}
-.home-tool-switch > div {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  grid-area: 1 / 1;
-}
-.home-tool-switch > [inert] {
-  visibility: hidden;
-  pointer-events: none;
-}
-.home-tool-switch[data-shared-icon] > [inert] > button > svg {
-  visibility: hidden;
-}
-.home-placeholder > [data-inactive],
-.home-tool-switch > [inert] :is(.composer-chip, button:not(.composer-chip) > span),
-.home-tool-switch:not([data-shared-icon]) > [inert] > button > svg {
+.home-placeholder > [data-inactive] {
   opacity: 0;
 }
 
-/* Keep the outgoing and incoming lines apart. Their matched opacity curves
-   reverse together, even when the user changes direction mid-transition. */
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-reduce-motion]) {
-    [data-home-start] {
-      --mode-slide: 340ms cubic-bezier(.29, .04, .32, 1);
-      --mode-fade: 290ms;
-      --mode-offset: -70%;
-    }
-    .home-mode-control {
-      --segment-slide: 290ms cubic-bezier(.28, .38, .26, 1);
-    }
-    .agent-start-actions {
-      transition: opacity 245ms ease-out, transform var(--mode-slide);
-    }
-    .agent-start-actions[inert] {
-      transform: translateX(-3px);
-      transition: opacity 200ms ease-out, transform 245ms ease-out, visibility 0s 200ms;
-    }
-    [data-home-start] .chat-introduction h1,
-    .home-placeholder {
-      overflow: visible;
-      clip-path: inset(-.22lh 0);
-    }
-    .home-tool-switch {
-      --mode-offset: -18px;
-      clip-path: inset(-5px);
-    }
-    .home-title-line:last-child,
-    .home-placeholder > span:last-child,
-    .home-tool-switch > div:last-child {
-      --mode-direction: -1;
-    }
-    .home-title-line,
-    .home-placeholder > span,
-    .home-tool-switch .composer-chip,
-    .home-tool-switch button:not(.composer-chip) > span,
-    .home-tool-switch:not([data-shared-icon]) > div > button > svg {
-      transition:
-        transform var(--mode-slide),
-        opacity var(--mode-fade) cubic-bezier(.40, .02, .32, 1),
-        visibility 0s var(--hide-after, 0s);
-    }
-    .home-title-line[aria-hidden='true'] {
-      --hide-after: var(--mode-fade);
-    }
-    .home-tool-switch > [inert] {
-      transition: visibility 0s var(--mode-fade);
-    }
-    .home-title-line[aria-hidden='true'],
-    .home-placeholder > [data-inactive],
-    .home-tool-switch > [inert] :is(.composer-chip, button:not(.composer-chip) > span),
-    .home-tool-switch:not([data-shared-icon]) > [inert] > button > svg {
-      transform: translateY(calc(var(--mode-direction, 1) * var(--mode-offset)));
-    }
-  }
+/* These are the resting positions for the route-to-route animation. */
+.home-title-line[aria-hidden='true'],
+.home-placeholder > [data-inactive] {
+  transform: translateY(-70%);
+}
+.home-title-line[aria-hidden='true']:last-child,
+.home-placeholder > [data-inactive]:last-child {
+  transform: translateY(70%);
+}
+.agent-start-actions[inert] {
+  transform: translateX(-6px);
+}
+.previous-tool-count::before {
+  content: attr(data-count);
 }
 
 .home-mode-control {

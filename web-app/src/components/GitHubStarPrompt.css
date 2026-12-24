@@ -1,0 +1,78 @@
+/* A small star chart along the card's edge. The orbits are clipped to the chart. */
+.github-star-art {
+  position: relative;
+  isolation: isolate;
+  align-self: stretch;
+  width: 23%;
+  flex: none;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 22% 15%, #fcdfab 0 1px, transparent 1.6px),
+    radial-gradient(circle at 78% 79%, #b4dcc7 0 1.5px, transparent 2px),
+    radial-gradient(circle at 28% 87%, #e1eed9 0 1px, transparent 1.6px),
+    radial-gradient(circle, #c0e0cb45 0 0.6px, transparent 1px) 2px 3px / 11px
+      11px,
+    linear-gradient(152deg, #16322c, #305747 66%, #1a3b33);
+}
+.github-star-orbit,
+.github-star-orbit::before,
+.github-star-orbit::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 132%;
+  height: 45px;
+  border: 1px solid #c5e4bd70;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(-36deg);
+}
+.github-star-orbit::before,
+.github-star-orbit::after {
+  content: '';
+  width: 100%;
+  transform: translate(-50%, -50%) rotate(67deg);
+}
+.github-star-orbit::after {
+  transform: translate(-50%, -50%) rotate(121deg);
+  border-color: #b6dcb347;
+}
+.github-star-gem {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 65%;
+  max-width: 56px;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(-13deg);
+  filter: drop-shadow(0 3px 1px #132f29) drop-shadow(0 0 9px #edc66d44);
+}
+.github-star-gem::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    50% 0,
+    62% 34%,
+    99% 36%,
+    70% 59%,
+    80% 95%,
+    50% 74%,
+    20% 95%,
+    30% 59%,
+    1% 36%,
+    38% 34%
+  );
+  background: conic-gradient(
+    from 0deg at 50% 52%,
+    #ffeda3 0 36deg,
+    #e9af4c 36deg 72deg,
+    #ffdb79 72deg 108deg,
+    #be833c 108deg 144deg,
+    #f8c46a 144deg 180deg,
+    #dead58 180deg 216deg,
+    #ffe08d 216deg 252deg,
+    #f0bf67 252deg 288deg,
+    #fff2ae 288deg 324deg,
+    #ffe799 324deg
+  );
+}

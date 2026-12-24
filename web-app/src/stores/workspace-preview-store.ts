@@ -23,13 +23,24 @@ export type WorkspacePlanPreviewTab = {
   markdown: string
 }
 
-type WorkspaceAttachmentTab = {
+export type WorkspaceAttachmentTab = {
   id: string
   kind: 'attachment'
   name: string
   inlineContent?: string
   url?: string
   mimeType?: string
+}
+
+// The pending prompt, saved message and Files can have different IDs for
+// the same snapshot. A later upload with changed contents is a new version.
+export function sameAttachment(
+  a: WorkspaceAttachmentTab,
+  b: WorkspaceAttachmentTab
+) {
+  return (
+    a.name === b.name && a.inlineContent === b.inlineContent && a.url === b.url
+  )
 }
 
 export type WorkspacePreviewTab =
@@ -256,11 +267,17 @@ export const useWorkspacePreviewStore = create<WorkspacePreviewState>()(
       })
     },
     openAttachment: (tab) =>
-      set((state) => ({
-        tabs: [...state.tabs.filter((item) => item.id !== tab.id), tab],
-        activeTabId: tab.id,
-        preview: 'front',
-      })),
+      set((state) => {
+        const existing = state.tabs.find(
+          (item) => item.kind === 'attachment' && sameAttachment(item, tab)
+        )
+        if (existing) return { activeTabId: existing.id, preview: 'front' }
+        return {
+          tabs: [...state.tabs.filter((item) => item.id !== tab.id), tab],
+          activeTabId: tab.id,
+          preview: 'front',
+        }
+      }),
     openPlan: (plan) =>
       set((state) => ({
         tabs: [...state.tabs.filter((tab) => tab.kind !== 'plan'), plan],
