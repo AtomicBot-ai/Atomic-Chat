@@ -64,38 +64,32 @@ pub struct SubscriptionModel {
 
 #[cfg(test)]
 fn normalize_model(item: &Value) -> Option<SubscriptionModel> {
-    let slug = item.get("slug").and_then(|v| v.as_str())?;
-    if slug.is_empty() || slug.len() > 128 {
+    let slug = item.get("slug")?.as_str()?;
+    if !(1..=128).contains(&slug.len()) {
         return None;
     }
-    let display_name = item
-        .get("display_name")
-        .and_then(|v| v.as_str())
-        .filter(|v| !v.is_empty())
+
+    let label = item["display_name"]
+        .as_str()
+        .filter(|s| !s.is_empty())
         .unwrap_or(slug);
+    let levels = item["supported_reasoning_levels"].as_array();
+    let reasoning_efforts = levels
+        .into_iter()
+        .flatten()
+        .filter_map(|level| level["effort"].as_str())
+        .map(str::to_owned)
+        .collect();
+
     Some(SubscriptionModel {
-        id: slug.to_string(),
-        display_name: display_name.to_string(),
-        // `as_u64` already rejects a JSON `true`, which would otherwise be
-        // reported to the picker as a context length of its own.
-        context_length: item.get("context_window").and_then(|v| v.as_u64()),
-        vision: item
-            .get("input_modalities")
-            .and_then(|v| v.as_array())
-            .map(|m| m.iter().any(|x| x.as_str() == Some("image")))
-            .unwrap_or(false),
-        reasoning_efforts: item
-            .get("supported_reasoning_levels")
-            .and_then(|v| v.as_array())
-            .map(|levels| {
-                levels
-                    .iter()
-                    .filter_map(|l| l.get("effort").and_then(|e| e.as_str()))
-                    .map(str::to_string)
-                    .collect()
-            })
-            .unwrap_or_default(),
-        listed: item.get("visibility").and_then(|v| v.as_str()) == Some("list"),
+        id: slug.to_owned(),
+        display_name: label.to_owned(),
+        context_length: item["context_window"].as_u64(),
+        vision: item["input_modalities"]
+            .as_array()
+            .is_some_and(|inputs| inputs.iter().any(|entry| entry == "image")),
+        reasoning_efforts,
+        listed: item["visibility"] == "list",
     })
 }
 
@@ -316,6 +310,26 @@ pub fn client() -> Result<Client, String> {
         .timeout(REQUEST_TIMEOUT)
         .build()
         .map_err(|e| format!("cannot build the ChatGPT HTTP client: {e}"))
+}
+
+#[test]
+fn subscription_model_checks_byte_length_and_optional_fields() {
+    let slug = "🎯".repeat(32);
+    assert!(normalize_model(&serde_json::json!({"slug": format!("{slug}x")})).is_none());
+    let model = normalize_model(&serde_json::json!({
+        "slug": slug,
+        "display_name": false,
+        "input_modalities": "image",
+        "context_window": 2.5,
+        "supported_reasoning_levels": [null, 1, {"effort":"low"}, {"effort":true}]
+    }))
+    .unwrap();
+    assert_eq!(model.id, slug);
+    assert_eq!(model.display_name, slug);
+    assert_eq!(model.context_length, None);
+    assert!(!model.vision);
+    assert!(!model.listed);
+    assert_eq!(model.reasoning_efforts, ["low"]);
 }
 
 #[cfg(test)]
