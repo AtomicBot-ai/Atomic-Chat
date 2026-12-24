@@ -26,6 +26,7 @@
     "resume": "Reprendre le téléchargement"
   },
   "model": {
+    "flashNext": "Exécutez un modèle de plus de 100 milliards de paramètres sur votre PC.",
     "hardwareModels": "Recommandés pour votre accélérateur",
     "title": "Choisissez un modèle",
     "onDevice": "Sur cet appareil",

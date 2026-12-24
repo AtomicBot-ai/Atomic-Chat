@@ -30,6 +30,8 @@ import {
   discoverHardwareModels,
   matchesHardwareWeight,
 } from '../hardware-models'
+import { describeHardware } from '@/lib/hardware-tier'
+import { flashNextProfiles } from '../flash-next'
 import { prepareHardwareModel } from '../install-hardware-model'
 
 vi.mock('@/services/engine-builds/core')
@@ -238,5 +240,113 @@ describe('hardware-specific first run', () => {
       'environment-not-ready'
     )
     expect(installFastFlowLm).not.toHaveBeenCalled()
+  })
+})
+
+describe('Simple CUDA Flash Next recommendation', () => {
+  const rows = strataCatalogRows(atomicModelCatalogBaseline())
+  const GiB = 1024 ** 3
+  const offer = (
+    gpu: number,
+    ram: number,
+    disk = 200,
+    backend = 'windows-x64-cuda13'
+  ) => {
+    vi.mocked(engineBuildCatalog).mockResolvedValue({
+      host_backend_id: backend,
+      host_download_bytes: GiB,
+      manifest: { tag: 'release' },
+    } as never)
+    vi.mocked(fetchStrataCatalog).mockResolvedValue(rows)
+    const profile = describeHardware({
+      os_type: 'windows',
+      total_memory: ram * 1024,
+      gpus: [{ total_memory: gpu * 1024 }],
+    })
+    return discoverHardwareModels('strata', {
+      ...budget,
+      flashNext: flashNextProfiles(profile),
+      memoryBytes: (gpu + ram) * GiB,
+      freeBytes: disk * GiB,
+    })
+  }
+  beforeEach(() => {
+    vi.mocked(checkStrataModel).mockResolvedValue({
+      verdict: 'engine-not-installed',
+    } as never)
+  })
+  it.each([
+    [8188 / 1024, 16, 150, 'q2-0-dflash2'],
+    [12, 24, 150, 'iq2-xs-dflash2'],
+    [16, 32, 160, 'iq3-xxs-dflash2'],
+    [24, 64, 180, 'iq3-s-dflash2'],
+    [24, 64, 138, 'q2-0-dflash2'],
+  ] as const)(
+    'picks an available recipe on %s/%s with %s GiB free',
+    async (gpu, ram, disk, variant_id) => {
+      expect(await offer(gpu, ram, disk)).toMatchObject([
+        {
+          provider: 'strata',
+          simplePick: true,
+          descriptor: { family: 'qwen38', variant_id },
+        },
+      ])
+    }
+  )
+  it('requires separate VRAM, RAM, preparation space and a PC CUDA backend', async () => {
+    expect(await offer(6, 64)).toEqual([])
+    expect(await offer(12, 12)).toEqual([])
+    expect(await offer(8, 16, 135)).toEqual([])
+    for (const backend of [
+      'windows-x64-rdna3',
+      'macos-arm64-metal',
+      'linux-arm64-spark-cuda13',
+    ]) {
+      expect(await offer(24, 64, 200, backend)).toEqual([])
+    }
+    expect(flashNextProfiles(null)).toEqual([])
+    expect(
+      flashNextProfiles(
+        describeHardware({
+          total_memory: 65536,
+          gpus: [
+            {
+              total_memory: 8192,
+              vulkan_info: { device_type: 'IntegratedGpu' },
+            },
+          ],
+        })
+      )
+    ).toEqual([])
+  })
+  it('reuses an installed Flash Next even when there is no room for a second copy', async () => {
+    const id = 'iq2-xs-dflash2'
+    vi.mocked(engineBuildCatalog).mockResolvedValue({
+      active: { backend_id: 'windows-x64-cuda12' },
+    } as never)
+    vi.mocked(fetchStrataCatalog).mockResolvedValue(rows)
+    vi.mocked(checkStrataModel).mockResolvedValue({ verdict: 'ok' } as never)
+    const result = await discoverHardwareModels('strata', {
+      ...budget,
+      installed: [id],
+      freeBytes: 0,
+      flashNext: ['iq3-s-dflash2', id, 'q2-0-dflash2'],
+    })
+    expect(result).toMatchObject([
+      { simplePick: true, descriptor: { variant_id: id } },
+    ])
+    expect(checkStrataModel).toHaveBeenCalledExactlyOnceWith({ model_id: id })
+  })
+  it('respects core refusals and tries smaller compatible variants on Linux', async () => {
+    vi.mocked(checkStrataModel)
+      .mockResolvedValueOnce({ verdict: 'insufficient-disk' } as never)
+      .mockResolvedValue({ verdict: 'ok' } as never)
+    expect(await offer(16, 32, 180, 'linux-x64-cuda12')).toMatchObject([
+      { descriptor: { variant_id: 'iq2-xs-dflash2' } },
+    ])
+    vi.mocked(checkStrataModel).mockResolvedValue({
+      verdict: 'insufficient-memory',
+    } as never)
+    expect(await offer(24, 64)).toEqual([])
   })
 })

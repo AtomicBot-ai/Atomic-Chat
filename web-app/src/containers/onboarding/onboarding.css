@@ -1126,9 +1126,16 @@
   flex-wrap: wrap;
   gap: 10px;
 }
-.ob-card-details > span {
+.ob-card-details > span:last-child {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
+}
+.ob-strata-badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--ob-primary);
+  color: var(--ob-primary-text);
+  font-weight: 600;
 }
 .ob-edition {
   display: flex;

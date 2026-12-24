@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatBytes } from '@/lib/utils'
 import { Check } from '@/components/icons/setup'
 import { Switch } from '@/components/ui/switch'
 import { useTranslation } from '@/i18n/react-i18next-compat'
@@ -12,16 +13,35 @@ import type { ReactNode } from 'react'
 
 type Props = {
   recommendations: DownloadOption[]
+  strata?: Extract<ModelOption, { kind: 'hardware' }>
   local: ModelOption[]
   selected?: ModelOption
   icon: (option: ModelOption) => ReactNode
 }
 
-export function SimpleCards({ recommendations, local, selected, icon }: Props) {
+export function SimpleCards({
+  recommendations,
+  strata,
+  local,
+  selected,
+  icon,
+}: Props) {
   const { t } = useTranslation()
   const select = useOnboardingStore((state) => state.selectModelOption)
   const [editions, setEditions] = useState<Record<string, boolean>>({})
-  const cards = recommendationCards(recommendations)
+  const cards = [
+    ...recommendationCards(recommendations),
+    ...(strata
+      ? [
+          {
+            key: strata.key,
+            standard: strata,
+            uncensored: undefined,
+            defaultUncensored: false,
+          },
+        ]
+      : []),
+  ]
   return (
     <div className="ob-cards" data-count={cards.length}>
       {cards.map(({ key, standard, uncensored, defaultUncensored }) => {
@@ -35,8 +55,11 @@ export function SimpleCards({ recommendations, local, selected, icon }: Props) {
               : (editions[key] ?? defaultUncensored)))
         const option =
           (edited ? uncensored : standard) ?? standard ?? uncensored!
-        const label = standard?.title ?? option.title
-        const installed = localCopy(option, local)
+        const flash = option.kind === 'hardware'
+        const label = flash
+          ? 'Qwen3.8 Flash Next'
+          : (standard?.title ?? option.title)
+        const installed = flash ? option.installed : localCopy(option, local)
         return (
           <article className="ob-card" key={key} data-active={active}>
             <button
@@ -53,9 +76,12 @@ export function SimpleCards({ recommendations, local, selected, icon }: Props) {
                 {label}
                 {!standard && !/uncensored/i.test(label) && ' · Uncensored'}
               </strong>
-              <span className="ob-card-description">{option.detail}</span>
+              <span className="ob-card-description">
+                {flash ? t('onboarding:model.flashNext') : option.detail}
+              </span>
             </button>
             <div className="ob-card-details">
+              {flash && <span className="ob-strata-badge">Strata</span>}
               {standard && uncensored && (
                 <label className="ob-edition">
                   <Switch
@@ -72,7 +98,9 @@ export function SimpleCards({ recommendations, local, selected, icon }: Props) {
               <span>
                 {installed
                   ? t('onboarding:model.downloaded')
-                  : option.sizeLabel}
+                  : flash
+                    ? formatBytes(option.bytes ?? 0)
+                    : option.sizeLabel}
               </span>
             </div>
           </article>

@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-644 records, 2026-05-19 → 2026-12-24.
+645 records, 2026-05-19 → 2026-12-24.
 
 ---
 
@@ -290,7 +290,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-05-22** — [Ship `janhq/llama.cpp` cudart DLLs with every Windows CUDA backend](2026-05-22-ship-janhq-llama-cpp-cudart-dlls-with-every-windows-cuda-backend.md)
 - **2026-05-19** — [Windows uses upstream `ggml-org/llama.cpp`, not the TurboQuant fork](2026-05-19-windows-uses-upstream-ggml-org-llama-cpp-not-the-turboquant-fork.md)
 
-## Models, Hub & downloads (62)
+## Models, Hub & downloads (63)
+
+- **2026-12-24** — [Offer Flash Next through Strata on compatible CUDA PCs](2026-12-24-offer-flash-next-on-cuda.md)
 
 - **2026-12-23** — [Offer Simple setup and embed Models Hub in desktop onboarding](2026-12-23-desktop-onboarding-modes.md)
 

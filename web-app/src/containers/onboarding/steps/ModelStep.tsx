@@ -25,7 +25,7 @@ import { cancelDownload } from '@/lib/downloadCancellation'
 import { extractModelErrorMessage } from '@/lib/modelErrorMessage'
 import { isAtomicEngineFile } from '@/lib/hub-model-engines'
 import { estimatedMemoryGb } from '@/lib/model-card'
-import { HUGGINGFACE_LOGO_SRC } from '@/lib/model-logo'
+import { HUGGINGFACE_LOGO_SRC, modelFamilyLogoSrc } from '@/lib/model-logo'
 import {
   buildRecommendedImpressions,
   captureRecommendedModelsShown,
@@ -43,7 +43,11 @@ import { useOnboardingStore } from '@/stores/onboarding-store'
 import { useModelOptions, type ModelOption } from '../useModelOptions'
 import { DeviceModels } from '../DeviceModels'
 import { SimpleCards } from '../SimpleCards'
-import { localCopy } from '@/lib/onboarding/recommendation-cards'
+import { flashNextProfiles } from '@/lib/onboarding/flash-next'
+import {
+  localCopy,
+  simpleRecommendations,
+} from '@/lib/onboarding/recommendation-cards'
 import type { StepProps } from './types'
 
 /** Paths already handed to an engine this session, so none goes twice. */
@@ -144,6 +148,7 @@ export function ModelStep({
   })
   const { guardWontFit, confirmation } = useConfirmWontFitDownload()
   const providers = useModelProvider((state) => state.providers)
+  const profiles = simple ? flashNextProfiles(options.profile) : undefined
   const { models: availableHardware, matchingWeights } = useHardwareModels(
     [
       ...options.onDevice,
@@ -157,7 +162,8 @@ export function ModelStep({
             ? (options.profile.dedicatedVramMib ?? options.profile.vramMib)
             : 0)) *
           1024 ** 2
-      : null
+      : null,
+    profiles
   )
   const hardwareOptions: Extract<ModelOption, { kind: 'hardware' }>[] =
     availableHardware.map(
@@ -165,7 +171,7 @@ export function ModelStep({
         const { id, name, bytes } = hardwareModelInfo(entry)
         const installed = providers
           .find((p) => p.provider === entry.provider)
-          ?.models.some((m) => m.id === id)
+          ?.models.some((m) => m.id === id && !m.missing)
         return {
           kind: 'hardware',
           entry,
@@ -173,7 +179,10 @@ export function ModelStep({
           title: name,
           provider: entry.provider,
           matchIds: [id],
-          iconSrc: null,
+          iconSrc:
+            entry.provider === 'strata' && entry.simplePick
+              ? modelFamilyLogoSrc(name)
+              : null,
           installed: !!installed,
           detail: getProviderTitle(entry.provider),
           bytes,
@@ -196,7 +205,20 @@ export function ModelStep({
       item.provider !== 'mlx' ||
       !item.matchIds.some((id) => /(?:^|\/)snac[-_]24khz$/i.test(id))
   )
-  const simpleOptions = [...options.recommended, ...(options.editions ?? [])]
+  const cards = simpleRecommendations(
+    options.recommended,
+    options.editions ?? [],
+    hardwareOptions.find(
+      ({ entry }) =>
+        entry.provider === 'strata' &&
+        entry.simplePick &&
+        profiles?.includes(entry.descriptor.variant_id)
+    ),
+    pickedKey
+  )
+  const simpleOptions = cards.strata
+    ? [...cards.options, cards.strata]
+    : cards.options
   const all = simple
     ? [...simpleOptions, ...local]
     : [
@@ -253,14 +275,14 @@ export function ModelStep({
     if (shownRef.current) return
     shownRef.current = true
     captureSetupScreenShown({
-      recommendedCount: options.recommended.length,
+      recommendedCount: cards.recommended.length + Number(!!cards.strata),
       rendered: true,
       hardwareTier: options.tier,
       hardwareTierResolved: options.tierReady,
       hardwareTierResolvedMs: options.tierResolvedMs,
       memoryKind: options.profile?.memoryKind ?? null,
       memoryBudgetMib: options.profile?.budgetMib ?? null,
-      primaryModelId: options.recommended[0]?.taskId ?? null,
+      primaryModelId: cards.recommended[0]?.taskId ?? null,
       detectedLocalModelsCount: options.detected.length,
       detectedSources: [
         ...new Set(
@@ -286,10 +308,13 @@ export function ModelStep({
       if (options.tierFinal) screenShownRef.current?.()
     }
     const fresh = buildRecommendedImpressions({
-      pending: options.recommended.map((option) => ({
-        startId: option.taskId,
-        model: option.catalog,
-      })),
+      pending: [
+        ...cards.recommended.map((option) => ({
+          startId: option.taskId,
+          model: option.catalog,
+        })),
+        ...(cards.strata ? [{ startId: cards.strata.matchIds[0] }] : []),
+      ],
       installed: options.library.flatMap((option) =>
         option.kind === 'library'
           ? [{ startId: option.modelId, provider: option.provider }]
@@ -307,7 +332,7 @@ export function ModelStep({
       return true
     })
     if (fresh.length > 0) captureRecommendedModelsShown(fresh)
-  }, [options])
+  }, [options, cards.recommended, cards.strata])
 
   const takeLocal = (
     option: Extract<ModelOption, { kind: 'scan' | 'library' }>
@@ -604,7 +629,13 @@ export function ModelStep({
     .filter(Boolean)
     .join(' · ')
 
-  if (onAdvanced)
+  if (onAdvanced) {
+    const downloadSize =
+      selected?.kind === 'download'
+        ? selected.sizeLabel
+        : selected?.kind === 'hardware' && !selected.installed
+          ? formatBytes(selected.bytes ?? 0)
+          : undefined
     return (
       <>
         <h1 tabIndex={-1}>{t('onboarding:model.title')}</h1>
@@ -619,7 +650,8 @@ export function ModelStep({
           <>
             {options.recommended.length > 0 ? (
               <SimpleCards
-                recommendations={simpleOptions}
+                recommendations={cards.options}
+                strata={cards.strata}
                 local={local}
                 selected={picked}
                 icon={(option) => <OptionIcon option={option} />}
@@ -648,8 +680,8 @@ export function ModelStep({
                 disabled={checking}
                 onClick={proceed}
               >
-                {selected.kind === 'download'
-                  ? [t('hub:download'), selected.sizeLabel]
+                {selected.kind === 'download' || downloadSize
+                  ? [t('hub:download'), downloadSize]
                       .filter(Boolean)
                       .join(' · ')
                   : t('hub:useModel')}
@@ -668,6 +700,7 @@ export function ModelStep({
         <ConfirmWontFitDownload {...confirmation} />
       </>
     )
+  }
 
   const continueLabel = !selected
     ? t('onboarding:model.continueWithout')

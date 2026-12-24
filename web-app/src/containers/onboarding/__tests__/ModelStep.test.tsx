@@ -11,14 +11,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import posthog from 'posthog-js'
 
 import * as hardwareOptions from '../useHardwareModels'
+import { atomicModelCatalogBaseline } from '@janhq/core'
+import { describeHardware } from '@/lib/hardware-tier'
 import { strataCatalogRows } from '@/services/strata/catalog'
 import strataFixture from '@/services/strata/__tests__/fixtures/catalog.json'
 import type { LocalModelCandidate } from '@/services/models/localScan'
 import type { CatalogModel, ModelQuant } from '@/services/models/types'
-import { installFastFlowLmEngine } from '@/services/engine-builds/fastflowlm'
-import { installFastFlowLm } from '@/services/fastflowlm/install'
-import { checkFastFlowLmModel } from '@/services/fastflowlm/core'
-import { useDownloadStore } from '@/hooks/useDownloadStore'
 import { useOnboardingStore } from '@/stores/onboarding-store'
 
 import type { DownloadOption, ModelOption } from '../useModelOptions'
@@ -266,7 +264,7 @@ describe('model step', () => {
         matchIds: [taskId],
       })
     }
-    const names = ['Inkling-2-Mini', 'Qwen4-35B-A3B', 'LFM2.5-24B-A2B']
+    const names = ['Muse-Glimmer-1.5-30B', 'Qwen4-35B-A3B', 'LFM2.5-24B-A2B']
     withOptions({ recommended: names.map((name) => make(name, true)) })
     mocks.options.editions = names.map((name) => make(name, false))
     render(<ModelStep next={next} onAdvanced={vi.fn()} />)
@@ -280,6 +278,139 @@ describe('model step', () => {
     expect(
       useOnboardingStore.getState().choice?.pendingDownload?.variant?.path
     ).toBe('AtomicChat/Qwen4-35B-A3B-GGUF/model.gguf')
+  })
+
+  it.each([true, false])(
+    'uses the exact Glimmer file with Uncensored set to %s',
+    (edited) => {
+      const make = (suffix: string) => {
+        const repo = 'AtomicChat/Muse-Glimmer-1.5-30B' + suffix
+        const taskId = repo + '-IQ3_S'
+        return download({
+          key: taskId,
+          taskId,
+          matchIds: [taskId],
+          catalog: { ...catalog, model_name: repo + '-GGUF' },
+          variant: { model_id: taskId, path: taskId + '.gguf' } as ModelQuant,
+        })
+      }
+      const regular = make('')
+      const uncensored = make('-Uncensored')
+      withOptions({ recommended: [uncensored] })
+      mocks.options.editions = [regular]
+      render(<ModelStep next={next} onAdvanced={vi.fn()} />)
+      const toggle = screen.getByRole('switch')
+      expect(toggle).toBeChecked()
+      fireEvent.click(toggle)
+      if (edited) fireEvent.click(toggle)
+      fireEvent.click(screen.getByRole('button', { name: /hub:download/ }))
+      const expected = edited ? uncensored : regular
+      expect(useOnboardingStore.getState().choice).toMatchObject({
+        modelId: expected.taskId,
+        pendingDownload: {
+          catalog: expected.catalog,
+          variant: expected.variant,
+        },
+      })
+    }
+  )
+
+  it('keeps the Qwen and Glimmer pairs and sends the third card to Strata', () => {
+    const names = ['Other', 'Qwen4-35B-A3B', 'Muse-Glimmer-1.5-30B']
+    const rows = (suffix: string) =>
+      names.map((name, position) => {
+        const repo = 'AtomicChat/' + name + suffix + '-GGUF'
+        return download({
+          key: repo,
+          title: name,
+          position,
+          catalog: { ...catalog, model_name: repo },
+        })
+      })
+    withOptions({ recommended: rows('-Uncensored') })
+    mocks.options.editions = rows('')
+    mocks.options.profile = describeHardware({
+      total_memory: 16384,
+      gpus: [{ total_memory: 8192 }],
+    })
+    const descriptor = strataCatalogRows(atomicModelCatalogBaseline()).find(
+      (row) => row.strata?.variant_id === 'q2-0-dflash2'
+    )!.strata!
+    const entry = { provider: 'strata', descriptor, simplePick: true } as const
+    const hook = vi
+      .spyOn(hardwareOptions, 'useHardwareModels')
+      .mockReturnValue({
+        models: [entry],
+        matchingWeights: () => null,
+      })
+    try {
+      render(<ModelStep next={next} onAdvanced={vi.fn()} />)
+      const cards = screen.getAllByRole('article')
+      expect(cards).toHaveLength(3)
+      expect(cards[0]).toHaveTextContent('Qwen4')
+      expect(cards[1]).toHaveTextContent('Muse-Glimmer')
+      expect(screen.getAllByRole('switch')).toHaveLength(2)
+      expect(cards[2]).toHaveTextContent('Strata')
+      expect(cards[2]).toHaveTextContent('Qwen3.8 Flash Next')
+      fireEvent.click(within(cards[2]).getByRole('button'))
+      fireEvent.click(
+        screen.getByRole('button', { name: /hub:download.*63.8 GB/ })
+      )
+      expect(useOnboardingStore.getState().choice).toMatchObject({
+        source: 'download',
+        provider: 'strata',
+        modelId: descriptor.variant_id,
+        hardwareModels: [entry],
+      })
+      expect(next).toHaveBeenCalledWith('use_model')
+      expect(mocks.startGguf).not.toHaveBeenCalled()
+    } finally {
+      hook.mockRestore()
+    }
+  })
+
+  it('preserves a manual third-card selection when CUDA discovery finishes late', () => {
+    const rows = ['one', 'two', 'three'].map((name, position) =>
+      download({
+        key: name,
+        taskId: name,
+        title: name,
+        position,
+        catalog: { ...catalog, model_name: 'owner/' + name + '-GGUF' },
+      })
+    )
+    withOptions({ recommended: rows })
+    mocks.options.profile = describeHardware({
+      total_memory: 16384,
+      gpus: [{ total_memory: 8192 }],
+    })
+    const hook = vi
+      .spyOn(hardwareOptions, 'useHardwareModels')
+      .mockReturnValue({
+        models: [],
+        matchingWeights: () => null,
+      })
+    try {
+      const view = render(<ModelStep next={next} onAdvanced={vi.fn()} />)
+      fireEvent.click(screen.getByText('three'))
+      const descriptor = strataCatalogRows(atomicModelCatalogBaseline()).find(
+        (row) => row.strata?.variant_id === 'q2-0-dflash2'
+      )!.strata!
+      hook.mockReturnValue({
+        models: [{ provider: 'strata', descriptor, simplePick: true }],
+        matchingWeights: () => null,
+      })
+      view.rerender(<ModelStep next={next} onAdvanced={vi.fn()} />)
+      expect(screen.queryByText('Strata')).toBeNull()
+      expect(screen.getByRole('button', { name: /three/ })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      )
+      fireEvent.click(screen.getByRole('button', { name: /hub:download/ }))
+      expect(useOnboardingStore.getState().choice?.modelId).toBe('three')
+    } finally {
+      hook.mockRestore()
+    }
   })
 
   it('keeps the MLX SNAC audio codec out of the local chat choices', () => {

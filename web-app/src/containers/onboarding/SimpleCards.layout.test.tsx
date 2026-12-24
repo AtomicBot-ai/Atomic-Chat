@@ -138,3 +138,60 @@ it.each([
     expect(list.hidden).toBe(true)
   }
 )
+
+it.each([
+  [1024, '20px', 'dark'],
+  [1280, '13px', 'light'],
+  [480, '20px', 'dark'],
+] as const)(
+  'keeps Strata, size and model name visible at %i',
+  async (width, font, theme) => {
+    await page.viewport(width, 800)
+    setFontSize(font)
+    setTheme(theme)
+    const { container } = render(
+      withTranslations(
+        <div className="ob-shell">
+          <main className="ob-setup">
+            <div
+              className="ob-content ob-model-step ob-simple"
+              data-visible="true"
+            >
+              <SimpleCards
+                recommendations={items.slice(0, 3)}
+                selected={items[0]}
+                local={[]}
+                icon={() => null}
+                strata={{
+                  kind: 'hardware',
+                  provider: 'strata',
+                  title: 'Qwen3.8-Flash-Next IQ3_S',
+                  bytes: 85731968736,
+                  key: 'strata',
+                  installed: false,
+                  detail: 'Strata',
+                  matchIds: ['iq3-s-dflash2'],
+                  iconSrc: null,
+                  entry: { provider: 'strata', descriptor: {} as never },
+                }}
+              />
+            </div>
+          </main>
+        </div>
+      )
+    )
+    await settle(container)
+    const cards = container.querySelectorAll<HTMLElement>('.ob-card')
+    expect(cards).toHaveLength(3)
+    const card = cards[2]
+    expectNoHorizontalOverflow(card)
+    const badge = card.querySelector<HTMLElement>('.ob-strata-badge')!
+    const size = badge.nextElementSibling!
+    expect(size.textContent).toBe('79.8 GB')
+    expect(badge.getBoundingClientRect().right).toBeLessThan(
+      size.getBoundingClientRect().left
+    )
+    if (width >= 1024)
+      expect(card.offsetLeft).toBeGreaterThan(cards[0].offsetLeft)
+  }
+)

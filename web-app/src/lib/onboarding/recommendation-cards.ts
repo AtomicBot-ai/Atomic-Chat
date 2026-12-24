@@ -45,3 +45,34 @@ export function localCopy(option: DownloadOption, local: ModelOption[]) {
       item.matchIds.some((id) => option.matchIds.includes(id))
   )
 }
+
+// A late Strata probe must never evict a card the user already picked.
+export function simpleRecommendations(
+  recommended: DownloadOption[],
+  editions: DownloadOption[],
+  strata: Extract<ModelOption, { kind: 'hardware' }> | undefined,
+  pickedKey: string | null
+) {
+  const all = [...recommended, ...editions]
+  const fallback = { recommended, options: all, strata: undefined }
+  if (!strata || recommendationCards(all).length < 2) return fallback
+  const pair = recommended.filter((row) =>
+    /^AtomicChat\/(Qwen4-35B-A3B|Muse-Glimmer-1\.5-30B)(-Uncensored)?-GGUF$/i.test(
+      row.catalog.model_name
+    )
+  )
+  const keep = pair.length === 2 ? pair : recommended.slice(0, 2)
+  const options = [
+    ...keep,
+    ...editions.filter((edition) =>
+      keep.some((row) => row.position === edition.position)
+    ),
+  ]
+  if (
+    recommendationCards(options).length !== 2 ||
+    (all.some((row) => row.key === pickedKey) &&
+      !options.some((row) => row.key === pickedKey))
+  )
+    return fallback
+  return { recommended: keep, options, strata }
+}
