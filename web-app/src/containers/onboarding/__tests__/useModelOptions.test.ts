@@ -556,7 +556,13 @@ describe('model step options', () => {
       }
     })
 
-    it('opens on a provisional offer and replaces it when the probe answers', async () => {
+    it('opens on a provisional offer on x64 and replaces it when the probe answers', async ({
+      onTestFinished,
+    }) => {
+      vi.stubGlobal('IS_ARM64', false)
+      onTestFinished(() => {
+        vi.unstubAllGlobals()
+      })
       const { result, rerender } = renderHook(() => useModelOptions())
       await act(async () => {
         vi.advanceTimersByTime(MODEL_INPUT_DEADLINE_MS)

@@ -1,4 +1,11 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from 'react'
 import { toast } from 'sonner'
 import { ArrowLeft } from '@/components/icons/setup'
 import {
@@ -44,6 +51,7 @@ export function Onboarding() {
   const saved = useOnboardingStore((state) => state.step)
   const [mode, setMode] = useState<'simple' | 'advanced'>('simple')
   const [visited, setVisited] = useState(false)
+  const [openingHub, startOpeningHub] = useTransition()
   const [selection, setSelection] = useState<SetupSelection | null>(null)
   const [quants] = useState(() => new Map<string, string>())
   const [busy, setBusy] = useState(false)
@@ -103,7 +111,11 @@ export function Onboarding() {
     useOnboardingStore.setState({ engineProvider: provider })
     localStorage.setItem(
       localStorageKey.llamacppOnboardingDone,
-      provider === 'llamacpp-upstream' && !action.startsWith('install_')
+      // Automatic fallback (including a failed probe) is not an opt-out.
+      provider === 'llamacpp-upstream' &&
+        !action.startsWith('install_') &&
+        (resuming ||
+          selection?.engines.some((e) => e.id === provider && e.install))
         ? 'keep_bundled'
         : 'done'
     )
@@ -150,7 +162,7 @@ export function Onboarding() {
       )
       const current = useOnboardingStore.getState()
       if (current.phase !== 'active' || current.choice !== choice) return
-      if (engines.length) start({ choice, engines })
+      if (engines.length) setup.pick({ choice, engines })
       else toast.error(t('onboarding:noEngine'))
     } finally {
       setBusy(false)
@@ -215,7 +227,7 @@ export function Onboarding() {
           className="ob-setup-nav"
           data-tauri-drag-region={IS_MACOS || undefined}
         >
-          {advanced && (
+          {(advanced || selection) && (
             <button
               type="button"
               className="ob-text"
@@ -243,8 +255,8 @@ export function Onboarding() {
           <div
             className={cn('ob-content ob-model-step', !resuming && 'ob-simple')}
             data-visible={!advanced && !picking}
-            inert={busy}
-            aria-busy={busy}
+            inert={busy || openingHub}
+            aria-busy={busy || openingHub}
           >
             <ModelStep
               next={simpleStart}
@@ -253,22 +265,26 @@ export function Onboarding() {
                   ? undefined
                   : () => {
                       leave('advanced')
-                      setVisited(true)
-                      setMode('advanced')
+                      startOpeningHub(() => {
+                        setVisited(true)
+                        setMode('advanced')
+                      })
                     }
               }
             />
           </div>
         )}
-        {visited && (
-          <div className="ob-hub" data-visible={advanced && !picking}>
-            <SetupContext.Provider value={setup}>
-              <Suspense fallback={<p role="status">{t('common:loading')}</p>}>
+        {/* Keep this boundary mounted in Simple so React can hold the current
+            screen until the lazy Hub is ready, including its navigation. */}
+        <Suspense fallback={null}>
+          {visited && (
+            <div className="ob-hub" data-visible={advanced && !picking}>
+              <SetupContext.Provider value={setup}>
                 <Hub />
-              </Suspense>
-            </SetupContext.Provider>
-          </div>
-        )}
+              </SetupContext.Provider>
+            </div>
+          )}
+        </Suspense>
         {selection && (
           <div
             className="ob-content ob-simple ob-pick-engine"

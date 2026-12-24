@@ -95,9 +95,18 @@ it.each([
     expect(cards).toHaveLength(3)
     expectNoHorizontalOverflow(container.querySelector('.ob-simple')!)
     for (const card of cards) expectNoHorizontalOverflow(card)
-    const [a, b] = cards.map((card) => card.getBoundingClientRect())
-    if (width >= 1024) expect(a.top).toBe(b.top)
-    else expect(a.bottom).toBeLessThan(b.top)
+    const [primary, second, third] = cards.map((card) =>
+      card.getBoundingClientRect()
+    )
+    expect(cards[0].querySelector('.ob-card-tick svg')).toBeTruthy()
+    if (width >= 1024) {
+      expect(primary.top).toBe(second.top)
+      expect(primary.top).toBe(third.top)
+      expect(second.right).toBeLessThan(primary.left)
+      expect(primary.right).toBeLessThan(third.left)
+    } else {
+      expect(primary.bottom).toBeLessThan(second.top)
+    }
     const switches = container.querySelectorAll<HTMLElement>('[role=switch]')
     expect(switches).toHaveLength(3)
     for (const toggle of switches) {

@@ -42,13 +42,20 @@ export async function recommendedLlama(): Promise<EngineOption> {
   return { id, description: 'bundled' }
 }
 
+// ROCm adds about 1 GB on disk. Offer the existing build alongside it so
+// even Simple setup waits for an explicit choice before starting the install.
+function llamaOptions(recommended: EngineOption): EngineOption[] {
+  if (!recommended.install?.includes('rocm')) return [recommended]
+  return [recommended, { id: recommended.id, description: 'bundled' }]
+}
+
 export async function resolveEngines(
   choice: OnboardingChoice,
   simple: boolean,
   llama: Promise<EngineOption>
 ) {
   const compatible = fitsBundledEngine(choice)
-  if (simple && compatible) return [await llama]
+  if (simple && compatible) return llamaOptions(await llama)
   const providers = useModelProvider.getState().providers
   const native = choice.hardwareModels ?? []
   const checks = native.map(async (entry) => {
@@ -97,7 +104,6 @@ export async function resolveEngines(
     return { ...row, downloadBytes: latest.download_bytes }
   }
   if (!gguf) return rows.map(withSize)
-  // One upstream engine, regardless of the number of GPU or CPU builds.
   const alternatives = rows.filter((row) => row.id !== gguf.id)
   const turbo = engines.llamacpp
   if (
@@ -112,5 +118,5 @@ export async function resolveEngines(
         latest && { install: latest.version + '/' + latest.variant }),
     })
   }
-  return [gguf, ...alternatives].map(withSize)
+  return [...llamaOptions(gguf), ...alternatives].map(withSize)
 }

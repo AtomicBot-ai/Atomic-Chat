@@ -837,11 +837,15 @@
 .ob-shell .ob-setup > [data-visible='false'] {
   display: none;
 }
+.ob-setup:has(.ob-hub) .ob-simple {
+  animation: none;
+}
 .ob-hub {
   flex: 1;
   overflow: auto;
   min-height: 0;
-  background: var(--background);
+  --workspace-surface: var(--ob-bg);
+  background: var(--ob-bg);
   color: var(--foreground);
 }
 .ob-setup .ob-hub > .h-svh {
@@ -1039,6 +1043,15 @@
 .ob-cards[data-count='1'] {
   max-width: 380px;
   grid-template-columns: minmax(0, 1fr);
+}
+/* Center the primary recommendation without moving cards after a click. */
+@container (width > 760px) {
+  .ob-cards[data-count='3'] {
+    reading-flow: grid-rows;
+  }
+  .ob-cards[data-count='3'] > .ob-card:first-child {
+    grid-area: 1 / 2;
+  }
 }
 .ob-card {
   position: relative;

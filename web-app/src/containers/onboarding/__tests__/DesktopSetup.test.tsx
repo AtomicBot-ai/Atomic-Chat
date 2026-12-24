@@ -1,7 +1,9 @@
 import '@/test/telemetry-ready'
 import '@testing-library/jest-dom'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { ExtensionManager } from '@/lib/extension'
+import { planStartupBackendUpgrade } from '@/lib/startupBackendRecommendations'
 import { useOnboardingStore } from '@/stores/onboarding-store'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { route } from '@/constants/routes'
@@ -193,6 +195,58 @@ beforeEach(() => {
   useOnboardingStore.getState().reset()
   useModelProvider.setState({ providers: [] } as never)
 })
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+const gpu = {
+  provider: 'llamacpp-upstream',
+  detectionKind: 'gpu',
+  currentBackend: 'b10000/win-cpu-x64',
+  recommendedBackend: 'b10000/win-cuda-13.3-x64',
+}
+
+function windowsProbe(refreshOptimalBackendCache: () => Promise<unknown>) {
+  vi.stubGlobal('IS_WINDOWS', true)
+  vi.spyOn(ExtensionManager.getInstance(), 'getByName').mockReturnValue({
+    refreshOptimalBackendCache,
+  } as never)
+}
+
+it('keeps a future GPU upgrade available after an offline Simple setup', async () => {
+  windowsProbe(vi.fn().mockRejectedValue(new Error('offline')))
+  render(<Onboarding />)
+  fireEvent.click(screen.getByText('Auto download'))
+  await waitFor(() => expect(mocks.navigate).toHaveBeenCalledOnce())
+  expect(planStartupBackendUpgrade(gpu as never)).toBe(gpu.recommendedBackend)
+})
+
+it.each([true, false])(
+  'waits for the ROCm choice before a download (accept = %s)',
+  async (accept) => {
+    const recommendedBackend = 'b10000/win-rocm-7.14-x64'
+    windowsProbe(async () => ({ ...gpu, recommendedBackend }))
+    mocks.install.mockResolvedValue({
+      active: { variant: 'win-rocm-7.14-x64' },
+    })
+    render(<Onboarding />)
+    fireEvent.click(screen.getByText('Auto download'))
+    expect(await screen.findByText(/ROCm 7.14 \(~1 GB\)/)).toBeVisible()
+    expect(mocks.install).not.toHaveBeenCalled()
+    expect(mocks.download).not.toHaveBeenCalled()
+    expect(mocks.navigate).not.toHaveBeenCalled()
+    if (!accept)
+      fireEvent.click(screen.getByText('onboarding:engine.keepBundled'))
+    fireEvent.click(screen.getByText('hub:download'))
+    await waitFor(() => expect(mocks.download).toHaveBeenCalledOnce())
+    expect(mocks.install).toHaveBeenCalledTimes(accept ? 1 : 0)
+    expect(localStorage.getItem(localStorageKey.llamacppOnboardingDone)).toBe(
+      accept ? 'done' : 'keep_bundled'
+    )
+  }
+)
 
 it('hands off Simple once without opening an engine screen', async () => {
   render(<Onboarding />)

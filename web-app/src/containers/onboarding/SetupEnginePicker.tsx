@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Cpu } from '@/components/icons/setup'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { formatBytes, getProviderTitle } from '@/lib/utils'
+import { friendlyBackendLabel } from '@/lib/backendLabel'
 import type { EngineOption } from '@/lib/onboarding/engines'
 import type { SetupSelection } from './SetupContext'
 
@@ -24,7 +25,7 @@ export function SetupEnginePicker({
           <button
             type="button"
             className="ob-model"
-            key={engine.id}
+            key={engine.id + ':' + engine.description}
             aria-pressed={picked === engine}
             onClick={() => setPicked(engine)}
           >
@@ -36,6 +37,12 @@ export function SetupEnginePicker({
               <small>
                 {[
                   index === 0 && t('onboarding:recommendedEngine'),
+                  engine.description === 'gpu' &&
+                    engine.install &&
+                    friendlyBackendLabel(engine.install),
+                  engine.id === 'llamacpp-upstream' &&
+                    engine.description === 'bundled' &&
+                    t('onboarding:engine.keepBundled'),
                   engine.install && t('onboarding:engine.needsInstall'),
                   engine.downloadBytes && formatBytes(engine.downloadBytes),
                 ]
