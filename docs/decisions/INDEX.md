@@ -497,6 +497,7 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-12-18** — [Use the llama.cpp sampler to turn off unconditional thinking](2026-12-18-llama-thinking-off.md)
 - **2026-12-21** — [Preview a sidebar section without changing the route](2026-12-21-sidebar-hover-preview.md)
 - **2026-12-18** — [Keep one active composer across split chats](2026-12-18-chat-tabs.md)
+- **2026-12-18** — [Keep DFlash2 out of Hub model choices](2026-12-18-atomic-engine-rco.md)
 - **2026-12-14** — [List unavailable engines separately in Models Hub](2026-12-14-list-unavailable-engines.md)
 - **2026-12-11** — [Recommend hardware-specific models on first run](2026-12-11-recommend-hardware-models-on-first-run.md)
 - **2026-12-10** — [Choose a model and engine on first run](2026-12-10-choose-model-and-engine-on-first-run.md)
