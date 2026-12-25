@@ -25,8 +25,8 @@ function containsPath(root: string, path: string) {
   return rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel)
 }
 
-// Pi expands @, ~, file URLs, Windows shell drive paths and Unicode spaces
-// before a read. Ask on those aliases and on paths we cannot canonicalize.
+// Keep prompting for leading @, aliases and alternative space spellings.
+// Pi can try multiple spellings when reading a file.
 async function isWorkspaceRead(cwd: string, path: unknown): Promise<boolean> {
   if (
     typeof path !== 'string' ||
@@ -48,7 +48,7 @@ async function isWorkspaceRead(cwd: string, path: unknown): Promise<boolean> {
 // metadata is for the Files panel and never participates in approval.
 async function externalFolder(cwd: string, input: unknown, listing: boolean) {
   if (typeof input !== 'string' || !input) return
-  let path = input.replace(/^@/, '')
+  let path = input
   if (/^file:\/\//i.test(path)) path = fileURLToPath(path)
   else if (/^~[\\/]/.test(path)) path = resolve(homedir(), path.slice(2))
   const root = await realpath(cwd)
@@ -78,18 +78,17 @@ async function externalFolder(cwd: string, input: unknown, listing: boolean) {
   return folder
 }
 
-// Only inspect literal targets under the working directory. Unknown aliases,
-// unavailable parents and links cannot establish whether a file is new.
+// Pi 1.11 writes leading @ and Unicode spaces literally. Only inspect
+// targets whose parent resolves inside the working directory.
 async function writeTarget(cwd: string, path: unknown) {
   if (
     typeof path !== 'string' || !path ||
-    /^[@~]|^file:|[\u00a0\u2000-\u200a\u202f\u205f\u3000]/iu.test(path) ||
+    /^~|^file:/i.test(path) ||
     (process.platform === 'win32' && path.startsWith('/'))
   ) return
   const root = await realpath(cwd)
   const target = resolve(root, path)
-  const parent = dirname(target)
-  if (!(await isWorkspaceRead(root, parent))) return
+  if (!containsPath(root, await realpath(dirname(target)))) return
   try {
     if ((await lstat(target)).isFile()) return 'updated' as const
   } catch (error) {

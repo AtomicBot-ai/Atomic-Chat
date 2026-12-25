@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -372,18 +372,18 @@ it('asks one grouped RPC question in a secure plan and preserves restrictions on
   expect(ctx.ui.input).toHaveBeenCalledTimes(2)
 })
 
-it('warns about an existing write target and reports only successful approved writes', async () => {
+it.each(['report.md', '@report.md', 'my\u3000report.md'])('warns about overwriting %s and reports only successful approved writes', async (path) => {
   vi.stubEnv('ATOMIC_PI_INTEGRATIONS', '')
   const on = vi.fn()
   register({ on, registerTool: vi.fn() } as unknown as Parameters<typeof register>[0])
   const hook = (type: string) => on.mock.calls.find(([event]) => event === type)![1]
   const select = vi.fn().mockResolvedValue('Allow')
   const ctx = { cwd: scratch, hasUI: true, ui: { select } }
-  const event = { toolName: 'write', toolCallId: 'a', input: { path: 'report.md' } }
+  const event = { toolName: 'write', toolCallId: 'a', input: { path } }
   await hook('tool_call')(event, ctx)
   expect(JSON.parse(select.mock.calls[0][0]).overwrite).toBeUndefined()
   expect(await hook('tool_result')(event, ctx)).toMatchObject({details:{atomicFileChange:'created'}})
-  writeFileSync(join(scratch,'report.md'),'previous')
+  writeFileSync(join(scratch, path), 'previous')
   await hook('tool_call')(event, ctx)
   expect(JSON.parse(select.mock.calls[1][0]).overwrite).toBe(true)
   expect(await hook('tool_result')(event, ctx)).toMatchObject({details:{atomicFileChange:'updated'}})
@@ -420,6 +420,12 @@ it('reports only existing external targets from successful filesystem tools', as
       expect(await report(tool, path, true)).toBeUndefined()
     }
     expect(await report('ls', folder)).toEqual(expected)
+    const reports = join(folder, 'reports')
+    mkdirSync(reports)
+    symlinkSync(reports, join(cwd, '@reports'), 'junction')
+    expect(await report('ls', '@reports')).toEqual({
+      details: { marker: 1, atomicExternalFolder: realpathSync(reports) },
+    })
     expect(await report('read', '../my file.txt')).toEqual(expected)
     expect(await report('read', join(folder, 'missing'))).toBeUndefined()
     expect(await report('bash', path)).toBeUndefined()
