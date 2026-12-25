@@ -1361,25 +1361,20 @@ jobs:
           node scripts/set-cargo-package-version.mjs src-tauri/Cargo.toml "$NEW_VERSION"
 
       # ── Code signing setup (Azure Key Vault, as in build-windows) ──
-      # The windows-11-arm image is not guaranteed to carry a .NET SDK;
-      # AzureSignTool needs one (it runs as a native arm64 .NET tool).
-      - name: Setup .NET for AzureSignTool
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "8.0.x"
-
-      - name: Install AzureSignTool
-        shell: pwsh
+      # Use the upstream self-contained build. setup-dotnet launches pwsh
+      # on this runner and can crash in TaskbarJumpList (dotnet/runtime#131636).
+      - name: Install AzureSignTool (ARM64)
+        shell: bash
         run: |
-          $maxAttempts = 5
-          for ($i = 1; $i -le $maxAttempts; $i++) {
-            dotnet tool install --global AzureSignTool --version 7.0.1
-            if ($LASTEXITCODE -eq 0) { break }
-            Write-Host "AzureSignTool install attempt $i/$maxAttempts failed"
-            if ($i -eq $maxAttempts) { throw "Could not install AzureSignTool" }
-            Start-Sleep -Seconds ($i * 10)
-          }
-          echo "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          set -euo pipefail
+          tool_dir=$(mktemp -d "$(cygpath -u "$RUNNER_TEMP")/azuresigntool.XXXXXX")
+          cd "$tool_dir"
+          curl --fail --location --silent --show-error --retry 4 --retry-all-errors \
+            https://github.com/vcsjones/AzureSignTool/releases/download/v7.0.1/AzureSignTool-arm64.exe \
+            --output AzureSignTool.exe
+          echo '6edea566bf0c20a09bfd14f56390654ad5f63c0076d5ae9df2a97c31c7703477  AzureSignTool.exe' | sha256sum --check -
+          ./AzureSignTool.exe --version
+          cygpath -w "$tool_dir" >> "$GITHUB_PATH"
 
       # Signing goes through AzureSignTool; signtool only verifies (sign.ps1).
       # The native arm64 signtool when the SDK has one, else the x64 one
