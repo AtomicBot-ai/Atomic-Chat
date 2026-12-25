@@ -8,8 +8,16 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub(crate) fn create(data: &Path, id: &str, rows: &[Value]) -> Result<PathBuf, String> {
-    let cwd = chat_workdir(data, id)?;
+pub(crate) fn create(
+    data: &Path,
+    id: &str,
+    rows: &[Value],
+    working_dir: Option<&Path>,
+) -> Result<PathBuf, String> {
+    let cwd = match working_dir {
+        Some(path) => path.to_path_buf(),
+        None => chat_workdir(data, id)?,
+    };
     let sessions = profile_dir(data, id)?.join("sessions");
     let session = uuid::Uuid::new_v4().to_string();
     let path = sessions.join(format!("{session}.jsonl"));

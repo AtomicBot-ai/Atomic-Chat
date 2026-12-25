@@ -5,6 +5,7 @@ import { ulid } from 'ulidx'
 import { getServiceHub } from '@/hooks/useServiceHub'
 import { Fzf } from 'fzf'
 import { TEMPORARY_CHAT_ID } from '@/constants/chat'
+import type { AgentWorkspaceRoot } from '@/types/agent'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { usePrompt } from '@/hooks/usePrompt'
 import { ExtensionManager } from '@/lib/extension'
@@ -22,7 +23,8 @@ type ThreadState = {
   addPersistedThread: (thread: Thread) => void
   addPersistedThreads: (
     threads: Thread[],
-    organized?: Record<string, NonNullable<Thread['metadata']>['project']>
+    organized?: Record<string, NonNullable<Thread['metadata']>['project']>,
+    linked?: Record<string, AgentWorkspaceRoot>
   ) => void
   setThreads: (threads: Thread[]) => void
   getFavoriteThreads: () => Thread[]
@@ -112,7 +114,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
   threads: {},
   searchIndex: null,
   addPersistedThread: (thread) => get().addPersistedThreads([thread]),
-  addPersistedThreads: (incoming, organized = {}) =>
+  addPersistedThreads: (incoming, organized = {}, linked = {}) =>
     set((state) => {
       const threads = {
         ...Object.fromEntries(incoming.map((thread) => [thread.id, thread])),
@@ -120,9 +122,19 @@ export const useThreads = create<ThreadState>()((set, get) => ({
       }
       for (const [id, project] of Object.entries(organized)) {
         const thread = threads[id]
-        if (thread && !thread.metadata?.project && project) {
-          threads[id] = { ...thread, metadata: { ...thread.metadata, project } }
+        if (!thread || !project) continue
+        const metadata = { ...thread.metadata }
+        metadata.project ??= project
+        const root = linked[id]
+        if (
+          root &&
+          metadata.agent?.cwd === '' &&
+          metadata.project.id === project.id
+        ) {
+          metadata.agent = { ...metadata.agent, cwd: root.path }
+          metadata.piAllowed = []
         }
+        threads[id] = { ...thread, metadata }
       }
       return { threads, searchIndex: buildSearchIndex(threads) }
     }),

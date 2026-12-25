@@ -152,7 +152,23 @@ it.each([
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
       /appear in Agent/
     )
-    fireEvent.click(screen.getByRole('switch'))
+    if (source === 'codex' || source === 'claude') {
+      expect(
+        screen.getByRole('switch', { name: 'Use original project folders' })
+      ).toBeChecked()
+      fireEvent.click(screen.getAllByText(title)[0])
+      fireEvent.click(screen.getByText('Review (1)'))
+      await settle()
+      expectNoHorizontalOverflow(screen.getByRole('dialog'))
+      expect(screen.getByText(workspace.path)).toBeVisible()
+      fireEvent.click(screen.getByText('Back'))
+      fireEvent.click(screen.getAllByText(title)[0])
+    } else {
+      expect(screen.queryByText('Use original project folders')).toBeNull()
+    }
+    fireEvent.click(
+      screen.getByText('Organize chats into projects by working folder')
+    )
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: 'Question' },
     })

@@ -14,6 +14,7 @@ use crate::core::{
         codex_config::resolve_codex_home,
         commands::agent_home_dir,
     },
+    workspace_files::{workspace_root, AgentWorkspaceRoot},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -115,6 +116,8 @@ pub struct Listing {
 pub struct Report {
     threads: Vec<Value>,
     organized: Vec<String>,
+    linked: HashMap<String, AgentWorkspaceRoot>,
+    unavailable: usize,
     skipped: usize,
     failed: usize,
 }
@@ -124,6 +127,9 @@ pub struct Project {
     id: String,
     name: String,
     updated_at: u64,
+    // Consent applies only to the exact path shown for this import.
+    #[serde(default, rename = "workspacePath", skip_serializing)]
+    workspace_path: Option<String>,
 }
 
 struct Session {
@@ -241,10 +247,10 @@ fn publish(
     id: &str,
     session: &Session,
     project: Option<&Project>,
+    snapshot: transcript::Transcript,
+    workspace: Option<&AgentWorkspaceRoot>,
 ) -> Result<Option<Value>, String> {
     let dir = get_thread_dir(data, id);
-    let snapshot = transcript::read(source, &session.path, false, session.updated)
-        .map_err(|e| e.to_string())?;
     let turns = snapshot.turns;
     let first = turns
         .iter()
@@ -294,8 +300,14 @@ fn publish(
     let path = get_messages_path(data, id);
     let result = (|| {
         write_messages_to_file(&messages, &path)?;
-        let file = crate::core::pi_agent::imported_session::create(data, id, &messages)?;
-        thread["metadata"]["agent"] = json!({"cwd":"", "sessionFile": file});
+        let cwd = workspace.map(|root| root.path.as_str());
+        let file = crate::core::pi_agent::imported_session::create(
+            data,
+            id,
+            &messages,
+            cwd.map(Path::new),
+        )?;
+        thread["metadata"]["agent"] = json!({"cwd":cwd.unwrap_or_default(), "sessionFile": file});
         write_json(&get_thread_metadata_path(data, id), &thread, true).inspect_err(|_| {
             let _ = fs::remove_file(file);
         })
@@ -308,9 +320,14 @@ fn publish(
     Ok(Some(thread))
 }
 
-// Organizing a previous snapshot only changes its project. Never replay a
-// transcript over local edits or move a chat that already has a project.
-fn organize(source: Source, data: &Path, id: &str, project: &Project) -> Result<bool, String> {
+// Do not replay a transcript, move a filed chat, or replace a chosen folder.
+fn organize(
+    source: Source,
+    data: &Path,
+    id: &str,
+    project: &Project,
+    workspace: Option<&AgentWorkspaceRoot>,
+) -> Result<bool, String> {
     let path = get_thread_metadata_path(data, id);
     if !get_thread_dir(data, id)
         .symlink_metadata()
@@ -324,13 +341,41 @@ fn organize(source: Source, data: &Path, id: &str, project: &Project) -> Result<
     if thread["id"] != id
         || thread["metadata"]["importedFrom"] != json!(source)
         || thread["metadata"]["kind"] != "agent"
-        || !thread["metadata"]["project"].is_null()
+        || !thread["metadata"]["scheduledTaskId"].is_null()
     {
         return Ok(false);
     }
-    thread["metadata"]["project"] = json!(project);
+    let metadata = &mut thread["metadata"];
+    if metadata["project"].is_null() {
+        metadata["project"] = json!(project);
+    } else if metadata["project"]["id"] != project.id || workspace.is_none() {
+        return Ok(false);
+    }
+    if let Some(root) = workspace {
+        if metadata["agent"]["cwd"] != "" {
+            return Ok(false);
+        }
+        metadata["agent"]["cwd"] = json!(root.path);
+        metadata["piAllowed"] = json!([]);
+    }
     write_json(&path, &thread, true)?;
     Ok(true)
+}
+
+// Only open a confirmed local directory. Reject redirects, including aliases
+// to the home directory or a volume root, and never create a missing folder.
+fn confirmed_root(workspace: &transcript::Workspace) -> Option<AgentWorkspaceRoot> {
+    let path = Path::new(&workspace.path);
+    if !path.is_absolute() || workspace.path.starts_with(r"\\") {
+        return None;
+    }
+    let canonical = path.canonicalize().ok()?;
+    let resolved = transcript::project(canonical.to_str()?)?;
+    if resolved.key != workspace.key {
+        return None;
+    }
+    fs::read_dir(&canonical).ok()?;
+    Some(workspace_root(&canonical))
 }
 
 fn import(
@@ -343,6 +388,8 @@ fn import(
     let files = discover(source, root)?;
     let mut seen = HashSet::new();
     let mut report = Report::default();
+    let mut roots = HashMap::new();
+    let policies = std::cell::OnceCell::new();
     for id in ids {
         let Some(session) = files.get(&id) else {
             report.failed += 1;
@@ -353,18 +400,65 @@ fn import(
             continue;
         }
         let project = projects.get(&id);
-        if get_thread_dir(data, &id).exists() {
-            match project.map(|p| organize(source, data, &id, p)) {
-                Some(Ok(true)) => report.organized.push(id),
-                Some(Err(_)) => report.failed += 1,
-                _ => report.skipped += 1,
+        let existing = get_thread_dir(data, &id).exists();
+        let requested = project.filter(|p| {
+            p.workspace_path.is_some() && matches!(source, Source::Codex | Source::Claude)
+        });
+        let snapshot = if !existing || requested.is_some() {
+            match transcript::read(source, &session.path, existing, session.updated) {
+                Ok(snapshot) => snapshot,
+                Err(_) => {
+                    report.failed += 1;
+                    continue;
+                }
             }
-            continue;
+        } else {
+            transcript::Transcript::default()
+        };
+        let workspace = requested.and_then(|p| {
+            let folder = snapshot.workspace.as_ref()?;
+            let secure = policies
+                .get_or_init(|| crate::core::secure_env::load_all(data))
+                .as_ref()
+                .ok()?;
+            if p.workspace_path.as_ref() != Some(&folder.path) || secure.contains_key(&p.id) {
+                return None;
+            }
+            roots
+                .entry(folder.path.clone())
+                .or_insert_with(|| confirmed_root(folder))
+                .as_ref()
+        });
+        if requested.is_some() && workspace.is_none() {
+            report.unavailable += 1;
         }
-        match publish(source, data, &id, session, project) {
-            Ok(Some(thread)) => report.threads.push(thread),
-            Ok(None) => report.skipped += 1,
-            Err(_) => report.failed += 1,
+        if existing {
+            match project.map(|p| organize(source, data, &id, p, workspace)) {
+                Some(Ok(true)) => report.organized.push(id.clone()),
+                Some(Err(_)) => {
+                    report.failed += 1;
+                    continue;
+                }
+                _ => {
+                    report.skipped += 1;
+                    continue;
+                }
+            }
+        } else {
+            match publish(source, data, &id, session, project, snapshot, workspace) {
+                Ok(Some(thread)) => report.threads.push(thread),
+                Ok(None) => {
+                    report.skipped += 1;
+                    continue;
+                }
+                Err(_) => {
+                    report.failed += 1;
+                    continue;
+                }
+            }
+        }
+        if let Some(root) = workspace {
+            report.linked.insert(id, root.clone());
         }
     }
     Ok(report)

@@ -23,7 +23,7 @@ pub(super) struct Workspace {
     pub path: String,
 }
 
-// Treat paths as labels only. Import never probes the directory or grants access.
+// Preview only parses labels. Directory access requires a separate confirmation.
 fn workspace(source: Source, row: &Value) -> Option<Workspace> {
     let path = match source {
         Source::Codex if row["type"] == "session_meta" => {
@@ -42,7 +42,7 @@ fn workspace(source: Source, row: &Value) -> Option<Workspace> {
     project(path)
 }
 
-fn project(path: &str) -> Option<Workspace> {
+pub(super) fn project(path: &str) -> Option<Workspace> {
     if path.chars().any(char::is_control) {
         return None;
     }
@@ -295,7 +295,7 @@ pub(super) fn read(
         if source == Source::Codex && row["type"] == "event_msg" && p["type"] == "task_started" {
             best.push([Stream::Model; 2]);
         }
-        if preview && group.is_none() {
+        if group.is_none() {
             group = workspace(source, row);
         }
         let Some((stream, user, body)) = message(row) else {

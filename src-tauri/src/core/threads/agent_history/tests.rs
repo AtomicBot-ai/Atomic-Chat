@@ -92,6 +92,7 @@ fn pi_and_copilot_share_a_project_but_have_separate_resumable_chats() {
             id: "folder".into(),
             name: "Test".into(),
             updated_at: 1,
+            workspace_path: None,
         };
         let result = import(
             source,
@@ -349,6 +350,7 @@ fn imports_only_into_agent_and_preserves_a_legacy_chat() {
         id: "folder".into(),
         name: "Work".into(),
         updated_at: 1,
+        workspace_path: None,
     };
     let result = run(vec![task.clone()], HashMap::from([(task.clone(), project)]));
     assert_eq!(result.organized, [task]);
@@ -600,6 +602,7 @@ fn import_assigns_projects_and_can_organize_an_existing_unfiled_snapshot_once() 
         id: "folder".into(),
         name: name.into(),
         updated_at: 123,
+        workspace_path: None,
     };
     let old = format!("agent-claude-{ID}");
     let new = format!("agent-claude-{OTHER}");
@@ -671,4 +674,172 @@ fn missing_and_unsafe_working_directories_do_not_create_projects() {
         assert!(snapshot.workspace.is_none());
         assert_eq!(snapshot.turns.len(), 1);
     }
+}
+
+fn destination(path: Option<String>) -> Project {
+    serde_json::from_value(json!({
+        "id":"folder", "name":"Work", "updated_at":1, "workspacePath":path
+    }))
+    .unwrap()
+}
+
+#[test]
+fn confirmed_codex_root_is_used_by_the_chat_and_its_resumable_session() {
+    let source = tempdir().unwrap();
+    let data = tempdir().unwrap();
+    let repo = source.path().canonicalize().unwrap().join("Work project");
+    fs::create_dir(&repo).unwrap();
+    fixture(
+        &source.path().join("sessions"),
+        &format!("rollout-{ID}"),
+        &[
+            json!({"type":"session_meta","payload":{"cwd":repo.join("src"), "runtime_workspace_roots":[repo]}}),
+            json!({"type":"event_msg","payload":{"type":"user_message","message":"First"}}),
+        ],
+    );
+    let chat = list(Source::Codex, source.path(), data.path())
+        .unwrap()
+        .chats
+        .pop()
+        .unwrap();
+    let id = chat.id;
+    let project = destination(Some(chat.workspace.unwrap().path));
+    let report = import(
+        Source::Codex,
+        source.path(),
+        data.path(),
+        vec![id.clone()],
+        HashMap::from([(id.clone(), project)]),
+    )
+    .unwrap();
+    let metadata = &report.threads[0]["metadata"];
+    assert_eq!(report.linked[&id], workspace_root(&repo));
+    assert_eq!(metadata["agent"]["cwd"], json!(repo));
+    assert!(metadata["project"].get("workspacePath").is_none());
+    let session = fs::read_to_string(metadata["agent"]["sessionFile"].as_str().unwrap()).unwrap();
+    let header: Value = serde_json::from_str(session.lines().next().unwrap()).unwrap();
+    assert_eq!(header["cwd"], json!(repo));
+    assert_eq!(fs::read_dir(repo).unwrap().count(), 0);
+}
+
+#[test]
+fn claude_can_link_a_filed_chat_once_without_replaying_messages_or_approvals() {
+    let source = tempdir().unwrap();
+    let data = tempdir().unwrap();
+    let repo = source.path().canonicalize().unwrap().join("repo");
+    fs::create_dir(&repo).unwrap();
+    fixture(
+        &source.path().join("project"),
+        ID,
+        &[json!({"type":"user","cwd":repo,"message":{"role":"user","content":"First"}})],
+    );
+    let id = format!("agent-claude-{ID}");
+    let run = |path| {
+        import(
+            Source::Claude,
+            source.path(),
+            data.path(),
+            vec![id.clone()],
+            HashMap::from([(id.clone(), destination(path))]),
+        )
+        .unwrap()
+    };
+    let mut existing = run(None).threads.remove(0);
+    let path = get_thread_metadata_path(data.path(), &id);
+    existing["title"] = json!("Edited locally");
+    existing["metadata"]["piAllowed"] = json!(["old permission"]);
+    write_json(&path, &existing, true).unwrap();
+    let session = existing["metadata"]["agent"]["sessionFile"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let original = fs::read(&session).unwrap();
+    let confirmed = transcript::project(repo.to_str().unwrap()).unwrap().path;
+    let report = run(Some(confirmed.clone()));
+    assert_eq!(report.organized, std::slice::from_ref(&id));
+    assert_eq!(report.linked[&id], workspace_root(&repo));
+    existing["metadata"]["agent"]["cwd"] = json!(repo);
+    existing["metadata"]["piAllowed"] = json!([]);
+    assert_eq!(list_threads(data.path()).unwrap(), [existing.clone()]);
+    assert_eq!(fs::read(session).unwrap(), original);
+    existing["metadata"]["agent"]["cwd"] = json!("manually selected");
+    write_json(&path, &existing, true).unwrap();
+    assert_eq!(run(Some(confirmed)).skipped, 1);
+    assert_eq!(list_threads(data.path()).unwrap(), [existing]);
+}
+
+#[test]
+fn missing_and_changed_directories_fall_back_without_creating_or_linking_folders() {
+    let source = tempdir().unwrap();
+    let data = tempdir().unwrap();
+    let root = source.path().canonicalize().unwrap();
+    let missing = root.join("missing");
+    let mut projects = HashMap::new();
+    for (id, cwd) in [(ID, &missing), (OTHER, &root)] {
+        fixture(
+            &root.join("project"),
+            id,
+            &[json!({"type":"user","cwd":cwd,"message":{"role":"user","content":"First"}})],
+        );
+        let path = transcript::project(missing.to_str().unwrap()).unwrap().path;
+        projects.insert(format!("agent-claude-{id}"), destination(Some(path)));
+    }
+    let report = import(
+        Source::Claude,
+        &root,
+        data.path(),
+        projects.keys().cloned().collect(),
+        projects,
+    )
+    .unwrap();
+    assert_eq!(report.unavailable, 2);
+    assert!(report.linked.is_empty());
+    assert_eq!(report.threads.len(), 2);
+    for thread in report.threads {
+        assert_eq!(thread["metadata"]["agent"]["cwd"], "");
+    }
+    assert!(!missing.exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn an_alias_cannot_grant_access_to_another_directory() {
+    let source = tempdir().unwrap();
+    let alias = source.path().canonicalize().unwrap().join("alias");
+    std::os::unix::fs::symlink(source.path(), &alias).unwrap();
+    assert!(confirmed_root(&transcript::project(alias.to_str().unwrap()).unwrap()).is_none());
+}
+
+#[test]
+fn confirmed_folder_cannot_override_a_secure_project() {
+    let source = tempdir().unwrap();
+    let data = tempdir().unwrap();
+    let repo = source.path().canonicalize().unwrap();
+    fixture(
+        &repo.join("project"),
+        ID,
+        &[json!({"type":"user","cwd":repo,"message":{"role":"user","content":"First"}})],
+    );
+    fs::write(
+        data.path().join("secure-environments.json"),
+        json!({"version":1,"projects":{"folder":{"folders":[]}}}).to_string(),
+    )
+    .unwrap();
+    let chat = list(Source::Claude, &repo, data.path())
+        .unwrap()
+        .chats
+        .pop()
+        .unwrap();
+    let project = destination(Some(chat.workspace.unwrap().path));
+    let report = import(
+        Source::Claude,
+        &repo,
+        data.path(),
+        vec![chat.id.clone()],
+        HashMap::from([(chat.id, project)]),
+    )
+    .unwrap();
+    assert_eq!(report.threads[0]["metadata"]["agent"]["cwd"], "");
+    assert_eq!(report.unavailable, 1);
+    assert!(report.linked.is_empty());
 }

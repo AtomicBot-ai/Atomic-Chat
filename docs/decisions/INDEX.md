@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-645 records, 2026-05-19 → 2026-12-24.
+646 records, 2026-05-19 → 2026-12-25.
 
 ---
 
@@ -78,7 +78,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-09-10** — [Pin the text encoder to CPU under Metal, and restart on the CPU backend after a ggml abort](2026-09-10-pin-the-text-encoder-to-cpu-under-metal-and-restart-on-cpu-after-a-ggml-abort.md)
 - **2026-09-10** — [Curate the diffusion model catalog in atomic-chat-conf](2026-09-10-curate-the-diffusion-model-catalog-in-atomic-chat-conf.md)
 
-## Launch page & external coding agents (26)
+## Launch page & external coding agents (27)
+
+- **2026-12-25** — [Confirm original project folders during chat import](2026-12-25-confirm-imported-project-folders.md)
 
 - **2026-12-23** — [Import Pi and GitHub Copilot CLI sessions into Agent](2026-12-23-pi-copilot-history.md)
 

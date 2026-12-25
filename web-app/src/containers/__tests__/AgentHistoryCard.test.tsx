@@ -4,7 +4,12 @@ import { toast } from 'sonner'
 import { afterEach, expect, it, vi } from 'vitest'
 import { withTranslations } from '@/test/layout'
 import { filterSidebarHistoryThreads } from '@/lib/sidebar-thread-mode'
-import { threadRoute } from '@/lib/pi/navigation'
+import { useAgentMode } from '@/hooks/useAgentMode'
+import {
+  projectBrowserKey,
+  taskDraftKey,
+  threadRoute,
+} from '@/lib/pi/navigation'
 import { useThreads } from '@/hooks/useThreads'
 import { useThreadManagementStore } from '@/hooks/useThreadManagement'
 import { DefaultProjectsService } from '@/services/projects/default'
@@ -23,6 +28,7 @@ vi.mock('sonner', () => ({
 
 afterEach(() => {
   vi.clearAllMocks()
+  useAgentMode.setState({ workspaces: {} })
   useThreadManagementStore.setState({ folders: [] })
   localStorage.removeItem(localStorageKey.threadManagement)
   localStorage.removeItem(localStorageKey.agentHistoryPromptShown)
@@ -219,6 +225,7 @@ it('selects a whole project, keeps edited chats and excludes unrelated and alrea
   render(withTranslations(<AgentHistoryCard />))
   fireEvent.click(screen.getByText('Codex'))
   await screen.findByText('Add to project')
+  fireEvent.click(screen.getByText('Use original project folders'))
   fireEvent.change(screen.getByRole('searchbox'), {
     target: { value: 'work/Site' },
   })
@@ -336,6 +343,7 @@ it('does not publish chats into an unreadable project registry', async () => {
   await act(async () => {
     fireEvent.click(screen.getByText('Claude Code'))
   })
+  fireEvent.click(screen.getByText('Use original project folders'))
   fireEvent.click(screen.getByText('Example'))
   await act(async () => {
     fireEvent.click(screen.getByText('Import (1)'))
@@ -344,4 +352,136 @@ it('does not publish chats into an unreadable project registry', async () => {
   expect(invoke).toHaveBeenCalledTimes(1)
   expect(localStorage.getItem(localStorageKey.threadManagement)).toBe('invalid')
   fireEvent.click(screen.getByText('Cancel'))
+})
+
+it('reviews original folders before linking new and already filed Codex chats', async () => {
+  const projects = new DefaultProjectsService()
+  seedServiceHub({ projects })
+  const workspace = { key: 'repo', name: 'Repo', path: '/work/Repo' }
+  const folders = await projects.ensureImportedProjects([workspace])
+  useThreadManagementStore.setState({ folders })
+  const { id, name, updated_at } = folders[0]
+  const project = { id, name, updated_at }
+  const metadata = {
+    project,
+    kind: 'agent',
+    importedFrom: 'codex',
+    agent: { cwd: '', sessionFile: 'old.jsonl' },
+    piAllowed: ['previous'],
+  }
+  const old = { id: 'old', title: 'Edited locally', updated: 1, metadata }
+  const manual = {
+    ...old,
+    id: 'manual',
+    metadata: { ...metadata, agent: { cwd: '/chosen' } },
+  }
+  useThreads.setState({ threads: { old, manual } })
+  const root = { rootId: 'repo', name, path: workspace.path }
+  const chat = {
+    title: 'Fresh',
+    updated: 1,
+    workspace,
+    imported: false,
+    id: 'new',
+  }
+  vi.mocked(invoke)
+    .mockResolvedValueOnce({
+      chats: [
+        chat,
+        { ...chat, id: 'old', imported: true, title: 'Original' },
+        { ...chat, id: 'manual', imported: true, title: 'Manual' },
+      ],
+      failed: 0,
+    })
+    .mockResolvedValueOnce({
+      threads: [
+        {
+          id: 'new',
+          title: 'Fresh',
+          updated: 1,
+          metadata: { project, agent: { cwd: root.path } },
+        },
+      ],
+      organized: ['old'],
+      linked: { old: root, new: root },
+      skipped: 0,
+      failed: 0,
+    })
+  render(withTranslations(<AgentHistoryCard />))
+  fireEvent.click(screen.getByText('Codex'))
+  expect(
+    await screen.findByRole('switch', { name: 'Use original project folders' })
+  ).toBeChecked()
+  fireEvent.click(screen.getByText('Select all (2)'))
+  fireEvent.click(screen.getByText('Review (2)'))
+  expect(screen.getAllByText(workspace.path)).toHaveLength(1)
+  expect(invoke).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByText('Allow and import'))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  const destination = { ...project, workspacePath: workspace.path }
+  expect(invoke).toHaveBeenLastCalledWith('import_agent_chats', {
+    source: 'codex',
+    ids: ['new', 'old'],
+    projects: { new: destination, old: destination },
+  })
+  const { threads } = useThreads.getState()
+  expect(threads.old).toEqual({
+    ...old,
+    metadata: {
+      ...metadata,
+      agent: { ...metadata.agent, cwd: root.path },
+      piAllowed: [],
+    },
+  })
+  expect(threads.manual).toEqual(manual)
+  expect(threads.new.metadata?.agent?.cwd).toBe(root.path)
+  expect(
+    useAgentMode.getState().getWorkspace(projectBrowserKey(id)).primaryRoot
+  ).toEqual({ ...root, canEdit: false })
+  expect(useAgentMode.getState().getWorkingDir(taskDraftKey(id))).toBe(
+    root.path
+  )
+})
+
+it('preserves a custom project folder and reports unavailable Claude folders', async () => {
+  const projects = new DefaultProjectsService()
+  seedServiceHub({ projects })
+  const workspace = { key: 'repo', name: 'Repo', path: '/work/Repo' }
+  const missing = { key: 'gone', name: 'Gone', path: '/work/Gone' }
+  const [repo, gone] = await projects.ensureImportedProjects([
+    workspace,
+    missing,
+  ])
+  const key = taskDraftKey(repo.id)
+  useAgentMode.getState().setWorkingDir(key, '/manual')
+  const chats = [workspace, missing].map((w) => ({
+    id: w.key,
+    title: w.name,
+    updated: 1,
+    workspace: w,
+    imported: false,
+  }))
+  vi.mocked(invoke)
+    .mockResolvedValueOnce({ chats, failed: 0 })
+    .mockResolvedValueOnce({
+      threads: chats,
+      organized: [],
+      linked: { repo: { rootId: 'repo', path: workspace.path, name: 'Repo' } },
+      skipped: 0,
+      failed: 0,
+      unavailable: 1,
+    })
+  render(withTranslations(<AgentHistoryCard />))
+  fireEvent.click(screen.getByText('Claude Code'))
+  expect(
+    await screen.findByRole('switch', { name: 'Use original project folders' })
+  ).toBeChecked()
+  fireEvent.click(screen.getByText('Select all (2)'))
+  fireEvent.click(screen.getByText('Review (2)'))
+  fireEvent.click(screen.getByText('Allow and import'))
+  await waitFor(() => expect(toast.warning).toHaveBeenCalled())
+  expect(useAgentMode.getState().getWorkingDir(key)).toBe('/manual')
+  expect(
+    useAgentMode.getState().getWorkingDir(taskDraftKey(gone.id))
+  ).toBeUndefined()
 })

@@ -14,6 +14,10 @@ import {
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { localStorageKey } from '@/constants/localStorage'
+import { useAgentMode } from '@/hooks/useAgentMode'
+import { projectBrowserKey, taskDraftKey } from '@/lib/pi/navigation'
+import { cloneBusy, emptyView, usePiStore } from '@/stores/pi-agent-store'
+import type { AgentWorkspaceRoot } from '@/types/agent'
 import { getServiceHub } from '@/hooks/useServiceHub'
 import { useThreadManagementStore } from '@/hooks/useThreadManagement'
 import { useThreads } from '@/hooks/useThreads'
@@ -41,6 +45,8 @@ type Listing = { chats: Preview[]; failed: number }
 type Report = {
   threads: Thread[]
   organized: string[]
+  linked: Record<string, AgentWorkspaceRoot>
+  unavailable: number
   skipped: number
   failed: number
 }
@@ -248,7 +254,15 @@ function HistoryDialog({
   const [selected, setSelected] = useState(new Set<string>())
   const [busy, setBusy] = useState(false)
   const [includeProjects, setIncludeProjects] = useState(true)
+  const [useFolders, setUseFolders] = useState(true)
+  const [review, setReview] = useState(false)
+  const supportsFolders = source === 'codex' || source === 'claude'
+  const linkFolders = supportsFolders && includeProjects && useFolders
+  const folders = useThreadManagementStore((state) => state.folders)
   const threadsById = useThreads((state) => state.threads)
+  const activity = usePiStore((state) =>
+    linkFolders ? state.threads : undefined
+  )
   const agent = agents[source].name
 
   useEffect(() => {
@@ -268,6 +282,21 @@ function HistoryDialog({
 
   const search = query.trim().toLocaleLowerCase()
   const hasProjects = listing?.chats.some((chat) => chat.workspace)
+  const importedFolders = new Map(
+    folders.map((folder) => [folder.id, folder.importedWorkspace])
+  )
+  const canLink = (chat: Preview) => {
+    if (!linkFolders || !chat.workspace) return false
+    if (!chat.imported) return true
+    const metadata = threadsById[chat.id]?.metadata
+    const project = metadata?.project
+    return (
+      metadata?.agent?.cwd === '' &&
+      !metadata.scheduledTaskId &&
+      !cloneBusy(activity?.[chat.id] ?? emptyView) &&
+      (!project || importedFolders.get(project.id) === chat.workspace.key)
+    )
+  }
   const canSelect = (chat: Preview) => {
     if (!chat.imported) return true
     const metadata = threadsById[chat.id]?.metadata
@@ -276,7 +305,7 @@ function HistoryDialog({
         chat.workspace &&
         metadata?.kind === 'agent' &&
         metadata.importedFrom === source &&
-        !metadata.project
+        (!metadata.project || canLink(chat))
     )
   }
   const visible =
@@ -306,48 +335,131 @@ function HistoryDialog({
     setSelected(next)
   }
 
+  const paths = new Map<string, string>()
+  for (const chat of chosen) {
+    if (chat.workspace && canLink(chat)) paths.set(chat.id, chat.workspace.path)
+  }
   const submit = async () => {
     setBusy(true)
     try {
       const projects = includeProjects
         ? await prepareProjects(chosen)
         : undefined
+      const destinations =
+        projects &&
+        Object.fromEntries(
+          Object.entries(projects).map(([id, project]) => [
+            id,
+            paths.has(id)
+              ? { ...project, workspacePath: paths.get(id) }
+              : project,
+          ])
+        )
       const {
         threads,
         failed,
         skipped,
         organized = [],
+        linked = {},
+        unavailable = 0,
       } = await invoke<Report>('import_agent_chats', {
         source,
         ids: chosen.map(({ id }) => id),
-        ...(projects && { projects }),
+        ...(destinations && { projects: destinations }),
       })
       if (threads.length || organized.length) {
         useThreads
           .getState()
           .addPersistedThreads(
             threads,
-            Object.fromEntries(organized.map((id) => [id, projects?.[id]]))
+            Object.fromEntries(organized.map((id) => [id, projects?.[id]])),
+            linked
           )
+        const modes = useAgentMode.getState()
+        for (const [id, root] of Object.entries(linked)) {
+          const project = projects?.[id]
+          if (!project) continue
+          const draft = taskDraftKey(project.id)
+          const browser = projectBrowserKey(project.id)
+          if (!modes.getWorkspace(draft).primaryRoot)
+            modes.setPrimaryRoot(draft, { ...root, canEdit: true })
+          if (!modes.getWorkspace(browser).primaryRoot)
+            modes.setPrimaryRoot(browser, { ...root, canEdit: false })
+        }
       }
       const message = t(
-        organized.length
-          ? 'settings:agentHistory.organizedResult'
-          : 'settings:agentHistory.result',
+        paths.size
+          ? 'settings:agentHistory.folderResult'
+          : organized.length
+            ? 'settings:agentHistory.organizedResult'
+            : 'settings:agentHistory.result',
         {
           organized: organized.length,
+          linked: Object.keys(linked).length,
+          unavailable,
           added: threads.length,
           failed,
           skipped,
         }
       )
-      if (failed) toast.warning(message)
+      if (failed || unavailable) toast.warning(message)
       else toast.success(message)
       close()
     } catch {
       toast.error(t('settings:agentHistory.error'))
       setBusy(false)
     }
+  }
+
+  if (review) {
+    return (
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open && !busy) setReview(false)
+        }}
+      >
+        <DialogContent showCloseButton={!busy} aria-describedby={descriptionId}>
+          <DialogHeader className="pr-5">
+            <DialogTitle>
+              {t('settings:agentHistory.confirmFolders')}
+            </DialogTitle>
+            <DialogDescription>
+              <span id={descriptionId}>
+                {t('settings:agentHistory.folderAccess')}
+              </span>
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="min-w-0 max-h-[38vh] overflow-y-auto divide-y rounded-lg border">
+            {Array.from(new Set(paths.values()), (path) => (
+              <li
+                key={path}
+                dir="ltr"
+                className="px-3 py-2 text-sm wrap-anywhere whitespace-pre-wrap"
+              >
+                {path}
+              </li>
+            ))}
+          </ul>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => setReview(false)}
+            >
+              {t('common:back')}
+            </Button>
+            <Button disabled={busy || !paths.size} onClick={submit}>
+              {t(
+                busy
+                  ? 'settings:agentHistory.importing'
+                  : 'settings:agentHistory.allowImport'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    )
   }
 
   const status = error
@@ -389,6 +501,16 @@ function HistoryDialog({
               checked={includeProjects}
               disabled={busy}
               onCheckedChange={setIncludeProjects}
+            />
+          </label>
+        )}
+        {hasProjects && includeProjects && supportsFolders && (
+          <label className="flex items-center justify-between gap-3 text-sm font-medium">
+            {t('settings:agentHistory.useFolders')}
+            <Switch
+              checked={useFolders}
+              disabled={busy}
+              onCheckedChange={setUseFolders}
             />
           </label>
         )}
@@ -474,7 +596,9 @@ function HistoryDialog({
                           ? t(
                               locked
                                 ? 'settings:agentHistory.imported'
-                                : 'settings:agentHistory.organize'
+                                : canLink(chat)
+                                  ? 'settings:agentHistory.linkFolder'
+                                  : 'settings:agentHistory.organize'
                             )
                           : new Date(chat.updated).toLocaleDateString(
                               i18n.language
@@ -506,10 +630,18 @@ function HistoryDialog({
           <Button variant="outline" disabled={busy} onClick={back ?? close}>
             {t(back ? 'common:back' : 'settings:cancel')}
           </Button>
-          <Button disabled={busy || !chosen.length} onClick={submit}>
+          <Button
+            disabled={busy || !chosen.length}
+            onClick={paths.size ? () => setReview(true) : submit}
+          >
             {busy
               ? t('settings:agentHistory.importing')
-              : t('settings:agentHistory.import', { total: chosen.length })}
+              : t(
+                  paths.size
+                    ? 'settings:agentHistory.review'
+                    : 'settings:agentHistory.import',
+                  { total: chosen.length }
+                )}
           </Button>
         </DialogFooter>
       </DialogContent>
