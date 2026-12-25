@@ -1,0 +1,15 @@
+{
+  "title": "Sign in to Atomic Chat",
+  "remote": {
+    "title": "Remote access",
+    "reason": "Use the models on this computer from your phone or laptop, wherever you are."
+  },
+  "everywhere": {
+    "title": "One sign-in everywhere",
+    "reason": "The same account for the desktop app, Atomic Server and mobile."
+  },
+  "signedIn": "Signed in",
+  "ready": "Your account is ready on this device.",
+  "skip": "Skip",
+  "emailMethod": "Continue with email"
+}
