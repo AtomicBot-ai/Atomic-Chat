@@ -2,7 +2,7 @@ import { getProviderTitle } from '@/lib/utils'
 import { isRemoteRecipeEngine } from '@/services/diffusion/types'
 import type { DiffusionRecipeEngine } from '@/services/diffusion/types'
 import { memo } from 'react'
-import { IconCopy, IconInfoCircle, IconRestore } from '@tabler/icons-react'
+import { IconCopy, IconInfoCircle, IconRestore } from '@/components/icons/tabler'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'

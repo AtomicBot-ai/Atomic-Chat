@@ -1,4 +1,5 @@
-import { Wifi } from 'lucide-react'
+import { Switch } from '@/components/ui/switch'
+import { Wifi } from '@/components/icons/lucide'
 
 import { ServerSettingRow } from '@/containers/server/ServerPageParts'
 import type { LanAccessView } from '@/hooks/useLanAccess'
@@ -52,11 +53,10 @@ export function LanAccessCard({ lan }: { lan: LanAccessView }) {
         title={t('settings:remoteLan.lan.autoStartTitle')}
         description={t('settings:remoteLan.lan.autoStartDesc')}
       >
-        <input
-          type="checkbox"
+        <Switch
           aria-label={t('settings:remoteLan.lan.autoStartTitle')}
           checked={lan.autoStart}
-          onChange={(event) => lan.setAutoStart(event.target.checked)}
+          onCheckedChange={(checked) => lan.setAutoStart(checked)}
         />
       </ServerSettingRow>
     </section>

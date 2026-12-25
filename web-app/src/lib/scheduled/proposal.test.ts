@@ -115,3 +115,18 @@ it('anchors an unspecified hourly start to the current minute in the task time z
   })
   expect(result.newChat).toBe(false)
 })
+
+it('keeps approval for a time change and drops it for new instructions', () => {
+  const withPlan = {
+    ...task,
+    draft: { ...draft, approvedPlan: 'Read the notes' },
+  }
+  expect(
+    propose({ action: 'update', time: '10:00' }, draft, withPlan).draft
+      .approvedPlan
+  ).toBe('Read the notes')
+  expect(
+    propose({ action: 'update', prompt: 'Archive notes' }, draft, withPlan)
+      .draft.approvedPlan
+  ).toBeUndefined()
+})

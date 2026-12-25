@@ -16,6 +16,8 @@ import {
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { describeHardware, type HardwareProfile } from '@/lib/hardware-tier'
+import { recommendationCards } from '@/lib/onboarding/recommendation-cards'
+import { quantLabel } from '@/lib/model-card'
 import { unifiedChatModels } from '@/services/models/hf-catalog'
 import type { RegistryManifest } from '@/services/recommended-models-registry'
 import type { CatalogModel } from '@/services/models/types'
@@ -119,7 +121,7 @@ const cards = new Map(
   ])
 )
 
-function useCatalogTier(tier: keyof NonNullable<RegistryManifest['tiers']>) {
+function setCatalogTier(tier: keyof NonNullable<RegistryManifest['tiers']>) {
   const configured = manifest.tiers![tier]!
   const names = new Set(configured.map((r) => r.model_name))
   const pool = manifest.recommendations.filter((r) => !names.has(r.model_name))
@@ -201,6 +203,91 @@ describe('model step options, as the old setup screen proved them', () => {
     ])
   })
 
+  it.each([16, 24, 32, 48, 64, 96])(
+    'resolves all three edition pairs from the catalog at %i GiB on Mac',
+    async (size) => {
+      const profile = describeHardware({
+        os_type: 'macos',
+        cpu: { arch: 'arm64' },
+        total_memory: size * 1024,
+        gpus: [],
+      })!
+      mocks.profile = profile
+      const configured = setCatalogTier(profile.tier)
+      const { result } = renderHook(() => useModelOptions({ simple: true }))
+      await waitFor(() => expect(result.current.ready).toBe(true))
+      const { recommended, editions } = result.current
+      const pairs = recommendationCards([...recommended, ...editions])
+      expect(pairs).toHaveLength(3)
+      expect(recommended.map((row) => row.catalog.model_name)).toEqual(
+        configured.map((entry) => entry.model_name)
+      )
+      for (const [i, pair] of pairs.entries()) {
+        expect(pair.standard?.variant?.path, pair.key).toBeTruthy()
+        expect(pair.uncensored?.variant?.path, pair.key).toBeTruthy()
+        expect(pair.standard!.taskId).not.toBe(pair.uncensored!.taskId)
+        for (const row of [pair.standard!, pair.uncensored!]) {
+          expect(row.variant!.path).toContain(row.catalog.model_name)
+          expect(quantLabel(row.taskId.replace(/-PLE$/, ''))).toBe(
+            configured[i].quant
+          )
+          if (configured[i].mmproj_quant)
+            expect(row.mmprojPath).toContain(row.catalog.model_name)
+        }
+      }
+    }
+  )
+
+  it.each(['windows', 'linux', 'macos'])(
+    'resolves both exact Glimmer weights across every configured %s tier',
+    async (os) => {
+      const mac = os === 'macos'
+      const sizes = [16, 24, 32, 48, 64, 96, 128, 192]
+      if (!mac) sizes.unshift(8, 12)
+      for (const size of sizes) {
+        const profile = describeHardware({
+          os_type: os,
+          cpu: { arch: mac ? 'arm64' : 'x86_64' },
+          total_memory: (mac ? size : 16) * 1024,
+          gpus: mac ? [] : [{ total_memory: size * 1024 }],
+        })!
+        mocks.profile = profile
+        const tier = setCatalogTier(profile.tier)
+        const pin = tier.find((item) =>
+          item.model_name.includes('Muse-Glimmer')
+        )!
+        const hook = renderHook(() => useModelOptions({ simple: true }))
+        await waitFor(() => expect(hook.result.current.ready).toBe(true))
+        const { recommended, editions } = hook.result.current
+        const pair = recommendationCards([...recommended, ...editions]).find(
+          (card) => card.key.includes('muse-glimmer')
+        )
+        expect(pair?.defaultUncensored, profile.tier).toBe(true)
+        for (const edited of [true, false]) {
+          const option = edited ? pair!.uncensored! : pair!.standard!
+          const name = 'Muse-Glimmer-1.5-30B' + (edited ? '-Uncensored' : '')
+          const repo = 'AtomicChat/' + name + '-GGUF'
+          const revision = catalog.models['chat:' + repo].definition.revision
+          expect(option.catalog.model_name).toBe(repo)
+          expect(option.catalog.revision).toBe(revision)
+          expect(option.taskId).toBe('AtomicChat/' + name + '-' + pin.quant)
+          expect(option.variant?.path).toContain(
+            repo +
+              '/resolve/' +
+              revision +
+              '/' +
+              name +
+              '-' +
+              pin.quant +
+              '.gguf'
+          )
+          expect(option.mmprojPath).toBeUndefined()
+        }
+        hook.unmount()
+      }
+    }
+  )
+
   it('offers the three pinned downloads in order for every nominal desktop tier', async () => {
     const profiles = {
       windows: [0, 2, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192],
@@ -215,7 +302,7 @@ describe('model step options, as the old setup screen proved them', () => {
           gpus: os === 'windows' && size ? [{ total_memory: size * 1024 }] : [],
         })!
         mocks.profile = profile
-        const configured = useCatalogTier(profile.tier)
+        const configured = setCatalogTier(profile.tier)
         const { recommended } = await options()
         expect(
           recommended.map((row) => row.catalog.model_name),
@@ -244,7 +331,7 @@ describe('model step options, as the old setup screen proved them', () => {
       16,
       false,
       'Qwen4-35B-A3B-Uncensored-GGUF',
-      'Inkling-2-Mini-Uncensored-GGUF',
+      'Muse-Glimmer-1.5-30B-Uncensored-GGUF',
     ],
     [8, false, 'Qwen3.5-4B-GGUF', 'LFM3-1.7B-Uncensored-GGUF'],
     [16, true, 'Qwen3.5-4B-GGUF', 'LFM3-1.7B-Uncensored-GGUF'],
@@ -264,7 +351,7 @@ describe('model step options, as the old setup screen proved them', () => {
           },
         ],
       })
-      useCatalogTier('vram_8')
+      setCatalogTier('vram_8')
       const { recommended } = await options()
       expect(recommended.map((r) => r.catalog.model_name)).toEqual([
         'AtomicChat/LFM3-1.7B-GGUF',
@@ -279,14 +366,14 @@ describe('model step options, as the old setup screen proved them', () => {
         expect(row.residentBytes! / 1024 ** 3).toBeCloseTo(12.7, 1)
         expect(row.usesSystemRam).toBe(true)
         expect(row.fit).toBe('warn')
-        expect(recommended[2].variant?.model_id).toMatch(/-IQ2_S$/)
-        expect(recommended[2].mmprojPath).toMatch(/-F16\.gguf$/i)
+        expect(recommended[2].variant?.model_id).toMatch(/-IQ3_S$/)
+        expect(recommended[2].mmprojPath).toBeUndefined()
       }
     }
   )
 
   it('offers a lighter pinned Uncensored build when the tier download is already installed', async () => {
-    useCatalogTier('vram_8')
+    setCatalogTier('vram_8')
     const original = (await options()).recommended[2]
     act(() => {
       useModelProvider.setState({
@@ -308,7 +395,7 @@ describe('model step options, as the old setup screen proved them', () => {
 
   it('uses the pinned fallback when hardware or the tier card is unavailable', async () => {
     mocks.profile = null
-    useCatalogTier('vram_8')
+    setCatalogTier('vram_8')
     mocks.recommended[0].model = null
     mocks.picks = [pick('AtomicChat/Ornith-1.5-9B-GGUF', 3)]
     const { recommended } = await options()

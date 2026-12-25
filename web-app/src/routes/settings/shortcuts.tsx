@@ -2,7 +2,11 @@ import { createFileRoute } from '@tanstack/react-router'
 import { route } from '@/constants/routes'
 import { Card, CardItem } from '@/containers/Card'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { ShortcutAction, PlatformShortcuts, type ShortcutSpec } from '@/lib/shortcuts'
+import {
+  ShortcutAction,
+  PlatformShortcuts,
+  type ShortcutSpec,
+} from '@/lib/shortcuts'
 import { PlatformMetaKey } from '@/containers/PlatformMetaKey'
 import { Kbd, KbdGroup } from '@/components/ui/kbd'
 import HeaderPage from '@/containers/HeaderPage'
@@ -48,7 +52,11 @@ function ShortcutKeys({ spec }: { spec: ShortcutSpec }) {
 
   // Add modifier keys
   if (spec.usePlatformMetaKey) {
-    parts.push(<Kbd key="meta"><PlatformMetaKey /></Kbd>)
+    parts.push(
+      <Kbd key="meta">
+        <PlatformMetaKey />
+      </Kbd>
+    )
   }
   if (spec.ctrlKey) {
     parts.push(<Kbd key="ctrl">Ctrl</Kbd>)
@@ -76,7 +84,9 @@ function Shortcuts() {
     <div className="flex flex-col h-svh w-full">
       <HeaderPage>
         <div className="flex items-center gap-2 w-full">
-          <span className='font-medium text-base font-studio'>{t('common:settings')}</span>
+          <span className="font-medium text-base font-studio">
+            {t('common:settings')}
+          </span>
         </div>
       </HeaderPage>
       <div className="flex h-[calc(100%-var(--page-header-height))]">
@@ -97,7 +107,9 @@ function Shortcuts() {
               <CardItem
                 title={t('settings:shortcuts.toggleSidebar')}
                 description={t('settings:shortcuts.toggleSidebarDesc')}
-                actions={<ShortcutLabel action={ShortcutAction.TOGGLE_SIDEBAR} />}
+                actions={
+                  <ShortcutLabel action={ShortcutAction.TOGGLE_SIDEBAR} />
+                }
               />
             </Card>
 
@@ -132,9 +144,21 @@ function Shortcuts() {
                 actions={<ShortcutLabel action={ShortcutAction.SEARCH} />}
               />
               <CardItem
+                title={t('common:settingsWindow.find')}
+                actions={
+                  <KbdGroup>
+                    <ShortcutKeys
+                      spec={{ key: 'f', usePlatformMetaKey: true }}
+                    />
+                  </KbdGroup>
+                }
+              />
+              <CardItem
                 title={t('settings:shortcuts.goToSettings')}
                 description={t('settings:shortcuts.goToSettingsDesc')}
-                actions={<ShortcutLabel action={ShortcutAction.GO_TO_SETTINGS} />}
+                actions={
+                  <ShortcutLabel action={ShortcutAction.GO_TO_SETTINGS} />
+                }
               />
             </Card>
           </div>

@@ -7,8 +7,8 @@ type HeaderPageProps = {
   className?: string
 }
 
-// The sidebar toggle and the macOS traffic-light inset live in the window
-// title bar row above every page (components/left-sidebar/WindowTitlebar), so
+// The sidebar toggle lives in the toolbar
+// above every page (components/left-sidebar/WindowTitlebar), so
 // a page header only carries the page's own title and actions.
 const HeaderPage = memo(function HeaderPage({
   children,
@@ -17,6 +17,7 @@ const HeaderPage = memo(function HeaderPage({
 }: HeaderPageProps) {
   return (
     <div
+      data-page-header
       className={cn(
         'relative h-(--page-header-height) flex shrink-0 items-center pl-4 pr-4',
         children === undefined && 'border-none',

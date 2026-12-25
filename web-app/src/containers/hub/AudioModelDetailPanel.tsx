@@ -1,6 +1,8 @@
+import { audioDownloadTaskId, audioWireId } from '@/lib/audio/models'
+import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { IconExternalLink, IconTrash, IconX } from '@tabler/icons-react'
+import { IconExternalLink, IconTrash, IconX } from '@/components/icons/tabler'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -132,6 +134,7 @@ function DetailCell({
 function AudioDownloadOptions({ model }: { model: AudioCatalogModel }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const setup = useHubSetup()
   const state = useAudioModel(model)
   const core = useAudioGenerationStore((s) => s.core)
   const engineInstalled = useAudioGenerationStore(
@@ -157,6 +160,7 @@ function AudioDownloadOptions({ model }: { model: AudioCatalogModel }) {
   // Picking the model here is what makes the studio open on it, the same
   // selection a download from the studio's own list records.
   const download = () => {
+    if (setup) return openInAudios()
     useAudioGenerationStore.getState().pickModel(model.id)
     void state.download()
   }
@@ -165,6 +169,24 @@ function AudioDownloadOptions({ model }: { model: AudioCatalogModel }) {
     const store = useAudioGenerationStore.getState()
     store.setMode(model.mode)
     store.pickModel(model.id)
+    if (setup) {
+      const download = !state.installed || !engineInstalled
+      const taskId = audioDownloadTaskId(audioWireId(model, state.quant))
+      setup.open('audio', {
+        download,
+        job: download
+          ? {
+              key: taskId,
+              kind: 'audio',
+              title: model.name,
+              taskId,
+              totalBytes: state.quant.bytes,
+              phase: 'queued',
+            }
+          : undefined,
+      })
+      return
+    }
     void navigate({ to: route.audios.index })
   }
 

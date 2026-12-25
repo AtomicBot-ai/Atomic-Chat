@@ -1,4 +1,42 @@
 {
+  "agentHistory": {
+    "promptTitle": "Importer des discussions d’autres agents ?",
+    "promptDescription": "Choisissez un agent pour voir ses discussions locales, puis sélectionnez celles à importer.",
+    "title": "Choisir une source",
+    "codex": "Discussions locales de l’application Codex et du CLI, y compris les sessions archivées.",
+    "claude": "Discussions locales de Claude Code, regroupées par dossier de projet.",
+    "pi": "Dernière branche de chaque session locale de Pi, regroupée par dossier de travail.",
+    "copilot": "Discussions locales de GitHub Copilot CLI, regroupées par dossier de travail.",
+    "choose": "Choisir les discussions",
+    "chooseFrom": "Choisir les discussions de {{agent}}",
+    "destination": "Vous retrouverez les discussions et projets importés dans Agent.",
+    "from": "Importer depuis {{agent}}",
+    "description": "Les discussions apparaîtront dans Agent avec leur historique. Les fichiers ne sont pas copiés. Les outils et les autorisations restent dans l’application d’origine.",
+    "useFolders": "Utiliser les dossiers de projet d’origine",
+    "linkFolder": "Lier le dossier",
+    "review": "Vérifier ({{total}})",
+    "confirmFolders": "Autoriser l’accès à ces dossiers ?",
+    "folderAccess": "Agent pourra lire et modifier les fichiers de ces dossiers dans les discussions sélectionnées et les nouvelles tâches des projets. Choisissez uniquement des dossiers de confiance. Les dossiers indisponibles seront ignorés.",
+    "allowImport": "Autoriser et importer",
+    "folderResult": "Importées {{added}} · Discussions liées {{linked}} · Dossier indisponible pour {{unavailable}} · Ignorées {{skipped}} · Échecs {{failed}}",
+    "search": "Rechercher des discussions ou projets",
+    "all": "Tout sélectionner ({{total}})",
+    "clear": "Tout désélectionner",
+    "import": "Importer ({{total}})",
+    "importing": "Importation…",
+    "loading": "Recherche des discussions locales…",
+    "empty": "Aucune discussion locale trouvée pour {{agent}}.",
+    "noMatches": "Aucun résultat",
+    "imported": "Déjà importée",
+    "readError": "Impossible de lire l’historique local des discussions.",
+    "unreadable": "Fichiers illisibles — {{total}}",
+    "error": "Impossible d’importer les discussions. Réessayez.",
+    "result": "Importées {{added}} · Ignorées {{skipped}} · Échecs {{failed}}",
+    "projects": "Regrouper les discussions par dossier de travail",
+    "noProject": "Sans projet",
+    "organize": "Ajouter au projet",
+    "organizedResult": "Importées {{added}} · Classées {{organized}} · Ignorées {{skipped}} · Échecs {{failed}}"
+  },
   "llamacppMtpDownloadingDraft": "Téléchargement de la tête de brouillon MTP…",
   "llamacppMtpGemmaSupportedPrefix": "Gemma 4 31B et 26B-A4B sont également pris en charge — leur tête de brouillon MTP est téléchargée automatiquement depuis ",
   "llamacppMtpGemmaSupportedSuffix": ".",
@@ -115,6 +153,28 @@
     "goToSettingsDesc": "Ouvrir les paramètres."
   },
   "interface": {
+    "windowBehavior": "Comportement de la fenêtre",
+    "tabsOnClose": "Onglets à la fermeture de la fenêtre",
+    "keepTabs": "Conserver les onglets",
+    "clearTabs": "Fermer les onglets",
+    "confirmQuit": "Demander confirmation avant de quitter",
+    "quitQuestion": "Quitter Atomic Chat et arrêter le serveur ?",
+    "quitAction": "Quitter Atomic Chat",
+    "quitSuppress": "Ne plus demander",
+    "quitStopFailed": "Impossible d’arrêter le serveur. Atomic Chat reste ouvert.",
+    "fontFamily": "Police",
+    "fontSystem": "Système",
+    "fontSwiss": "Swiss (bêta)",
+    "swissAlternateA": "a latin avec une queue",
+    "swissAlternateAsterisk": "Astérisque alternatif",
+    "reduceMotion": "Réduire les animations",
+    "reduceMotionDesc": "Limiter les mouvements des transitions et des commandes.",
+    "reduceTransparency": "Réduire la transparence",
+    "reduceTransparencyDesc": "Utiliser des arrière-plans opaques à la place des effets de verre.",
+    "composerLayout": "Saisie des messages",
+    "composerCompact": "Compact",
+    "composerStandard": "Standard",
+    "layoutTitle": "Disposition",
     "title": "Interface",
     "theme": "Thème",
     "themeDesc": "Choisissez clair, sombre ou identique au système d'exploitation.",
@@ -182,6 +242,8 @@
     "detectionGap": "Le cœur voit {{coreCount}} GPU sur {{usageCount}} ; la sélection du backend en utilise {{coreCount}}. Actualisez pour relancer la détection."
   },
   "httpsProxy": {
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
     "proxy": "Proxy",
     "proxyUrl": "URL du proxy",
     "proxyUrlDesc": "L'URL et le port de votre serveur proxy.",
@@ -360,6 +422,7 @@
     "promise5": "Nous sommes transparents sur ce que nous collectons et pourquoi"
   },
   "general": {
+    "startupTitle": "Démarrage",
     "showInFinder": "Afficher dans le Finder",
     "showInFileExplorer": "Afficher dans l'explorateur de fichiers",
     "openContainingFolder": "Ouvrir le dossier contenant",
@@ -468,7 +531,8 @@
     "importFailed": "Échec de l'importation"
   },
   "extensions": {
-    "title": "Extensions"
+    "title": "Extensions",
+    "empty": "Aucune extension installée."
   },
   "attachments": {
     "subtitle": "Configurez les pièces jointes de documents, les limites de taille et le comportement de récupération.",

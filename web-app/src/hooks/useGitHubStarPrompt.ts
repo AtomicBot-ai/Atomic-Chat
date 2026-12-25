@@ -1,37 +1,39 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
-import { showGitHubStarPrompt } from '@/components/GitHubStarPrompt'
-import { useTranslation } from '@/i18n/react-i18next-compat'
 import { createSafeUnlisten } from '@/lib/tauriEvent'
 
 const ACTIVE_VISITS = 'atomic-github-star-active-visits'
 const COUNTED_THIS_VISIT = 'atomic-github-star-counted'
 const PROMPT_VISIT = 3
 const PENDING = 'pending'
-type Translate = (key: string) => string
+const DISMISSED = 'atomic-star-dismissed'
 
 function isMainWindow() {
   return !isTauri() || getCurrentWebviewWindow().label === 'main'
 }
 
-// A pending third visit survives quitting to the tray or restarting before
-// the window is visible. The numeric value 3 still means "already shown",
-// including in profiles written before API activity counted.
-function showPendingPrompt(t: Translate) {
-  if (document.hidden) return
+// API activity can make the reminder eligible, but only a successful,
+// visible conversation can consume it. Older builds wrote 3 on display.
+export function claimStarPrompt() {
+  if (document.hidden || !isMainWindow()) return false
   try {
-    if (localStorage.getItem(ACTIVE_VISITS) !== PENDING) return
+    if (
+      localStorage.getItem(DISMISSED) ||
+      localStorage.getItem(ACTIVE_VISITS) !== PENDING
+    )
+      return false
     localStorage.setItem(ACTIVE_VISITS, String(PROMPT_VISIT))
+    return true
   } catch {
-    return
+    return false
   }
-  showGitHubStarPrompt(t)
 }
 
-function recordActiveVisit(t: Translate) {
+function recordActiveVisit() {
   try {
+    if (localStorage.getItem(DISMISSED)) return
     const stored = localStorage.getItem(ACTIVE_VISITS)
     const visits = Number(stored)
     if (visits >= PROMPT_VISIT) return
@@ -46,35 +48,39 @@ function recordActiveVisit(t: Translate) {
   } catch {
     return
   }
-  showPendingPrompt(t)
 }
 
-export function useGitHubStarPrompt(streaming: boolean) {
-  const { t } = useTranslation()
+export function useGitHubStarPrompt(streaming: boolean, threadId = '') {
+  const [activeThread, setActiveThread] = useState<string>()
   useEffect(() => {
     if (!streaming || !isMainWindow()) return
-    const showIfEligible = () => {
-      if (!document.hidden) recordActiveVisit(t)
+    const count = () => {
+      if (document.hidden) return
+      recordActiveVisit()
+      try {
+        const pending =
+          localStorage.getItem(ACTIVE_VISITS) === PENDING &&
+          !localStorage.getItem(DISMISSED)
+        setActiveThread(pending ? threadId : undefined)
+      } catch {
+        // Storage is optional.
+      }
     }
-    showIfEligible()
-    document.addEventListener('visibilitychange', showIfEligible)
-    return () =>
-      document.removeEventListener('visibilitychange', showIfEligible)
-  }, [streaming, t])
+    count()
+    document.addEventListener('visibilitychange', count)
+    return () => document.removeEventListener('visibilitychange', count)
+  }, [streaming, threadId])
+  return !streaming && activeThread === threadId
 }
 
 export function useApiGitHubStarPrompt() {
-  const { t } = useTranslation()
   useEffect(() => {
     if (!isTauri() || !isMainWindow()) return
     let closed = false
     let detach: (() => Promise<void>) | undefined
     const onActivity = () => {
-      if (!closed) recordActiveVisit(t)
+      if (!closed) recordActiveVisit()
     }
-    const onVisible = () => showPendingPrompt(t)
-    onVisible()
-    document.addEventListener('visibilitychange', onVisible)
     // Subscribe before reading the process flag so an early request, or one
     // that finishes during setup, counts exactly once.
     void (async () => {
@@ -89,8 +95,7 @@ export function useApiGitHubStarPrompt() {
     )
     return () => {
       closed = true
-      document.removeEventListener('visibilitychange', onVisible)
       void detach?.()
     }
-  }, [t])
+  }, [])
 }

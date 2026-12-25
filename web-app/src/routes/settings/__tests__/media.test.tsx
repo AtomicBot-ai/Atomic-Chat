@@ -14,11 +14,6 @@ import {
 import type { ServiceHub } from '@/services'
 import { seedServiceHub } from '@/test/service-hub'
 
-vi.mock('@/containers/HeaderPage', () => ({
-  default: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="header-page">{children}</div>
-  ),
-}))
 vi.mock('@/i18n/react-i18next-compat', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
@@ -137,9 +132,10 @@ describe('Media settings', () => {
     })
   })
 
-  it('renders the page chrome with the media and image API cards', () => {
+  it('shares the media form without duplicating page chrome', () => {
     render(<Component />)
-    expect(screen.getByTestId('header-page')).toBeInTheDocument()
+    expect(screen.getByTestId('media-settings-panel')).toBeInTheDocument()
+    expect(screen.queryByText('common:settings')).not.toBeInTheDocument()
     expect(screen.getByText('settings:media.engineTitle')).toBeInTheDocument()
     expect(screen.getByText('settings:media.modelsTitle')).toBeInTheDocument()
     expect(screen.getByText('settings:media.outputTitle')).toBeInTheDocument()
@@ -422,6 +418,13 @@ describe('Media settings', () => {
     expect(useVideoSetting.getState().outputDir).toBe('/Users/me/Movies/Old')
     const { toast } = await import('sonner')
     expect(toast.error).toHaveBeenCalledWith('settings:media.changeFailed')
+  })
+
+  it('shows a saved timeout outside the current presets instead of Never', () => {
+    useImageSetting.setState({ idleUnloadMinutes: 7 })
+    render(<Component />)
+    const idle = screen.getByRole('button', { name: 'settings:media.idleUnload' })
+    expect(idle).toHaveTextContent('settings:media.idleMinutes')
   })
 
   it('applies keep-loaded to the plugin idle timer and disables the idle picker', async () => {

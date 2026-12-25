@@ -12,6 +12,7 @@ export type Schedule = {
 export type Draft = {
   title: string
   prompt: string
+  approvedPlan?: string
   schedule: Schedule
   provider: string
   model: string
@@ -23,10 +24,26 @@ export type Draft = {
   notify: 'all' | 'errors' | 'off'
   tools: boolean
   skills: boolean
+  mutedSkills?: string[]
   mutedServers?: string[]
   disabledTools?: string[]
 }
+export type Report = {
+  text: string
+  files: { name: string; content: string }[]
+}
+export type InitialReport = {
+  threadId: string
+  completed: number
+  report: Report
+}
+export const readReport = (runId: string) =>
+  invoke<Report>('scheduled_report', { runId })
+
 export type Run = {
+  original?: boolean
+  hasReport?: boolean
+  folderUnavailable?: boolean
   id: string
   due: number
   status:
@@ -62,11 +79,14 @@ export type Change =
       kind: 'save'
       draft: Draft
       resetThread?: boolean
+      expectedNext?: number
+      initialReport?: InitialReport
       receipt?: string
     } & Partial<Target>)
   | ({ kind: 'pause'; paused: boolean; receipt?: string } & Target)
   | ({ kind: 'delete' } & Target)
   | { kind: 'run'; taskId: string }
+  | ({ kind: 'retryFolder'; runId: string; cwd: string } & Target)
   | { kind: 'claim'; runId: string }
   | {
       kind: 'progress'
@@ -75,6 +95,8 @@ export type Change =
       status: Run['status']
       error?: string
       result?: TaskResult
+      report?: Report
+      folderUnavailable?: boolean
     }
 
 export const useSchedules = create<Book & { error?: string; loaded: boolean }>(

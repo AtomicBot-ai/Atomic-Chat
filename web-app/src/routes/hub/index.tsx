@@ -6,6 +6,8 @@ import {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
+  createContext,
+  useContext,
   useCallback,
   useEffect,
   useMemo,
@@ -13,7 +15,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { Loader } from 'lucide-react'
+import { Loader } from '@/components/icons/lucide'
 import { AudioHub } from '@/containers/hub/AudioHub'
 import { DecisionHub } from '@/containers/hub/DecisionHub'
 import { EmbeddingHub } from '@/containers/hub/EmbeddingHub'
@@ -100,7 +102,7 @@ import {
   managedSearchRows,
   type ManagedPrefilterContext,
 } from '@/lib/managed-engine/hub-feed'
-import { hubRepoId } from '@/lib/hub-model-facts'
+import { hubRepoId, hubSupportsTools } from '@/lib/hub-model-facts'
 import { modelEngineIds } from '@/lib/hub-model-engines'
 import { atomicEngineDiscoveryCards } from '@/services/models/hf-catalog'
 import { extractModelName, isAtomicChatRepo } from '@/lib/models'
@@ -220,7 +222,7 @@ function isSafetensorsCheckpoint(model: CatalogModel) {
 }
 
 export const Route = createFileRoute(route.hub.index as any)({
-  component: HubContent,
+  component: HubRoute,
   validateSearch: (search: Record<string, unknown>): SearchParams => ({
     source: typeof search.source === 'string' ? search.source : undefined,
     target: typeof search.target === 'string' ? search.target : undefined,
@@ -242,8 +244,49 @@ export const Route = createFileRoute(route.hub.index as any)({
 // preserves list scroll; `q` ties the offset to the search it belongs to.
 const hubScrollCache: { q: string; offset: number } = { q: '', offset: 0 }
 
-function HubContent() {
+type HubLocation = {
+  search: SearchParams
+  navigate: (options: {
+    to: string
+    search: SearchParams | ((prev: SearchParams) => SearchParams)
+    replace?: boolean
+  }) => void
+}
+
+const HubLocationContext = createContext<HubLocation | null>(null)
+function useHubLocation() {
+  const location = useContext(HubLocationContext)
+  if (!location) throw new Error('Missing Hub location')
+  return location
+}
+
+function HubRoute() {
   const navigate = useNavigate()
+  const search = Route.useSearch()
+  return (
+    <HubLocationContext.Provider value={{ search, navigate }}>
+      <HubContent />
+    </HubLocationContext.Provider>
+  )
+}
+
+// Keep search, filters and detail navigation inside the first-run window.
+// The app router only changes when the user commits a model or skips setup.
+export function EmbeddedHub({ agent = false }: { agent?: boolean } = {}) {
+  const [search, setSearch] = useState<SearchParams>({})
+  const navigate = useCallback<HubLocation['navigate']>(
+    ({ search }) => setSearch(search),
+    []
+  )
+  return (
+    <HubLocationContext.Provider value={{ search, navigate }}>
+      {agent ? <ChatHub agent /> : <HubContent />}
+    </HubLocationContext.Provider>
+  )
+}
+
+function HubContent() {
+  const { navigate, search: hubSearch } = useHubLocation()
   const {
     category: categorySearchParam,
     splashJob,
@@ -251,7 +294,7 @@ function HubContent() {
     target,
     q,
     model,
-  } = Route.useSearch()
+  } = hubSearch
   const serviceHub = useServiceHub()
   const decisionApiSupported = serviceHub.decision().isSupported()
   const embeddingApiSupported = serviceHub.embedding().isSupported()
@@ -404,6 +447,12 @@ function HubContent() {
   if (category === 'drafters')
     return (
       <DraftersHub
+        onViewModel={(repo) =>
+          navigate({
+            to: route.hub.index,
+            search: { model: repo, repo, engine: 'gguf' },
+          })
+        }
         tabs={categoryTabs}
         source={source}
         target={target}
@@ -454,8 +503,9 @@ function HubContent() {
 }
 
 function DecisionHubContent({ categoryTabs }: { categoryTabs?: ReactNode }) {
-  const navigate = useNavigate()
-  const { q: querySearchParam, model: modelSearchParam } = Route.useSearch()
+  const { navigate, search: hubSearch } = useHubLocation()
+  const { q: querySearchParam, model: modelSearchParam } =
+    hubSearch
   const [query, setQuery] = useState(querySearchParam ?? getHubSearchQuery())
 
   const changeQuery = useCallback(
@@ -500,8 +550,9 @@ function DecisionHubContent({ categoryTabs }: { categoryTabs?: ReactNode }) {
 }
 
 function EmbeddingHubContent({ categoryTabs }: { categoryTabs?: ReactNode }) {
-  const navigate = useNavigate()
-  const { q: querySearchParam, model: modelSearchParam } = Route.useSearch()
+  const { navigate, search: hubSearch } = useHubLocation()
+  const { q: querySearchParam, model: modelSearchParam } =
+    hubSearch
   const [query, setQuery] = useState(querySearchParam ?? getHubSearchQuery())
 
   const changeQuery = useCallback(
@@ -546,8 +597,9 @@ function EmbeddingHubContent({ categoryTabs }: { categoryTabs?: ReactNode }) {
 }
 
 function VoiceHubContent({ categoryTabs }: { categoryTabs?: ReactNode }) {
-  const navigate = useNavigate()
-  const { q: querySearchParam, model: modelSearchParam } = Route.useSearch()
+  const { navigate, search: hubSearch } = useHubLocation()
+  const { q: querySearchParam, model: modelSearchParam } =
+    hubSearch
   const [query, setQuery] = useState(querySearchParam ?? getHubSearchQuery())
 
   const changeQuery = useCallback(
@@ -592,8 +644,9 @@ function VoiceHubContent({ categoryTabs }: { categoryTabs?: ReactNode }) {
 }
 
 function AudioHubContent({ categoryTabs }: { categoryTabs?: ReactNode }) {
-  const navigate = useNavigate()
-  const { q: querySearchParam, model: modelSearchParam } = Route.useSearch()
+  const { navigate, search: hubSearch } = useHubLocation()
+  const { q: querySearchParam, model: modelSearchParam } =
+    hubSearch
   const [query, setQuery] = useState(querySearchParam ?? getHubSearchQuery())
 
   const changeQuery = useCallback(
@@ -646,8 +699,9 @@ function MediaHubContent({
   onFindLoras?: (source: string) => void
   categoryTabs?: ReactNode
 }) {
-  const navigate = useNavigate()
-  const { q: querySearchParam, model: modelSearchParam } = Route.useSearch()
+  const { navigate, search: hubSearch } = useHubLocation()
+  const { q: querySearchParam, model: modelSearchParam } =
+    hubSearch
   // One search box for every category: switching keeps what was typed.
   const [query, setQuery] = useState(querySearchParam ?? getHubSearchQuery())
 
@@ -695,14 +749,16 @@ function MediaHubContent({
 }
 
 function ChatHub({
+  agent,
   categoryTabs,
   onFindLoras,
 }: {
+  agent?: boolean
   categoryTabs?: ReactNode
   onFindLoras?: (source: string) => void
 }) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
+  const { navigate, search: hubSearch } = useHubLocation()
   const serviceHub = useServiceHub()
   const listScrollRef = useRef<HTMLDivElement>(null)
   const huggingfaceToken = useGeneralSetting((state) => state.huggingfaceToken)
@@ -714,7 +770,7 @@ function ChatHub({
     engine: engineSearchParam,
     provider: providerSearchParam,
     installed: installedSearchParam,
-  } = Route.useSearch()
+  } = hubSearch
 
   const linkedRepo =
     modelSearchParam && repoSearchParam === modelSearchParam
@@ -723,15 +779,6 @@ function ChatHub({
 
   const catalogSnapshot = useModelCatalogStore((s) => s.catalog)
   const catalogIndexPayload = useModelCatalogStore((s) => s.index)
-
-  const searchService = useMemo(() => {
-    const svc = getModelSearchService()
-    svc.setCatalog(catalogSnapshot)
-    if (!svc.loadSnapshot(catalogIndexPayload)) {
-      svc.rebuild()
-    }
-    return svc
-  }, [catalogSnapshot, catalogIndexPayload])
 
   const { sources, fetchSources, loading } = useModelSources(
     useShallow((state) => ({
@@ -773,7 +820,7 @@ function ChatHub({
   )
 
   const [searchValue, setSearchValue] = useState(
-    querySearchParam ?? (linkedRepo ? '' : getHubSearchQuery())
+    querySearchParam ?? (linkedRepo || agent ? '' : getHubSearchQuery())
   )
   const [debouncedSearchValue, setDebouncedSearchValue] = useState(searchValue)
   // Every managed engine's state in the Hub (vLLM, TensorRT-LLM), each by its own plan.
@@ -786,6 +833,7 @@ function ChatHub({
   // (`hub-session.ts`). A format this machine does not offer (yet) reads as GGUF.
   const [storedFilters, setFilters] = useState<HubFilterState>(() => {
     const saved = readHubFilters()
+    if (agent) return { ...saved, formats: ['gguf'], toolsOnly: true, uncensored: false }
     const format = getHubFormat()
     return format
       ? {
@@ -871,11 +919,12 @@ function ChatHub({
 
   const updateFilters = useCallback((next: HubFilterState) => {
     setFilters(next)
+    if (agent) return
     setHubFormat(next.formats[0] ?? null)
     setHubEngine(next.engine ?? null)
     setSplashHubFormat(next.splashFormat)
     writeHubFilters(next)
-  }, [])
+  }, [agent])
 
   // A link into the Hub that names a format (`?engine=`) opens on it, as if it
   // were picked from the filter, then leaves the URL: coming back to this page
@@ -1084,6 +1133,8 @@ function ChatHub({
   // ---- Search mode ------------------------------------------------------
 
   const searchMatches = useMemo(() => {
+    const searchService = getModelSearchService()
+    searchService.configure(catalogSnapshot, catalogIndexPayload)
     if (debouncedSearchValue.length === 0) return sources
     const scored = searchService.search(debouncedSearchValue, { limit: 500 })
     if (scored.length === 0) return []
@@ -1098,7 +1149,7 @@ function ChatHub({
       ordered.push(original)
     }
     return ordered
-  }, [debouncedSearchValue, searchService, sources])
+  }, [debouncedSearchValue, catalogSnapshot, catalogIndexPayload, sources])
 
   // Every locally installed model, not the catalog narrowed down to the ones it
   // happens to carry: a model imported by hand or found by the local scan has
@@ -1329,10 +1380,15 @@ function ChatHub({
       const installed = filters.uncensored
         ? installedResults.filter(isUncensoredModel)
         : installedResults
-      return sortModels(installed, filters.sort).map((model) => ({
-        model,
-        pick: pickByRepo.get(model.model_name),
-      }))
+      return sortModels(installed, filters.sort).map((model) => {
+        const pick = pickByRepo.get(model.model_name)
+        // The installed file's reported capability supersedes the staff pick.
+        if (!pick?.categories) return { model, pick }
+        return { model, pick: { ...pick, categories: [
+          ...pick.categories.filter((category) => category !== 'tools'),
+          ...(model.tools ? ['tools' as const] : []),
+        ] } }
+      })
     }
 
     if (foundryFormat) {
@@ -1774,8 +1830,10 @@ function ChatHub({
   const selectModel = useCallback(
     (repoId: string | null) => {
       const el = listScrollRef.current
-      hubScrollCache.q = searchValue.trim()
-      hubScrollCache.offset = el ? el.scrollTop : 0
+      if (!agent) {
+        hubScrollCache.q = searchValue.trim()
+        hubScrollCache.offset = el ? el.scrollTop : 0
+      }
       void navigate({
         to: route.hub.index,
         search: (prev: SearchParams) => ({
@@ -1785,7 +1843,7 @@ function ChatHub({
         replace: repoId === null,
       })
     },
-    [navigate, searchValue]
+    [navigate, searchValue, agent]
   )
 
   // A repository typed in full under a managed format opens its card at once, to
@@ -1809,19 +1867,19 @@ function ChatHub({
   useEffect(() => {
     const current = querySearchParam ?? ''
     const next = debouncedSearchValue.trim()
-    setHubSearchQuery(next)
+    if (!agent) setHubSearchQuery(next)
     if (next === current) return
     void navigate({
       to: route.hub.index,
       search: (prev: SearchParams) => ({ ...prev, q: next || undefined }),
       replace: true,
     })
-  }, [debouncedSearchValue, querySearchParam, navigate])
+  }, [debouncedSearchValue, querySearchParam, navigate, agent])
 
   const handleSearchChange = (next: string) => {
     setIsSearching(false)
     setSearchValue(next)
-    setHubSearchQuery(next)
+    if (!agent) setHubSearchQuery(next)
     // Only drop the "found outside catalog" card when the new query can not
     // yield a result anyway (matches the `< 3` early return in
     // `fetchExactRepo`); clearing it on every keystroke read as a flicker.
@@ -1843,7 +1901,7 @@ function ChatHub({
   const hasListItems = listItems.length > 0
   useEffect(() => {
     // A repository link reveals its own card, even if the previous visit saved an offset.
-    if (linkedRepo) {
+    if (agent || linkedRepo) {
       didRestoreScroll.current = true
       return
     }
@@ -1872,7 +1930,7 @@ function ChatHub({
     }
     frame = requestAnimationFrame(apply)
     return () => cancelAnimationFrame(frame)
-  }, [hasListItems, querySearchParam, linkedRepo])
+  }, [hasListItems, querySearchParam, linkedRepo, agent])
 
   // Whether the end of the list is on screen, as the table last measured it.
   // A ref, so a page that has just arrived is counted before the next is asked
@@ -2008,6 +2066,7 @@ function ChatHub({
         ids ? ids.has(model.model_name.toLowerCase()) : liked.includes(model.model_name)
       )
     }
+    if (filters.toolsOnly) rows = rows.filter(hubSupportsTools)
     const engine = filters.engine
     if (engine) {
       rows = rows.filter((item) =>
@@ -2017,6 +2076,9 @@ function ChatHub({
     if (
       !atomicSelected &&
       selectedItem &&
+      (!filters.toolsOnly || (showOnlyDownloaded
+        ? rows.some((item) => item.model.model_name === selectedItem.model.model_name)
+        : hubSupportsTools(selectedItem))) &&
       (!engine ||
         modelEngineIds(selectedItem.model, tableFormat).includes(engine))
     ) {
@@ -2035,6 +2097,8 @@ function ChatHub({
     onlyLiked,
     liked,
     filters.engine,
+    filters.toolsOnly,
+    showOnlyDownloaded,
     tableFormat,
     selectedItem,
     atomicSelected,
@@ -2193,6 +2257,12 @@ function ChatHub({
                 })
               }
               items={tableItems}
+              scrollElementRef={listScrollRef}
+              initialScrollOffset={
+                !agent && !linkedRepo && hubScrollCache.q === searchValue.trim()
+                  ? hubScrollCache.offset
+                  : 0
+              }
               selected={selectedItem?.model.model_name ?? selectedRepo}
               revealSelected={showLinkedCard}
               onSelect={selectModel}

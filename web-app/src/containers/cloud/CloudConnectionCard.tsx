@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { IconExternalLink, IconLoader2 } from '@tabler/icons-react'
+import { RoundedOpenInWindow, RefreshCircle } from '@/components/icons/providers'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -284,7 +284,7 @@ export function CloudConnectionCard({
                   {t('providers:addModel.exploreModels', {
                     provider: providerTitle,
                   })}
-                  <IconExternalLink size={12} className="shrink-0" />
+                  <RoundedOpenInWindow size={12} className="shrink-0" />
                 </a>
               )
             )}
@@ -379,7 +379,7 @@ export function CloudConnectionCard({
                       onClick={() => void handleCheckAgain()}
                     >
                       {checking && (
-                        <IconLoader2 size={14} className="animate-spin" />
+                        <RefreshCircle size={14} className="animate-spin" />
                       )}
                       {t('cloud:connection.checkAgain')}
                     </Button>
@@ -390,7 +390,7 @@ export function CloudConnectionCard({
                         {t('cloud:connection.disconnect')}
                       </Button>
                     </DialogTrigger>
-                    <DialogContent>
+                    <DialogContent className="provider-dialog">
                       <DialogHeader>
                         <DialogTitle>
                           {t('cloud:connection.disconnectTitle', {
@@ -481,7 +481,7 @@ export function CloudConnectionCard({
                       onClick={() => void handleSaveKey()}
                     >
                       {checking && (
-                        <IconLoader2 size={14} className="animate-spin" />
+                        <RefreshCircle size={14} className="animate-spin" />
                       )}
                       {/* A media server's key is optional; it connects from its address. */}
                       {checking
@@ -541,7 +541,7 @@ export function CloudConnectionCard({
                       data-testid="cloud-media-server-connect"
                     >
                       {connectingMedia && (
-                        <IconLoader2 size={14} className="animate-spin" />
+                        <RefreshCircle size={14} className="animate-spin" />
                       )}
                       {connected
                         ? t('cloud:models.reload')

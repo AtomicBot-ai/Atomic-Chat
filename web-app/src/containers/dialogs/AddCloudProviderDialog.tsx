@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ChevronRight, Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react'
+import { ChevronRight, Eye, EyeOff, Loader2, ShieldCheck } from '@/components/icons/lucide'
 import { toast } from 'sonner'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import {

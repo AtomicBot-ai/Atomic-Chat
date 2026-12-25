@@ -13,6 +13,7 @@ import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { useAppState } from '@/hooks/useAppState'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
 import { SERVER_START_WATCHDOG_MS, withTimeout } from '@/lib/utils'
+import type { DecisionService } from '@/services/decision/types'
 import type { DiffusionService } from '@/services/diffusion/types'
 import type {
   EmbeddingService,
@@ -65,7 +66,7 @@ export async function stopLocalApiServer(): Promise<void> {
  * Rethrows so callers can surface their own error UI.
  */
 export async function setLocalApiServerRunning(running: boolean): Promise<void> {
-  const { setServerStatus } = useAppState.getState()
+  const { serverStatus, setServerStatus } = useAppState.getState()
   setServerStatus('pending')
   try {
     if (running) {
@@ -76,9 +77,23 @@ export async function setLocalApiServerRunning(running: boolean): Promise<void> 
       setServerStatus('stopped')
     }
   } catch (error) {
-    // Reset rather than leaving the UI stuck in a permanent pending state.
-    setServerStatus('stopped')
+    // A failed stop must leave the user able to retry it.
+    setServerStatus(
+      !running && serverStatus === 'running' ? 'running' : 'stopped'
+    )
     throw error
+  }
+}
+
+/** Whether a decision model is switched on; anything that cannot tell reads as "no". */
+export async function hasResidentDecisionModel(
+  decision: Pick<DecisionService, 'isSupported' | 'getStatus'>
+): Promise<boolean> {
+  try {
+    if (!decision.isSupported()) return false
+    return (await decision.getStatus()).enabled
+  } catch {
+    return false
   }
 }
 

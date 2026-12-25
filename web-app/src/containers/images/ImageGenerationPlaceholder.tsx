@@ -222,7 +222,7 @@ export const ImageGenerationPlaceholder = memo(
     if (variant === 'tile') {
       return (
         <div
-          className="relative aspect-square overflow-hidden rounded-lg border border-border/70 bg-secondary/35"
+          className="relative aspect-square overflow-hidden rounded-lg bg-(--chat-input-fill)"
           data-testid={`image-generation-tile-${index}`}
           role="status"
           aria-live="polite"
@@ -247,14 +247,20 @@ export const ImageGenerationPlaceholder = memo(
     // does not move when the result replaces it.
     return (
       <div
-        className="flex min-w-0 justify-center px-6 pt-4 pb-[calc(var(--control-height,1.75rem)+1rem)] [container-type:inline-size]"
+        className={cn(
+          'flex min-w-0 justify-center px-6 pt-4 pb-[calc(var(--media-preview-toolbar-height,var(--control-height,1.75rem))+1rem)] [container-type:inline-size]',
+          kind === 'video' && '[--media-preview-toolbar-height:var(--control-height-large,2.25rem)]'
+        )}
         data-testid="image-generation-preview"
         role="status"
         aria-live="polite"
         aria-atomic="true"
       >
         <div
-          className="relative shrink-0 overflow-hidden rounded-xl border border-border/70 bg-secondary/25 shadow-sm"
+          className={cn(
+            'relative shrink-0 overflow-hidden rounded-xl bg-(--chat-input-fill)',
+            kind === 'image' && 'shadow-sm'
+          )}
           style={mediaPreviewFrameStyle(width, height)}
         >
           <span

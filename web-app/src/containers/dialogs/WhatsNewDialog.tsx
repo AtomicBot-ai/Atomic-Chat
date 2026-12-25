@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { Components } from 'react-markdown'
-import { IconExternalLink, IconSparkles } from '@tabler/icons-react'
+import { IconExternalLink, IconSparkles } from '@/components/icons/tabler'
 import {
   Dialog,
   DialogContent,

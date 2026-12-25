@@ -1,5 +1,5 @@
 import { memo, useCallback } from 'react'
-import { IconCircleCheckFilled, IconMovie, IconPhoto } from '@tabler/icons-react'
+import { IconCircleCheckFilled, IconMovie, IconPhoto } from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import {

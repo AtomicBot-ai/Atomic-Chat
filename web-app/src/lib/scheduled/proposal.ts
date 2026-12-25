@@ -16,7 +16,10 @@ import {
   type Task,
 } from './store'
 
-export function blankDraft(threadId?: string): Draft {
+export function blankDraft(
+  threadId?: string,
+  sourceModel?: ThreadModel
+): Draft {
   const thread = threadId ? useThreads.getState().threads[threadId] : undefined
   const { selectedModel, selectedProvider, getProviderByName } =
     useModelProvider.getState()
@@ -28,17 +31,19 @@ export function blankDraft(threadId?: string): Draft {
     pin,
     server && { id: server.model, provider: server.provider },
   ]
-  const match = choices.find((p) => {
-    if (!p) return false
-    const provider = getProviderByName(p.provider)
-    return (
-      provider?.active !== false &&
-      piModelAvailable(
-        provider,
-        provider?.models.find((m) => m.id === p.id)
+  const match =
+    sourceModel ??
+    choices.find((p) => {
+      if (!p) return false
+      const provider = getProviderByName(p.provider)
+      return (
+        provider?.active !== false &&
+        piModelAvailable(
+          provider,
+          provider?.models.find((m) => m.id === p.id)
+        )
       )
-    )
-  })
+    })
   const provider = match?.provider ?? ''
   const model = match?.id ?? ''
   const chosen = getProviderByName(provider)?.models.find((m) => m.id === model)
@@ -69,6 +74,7 @@ export function blankDraft(threadId?: string): Draft {
     tools: true,
     skills: true,
     ...(threadId && {
+      mutedSkills: access.mutedSkills[threadId] ?? [],
       mutedServers: access.getMutedServersForThread(threadId),
       disabledTools: access.getDisabledToolsForThread(threadId),
     }),
@@ -147,6 +153,7 @@ export function propose(
     )
       throw Error('Ask for a schedule and time')
     if (typeof input.prompt === 'string') draft.prompt = input.prompt.trim()
+    if (task && draft.prompt !== task.draft.prompt) delete draft.approvedPlan
     if (!draft.prompt) throw Error('Ask what the agent should do')
     if (typeof input.title === 'string') draft.title = input.title.trim()
     draft.title ||= draft.prompt.slice(0, 80)

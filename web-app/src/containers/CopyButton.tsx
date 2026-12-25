@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { IconCopy, IconCopyCheck } from '@tabler/icons-react'
+import { IconCopy, IconCopyCheck } from '@/components/icons/tabler'
 import { useState } from 'react'
 import { copyToClipboard } from '@/lib/clipboard'
 

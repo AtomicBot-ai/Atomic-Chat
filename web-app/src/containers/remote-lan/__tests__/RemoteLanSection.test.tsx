@@ -726,7 +726,7 @@ describe('Server → Remote access', () => {
 
   it('binds "Start automatically" to remoteAccessAutoStart', async () => {
     await renderPage(OFF)
-    const toggle = within(remoteCard()).getByRole('checkbox', {
+    const toggle = within(remoteCard()).getByRole('switch', {
       name: 'settings:remoteLan.remote.autoStartTitle',
     })
     expect(toggle).not.toBeChecked()
@@ -992,7 +992,7 @@ describe('Server → Remote access', () => {
 
     it('binds "Start automatically" to the server\'s own enableOnStartup', async () => {
       await renderPage(SERVER_STOPPED)
-      const toggle = within(lanCard()).getByRole('checkbox', {
+      const toggle = within(lanCard()).getByRole('switch', {
         name: 'settings:remoteLan.lan.autoStartTitle',
       })
       expect(toggle).toBeChecked()

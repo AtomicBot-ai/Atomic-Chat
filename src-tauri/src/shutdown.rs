@@ -4,6 +4,8 @@ use tokio::sync::OnceCell;
 
 #[cfg(target_os = "macos")]
 pub mod macos;
+#[cfg(desktop)]
+pub mod window;
 
 #[derive(Default)]
 struct Shutdown {

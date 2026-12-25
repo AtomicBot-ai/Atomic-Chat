@@ -496,7 +496,7 @@ describe('DropdownModelProvider - Display Name Integration', () => {
 
     const header = title.parentElement?.parentElement
     expect(header).not.toBeNull()
-    const gear = header!.querySelector('svg.tabler-icon-settings')
+    const gear = header!.querySelector('svg[data-iconoir="settings"]')
     expect(gear).not.toBeNull()
     expect(
       title.compareDocumentPosition(gear!) & Node.DOCUMENT_POSITION_FOLLOWING

@@ -82,10 +82,7 @@ for (const [width, font, language] of [
     expectNoHorizontalOverflow(document.body)
     expect(
       screen.getByRole('button', {
-        name:
-          language === 'ru'
-            ? 'Установить и включить в этом чате'
-            : 'Install and enable in this chat',
+        name: language === 'ru' ? 'Установить' : 'Install',
       })
     ).toBeEnabled()
     await act(async () => {
@@ -124,7 +121,7 @@ for (const [width, font, language] of [
       await settle()
     })
     const remove = screen.getByRole('button', {
-      name: language === 'ru' ? 'Удалить' : 'Remove',
+      name: language === 'ru' ? 'Удалить из приложения' : 'Remove from app',
     })
     expect(remove).toHaveAttribute('data-variant', 'destructive')
     expect(getComputedStyle(remove).backgroundColor).not.toBe(
@@ -133,3 +130,50 @@ for (const [width, font, language] of [
     expectNoHorizontalOverflow(screen.getByRole('dialog'))
   })
 }
+
+it('opens an installed package from Tools, lists dependent skills before removal and returns to the draft', async () => {
+  seedServiceHub({})
+  await page.viewport(1024, 800)
+  setFontSize('20px')
+  const { ToolsHub } = await import('./ToolsHub')
+  const close = vi.fn()
+  const item = {
+    id: 'local-pdf',
+    name: 'pi-reporting',
+    description: 'Review PDF reports',
+    version: '1.0.0',
+    directory: 'fixture',
+    localSource: '/fixtures/local',
+    extensions: false,
+    prompts: [],
+    skills: ['skills/read-report/SKILL.md'],
+    themes: false,
+  }
+  usePiPackages.setState({ installed: [item], loaded: true, error: undefined })
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Offline')))
+  render(
+    withTranslations(
+      <ToolsHub
+        initial={{ page: 'packages', installedId: item.id }}
+        scope="draft"
+        onUse={vi.fn()}
+        onClose={close}
+      />
+    )
+  )
+  const remove = await screen.findByRole('button', { name: 'Remove from app' })
+  await settle()
+  expectNoHorizontalOverflow(remove.closest('[role=dialog]')!)
+  await act(async () => {
+    await userEvent.click(remove)
+  })
+  expect(screen.getByText(/Skills · \/skill:read-report/)).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Confirm removal' })).toBeEnabled()
+  await act(async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  })
+  await act(async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Back to task' }))
+  })
+  expect(close).toHaveBeenCalledOnce()
+})

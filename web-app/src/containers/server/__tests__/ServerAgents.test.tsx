@@ -220,6 +220,9 @@ describe('Overview, agents and tools', () => {
     expect(
       screen.getByText('api:agents.noMatch:{"query":"no such tool"}')
     ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', {name:'hub:clearSearch'}))
+    expect(screen.getByLabelText('api:agents.search')).toHaveFocus()
+    expect(screen.getByLabelText('api:agents.search')).toHaveValue('')
   })
 
   it('opens the guide at the endpoint for the user’s own application', () => {

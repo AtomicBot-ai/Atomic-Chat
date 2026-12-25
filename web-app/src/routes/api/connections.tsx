@@ -17,7 +17,7 @@ export function ServerConnectionsPage() {
   const { t } = useTranslation()
 
   return (
-    <ServerPage title={t('api:connections.title')}>
+    <ServerPage className="management-page" title={t('api:connections.title')}>
       <ConnectionDetails />
       <ConnectedTools />
       <TryRequest />

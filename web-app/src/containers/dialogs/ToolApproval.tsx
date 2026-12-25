@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { useToolApproval } from '@/hooks/useToolApproval'
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle } from '@/components/icons/lucide'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import {
   chatExecLanguageName,

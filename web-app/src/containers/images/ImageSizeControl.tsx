@@ -4,7 +4,7 @@ import {
   IconArrowsLeftRight,
   IconArrowsVertical,
   IconChevronDown,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -125,6 +125,7 @@ export const ImageSizeControl = memo(function ImageSizeControl({
                 type="button"
                 disabled={disabled}
                 aria-label={t('images:size.aspectRatio')}
+                data-media-field-control
                 className={cn(
                   pillClass,
                   'cursor-pointer justify-between outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50'
@@ -139,6 +140,7 @@ export const ImageSizeControl = memo(function ImageSizeControl({
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="start"
+              data-media-field-menu
               className="w-(--radix-dropdown-menu-trigger-width) min-w-48"
             >
               {ASPECT_RATIOS.map((entry) => (
@@ -273,6 +275,7 @@ function PresetSizeSelect({
           type="button"
           disabled={disabled}
           aria-label={t('images:size.resolution')}
+          data-media-field-control
           data-testid="image-size-preset"
           className={cn(
             pillClass,
@@ -293,6 +296,7 @@ function PresetSizeSelect({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
+        data-media-field-menu
         className="max-h-72 w-(--radix-dropdown-menu-trigger-width) min-w-48 overflow-y-auto"
       >
         {options.map((size) => (
@@ -360,7 +364,7 @@ function DimensionSelect({
   }
 
   return (
-    <div className={cn(pillClass, disabled && 'opacity-50')}>
+    <div className={cn(pillClass, disabled && 'opacity-50')} data-media-field-control>
       <Icon size={16} className="shrink-0 text-muted-foreground" />
       <input
         id={id}
@@ -392,6 +396,7 @@ function DimensionSelect({
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
+          data-media-field-menu
           className="max-h-72 w-28 overflow-y-auto"
         >
           {options.map((edge) => (

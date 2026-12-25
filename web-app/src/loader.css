@@ -1,60 +1,62 @@
-/* Critical CSS for initial loader - loaded inline to prevent FOUC */
+/* Available before the application JavaScript finishes loading. */
 #initial-loader {
   position: fixed;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  background: hsl(0, 0%, 100%);
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: #6e6e73;
   z-index: 9999;
   opacity: 1;
-  transition: opacity 0.3s ease-in-out;
+  transition: opacity 0.2s ease-out;
 }
 
-/* Light mode (default) */
-@media (prefers-color-scheme: light) {
-  #initial-loader {
-    background: rgb(255, 255, 255);
-  }
-}
-
-/* Dark mode */
 @media (prefers-color-scheme: dark) {
   #initial-loader {
-    background: rgb(25, 25, 25);
-  }
-
-  #initial-loader .loader-logo-spin img {
-    filter: invert(1);
+    background: #191919;
+    color: #a1a1a6;
   }
 }
 
-/* Logo rotation (without "wobbling"); inversion only on the img inside */
-#initial-loader .loader-logo-spin {
-  width: 5rem;
-  height: 5rem;
-  animation: loader-logo-rotate 1.1s linear infinite;
+#initial-loader .loading-spinner {
+  position: relative;
+  width: 24px;
+  height: 24px;
 }
 
-#initial-loader .loader-logo-spin img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
+#initial-loader .loading-spinner span {
+  position: absolute;
+  left: 11px;
+  top: 9px;
+  width: 2px;
+  height: 6px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: rotate(calc(var(--bar) * 30deg)) translateY(-7px);
+  animation: initial-spinner-fade 1s linear infinite;
+  animation-delay: calc(var(--bar) * -1s / 12);
 }
 
-@keyframes loader-logo-rotate {
+@keyframes initial-spinner-fade {
   from {
-    transform: rotate(0deg);
+    opacity: 1;
   }
   to {
-    transform: rotate(360deg);
+    opacity: 0.15;
   }
 }
 
 .loaded #initial-loader {
   opacity: 0;
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #initial-loader .loading-spinner span {
+    animation: none;
+    opacity: 0.5;
+  }
+  #initial-loader {
+    transition: none;
+  }
 }

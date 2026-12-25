@@ -1,5 +1,5 @@
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { IconDownload } from '@tabler/icons-react'
+import { Download } from '@/components/icons/downloads'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import {
@@ -13,7 +13,7 @@ import {
   CornerSlot,
 } from '@/containers/corner/cornerStack'
 import { useAutoCollapse } from '@/containers/corner/useAutoCollapse'
-import { isStrataPreparation } from '@/lib/downloadFormat'
+import { isStrataPreparation, overallProgress } from '@/lib/downloadFormat'
 
 import {
   DownloadProgressRow,
@@ -22,36 +22,12 @@ import {
 
 export type DownloadPanelProps = {
   items: DownloadRowProps[]
+  onViewAll?: () => void
   /**
    * Reports the collapsed state so the owner can measure how long the panel
    * stayed expanded without also owning the flag.
    */
   onCollapsedChange?: (collapsed: boolean) => void
-}
-
-/** Bytes done over bytes known, across the rows that know their size. */
-function overallProgress(items: DownloadRowProps[]): number | null {
-  let current = 0
-  let total = 0
-  const drafts = new Map<string, { current: number; total: number }>()
-  for (const item of items) {
-    if (item.total <= 0 || isStrataPreparation(item.stage)) continue
-    const shared = item.sharedDraft
-    current += Math.max(0, Math.min(item.current, item.total) - (shared?.current ?? 0))
-    total += Math.max(0, item.total - (shared?.total ?? 0))
-    if (shared) {
-      const prior = drafts.get(shared.key)
-      drafts.set(shared.key, {
-        current: Math.max(prior?.current ?? 0, Math.min(shared.current, shared.total)),
-        total: Math.max(prior?.total ?? 0, shared.total),
-      })
-    }
-  }
-  for (const draft of drafts.values()) {
-    current += draft.current
-    total += draft.total
-  }
-  return total > 0 ? current / total : null
 }
 
 /**
@@ -68,6 +44,7 @@ function overallProgress(items: DownloadRowProps[]): number | null {
  */
 export function DownloadPanel({
   items,
+  onViewAll,
   onCollapsedChange,
 }: DownloadPanelProps) {
   const { t } = useTranslation()
@@ -90,6 +67,12 @@ export function DownloadPanel({
     onCollapsedChange?.(collapsed)
   }, [collapsed, onCollapsedChange])
 
+  useEffect(() => {
+    if (!visible) return
+    window.addEventListener('atomic-expand-downloads', expand)
+    return () => window.removeEventListener('atomic-expand-downloads', expand)
+  }, [visible, expand])
+
   if (!visible) return null
 
   if (collapsed) {
@@ -97,8 +80,13 @@ export function DownloadPanel({
     const preparing = items.some(
       ({ stage, paused }) => !paused && isStrataPreparation(stage)
     )
-    const text =
-      progress !== null
+    const text = items.some((item) => item.failure)
+      ? t('common:retry')
+      : items.every((item) => item.ready)
+      ? t('downloads:queue.ready')
+      : items.every((item) => item.ready || item.stage?.kind === 'installing')
+      ? t('downloads:queue.installing')
+      : progress !== null
         ? `${Math.round(progress * 100)}%`
         : preparing
           ? t('hub:strata.preparing')
@@ -106,7 +94,7 @@ export function DownloadPanel({
     return (
       <CornerSlot order={CORNER_ORDER.downloads}>
         <CornerMini
-          icon={<IconDownload size={15} aria-hidden />}
+          icon={<Download size={15} aria-hidden />}
           text={text}
           progress={progress}
           count={count}
@@ -131,7 +119,11 @@ export function DownloadPanel({
         {/* A neutral heading: the queue can be all paused, and each row
             already says whether it is running or paused (AC-03). */}
         <CornerCardHeader
-          title={t('common:downloads')}
+          title={onViewAll ? (
+            <button type="button" className="truncate hover:underline" onClick={onViewAll}>
+              {t('downloads:queue.view')}
+            </button>
+          ) : t('common:downloads')}
           count={count}
           collapseLabel={t('common:downloadPanel.collapse')}
           onCollapse={collapse}

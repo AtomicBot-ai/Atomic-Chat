@@ -10,6 +10,8 @@
    - As a result, the messages.jsonl file for each thread is always consistent and never corrupted, even under concurrent access.
 */
 
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub mod agent_history;
 pub mod commands;
 pub mod constants;
 mod session_id;

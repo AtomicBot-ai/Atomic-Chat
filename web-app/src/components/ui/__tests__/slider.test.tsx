@@ -105,21 +105,21 @@ describe('Slider', () => {
     render(<Slider />)
 
     const track = document.querySelector('[data-slot="slider-track"]')
-    expect(track).toHaveClass('bg-muted', 'relative', 'grow', 'overflow-hidden', 'rounded-full')
+    expect(track).toHaveClass('relative', 'grow', 'overflow-hidden', 'rounded-full', 'data-[orientation=horizontal]:h-2')
   })
 
   it('renders range with correct styling', () => {
     render(<Slider />)
 
     const range = document.querySelector('[data-slot="slider-range"]')
-    expect(range).toHaveClass('bg-primary', 'absolute')
+    expect(range).toHaveClass('bg-[#0070f3]', 'absolute', 'rounded-full')
   })
 
   it('renders thumb with correct styling', () => {
     render(<Slider value={[50]} />)
 
     const thumb = document.querySelector('[data-slot="slider-thumb"]')
-    expect(thumb).toHaveClass('border-primary', 'bg-white', 'ring-ring/50', 'block', 'size-4', 'shrink-0', 'rounded-full', 'border', 'shadow-sm')
+    expect(thumb).toHaveClass('bg-white', 'block', 'size-3.5', 'shrink-0', 'rounded-full', 'focus-visible:outline-2')
   })
 
   it('handles disabled state', () => {
@@ -194,7 +194,7 @@ describe('Slider', () => {
 
     // Both thumbs should have the same styling
     thumbs.forEach(thumb => {
-      expect(thumb).toHaveClass('border-primary', 'bg-white', 'rounded-full')
+      expect(thumb).toHaveClass('bg-white', 'rounded-full')
     })
   })
 })

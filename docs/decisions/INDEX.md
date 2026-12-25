@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-612 records, 2026-05-19 → 2026-12-17.
+646 records, 2026-05-19 → 2026-12-25.
 
 ---
 
@@ -78,7 +78,19 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-09-10** — [Pin the text encoder to CPU under Metal, and restart on the CPU backend after a ggml abort](2026-09-10-pin-the-text-encoder-to-cpu-under-metal-and-restart-on-cpu-after-a-ggml-abort.md)
 - **2026-09-10** — [Curate the diffusion model catalog in atomic-chat-conf](2026-09-10-curate-the-diffusion-model-catalog-in-atomic-chat-conf.md)
 
-## Launch page & external coding agents (21)
+## Launch page & external coding agents (27)
+
+- **2026-12-25** — [Confirm original project folders during chat import](2026-12-25-confirm-imported-project-folders.md)
+
+- **2026-12-23** — [Import Pi and GitHub Copilot CLI sessions into Agent](2026-12-23-pi-copilot-history.md)
+
+- **2026-12-22** — [Import external conversations only into Agent](2026-12-22-agent-only-history-import.md)
+
+- **2026-12-22** — [Resume imported conversations in Agent](2026-12-22-resume-imported-conversations-in-agent.md)
+
+- **2026-12-22** — [Group imported chats by working folder](2026-12-22-import-agent-projects.md)
+
+- **2026-12-22** — [Import local agent conversations as ordinary chats](2026-12-22-import-local-agent-chats.md)
 
 - **2026-10-28** — [Propagate current credentials through each external agent's native configuration](2026-10-28-propagate-current-credentials-to-external-agents.md)
 
@@ -103,8 +115,18 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-02** — [Add a `/v1/responses` translation shim to the local proxy so Codex CLI works on llama.cpp models](2026-06-02-add-a-v1-responses-translation-shim-to-the-local-proxy-so-codex.md)
 - **2026-06-01** — [Add a "Launch" page to install + configure external coding agents / assistants against the local OpenAI-compatible API](2026-06-01-add-a-launch-page-to-install-configure-external-coding-agents.md)
 
-## Agent mode — autonomous loop, tools, skills, workspace (65)
+## Agent mode — autonomous loop, tools, skills, workspace (82)
 
+- **2026-12-24** — [Show external folders used by Pi in Files](2026-12-24-pi-external-folders.md)
+- **2026-12-24** — [Separate Skills, Connectors and Packages in the composer](2026-12-24-composer-tools-sections.md)
+- **2026-12-24** — [Place Files in the active conversation](2026-12-24-thread-files-control.md)
+- **2026-12-24** — [Allow manual compaction of short Agent tasks](2026-12-24-manual-agent-compaction.md)
+- **2026-12-24** — [Keep Agent plan revisions separate from Pi history](2026-12-24-review-agent-documents.md)
+- **2026-12-24** — [Scope tool and skill choices to the Agent task](2026-12-24-task-tools-and-skills.md)
+- **2026-12-24** — [Keep Project Files and preview state with the task](2026-12-24-project-files-and-preview.md)
+- **2026-12-24** — [Keep a report for each scheduled run](2026-12-24-scheduled-run-reports.md)
+- **2026-12-23** — [Render structured file previews locally](2026-12-23-structured-file-previews.md)
+- **2026-12-23** — [Open Agent file links in the workspace viewer](2026-12-23-preview-agent-file-links.md)
 - **2026-12-14** — [Schedule desktop agent tasks locally](2026-12-14-schedule-desktop-agent-tasks.md)
 - **2026-12-14** — [Default new chats and agent tasks to Auto](2026-12-14-default-new-chats-to-auto.md)
 - **2026-12-09** — [Snapshot local Pi package imports](2026-12-09-import-custom-pi-packages.md)
@@ -270,7 +292,11 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-05-22** — [Ship `janhq/llama.cpp` cudart DLLs with every Windows CUDA backend](2026-05-22-ship-janhq-llama-cpp-cudart-dlls-with-every-windows-cuda-backend.md)
 - **2026-05-19** — [Windows uses upstream `ggml-org/llama.cpp`, not the TurboQuant fork](2026-05-19-windows-uses-upstream-ggml-org-llama-cpp-not-the-turboquant-fork.md)
 
-## Models, Hub & downloads (61)
+## Models, Hub & downloads (63)
+
+- **2026-12-24** — [Offer Flash Next through Strata on compatible CUDA PCs](2026-12-24-offer-flash-next-on-cuda.md)
+
+- **2026-12-23** — [Offer Simple setup and embed Models Hub in desktop onboarding](2026-12-23-desktop-onboarding-modes.md)
 
 - **2026-12-15** — [Retry identical public model files on ModelScope](2026-12-15-retry-public-model-files-on-modelscope.md)
 
@@ -345,7 +371,11 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-04** — [Recover from unsupported multimodal projector (`gemma4a`) by falling back to text-only instead of crashing the load (issue #44)](2026-06-04-recover-from-unsupported-multimodal-projector-gemma4a-by.md)
 - **2026-05-27** — [Replace `janhq/model-catalog` + Fuse.js with curated `AtomicBot-ai/atomic-chat-model-catalog` and a pre-built MiniSearch index](2026-05-27-replace-janhq-model-catalog-fuse-js-with-curated-atomicbot-ai.md)
 
-## Local API server & OpenAI compatibility (24)
+## Local API server & OpenAI compatibility (26)
+
+- **2026-12-23** — [Stop the Local API Server after unloading its last model](2026-12-23-stop-server-after-last-model-unload.md)
+
+- **2026-12-21** — [Keep Server Activity details under user control](2026-12-21-server-activity-selection.md)
 
 - **2026-12-16** — [Replace ChatGPT request adaptation in both clients](2026-12-16-replace-chatgpt-request-adaptation.md)
 
@@ -399,8 +429,10 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-10** — [Throttle crashloop `model_load` failure spam client-side; confirm `model_load.status` / api 404-noise are already-fixed-pending-rollout, not code bugs (ATO-130: ATO-133 + ATO-131 + ATO-132)](2026-06-10-throttle-crashloop-model-load-failure-spam-client-side-confirm.md)
 - **2026-06-09** — [Add zero-PII Sentry crash/error tracking to both the React frontend and the Rust/Tauri desktop, gated behind `productAnalytic` (ATO-113)](2026-06-09-add-zero-pii-sentry-crash-error-tracking-to-both-the-react.md)
 
-## Packaging, installers, autostart & platform policy (39)
+## Packaging, installers, autostart & platform policy (41)
 
+- **2026-12-24** — [Keep Agent turns and engine installs alive on Windows close](2026-12-24-windows-close-during-agent-and-engine-work.md)
+- **2026-12-24** — [Check source provenance and preserve desktop contracts](2026-12-24-review-source-provenance.md)
 - **2026-12-17** — [Check the merged tree and release candidate before shipping](2026-12-17-check-candidate-integrity.md)
 
 - **2026-12-14** — [Announce new production releases in Discord](2026-12-14-announce-production-releases-in-discord.md)
@@ -453,8 +485,21 @@ decision is reversed, add a new one that says which record it supersedes.
 ## UI / UX (2)
 - **2026-10-20** — [Show hosted providers on Cloud and the user's own servers on Custom Endpoint](2026-10-20-show-hosted-providers-on-cloud-and-own-servers-on-custom-endpoint.md)
 - **2026-10-20** — [List everything downloaded on a Downloads page](2026-10-20-list-everything-downloaded-on-a-downloads-page.md)
-## UI / UX (136)
+## UI / UX (146)
 
+- **2026-12-24** — [Preserve motion across the Chat and Agent start routes](2026-12-24-start-composer-motion.md)
+- **2026-12-24** — [Keep desktop window preferences in the main session](2026-12-24-desktop-window-preferences.md)
+- **2026-12-24** — [Share a draft between Chat and Agent before the first send](2026-12-24-share-start-draft.md)
+- **2026-12-21** — [Keep project browsing separate from agent access](2026-12-21-project-folder-browser.md)
+- **2026-12-21** — [Keep chat reading tools scoped to their conversation](2026-12-21-chat-reading-tools.md)
+- **2026-12-21** — [Derive chat results from the active conversation](2026-12-21-chat-results.md)
+- **2026-12-21** — [Measure local model processes from the desktop session mirror](2026-12-21-sidebar-resources.md)
+- **2026-12-21** — [Virtualize the Models Hub table and defer search indexing](2026-12-21-hub-catalog-rendering.md)
+- **2026-12-21** — [Share settings forms across navigation sections](2026-12-21-settings-navigation.md)
+- **2026-12-18** — [Use the llama.cpp sampler to turn off unconditional thinking](2026-12-18-llama-thinking-off.md)
+- **2026-12-21** — [Preview a sidebar section without changing the route](2026-12-21-sidebar-hover-preview.md)
+- **2026-12-18** — [Keep one active composer across split chats](2026-12-18-chat-tabs.md)
+- **2026-12-18** — [Keep DFlash2 out of Hub model choices](2026-12-18-atomic-engine-rco.md)
 - **2026-12-14** — [List unavailable engines separately in Models Hub](2026-12-14-list-unavailable-engines.md)
 - **2026-12-11** — [Recommend hardware-specific models on first run](2026-12-11-recommend-hardware-models-on-first-run.md)
 - **2026-12-10** — [Choose a model and engine on first run](2026-12-10-choose-model-and-engine-on-first-run.md)
@@ -712,3 +757,4 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-12-16** — [Let users open Atomic Chat during engine installation](2026-12-16-background-engine-setup.md)
 - **2026-12-16** — [Offer pinned NVIDIA recipes on RTX Spark](2026-12-16-rtx-spark.md)
 - **2026-12-17** — [Use installed capacity for RTX Spark onboarding](2026-12-17-rtx-spark-memory.md)
+- **2026-12-24** — [Keep Simple setup copy in the managed model catalog](2026-12-24-onboarding-card-copy.md)

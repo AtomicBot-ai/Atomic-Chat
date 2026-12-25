@@ -1,3 +1,4 @@
+import { useInterfaceSettings } from '@/hooks/useInterfaceSettings'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { EMBEDDING_MODEL_ID } from '@/constants/models'
 import TextareaAutosize from 'react-textarea-autosize'
@@ -15,10 +16,13 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useId,
   useMemo,
   useRef,
   useState,
   memo,
+  lazy,
+  Suspense,
 } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -33,7 +37,7 @@ import {
   DropdownMenuItem,
   DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu'
-import { ArrowRight, ChevronDown } from 'lucide-react'
+import { ArrowRight, ArrowUp, ChevronDown } from '@/components/icons/lucide'
 import {
   IconBulb,
   IconCodeCircle2,
@@ -42,7 +46,8 @@ import {
   IconPaperclip,
   IconPlus,
   IconLoader2,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
+import type { QuotedReply } from '@/lib/quoted-reply'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useModelProvider } from '@/hooks/useModelProvider'
@@ -82,12 +87,22 @@ import { defaultModel } from '@/lib/models'
 import { assistantForNewChat } from '@/lib/samplingParams'
 import { useAssistant } from '@/hooks/useAssistant'
 import { useSecureEnvironments } from '@/hooks/useSecureEnvironments'
-import { usePackageSelection, commandNames, loadInstalled, selectedPackageIds, usePiPackages, usePackageCommands } from '@/stores/pi-packages'
+import {
+  usePackageSelection,
+  commandNames,
+  loadInstalled,
+  selectedPackageIds,
+  usePiPackages,
+  usePackageCommands,
+} from '@/stores/pi-packages'
 import DropdownPlugins from '@/containers/DropdownPlugins'
 import ToolCostHint from '@/containers/ToolCostHint'
+import { RoundedPuzzle } from '@/components/icons/composer'
 import { PuzzleIcon } from '@/components/animated-icon/puzzle'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useTools } from '@/hooks/useTools'
+import { ContextSizeControl } from './ContextSizeControl'
+import { AssistantSettingsButton } from './chatInput/AssistantSettingsButton'
 import { TokenCounter } from '@/components/TokenCounter'
 import { useMessages } from '@/hooks/useMessages'
 import { useShallow } from 'zustand/react/shallow'
@@ -127,6 +142,8 @@ import {
   type AttachmentPreviewSource,
 } from '@/containers/AttachmentPreviewDialog'
 import { attachmentPreviewMediaType } from '@/lib/attachment-preview'
+import { readAgentDocuments } from './chatInput/agentDocuments'
+import { agentTextExtensions, isAgentText } from '@/lib/pi/attachments'
 import { FileTooLargeError } from '@/lib/readFileBytes'
 import { readImageAttachmentFromPath } from '@/containers/chatInput/imageFromPath'
 import {
@@ -150,6 +167,14 @@ import { useAgentMode } from '@/hooks/useAgentMode'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import DropdownModelProvider from '@/containers/DropdownModelProvider'
 import WebSearchToggle from '@/containers/WebSearchToggle'
+import { ComposerPlusMenu } from './ComposerPlusMenu'
+import { StartModeControl, TaskStartActions } from './chatInput/StartActions'
+import { useHomeMultiline } from './chatInput/useHomeMultiline'
+import {
+  ConnectorMentionMenu,
+  ConnectorMentionMirror,
+} from '@/containers/chatInput/ComposerConnectorMention'
+import { useComposerConnectorMention } from '@/containers/chatInput/useComposerConnectorMention'
 import VoiceInputToggle from '@/containers/VoiceInputToggle'
 import VoiceRecordingBar from '@/containers/chatInput/VoiceRecordingBar'
 import { useVoiceInput } from '@/hooks/useVoiceInput'
@@ -162,9 +187,19 @@ import { VOICE_ACTIVE_PHASES } from '@/constants/voice'
 import { ttftPreBegin } from '@/lib/ttft-timing'
 import { ModelFactory } from '@/lib/model-factory'
 import { AgentApprovalModeSelect } from '@/containers/AgentApprovalModeSelect'
-import { AgentSkillSlashMenu } from '@/containers/AgentSkillSlashMenu'
+import { ToolsHub, type ToolsLocation } from './ToolsHub'
+import { useTaskSkills } from '@/hooks/useTaskSkills'
+import { useToolAvailable } from '@/hooks/useToolAvailable'
 import {
-  filterAgentSkills,
+  AgentSkillSlashMenu,
+  type SkillOption,
+} from '@/containers/AgentSkillSlashMenu'
+import {
+  recentSkills,
+  recordSkill,
+  skillSuggestions,
+  skillTitle,
+  removeAgentSkillInvocation,
   containsAgentSkillInvocation,
   findAvailableAgentSkill,
   findAgentSkillSlashQuery,
@@ -173,11 +208,14 @@ import {
   replaceAgentSkillSlashQuery,
   type AgentSkillSlashQuery,
 } from '@/containers/agentSkillSlash'
+import { canUseAgentModel } from '@/lib/pi/agent-model'
+import { composerDestination } from '@/lib/pi/composer-switch'
 import { piSkillPrompt } from '@/lib/pi/integrations'
 import { useAgentSkills } from '@/hooks/useAgentSkills'
-import type { AgentSkill } from '@/services/agent/skills'
 
 /** Every extension the paperclip's picker offers: whatever a drop accepts. */
+const AgentModels = lazy(() => import('@/containers/hub/AgentModels'))
+
 const ATTACHABLE_EXTENSIONS = [
   ...IMAGE_EXTENSIONS,
   ...AUDIO_EXTENSIONS,
@@ -208,14 +246,35 @@ type AttachRouteOptions = {
   onImagesNeedVision?: () => void
 }
 
+const getFileTypeFromExtension = (fileName: string): string => {
+  const extension = fileName.toLowerCase().split('.').pop()
+  switch (extension) {
+    case 'jpg':
+    case 'jpeg':
+      return 'image/jpeg'
+    case 'png':
+      return 'image/png'
+    case 'webp':
+      return 'image/webp'
+    default:
+      return ''
+  }
+}
+
 type ChatInputProps = {
   mode?: 'agent' | 'chat'
-  planDecision?: { onExecute: () => void; onSkip: () => void }
+  reviewingPlan?: boolean
   planModeLocked?: boolean
   composerKey?: string
+  startView?: 'new' | 'project'
+  showContext?: boolean
+  agentContextControl?: React.ReactNode
   approvalSlot?: React.ReactNode
   className?: string
   containerClassName?: string
+  quotedReply?: QuotedReply | null
+  onClearQuote?: () => void
+  standardLayout?: boolean
   minRows?: number
   showSpeedToken?: boolean
   model?: ThreadModel
@@ -232,7 +291,7 @@ type ChatInputProps = {
     text: string,
     files?: InitialMessageFile[],
     agentSkillName?: string
-  ) => void | Promise<void>
+  ) => void | Promise<void | false>
   onInputError?: (message: string) => void
   onFollowUp?: (text: string, files?: InitialMessageFile[]) => void | Promise<void>
   onStop?: () => void
@@ -242,12 +301,18 @@ type ChatInputProps = {
 const ChatInput = memo(function ChatInput({
   mode = 'chat',
   composerKey,
+  startView,
+  showContext,
+  agentContextControl,
   approvalSlot,
   planModeLocked = false,
-  planDecision,
+  reviewingPlan,
   className,
   containerClassName,
-  minRows = 2,
+  quotedReply,
+  onClearQuote,
+  standardLayout: allowStandardLayout = false,
+  minRows: requestedRows,
   initialMessage,
   preselectedAgentSkillName,
   projectId,
@@ -258,10 +323,14 @@ const ChatInput = memo(function ChatInput({
   onStop,
   chatStatus,
 }: ChatInputProps) {
+  const layout = useInterfaceSettings(state => state.composerLayout)
+  const standardLayout = allowStandardLayout && layout !== 'compact'
+  const minRows = requestedRows ?? (standardLayout && !startView ? 1 : 2)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const pendingAgentSkillCaretRef = useRef<number | null>(null)
+  const pendingCompletionCaretRef = useRef<number | null>(null)
   const composerAnchorRef = useRef<HTMLDivElement>(null)
   const [compactComposer, setCompactComposer] = useState(false)
+  const [chipSlot, setChipSlot] = useState<HTMLDivElement | null>(null)
   const toolbarStartRef = useRef<HTMLDivElement>(null)
   const toolbarStartContentRef = useRef<HTMLDivElement>(null)
   const modelPillSlotRef = useRef<HTMLDivElement>(null)
@@ -274,7 +343,8 @@ const ChatInput = memo(function ChatInput({
   const serverStatus = useAppState((state) => state.serverStatus)
   const tools = useAppState((state) => state.tools)
   const cancelToolCall = useAppState((state) => state.cancelToolCall)
-  const reducedMotion = useReducedMotion()
+  const reduceMotion = useInterfaceSettings(state => state.reduceMotion)
+  const reducedMotion = useReducedMotion() || reduceMotion
   // Narrow selectors on purpose. Subscribing to the whole voice store
   // would pull in `level`, which updates ~20 times a second.
   const voicePhase = useVoiceInput((state) => state.phase)
@@ -283,7 +353,9 @@ const ChatInput = memo(function ChatInput({
   const voiceAnchor = useVoiceInput((state) => state.anchor)
   const voiceOutcome = useVoiceInput((state) => state.lastOutcome)
   const lastDictatedValueRef = useRef('')
-  const currentThreadId = useThreads((state) => state.currentThreadId)
+  const currentThreadId = useThreads((state) =>
+    startView ? undefined : state.currentThreadId
+  )
   const updateCurrentThreadModel = useThreads(
     (state) => state.updateCurrentThreadModel
   )
@@ -317,17 +389,19 @@ const ChatInput = memo(function ChatInput({
       .join('|')
   )
 
-  // Keys per-composer state (voice, workspace, approval mode, draft text).
-  // Composers use a placeholder key until the real thread exists — the
-  // project composer its own `project:<id>` slot, so it never fights the
-  // home composer over one.
-  // Built from props where the page has them (the route's thread, the
-  // project), so the first render already belongs to the right composer.
-  const composerThreadKey = composerKey ?? buildComposerThreadKey({
-    isComposer: Boolean(initialMessage),
-    currentThreadId: threadId ?? currentThreadId,
-    projectId,
-  })
+  // The start routes share the editor, but Agent permissions, workspace,
+  // plan and package selection must stay on the task's own key.
+  const composerThreadKey = startView
+    ? buildComposerThreadKey({ isComposer: true, projectId })
+    : composerKey ?? buildComposerThreadKey({
+        isComposer: Boolean(initialMessage),
+        currentThreadId: threadId ?? currentThreadId,
+        projectId,
+      })
+  const modeKey = composerKey ?? composerThreadKey
+  const attachmentsKey = startView
+    ? `draft:${composerThreadKey}`
+    : currentThreadId ?? NEW_THREAD_ATTACHMENT_KEY
   // The unsent draft belongs to this composer: it is read and written by
   // this key, so another chat's text is never rendered or overwritten here.
   // Binding makes it the store's `prompt` for the other readers.
@@ -339,7 +413,21 @@ const ChatInput = memo(function ChatInput({
   const bindDraft = usePrompt((state) => state.bindDraft)
   useLayoutEffect(() => {
     bindDraft(composerThreadKey)
-  }, [bindDraft, composerThreadKey])
+    // Older builds stored unsent tasks separately. Recover one only when
+    // opening Agent with a completely empty editor.
+    if (startView && modeKey !== composerThreadKey) {
+      const drafts = usePrompt.getState()
+      const previous = drafts.getDraft(modeKey)
+      if (
+        previous &&
+        !drafts.getDraft(composerThreadKey) &&
+        !useChatAttachments.getState().getAttachments(attachmentsKey).length
+      ) {
+        drafts.setDraft(composerThreadKey, previous)
+        drafts.clearDraft(modeKey)
+      }
+    }
+  }, [attachmentsKey, bindDraft, composerThreadKey, modeKey, startView])
   // This composer owns the microphone only if it started the session —
   // home and an open thread can both be mounted at once.
   const isVoiceActive =
@@ -351,12 +439,17 @@ const ChatInput = memo(function ChatInput({
   // Skills work on both engines now; the web build has no `invoke`, so the
   // hook stays off there.
   const {
-    skills: agentSkills,
+    skills: installedSkills,
+    load: reloadSkills,
     loading: agentSkillsLoading,
     setEnabled: setAgentSkillEnabled,
   } = useAgentSkills(IS_TAURI)
   const [selectedAgentSkill, setSelectedAgentSkill] =
-    useState<AgentSkill | null>(null)
+    useState<SkillOption | null>(null)
+  // Pi handles package commands directly, including their /skill: prefix.
+  const agentSkillName = selectedAgentSkill?.packageName
+    ? undefined
+    : selectedAgentSkill?.name
   const preselectedAgentSkillAppliedRef = useRef<string | null>(null)
   const [agentSkillSlashQuery, setAgentSkillSlashQuery] =
     useState<AgentSkillSlashQuery | null>(null)
@@ -364,49 +457,95 @@ const ChatInput = memo(function ChatInput({
   const [agentSkillActiveIndex, setAgentSkillActiveIndex] = useState(0)
   const installedPackages = usePiPackages((state) => state.installed)
   const packageIds = usePackageSelection(
-    (state) => selectedPackageIds(state, composerThreadKey)
+    (state) => selectedPackageIds(state, modeKey)
   )
-  const registeredCommands = usePackageCommands((state) => state.byThread[composerThreadKey])
+  const registeredCommands = usePackageCommands(
+    (state) => state.byThread[modeKey]
+  )
   const packageProject = useThreads(
-    (state) => projectId ?? state.threads?.[composerThreadKey]?.metadata?.project?.id
+    (state) => projectId ?? state.threads?.[modeKey]?.metadata?.project?.id
   )
-  const restrictedProject = useSecureEnvironments(
-    (state) => Boolean(packageProject && state.environments[packageProject])
+  const projectEnvironment = useSecureEnvironments((state) =>
+    packageProject ? state.environments[packageProject] : undefined
   )
-  const planning = useAgentMode((state) => Boolean(state.planModes[composerThreadKey]))
+  const restrictedProject = Boolean(projectEnvironment)
+  const planning = useAgentMode((state) => Boolean(state.planModes[modeKey]))
   useEffect(() => {
     if (mode === 'agent' && IS_TAURI) void loadInstalled()
   }, [mode])
-  const eligibleAgentSkills = useMemo(() => {
-    const query = agentSkillSlashQuery?.query.toLowerCase() ?? ''
-    const skills = filterAgentSkills(agentSkills, query)
-    if (mode !== 'agent' || !packageIds.length || agentSkillSlashQuery?.start !== 0) {
-      return skills
+  const agentSkills = useTaskSkills(
+    installedSkills,
+    mode === 'agent' ? modeKey : undefined,
+    planning,
+    projectEnvironment,
+    tools
+  )
+  const [recent, setRecent] = useState(recentSkills)
+  const [manager, setManager] = useState<ToolsLocation>()
+  const agentSkillListId = useId()
+  const packageCommands = useMemo(() => {
+    const commands = new Map<string, string>()
+    if (mode !== 'agent' || !packageIds.length) return commands
+    for (const pkg of installedPackages) {
+      for (const name of commandNames(
+        [pkg],
+        packageIds,
+        registeredCommands ?? [],
+        planning || restrictedProject
+      )) {
+        commands.set(name, pkg.name)
+      }
     }
-    const commands = commandNames(
-      installedPackages, packageIds, registeredCommands ?? [], planning || restrictedProject
+    return commands
+  }, [
+    installedPackages,
+    mode,
+    packageIds,
+    planning,
+    restrictedProject,
+    registeredCommands,
+  ])
+
+  const eligibleAgentSkills = useMemo<SkillOption[]>(() => {
+    const query = agentSkillSlashQuery?.query ?? ''
+    const skills = skillSuggestions(agentSkills, query, recent)
+    if (
+      !packageCommands.size ||
+      (agentSkillSlashQuery && agentSkillSlashQuery.start !== 0)
     )
-    const packageMatches = commands
-      .filter((name) => name.toLowerCase().includes(query) && !skills.some((s) => s.name === name))
-      .map((name) => ({ name }))
-    return [...skills, ...packageMatches]
-  }, [agentSkillSlashQuery, agentSkills, installedPackages, mode, packageIds, planning, restrictedProject, registeredCommands])
+      return skills
+    const options: SkillOption[] = [...skills]
+    for (const [name, packageName] of packageCommands) {
+      if (
+        (name.toLowerCase().includes(query) ||
+          packageName.toLowerCase().includes(query)) &&
+        !skills.some((skill) => skill.name === name)
+      )
+        options.push({ name, packageName })
+    }
+    if (!query) {
+      const rank = ({ name }: SkillOption) =>
+        recent.includes(name) ? recent.indexOf(name) : recent.length
+      options.sort((a, b) => rank(a) - rank(b))
+    }
+    return options
+  }, [recent, agentSkillSlashQuery, agentSkills, packageCommands])
   const isDraftComposer = initialMessage || (mode === 'agent' && !threadId)
   const approvalMode = useAgentMode((state) =>
     isDraftComposer || (!threadId && !currentThreadId)
-      ? state.getDraftApprovalMode(composerThreadKey)
-      : (state.approvalModes[composerThreadKey] ?? 'manual')
+      ? state.getDraftApprovalMode(modeKey)
+      : (state.approvalModes[modeKey] ?? 'manual')
   )
   const setPlanMode = useAgentMode((state) => state.setPlanMode)
   const chooseApprovalMode = useAgentMode((state) => state.chooseApprovalMode)
 
   useLayoutEffect(() => {
-    const caret = pendingAgentSkillCaretRef.current
+    const caret = pendingCompletionCaretRef.current
     if (caret === null) return
-    pendingAgentSkillCaretRef.current = null
+    pendingCompletionCaretRef.current = null
     textareaRef.current?.focus()
     textareaRef.current?.setSelectionRange(caret, caret)
-  }, [prompt])
+  }, [prompt, agentSkillMenuOpen, selectedAgentSkill])
 
   useLayoutEffect(() => {
     const element = composerAnchorRef.current
@@ -428,7 +567,7 @@ const ChatInput = memo(function ChatInput({
     committedCompactModelPillRef.current = compactModelPill
   }, [compactModelPill])
 
-  // The model pill folds down to its mark only when the toolbar has no room
+  // The model pill folds down only when the toolbar has no room
   // for the whole pill. Its room is its own slot plus the width the controls
   // on the left leave unused; folding only moves width between the two, so
   // the sum, and with it the decision, holds once taken. The unfolded width
@@ -452,14 +591,34 @@ const ChatInput = memo(function ChatInput({
       if (startBox.width === 0) return
       const rem =
         parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+      const slotWidth = slot.getBoundingClientRect().width
+      if (!committedCompactModelPillRef.current) unfoldedRem = slotWidth / rem
+      const row = start.parentElement
+      const trailing = slot.parentElement
+      if (standardLayout && row && trailing) {
+        // Measure the whole line even after the controls wrap. The model
+        // keeps its name and regains Effort on a line of its own.
+        const rowStyle = getComputedStyle(row)
+        const gap = parseFloat(rowStyle.columnGap) || 0
+        const space =
+          row.getBoundingClientRect().width -
+          gap -
+          startContent.getBoundingClientRect().width -
+          (trailing.getBoundingClientRect().width - slotWidth)
+        const compactWidth = parseFloat(
+          rowStyle.getPropertyValue('--compact-model-width')
+        )
+        setCompactModelPill(
+          space >= compactWidth && space + 0.5 < unfoldedRem * rem
+        )
+        return
+      }
       const startStyle = getComputedStyle(start)
       const unused =
         startBox.width -
         parseFloat(startStyle.paddingLeft) -
         parseFloat(startStyle.paddingRight) -
         startContent.getBoundingClientRect().width
-      const slotWidth = slot.getBoundingClientRect().width
-      if (!committedCompactModelPillRef.current) unfoldedRem = slotWidth / rem
       // Half a pixel of slack keeps subpixel rounding from flipping it.
       setCompactModelPill(unused + slotWidth + 0.5 < unfoldedRem * rem)
     }
@@ -468,8 +627,10 @@ const ChatInput = memo(function ChatInput({
     observer.observe(start)
     observer.observe(startContent)
     observer.observe(slot)
+    if (standardLayout && start.parentElement) observer.observe(start.parentElement)
+    if (standardLayout && slot.parentElement) observer.observe(slot.parentElement)
     return () => observer.disconnect()
-  }, [])
+  }, [standardLayout])
 
   useEffect(() => {
     if (!preselectedAgentSkillName) {
@@ -507,9 +668,9 @@ const ChatInput = memo(function ChatInput({
 
   const handleApprovalModeChange = useCallback(
     (mode: 'manual' | 'skip') => {
-      chooseApprovalMode(composerThreadKey, mode)
+      chooseApprovalMode(modeKey, mode)
     },
-    [composerThreadKey, chooseApprovalMode]
+    [modeKey, chooseApprovalMode]
   )
 
   // Get current thread messages for token counting
@@ -533,6 +694,7 @@ const ChatInput = memo(function ChatInput({
   const [sendControlMoving, setSendControlMoving] = useState(false)
   const [hasMmproj, setHasMmproj] = useState(false)
   const [showVisionModelPrompt, setShowVisionModelPrompt] = useState(false)
+  const [agentPickerOpen, setAgentPickerOpen] = useState(false)
   const [replyGateOpen, setReplyGateOpen] = useState(false)
   /**
    * The message the user typed before there was anything to answer with.
@@ -741,7 +903,7 @@ const ChatInput = memo(function ChatInput({
       isLocalModelNotReady &&
       !!onSubmit &&
       !resumesStoppedModel) ||
-    selectedModelLoadFailed
+    (mode !== 'agent' && selectedModelLoadFailed)
   /**
    * Nothing is selected, so there is nothing to send with.
    *
@@ -788,6 +950,24 @@ const ChatInput = memo(function ChatInput({
     [selectedModel]
   )
 
+  const connectorPicker = useComposerConnectorMention(
+    prompt,
+    modeKey,
+    Boolean(isDraftComposer),
+    projectEnvironment,
+    !isVoiceActive && (mode === 'agent' || supportsTools),
+    (value, caret) => {
+      if (value === prompt) {
+        textareaRef.current?.setSelectionRange(caret, caret)
+      } else {
+        pendingCompletionCaretRef.current = caret
+        setPrompt(value)
+      }
+      setAgentSkillMenuOpen(false)
+    }
+  )
+  const showConnectors = connectorPicker.choices.length > 0
+
   // MLX advertises audio input as `audio`. The upstream llama.cpp extension
   // reports `audio_to_text` for a GGUF with an audio projector.
   const capabilities = selectedModel?.capabilities
@@ -808,13 +988,27 @@ const ChatInput = memo(function ChatInput({
   const maxFileSizeMB = useAttachments((s) => s.maxFileSizeMB)
   const autoInlineContextRatio = useAttachments((s) => s.autoInlineContextRatio)
 
-  // Derived: any document currently processing (ingestion in progress)
-  const attachmentsKey = currentThreadId ?? NEW_THREAD_ATTACHMENT_KEY
   const attachments = useChatAttachments(
     useCallback(
       (state) => state.getAttachments(attachmentsKey),
       [attachmentsKey]
     )
+  )
+  const incompatibleFiles = mode === 'agent' && attachments.some(
+    (file) => !isAgentText(file) && (file.type !== 'image' || !file.dataUrl)
+  )
+  const uploadedImages = useMemo(
+    () =>
+      attachments
+        .filter((a) => a.type === 'image' && a.dataUrl)
+        .map((a) => ({
+          name: a.name,
+          type: a.mimeType || getFileTypeFromExtension(a.name),
+          size: a.size || 0,
+          base64: a.base64 || '',
+          dataUrl: a.dataUrl!,
+        })),
+    [attachments]
   )
   const attachmentsKeyRef = useRef(attachmentsKey)
   const setAttachmentsForThread = useChatAttachments(
@@ -843,7 +1037,7 @@ const ChatInput = memo(function ChatInput({
     (a) => a.type === 'document' && a.processing
   )
   const ingestingAny = attachments.some((a) => a.processing)
-  const hasPendingDocumentAttachments = attachments.some(
+  const hasPendingDocumentAttachments = mode !== 'agent' && attachments.some(
     (a) => a.type === 'document' && !a.processed
   )
   const embeddingModelDownload = downloads[EMBEDDING_MODEL_ID]
@@ -876,9 +1070,11 @@ const ChatInput = memo(function ChatInput({
       const targetKey = attachmentsKeyRef.current
       const storeState = useChatAttachments.getState()
 
-      // Find all keys that have this attachment (including NEW_THREAD_ATTACHMENT_KEY)
+      // A parked draft can have an unrelated file with the same name.
       const allMatchingKeys = Object.entries(storeState.attachmentsByThread)
-        .filter(([, list]) => list?.some((att) => att.name === fileName))
+        .filter(([key, list]) =>
+          !key.startsWith('draft:') && list?.some((att) => att.name === fileName)
+        )
         .map(([key]) => key)
 
       // Always include targetKey and all matching keys
@@ -944,37 +1140,135 @@ const ChatInput = memo(function ChatInput({
   const updateAgentSkillSlashQuery = (value: string, cursor: number | null) => {
     const nextQuery = findAgentSkillSlashQuery(value, cursor)
     setAgentSkillSlashQuery(nextQuery)
-    setAgentSkillMenuOpen(nextQuery !== null)
-  }
-
-  // Switching a skill off from the plugins menu is the same flag the skills
-  // page flips. A skill that is off can't run, so the composer drops it as
-  // the selected one too rather than sending a name the agent will reject.
-  const handleAgentSkillToggle = (name: string, enabled: boolean) => {
-    void (async () => {
-      try {
-        await setAgentSkillEnabled(name, enabled)
-        if (!enabled && selectedAgentSkill?.name === name) {
-          setSelectedAgentSkill(null)
-        }
-      } catch (reason) {
-        toast.error(String(reason))
-      }
-    })()
-  }
-
-  const handleAgentSkillSelect = (skill: { name: string }) => {
-    if (!agentSkillSlashQuery) return
-    const next = replaceAgentSkillSlashQuery(
-      prompt,
-      agentSkillSlashQuery,
-      skill.name
+    setAgentSkillMenuOpen(
+      (IS_TAURI || agentSkills.length > 0 || packageCommands.size > 0) &&
+        nextQuery !== null
     )
-    pendingAgentSkillCaretRef.current = next.cursor
-    setPrompt(next.value)
-    setSelectedAgentSkill(agentSkills.find(s => s === skill) ?? null)
-    setAgentSkillSlashQuery(null)
+  }
+
+  const dismissSkills = () => {
     setAgentSkillMenuOpen(false)
+    setAgentSkillSlashQuery(null)
+  }
+
+  useEffect(() => {
+    if (!agentSkillMenuOpen) return
+    const outside = (event: PointerEvent) => {
+      if (
+        !(event.target instanceof Node) ||
+        event.target === textareaRef.current ||
+        document.getElementById(agentSkillListId)?.contains(event.target)
+      )
+        return
+      dismissSkills()
+    }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [agentSkillMenuOpen, agentSkillListId])
+
+  const removeSkill = () => {
+    if (selectedAgentSkill)
+      setPrompt(removeAgentSkillInvocation(prompt, selectedAgentSkill.name))
+    setSelectedAgentSkill(null)
+    textareaRef.current?.focus()
+  }
+
+  useEffect(() => {
+    if (!selectedAgentSkill || agentSkillsLoading || manager) return
+    const name = selectedAgentSkill.name
+    const available = selectedAgentSkill.packageName
+      ? packageCommands.get(name) === selectedAgentSkill.packageName
+      : agentSkills.some(
+          (skill) =>
+            skill.name === name &&
+            skill.enabled &&
+            skill.compatible &&
+            !skill.error
+        )
+    if (!available) {
+      setSelectedAgentSkill(null)
+      setPrompt(removeAgentSkillInvocation(prompt, name))
+    }
+  }, [
+    selectedAgentSkill,
+    packageCommands,
+    agentSkills,
+    agentSkillsLoading,
+    manager,
+    prompt,
+    setPrompt,
+  ])
+
+  const handleAgentSkillToggle = async (name: string, enabled: boolean) => {
+    try {
+      if (mode === 'agent') {
+        useToolAvailable.getState().setSkillMuted(modeKey, name, !enabled)
+      } else await setAgentSkillEnabled(name, enabled)
+    } catch (reason) {
+      toast.error(String(reason))
+    }
+  }
+
+  const browseSkills = (query = '') => {
+    setAgentSkillMenuOpen(false)
+    setManager({ page: 'skills', query })
+  }
+
+  const handleAgentSkillSelect = (skill: SkillOption) => {
+    if (skill.enabled === false) return browseSkills(skill.name)
+    const previous = selectedAgentSkill?.name
+    const clean =
+      previous && previous !== skill.name
+        ? removeAgentSkillInvocation(prompt, previous)
+        : prompt
+    const next = agentSkillSlashQuery
+      ? replaceAgentSkillSlashQuery(prompt, agentSkillSlashQuery, skill.name)
+      : prependAgentSkillInvocation(clean, skill.name)
+    if (agentSkillSlashQuery && previous && previous !== skill.name) {
+      const before = next.value.slice(0, next.cursor)
+      next.cursor = removeAgentSkillInvocation(before, previous).length
+      next.value = removeAgentSkillInvocation(next.value, previous)
+    }
+    pendingCompletionCaretRef.current = next.cursor
+    setPrompt(next.value)
+    setRecent(recordSkill(skill.name))
+    setSelectedAgentSkill(skill)
+    dismissSkills()
+    textareaRef.current?.focus()
+  }
+
+  const closeManager = () => {
+    setManager(undefined)
+    dismissSkills()
+    void reloadSkills()
+    requestAnimationFrame(() => textareaRef.current?.focus())
+  }
+
+  const attachSkillAudio = async () => {
+    try {
+      const file = await serviceHub.dialog().open({
+        multiple: false,
+        filters: [
+          {
+            name: t('common:taskTools.audio'),
+            extensions:
+              mode === 'agent'
+                ? ['mp3', 'm4a', 'wav', 'ogg', 'flac', 'webm']
+                : ['mp3', 'wav'],
+          },
+        ],
+      })
+      if (typeof file !== 'string') return
+      if (mode === 'agent') {
+        // Pi accepts image parts only. Whisper reads the selected file by path.
+        const draft = usePrompt.getState().getDraft(composerThreadKey)
+        setPrompt(draft + ' ' + JSON.stringify(file))
+      } else await ingestAudioPaths([file])
+    } catch (e) {
+      toast.error(t('chat:composer.attachFailed'), { description: String(e) })
+    } finally {
+      textareaRef.current?.focus()
+    }
   }
 
   // Read the caret at the moment the microphone is pressed; dictated text is
@@ -1100,9 +1394,11 @@ const ChatInput = memo(function ChatInput({
   // Setup already has an explicit local target. Do not preview an unrelated
   // fallback or describe this button as opening the model picker.
   const replyModelPreview = useReplyModelPreview(
-    needsReplyModel && !canQueueSetup
+    mode !== 'agent' && needsReplyModel && !canQueueSetup
   )
-  const needsModelSendLabel = canQueueSetup
+  const needsModelSendLabel = mode === 'agent'
+    ? t('hub:agent.title')
+    : canQueueSetup
     ? t('onboarding:engine.queueSend')
     : replyModelPreview
       ? t('chat:replyGate.sendWith', { model: replyModelPreview.option.label })
@@ -1112,7 +1408,17 @@ const ChatInput = memo(function ChatInput({
     if (!prompt.trim()) {
       return
     }
-    if (setupSend) return
+    if (setupSend || incompatibleFiles || (startView && planModeLocked)) return
+    if (mode === 'agent') {
+      // Check the live registry before creating a task or consuming the draft.
+      const owner = getProviderByName(selectedProvider)
+      const listed = owner?.models.find((model) => model.id === selectedModel?.id)
+      if (selectedModelLoadFailed || !canUseAgentModel(owner, listed)) {
+        setPrompt(prompt)
+        setAgentPickerOpen(true)
+        return
+      }
+    }
     if (canQueueSetup) {
       // The root owns this message even if the user explores other pages.
       setPrompt(prompt)
@@ -1184,7 +1490,7 @@ const ChatInput = memo(function ChatInput({
     // Use onSubmit prop if available (AI SDK), otherwise create thread and navigate
     if (onSubmit) {
       // Build file parts for AI SDK
-      const files = attachments
+      const files: InitialMessageFile[] = attachments
         .filter(
           (att) => (att.type === 'image' || att.type === 'audio') && att.dataUrl
         )
@@ -1197,15 +1503,37 @@ const ChatInput = memo(function ChatInput({
           url: att.dataUrl!,
         }))
 
+      if (mode === 'agent' && attachments.some(isAgentText)) {
+        setIsPreparingDocumentAttachments(true)
+        try {
+          const draft = usePrompt.getState().getDraft(composerThreadKey)
+          files.push(...(await readAgentDocuments(attachments)))
+          // A slow read may outlive the selected attachments or the question.
+          if (
+            usePrompt.getState().getDraft(composerThreadKey) !== draft ||
+            useChatAttachments.getState().getAttachments(attachmentsKey) !== attachments
+          ) return
+        } catch {
+          toast.error(t('chat:pi.textAttachmentError'))
+          return
+        } finally {
+          setIsPreparingDocumentAttachments(false)
+        }
+      }
+
       const submit = afterResponse && onFollowUp ? onFollowUp : onSubmit
       setPrompt('')
-      await submit(
+      const accepted = await submit(
         mode === 'agent'
-          ? piSkillPrompt(prompt, selectedAgentSkill?.name)
+          ? piSkillPrompt(prompt, agentSkillName)
           : prompt,
         files.length > 0 ? files : undefined,
-        selectedAgentSkill?.name
+        agentSkillName
       )
+      if (accepted === false) {
+        restoreFailedPrompt(composerThreadKey, prompt)
+        return
+      }
       setSelectedAgentSkill(null)
       if (
         useChatAttachments.getState().getAttachments(attachmentsKey) ===
@@ -1247,7 +1575,7 @@ const ChatInput = memo(function ChatInput({
         text: prompt,
         files: files.length > 0 ? files : [],
         documents: docsSnapshot.length > 0 ? docsSnapshot : undefined,
-        agentSkillName: selectedAgentSkill?.name,
+        agentSkillName,
       }
 
       // Clear input UI immediately so the chip and text disappear in the
@@ -1445,6 +1773,11 @@ const ChatInput = memo(function ChatInput({
       await sendFromComposer(prompt, afterResponse)
     } catch (error) {
       restoreFailedPrompt(composerThreadKey, prompt)
+      if (startView && !onSubmit && attachments.length) {
+        setAttachmentsForThread(attachmentsKey, (current) =>
+          current.length ? current : attachments
+        )
+      }
       setMessage(error instanceof Error ? error.message : String(error))
     }
   }
@@ -1992,7 +2325,7 @@ const ChatInput = memo(function ChatInput({
         }
 
         if (newDocAttachments.length > 0) {
-          await processNewDocumentAttachments(newDocAttachments)
+          if (mode !== 'agent') await processNewDocumentAttachments(newDocAttachments)
         }
       } catch (e) {
         console.error('Failed to attach documents:', e)
@@ -2005,6 +2338,7 @@ const ChatInput = memo(function ChatInput({
       maxFileSizeMB,
       parsePreference,
       processNewDocumentAttachments,
+      mode,
       setAttachmentsForThread,
     ]
   )
@@ -2057,21 +2391,6 @@ const ChatInput = memo(function ChatInput({
     )
 
     await processNewDocumentAttachments([cleaned])
-  }
-
-  const getFileTypeFromExtension = (fileName: string): string => {
-    const extension = fileName.toLowerCase().split('.').pop()
-    switch (extension) {
-      case 'jpg':
-      case 'jpeg':
-        return 'image/jpeg'
-      case 'png':
-        return 'image/png'
-      case 'webp':
-        return 'image/webp'
-      default:
-        return ''
-    }
   }
 
   const embeddingModelStatusText = useMemo(() => {
@@ -2764,7 +3083,9 @@ const ChatInput = memo(function ChatInput({
     }
 
     if (mode === 'agent') {
-      if (audio.length || videos.length || docs.length) toast.info(t('chat:pi.imageOnly'))
+      const text = docs.filter(path => agentTextExtensions.includes(path.split('.').pop()?.toLowerCase() ?? ''))
+      if (audio.length || videos.length || text.length !== docs.length) toast.info(t('chat:pi.imageOnly'))
+      if (text.length) void ingestDocumentPaths(text)
       return
     }
 
@@ -2814,7 +3135,7 @@ const ChatInput = memo(function ChatInput({
         filters: [
           {
             name: t('chat:composer.supportedFiles'),
-            extensions: mode === 'agent' ? ['png', 'jpg', 'jpeg', 'gif', 'webp'] : ATTACHABLE_EXTENSIONS,
+            extensions: mode === 'agent' ? ['png', 'jpg', 'jpeg', 'gif', 'webp', ...agentTextExtensions] : ATTACHABLE_EXTENSIONS,
           },
         ],
       })
@@ -3056,7 +3377,278 @@ const ChatInput = memo(function ChatInput({
 
   const isStreaming = chatStatus === 'submitted' || chatStatus === 'streaming'
   const canSteer = mode === 'agent' && chatStatus === 'streaming'
-  const showSendControl = Boolean(prompt.trim()) || isStreaming
+  // Keep the stop button under the pointer as dictated words arrive.
+  const showSendControl = isStreaming || (standardLayout && isVoiceActive
+    ? Boolean(voiceAnchor?.before.trim() || voiceAnchor?.after.trim())
+    : Boolean(prompt.trim()))
+  const deliveryMenu = standardLayout && canSteer && Boolean(prompt.trim())
+
+  const multiline = useHomeMultiline(textareaRef, standardLayout && !startView, prompt)
+  const startLocked = Boolean(
+    isVoiceActive || planModeLocked || queuedSend || setupSend || isPreparingDocumentAttachments
+  )
+  const sendBlocked = incompatibleFiles || Boolean(startView && planModeLocked)
+  const showToolLabels =
+    standardLayout && (!compactComposer || (!startView && mode === 'agent'))
+  const modePlaceholder = startView && !reviewingPlan && !isVoiceActive
+  const toolsLabel = t('common:tools')
+  const SendIcon = standardLayout ? ArrowUp : ArrowRight
+  const sendActionClass = standardLayout
+    ? 'relative hit-area-40 rounded-full'
+    : COMPOSER_SEND_ACTION
+  const attachButton = standardLayout ? (
+    <ComposerPlusMenu
+      className={COMPOSER_ICON_ACTION}
+      onAttach={handleAttachClick}
+      initialMessage={isDraftComposer}
+      projectId={packageProject}
+      threadId={threadId}
+      searchSupported={mode === 'agent' || supportsTools}
+      agentPlan={
+        mode === 'agent'
+          ? {
+              enabled: planning,
+              locked: planModeLocked || isStreaming,
+              onChange: (enabled) => setPlanMode(modeKey, enabled),
+            }
+          : undefined
+      }
+      ingesting={ingestingDocs}
+      disabled={isStreaming}
+      chipSlot={chipSlot}
+      compact={compactComposer}
+    />
+  ) : mode === 'agent' ? (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className={COMPOSER_ICON_ACTION}
+          aria-label={t('chat:pi.composerActions')}
+        >
+          <IconPlus size={18} />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" side="top">
+        <DropdownMenuItem
+          onSelect={() => void handleAttachClick()}
+        >
+          <IconPaperclip size={16} />
+          {t('chat:composer.attachFiles')}
+        </DropdownMenuItem>
+        <DropdownMenuCheckboxItem
+          className="pl-2 pr-8 [&>span.absolute]:left-auto [&>span.absolute]:right-2"
+          checked={planning}
+          disabled={planModeLocked || isStreaming}
+          onCheckedChange={(checked) =>
+            setPlanMode(modeKey, checked)
+          }
+        >
+          <IconBulb size={16} aria-hidden />
+          {t('chat:pi.planMode')}
+        </DropdownMenuCheckboxItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ) : (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className={COMPOSER_ICON_ACTION}
+          aria-label={t('chat:composer.attachFiles')}
+          data-testid="composer-attach"
+          onClick={() => void handleAttachClick()}
+        >
+          {ingestingDocs ? (
+            <IconLoader2
+              size={18}
+              className="text-muted-foreground animate-spin"
+            />
+          ) : (
+            <IconPaperclip
+              size={18}
+              className="text-muted-foreground"
+            />
+          )}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        {t('chat:composer.attachFiles')}
+      </TooltipContent>
+    </Tooltip>
+  )
+  const sendActions = (
+    <>
+      {/* Beside Send, which is where users expect a microphone.
+          Note this cluster has no streaming guard of its own (the
+          left one does), so the disable is passed explicitly — and
+          the toggle deliberately stays clickable while it is the one
+          recording, or sending a message would strand an
+          unstoppable recording. */}
+      <VoiceInputToggle
+        threadKey={composerThreadKey}
+        captureAnchor={captureVoiceAnchor}
+        disabled={isStreaming}
+        className={cn(
+          COMPOSER_ICON_ACTION,
+          deliveryMenu && !isVoiceActive && 'hidden'
+        )}
+      />
+
+      {/* Send shows once there is something to send, and Stop while
+          a reply streams; an empty composer keeps the corner quiet.
+          It grows from zero width so the pill and the microphone
+          slide aside instead of jumping, and it is clipped only
+          while it moves, so a focus ring is never cut off. */}
+      <AnimatePresence initial={false}>
+        {showSendControl && (
+          <motion.div
+            key="send"
+            data-testid="send-control"
+            className={cn(
+              'flex shrink-0 items-center gap-1',
+              standardLayout && 'home-send -mr-1 pr-1',
+              sendControlMoving && 'overflow-hidden'
+            )}
+            initial={{ width: 0, opacity: 0, marginLeft: 0 }}
+            animate={{ width: 'auto', opacity: 1, marginLeft: 8 }}
+            exit={{ width: 0, opacity: 0, marginLeft: 0 }}
+            transition={{
+              duration: reducedMotion ? 0 : 0.24,
+              ease: 'easeOut',
+            }}
+            onAnimationStart={() => setSendControlMoving(true)}
+            onAnimationComplete={() => setSendControlMoving(false)}
+          >
+            {canSteer && prompt.trim() && (deliveryMenu || onFollowUp) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="rounded-full"
+                    aria-label={t('chat:pi.sendOptions')}
+                  >
+                    <ChevronDown />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  side="top"
+                  sideOffset={14}
+                  className="chat-action-menu"
+                >
+                  {deliveryMenu && (
+                    <DropdownMenuItem
+                      disabled={isAttachmentPipelineBusy || blockSendUntilModelReady}
+                      onSelect={() => void handleSendMessage(prompt)}
+                    >
+                      <ArrowUp />
+                      {t('chat:pi.steer')}
+                    </DropdownMenuItem>
+                  )}
+                  {onFollowUp && (
+                    <DropdownMenuItem
+                      disabled={isAttachmentPipelineBusy || blockSendUntilModelReady}
+                      onSelect={() => void handleSendMessage(prompt, true)}
+                    >
+                      <ArrowRight />
+                      {t('chat:pi.follow_up')}
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            {isStreaming &&
+              (standardLayout ||
+                !canSteer ||
+                !prompt.trim() ||
+                Boolean(onFollowUp)) && (
+                <Button
+                  variant="destructive"
+                  size="icon-sm"
+                  className={sendActionClass}
+                  aria-label={t('common:stop')}
+                  onClick={() => {
+                    if (mode === 'agent') onStop?.()
+                    else if (currentThreadId)
+                      stopStreaming(currentThreadId)
+                  }}
+                >
+                  <IconPlayerStopFilled />
+                </Button>
+              )}
+            {(!isStreaming || (!standardLayout && canSteer && prompt.trim())) &&
+              (needsReplyModel ? (
+                // Nothing is selected. When pressing Send would start
+                // a model, the button says which one and looks like
+                // Send, because it is: it loads that model and sends
+                // (ATO-461). Only when nothing resolves does it read
+                // as a choice — and then pressing it opens the choice.
+                // A control labelled as a choice must never send
+                // (AC-02).
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant={
+                        replyModelPreview || canQueueSetup
+                          ? 'default'
+                          : 'secondary'
+                      }
+                      size="icon-sm"
+                      disabled={
+                        sendBlocked ||
+                        !!setupSend ||
+                        !prompt.trim() ||
+                        isAttachmentPipelineBusy
+                      }
+                      data-test-id="send-message-button"
+                      data-needs-model="true"
+                      data-reply-model={replyModelPreview?.option.key}
+                      aria-label={needsModelSendLabel}
+                      onClick={() => handleSendMessage(prompt)}
+                      className={sendActionClass}
+                    >
+                      <SendIcon
+                        className={cn(
+                          (replyModelPreview || canQueueSetup) &&
+                            'text-primary-fg'
+                        )}
+                      />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {needsModelSendLabel}
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <Button
+                  variant="default"
+                  size="icon-sm"
+                  disabled={
+                    !prompt.trim() ||
+                    sendBlocked ||
+                    !!setupSend ||
+                    isAttachmentPipelineBusy ||
+                    blockSendUntilModelReady
+                  }
+                  data-test-id="send-message-button"
+                  aria-label={t(
+                    canSteer ? 'chat:pi.steer' : 'chat:sendMessage'
+                  )}
+                  onClick={() => handleSendMessage(prompt)}
+                  className={sendActionClass}
+                >
+                  <SendIcon className="text-primary-fg" />
+                </Button>
+              ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  )
 
   return (
     // ATO-462: the download panel docks above this element when the composer is
@@ -3066,13 +3658,30 @@ const ChatInput = memo(function ChatInput({
     <div
       ref={composerAnchorRef}
       data-composer-anchor
+      data-composer-variant={standardLayout ? 'standard' : 'compact'}
       className={cn('relative mx-auto w-full max-w-3xl', containerClassName)}
     >
+      {quotedReply && (
+        <div className="composer-quote" data-composer-quote>
+          <span aria-hidden="true" className="composer-quote-mark">
+            “
+          </span>
+          <p>{quotedReply.text}</p>
+          <button
+            type="button"
+            onClick={onClearQuote}
+            aria-label={t('chat:quote.remove')}
+            title={t('chat:quote.remove')}
+          >
+            <IconX size={14} />
+          </button>
+        </div>
+      )}
       <div className="relative">
         <div
           className={cn(
             'relative p-0.5 rounded-3xl',
-            mode === 'agent' && '@container/plan',
+            (startView || mode === 'agent') && '@container/plan',
             // Always visible: the skills slash menu pops above the composer
             // in both modes and would be clipped by overflow-hidden.
             'overflow-visible'
@@ -3084,68 +3693,23 @@ const ChatInput = memo(function ChatInput({
             {approvalSlot}
             <div
               className={cn(
-                'relative z-20 px-0 pb-10 border rounded-3xl border-input bg-white dark:bg-input/30 group-has-[[data-slot=composer-approval]]/approval:rounded-t-none',
-                mode === 'agent' && '@max-[30rem]/plan:pb-20',
-                isStreaming && 'opacity-70',
-                isFocused && 'ring-1 ring-ring/50',
+                standardLayout
+                  ? 'home-field relative'
+                  : 'relative z-20 px-0 pb-10 border rounded-3xl border-input bg-white dark:bg-input/30 group-has-[[data-slot=composer-approval]]/approval:rounded-t-none',
+                !standardLayout && (startView || mode === 'agent') && '@max-[30rem]/plan:pb-20',
+                !standardLayout && isStreaming && 'opacity-70',
+                !standardLayout && isFocused && 'ring-1 ring-ring/50',
                 isDragOver && 'ring-2 ring-ring/50 border-primary'
               )}
+              data-start-field={startView}
+              data-multiline={multiline || (standardLayout && !!startView) || undefined}
+              data-dragging={(standardLayout && isDragOver) || undefined}
               data-drop-zone={attachmentsEnabled ? 'true' : undefined}
               onDragEnter={attachmentsEnabled ? handleDragEnter : undefined}
               onDragLeave={attachmentsEnabled ? handleDragLeave : undefined}
               onDragOver={attachmentsEnabled ? handleDragOver : undefined}
               onDrop={attachmentsEnabled ? handleDrop : undefined}
             >
-              {planDecision && (
-                <div
-                  className="px-2.5 pt-2.5"
-                  role="group"
-                  aria-label={t('chat:pi.implementPrompt')}
-                >
-                  <div className="flex min-w-0 items-center justify-between gap-2 px-2 pb-2">
-                    <h3 className="min-w-0 text-base font-semibold leading-snug wrap-anywhere">
-                      {t('chat:pi.implementPrompt')}
-                    </h3>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="text-muted-foreground"
-                      onClick={() => {
-                        planDecision.onSkip()
-                        textareaRef.current?.focus()
-                      }}
-                    >
-                      {t('common:skip')}
-                    </Button>
-                  </div>
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-2.5 rounded-xl bg-muted px-3 py-2 text-start text-sm font-medium hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-                    disabled={
-                      planModeLocked ||
-                      isStreaming ||
-                      Boolean(prompt.trim()) ||
-                      attachments.length > 0
-                    }
-                    onClick={planDecision.onExecute}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="grid size-5 shrink-0 place-items-center rounded-md bg-foreground text-background"
-                    >
-                      <span className="size-1.5 rounded-full bg-current" />
-                    </span>
-                    <span className="min-w-0 flex-1 wrap-anywhere">
-                      {t('chat:pi.executePlan')}
-                    </span>
-                    <ArrowRight
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-muted-foreground"
-                    />
-                  </button>
-                </div>
-              )}
               {attachments.length > 0 && (
                 <div className="flex flex-col gap-2 p-2 pb-0">
                   <div className="flex flex-wrap gap-2 items-center">
@@ -3165,6 +3729,7 @@ const ChatInput = memo(function ChatInput({
                           return (
                             <AttachmentChip
                               key={`${att.type}-${idx}-${att.name}`}
+                              compact={att.type === 'document'}
                               name={att.name}
                               fileType={att.fileType}
                               mimeType={att.mimeType}
@@ -3302,32 +3867,115 @@ const ChatInput = memo(function ChatInput({
                   )}
                 </div>
               )}
+              {incompatibleFiles && (
+                <p role="alert" className="px-3 pb-2 text-sm text-destructive">
+                  {t('chat:pi.unsupportedDraftFiles')}
+                </p>
+              )}
               {mode !== 'agent' && (
                 <ToolCostHint
                   threadId={currentThreadId}
                   initialMessage={initialMessage}
                 />
               )}
+              <ConnectorMentionMenu picker={connectorPicker} />
+              {manager && (
+                <ToolsHub
+                  initial={manager}
+                  scope={mode === 'agent' ? modeKey : undefined}
+                  planning={planning}
+                  environment={projectEnvironment}
+                  onClose={closeManager}
+                  onUse={(skill) => {
+                    if (mode === 'agent')
+                      useToolAvailable
+                        .getState()
+                        .setSkillMuted(modeKey, skill.name, false)
+                    handleAgentSkillSelect(skill)
+                    closeManager()
+                  }}
+                />
+              )}
+              {selectedAgentSkill && (
+                <div className="flex min-w-0 items-center gap-2 px-3 pt-2 text-sm">
+                  <button
+                    type="button"
+                    className="flex min-w-0 items-center gap-2 rounded-full bg-muted px-3 py-1"
+                    aria-label={t('common:taskTools.removeSkill', {
+                      name: selectedAgentSkill.name,
+                    })}
+                    onClick={removeSkill}
+                  >
+                    <span className="truncate">
+                      {skillTitle(selectedAgentSkill.name)}
+                    </span>
+                    <IconX className="shrink-0" size={14} />
+                  </button>
+                  {selectedAgentSkill.name === 'audio-transcribe' &&
+                    attachmentsEnabled &&
+                    (mode === 'agent'
+                      ? !/\.(mp3|m4a|wav|ogg|flac|webm)"/i.test(prompt)
+                      : hasAudio &&
+                        !attachments.some((a) => a.type === 'audio')) && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void attachSkillAudio()}
+                      >
+                        {t('common:taskTools.audio')}
+                      </Button>
+                    )}
+                </div>
+              )}
               <AgentSkillSlashMenu
+                listId={agentSkillListId}
+                recent={agentSkillSlashQuery?.query ? [] : recent}
+                onBrowse={() => browseSkills()}
+                onDismiss={() => {
+                  dismissSkills()
+                  textareaRef.current?.focus()
+                }}
                 skills={eligibleAgentSkills}
                 activeIndex={agentSkillActiveIndex}
                 loading={agentSkillsLoading}
-                open={
-                  agentSkillMenuOpen &&
-                  (mode !== 'agent' || eligibleAgentSkills.length > 0)
-                }
+                open={!showConnectors && agentSkillMenuOpen}
                 onSelect={handleAgentSkillSelect}
                 onActiveIndexChange={setAgentSkillActiveIndex}
               />
-              <div className="relative min-w-0 w-full px-4 pt-3">
+              <div
+                className={
+                  standardLayout ? 'home-prompt' : 'relative min-w-0 w-full px-4 pt-3'
+                }
+              >
                 <TextareaAutosize
                   dir="auto"
                   ref={textareaRef}
-                  minRows={planDecision ? 1 : minRows}
+                  minRows={reviewingPlan ? 1 : minRows}
                   rows={1}
-                  maxRows={10}
+                  maxRows={standardLayout ? undefined : maxRows}
                   value={prompt}
                   data-testid={'chat-input'}
+                  data-connector-mentions={connectorPicker.mentions.length > 0 || undefined}
+                  aria-autocomplete={showConnectors || agentSkillMenuOpen ? 'list' : undefined}
+                  aria-controls={showConnectors ? connectorPicker.listId : agentSkillMenuOpen ? agentSkillListId : undefined}
+                  aria-activedescendant={showConnectors
+                    ? `${connectorPicker.listId}-${connectorPicker.activeIndex}`
+                    : agentSkillMenuOpen && eligibleAgentSkills[agentSkillActiveIndex] ? `${agentSkillListId}-${agentSkillActiveIndex}` : undefined}
+                  onBlur={connectorPicker.dismiss}
+                  onSelect={({ currentTarget: input }) => {
+                    if (input.selectionStart !== input.selectionEnd) connectorPicker.dismiss()
+                  }}
+                  onKeyUp={({ key, currentTarget: input }) => {
+                    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) {
+                      updateAgentSkillSlashQuery(input.value, input.selectionStart)
+                      connectorPicker.updateQuery(
+                        input.value,
+                        input.selectionStart,
+                        input.selectionEnd
+                      )
+                    }
+                  }}
                   onChange={(e) => {
                     const nextValue = e.target.value
                     setPrompt(nextValue)
@@ -3361,14 +4009,30 @@ const ChatInput = memo(function ChatInput({
                       nextValue,
                       e.target.selectionStart
                     )
+                    connectorPicker.updateQuery(
+                      nextValue,
+                      e.target.selectionStart,
+                      e.target.selectionEnd
+                    )
                     // Count the number of newlines to estimate rows
                     const newRows = (nextValue.match(/\n/g) || []).length + 1
                     setRows(Math.min(newRows, maxRows))
                   }}
                   onKeyDown={(e) => {
+                    if (connectorPicker.handleKeyDown(e)) return
                     // e.keyCode 229 is for IME input with Safari
                     const isComposing =
                       e.nativeEvent.isComposing || e.keyCode === 229
+                    if (
+                      agentSkillMenuOpen &&
+                      !isComposing &&
+                      ((agentSkillsLoading && e.key === 'Enter') ||
+                        (e.key === 'Tab' && !eligibleAgentSkills.length))
+                    ) {
+                      e.preventDefault()
+                      if (!agentSkillsLoading) browseSkills()
+                      return
+                    }
                     if (
                       agentSkillMenuOpen &&
                       eligibleAgentSkills.length > 0 &&
@@ -3402,11 +4066,12 @@ const ChatInput = memo(function ChatInput({
                     }
                     if (agentSkillMenuOpen && e.key === 'Escape') {
                       e.preventDefault()
-                      setAgentSkillMenuOpen(false)
+                      dismissSkills()
                       return
                     }
                     if (e.key === 'Enter' && !e.shiftKey && !isComposing) {
                       e.preventDefault()
+                      if (agentSkillMenuOpen) dismissSkills()
                       if (
                         (!isStreaming || canSteer) &&
                         prompt.trim() &&
@@ -3418,13 +4083,16 @@ const ChatInput = memo(function ChatInput({
                       // When Shift+Enter is pressed, a new line is added (default behavior)
                     }
                   }}
-                  onClick={(e) =>
-                    updateAgentSkillSlashQuery(
-                      e.currentTarget.value,
-                      e.currentTarget.selectionStart
+                  onClick={({ currentTarget: input }) => {
+                    updateAgentSkillSlashQuery(input.value, input.selectionStart)
+                    connectorPicker.updateQuery(
+                      input.value,
+                      input.selectionStart,
+                      input.selectionEnd
                     )
-                  }
+                  }}
                   onPaste={handlePaste}
+                  data-mode-placeholder={modePlaceholder || undefined}
                   placeholder={
                     isVoiceActive && !prompt
                       ? // Nothing is captured until the voice model is up, so
@@ -3433,9 +4101,11 @@ const ChatInput = memo(function ChatInput({
                         ? t('common:voiceInput.startingPlaceholder')
                         : t('common:voiceInput.placeholder')
                       : t(
-                          planDecision
+                          reviewingPlan
                             ? 'chat:pi.planChanges'
-                            : 'common:placeholder.chatInput'
+                            : startView && mode === 'agent'
+                              ? 'chat:pi.taskPlaceholder'
+                              : 'common:placeholder.chatInput'
                         )
                   }
                   autoFocus
@@ -3453,11 +4123,53 @@ const ChatInput = memo(function ChatInput({
                     className
                   )}
                 />
+                {modePlaceholder && (
+                  <span className="home-placeholder" aria-hidden="true">
+                    <span data-inactive={mode === 'agent' || undefined}>
+                      {t('common:placeholder.chatInput')}
+                    </span>
+                    <span data-inactive={mode !== 'agent' || undefined}>
+                      {t('chat:pi.taskPlaceholder')}
+                    </span>
+                  </span>
+                )}
+                {connectorPicker.mentions.length > 0 && (
+                  <ConnectorMentionMirror
+                    textareaRef={textareaRef}
+                    value={prompt}
+                    mentions={connectorPicker.mentions}
+                  />
+                )}
               </div>
-              {/* Inside the composer body rather than the toolbar: the toolbar's
-                  left cluster is pointer-events-none while a reply streams, and
-                  a recording you cannot stop is worse than no recording. */}
-              <VoiceRecordingBar threadKey={composerThreadKey} />
+              {!standardLayout && (
+                <VoiceRecordingBar key={composerThreadKey} threadKey={composerThreadKey} />
+              )}
+              {(standardLayout || startView) && (
+                <div className="home-actions">
+                  <div className="mr-auto flex min-w-0 items-center gap-1 pr-0.5">
+                    {attachButton}
+                    {startView && (
+                      <TaskStartActions
+                        active={mode === 'agent'}
+                        projectId={projectId}
+                        editor={textareaRef}
+                        draftKey={composerThreadKey}
+                        disabled={startLocked}
+                      />
+                    )}
+                  </div>
+                  {startView && (
+                    <StartModeControl
+                      mode={mode}
+                      projectId={projectId}
+                      view={startView}
+                      editor={textareaRef}
+                      disabled={startLocked}
+                    />
+                  )}
+                  {sendActions}
+                </div>
+              )}
             </div>
           </div>
 
@@ -3470,8 +4182,10 @@ const ChatInput = memo(function ChatInput({
             className={cn(
               // The right 8 px are split with the cluster below, which keeps
               // the last control's click target inside its own box.
-              'absolute z-20 bg-transparent bottom-0 inset-x-0.5 py-2 pl-2 pr-1',
-              isStreaming && 'opacity-70'
+              standardLayout
+                ? 'home-controls relative mt-2'
+                : 'absolute z-20 bg-transparent bottom-0 inset-x-0.5 py-2 pl-2 pr-1',
+              !standardLayout && isStreaming && 'opacity-70'
             )}
           >
             {/* The row's bottom pad lifts every control by the same 2 px; a
@@ -3479,86 +4193,39 @@ const ChatInput = memo(function ChatInput({
                 globe and the tools button sat lower than the paperclip. */}
             <div
               className={cn(
-                'flex justify-between items-center w-full pb-1',
-                mode === 'agent' &&
+                'flex justify-between items-center w-full',
+                !standardLayout && 'pb-1',
+                (startView || mode === 'agent') &&
                   '@max-[30rem]/plan:flex-col @max-[30rem]/plan:items-stretch @max-[30rem]/plan:gap-1'
               )}
             >
               <div
                 ref={toolbarStartRef}
-                className="px-1 flex items-center gap-1 flex-1 min-w-0"
+                className={cn(
+                  'flex min-w-0 items-center gap-1',
+                  standardLayout ? 'relative max-w-full flex-auto shrink-0' : 'flex-1 px-1',
+                  standardLayout && isVoiceActive && 'min-h-7 min-w-[min(100%,220px)]'
+                )}
               >
                 {/* Sized to its controls, not the row: its width is what
                     the model pill measures its room against. */}
                 <div
                   ref={toolbarStartContentRef}
+                  inert={standardLayout && (isStreaming || isVoiceActive)}
                   className={cn(
-                    'px-1 flex items-center w-max gap-2',
+                    'flex items-center w-max',
+                    standardLayout && isVoiceActive && 'invisible',
+                    standardLayout
+                      ? 'max-w-full flex-wrap gap-1 pe-1'
+                      : 'px-1 gap-2',
                     mode === 'agent' && '@max-[30rem]/plan:max-w-full',
-                    isStreaming && 'opacity-50 pointer-events-none'
+                    isStreaming &&
+                      (standardLayout
+                        ? 'opacity-75 pointer-events-none'
+                        : 'opacity-50 pointer-events-none')
                   )}
                 >
-                  {mode === 'agent' ? (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className={COMPOSER_ICON_ACTION}
-                          aria-label={t('chat:pi.composerActions')}
-                        >
-                          <IconPlus size={18} />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" side="top">
-                        <DropdownMenuItem
-                          onSelect={() => void handleAttachClick()}
-                        >
-                          <IconPaperclip size={16} />
-                          {t('chat:composer.attachFiles')}
-                        </DropdownMenuItem>
-                        <DropdownMenuCheckboxItem
-                          className="pl-2 pr-8 [&>span.absolute]:left-auto [&>span.absolute]:right-2"
-                          checked={planning}
-                          disabled={planModeLocked || isStreaming}
-                          onCheckedChange={(checked) =>
-                            setPlanMode(composerThreadKey, checked)
-                          }
-                        >
-                          <IconBulb size={16} aria-hidden />
-                          {t('chat:pi.planMode')}
-                        </DropdownMenuCheckboxItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  ) : (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className={COMPOSER_ICON_ACTION}
-                          aria-label={t('chat:composer.attachFiles')}
-                          data-testid="composer-attach"
-                          onClick={() => void handleAttachClick()}
-                        >
-                          {ingestingDocs ? (
-                            <IconLoader2
-                              size={18}
-                              className="text-muted-foreground animate-spin"
-                            />
-                          ) : (
-                            <IconPaperclip
-                              size={18}
-                              className="text-muted-foreground"
-                            />
-                          )}
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        {t('chat:composer.attachFiles')}
-                      </TooltipContent>
-                    </Tooltip>
-                  )}
+                  {!standardLayout && !startView && attachButton}
                   <input
                     type="file"
                     ref={fileInputRef}
@@ -3577,6 +4244,7 @@ const ChatInput = memo(function ChatInput({
                   />
                   <AgentApprovalModeSelect
                     compact={compactComposer}
+                    standardLayout={standardLayout}
                     mode={approvalMode}
                     onChange={handleApprovalModeChange}
                     menuTitle={t('chat:agentApprovals.menuTitle')}
@@ -3695,11 +4363,14 @@ const ChatInput = memo(function ChatInput({
                       >
                         <DropdownPlugins
                           agent={mode === 'agent'}
-                          packageScope={composerThreadKey}
+                          packageScope={modeKey}
                           initialMessage={isDraftComposer}
                           projectId={projectId}
                           skills={IS_TAURI ? agentSkills : undefined}
+                          appSkills={installedSkills}
                           skillsLoading={agentSkillsLoading}
+                          onManage={IS_TAURI ? setManager : undefined}
+                          onUse={handleAgentSkillSelect}
                           onToggleSkill={handleAgentSkillToggle}
                           onOpenChange={(isOpen) => {
                             setDropdownToolsAvailable(isOpen)
@@ -3708,59 +4379,67 @@ const ChatInput = memo(function ChatInput({
                             }
                           }}
                         >
-                          {(_isOpen, sentConnectors, activeConnectors) => {
-                            // Lit when a connector's tools ride this chat;
-                            // "sent/active" once some are muted, which needs
-                            // more than the square.
-                            const showCount = activeConnectors > sentConnectors
+                          {(_isOpen, count, summary) => {
+                            const ConnectorIcon = standardLayout
+                              ? RoundedPuzzle
+                              : PuzzleIcon
                             return (
                               <TooltipTrigger asChild>
                                 <Button
                                   variant="ghost"
-                                  size={showCount ? 'sm' : 'icon-sm'}
+                                  size="sm"
                                   className={cn(
                                     COMPOSER_ICON_ACTION,
-                                    showCount && 'gap-1 has-[>svg]:px-1.5'
+                                    standardLayout && 'composer-connectors',
+                                    'h-7 gap-1 px-1.5 py-0'
                                   )}
-                                  aria-label={t(
-                                    mode === 'agent'
-                                      ? 'common:tools'
-                                      : 'plugins'
-                                  )}
+                                  aria-label={toolsLabel}
+                                  aria-description={summary ?? String(count)}
                                   onClick={(e) => e.stopPropagation()}
                                 >
-                                  <PuzzleIcon
-                                    size={18}
+                                  <ConnectorIcon
+                                    {...(!standardLayout && { size: 18 })}
                                     className={cn(
                                       'text-muted-foreground',
-                                      sentConnectors > 0 && 'text-primary'
+                                      count > 0 && 'text-primary'
                                     )}
                                   />
-                                  {showCount && (
-                                    <span
-                                      className="text-[10px] text-muted-foreground"
-                                      data-testid="connectors-sent-count"
-                                    >
-                                      {sentConnectors}/{activeConnectors}
+                                  {showToolLabels && (
+                                    <span className="text-muted-foreground font-normal">
+                                      {toolsLabel}
                                     </span>
                                   )}
+                                  <span
+                                    className="relative text-xs tabular-nums text-muted-foreground"
+                                    data-testid="tools-count"
+                                  >
+                                    {startView ? (
+                                      <>
+                                        <span
+                                          className="previous-tool-count absolute inset-0 opacity-0"
+                                          aria-hidden="true"
+                                        />
+                                        <span className="current-tool-count block">{count}</span>
+                                      </>
+                                    ) : count}
+                                  </span>
+                                  <TooltipContent>{summary ?? toolsLabel}</TooltipContent>
                                 </Button>
                               </TooltipTrigger>
                             )
                           }}
                         </DropdownPlugins>
-                        <TooltipContent>
-                          <p>
-                            {t(mode === 'agent' ? 'common:tools' : 'plugins')}
-                          </p>
-                        </TooltipContent>
                       </Tooltip>
                     ))}
 
-                  {/* Web search lives on the globe. On the chat transport it
-                      switches the Exa (or equivalent) MCP server; agent turns
-                      read the same state as their per-turn web_search flag. */}
-                  {(mode === 'agent' || supportsTools) && (
+                  {/* The Add menu renders its active options into the toolbar. */}
+                  {standardLayout ? (
+                    <div
+                      className="flex min-w-0 items-center gap-2 empty:hidden"
+                      data-mode-chips={startView || undefined}
+                      ref={setChipSlot}
+                    />
+                  ) : (mode === 'agent' || supportsTools) && (
                     <WebSearchToggle
                       initialMessage={isDraftComposer}
                       projectId={projectId}
@@ -3769,11 +4448,11 @@ const ChatInput = memo(function ChatInput({
                   )}
                   {/* Reserve the translated Plan control's width so toggling it
                       also keeps the model picker and Send in place. */}
-                  {mode === 'agent' && (
+                  {!standardLayout && (mode === 'agent' || startView) && (
                     <div
                       className={cn(
                         'flex shrink-0 items-center border-s border-border ps-1',
-                        !planning && 'invisible'
+                        (!planning || mode !== 'agent') && 'invisible'
                       )}
                     >
                       <Tooltip>
@@ -3784,7 +4463,7 @@ const ChatInput = memo(function ChatInput({
                             aria-label={t('chat:pi.exitPlanMode')}
                             disabled={!planning || planModeLocked || isStreaming}
                             onClick={() =>
-                              setPlanMode(composerThreadKey, false)
+                              setPlanMode(modeKey, false)
                             }
                           >
                             <IconBulb className="size-4" aria-hidden />
@@ -3798,168 +4477,42 @@ const ChatInput = memo(function ChatInput({
                     </div>
                   )}
                 </div>
+                {standardLayout && (
+                  <VoiceRecordingBar key={composerThreadKey} threadKey={composerThreadKey} />
+                )}
               </div>
 
-              <div className="flex items-center justify-end pr-1">
+              <div
+                className={cn(
+                  'flex items-center justify-end',
+                  standardLayout ? 'ml-auto max-w-full gap-1' : 'pr-1'
+                )}
+              >
+                {showContext && (
+                  <ContextSizeControl
+                    messages={threadMessages || []}
+                    uploadedFiles={uploadedImages}
+                  />
+                )}
+                {agentContextControl}
                 {/* The model rides with the microphone rather than the
                     attachment cluster: both change how the next message is
                     produced. The pill names the model and, while thinking is
-                    on, how hard it thinks — its panel holds the effort slider,
-                    whose first stop switches thinking off, and leads into the
-                    model list. */}
-                <div ref={modelPillSlotRef} className="flex shrink-0">
+                    on, how hard it thinks. */}
+                <div
+                  ref={modelPillSlotRef}
+                  className={standardLayout ? 'flex min-w-0' : 'flex shrink-0'}
+                >
                   <DropdownModelProvider
-                    className="mr-2"
+                    onChooseAgentModel={mode === 'agent' ? () => setAgentPickerOpen(true) : undefined}
+                    standardLayout={standardLayout}
+                    className={standardLayout ? 'home-model' : 'mr-2'}
                     compact={compactModelPill}
                   />
                 </div>
 
-                {/* Beside Send, which is where users expect a microphone.
-                    Note this cluster has no streaming guard of its own (the
-                    left one does), so the disable is passed explicitly — and
-                    the toggle deliberately stays clickable while it is the one
-                    recording, or sending a message would strand an
-                    unstoppable recording. */}
-                <VoiceInputToggle
-                  threadKey={composerThreadKey}
-                  captureAnchor={captureVoiceAnchor}
-                  disabled={isStreaming}
-                  className={COMPOSER_ICON_ACTION}
-                />
-
-                {/* Send shows once there is something to send, and Stop while
-                    a reply streams; an empty composer keeps the corner quiet.
-                    It grows from zero width so the pill and the microphone
-                    slide aside instead of jumping, and it is clipped only
-                    while it moves, so a focus ring is never cut off. */}
-                <AnimatePresence initial={false}>
-                  {showSendControl && (
-                    <motion.div
-                      key="send"
-                      data-testid="send-control"
-                      className={cn(
-                        'flex shrink-0 items-center gap-1',
-                        sendControlMoving && 'overflow-hidden'
-                      )}
-                      initial={{ width: 0, opacity: 0, marginLeft: 0 }}
-                      animate={{ width: 'auto', opacity: 1, marginLeft: 8 }}
-                      exit={{ width: 0, opacity: 0, marginLeft: 0 }}
-                      transition={{
-                        duration: reducedMotion ? 0 : 0.24,
-                        ease: 'easeOut',
-                      }}
-                      onAnimationStart={() => setSendControlMoving(true)}
-                      onAnimationComplete={() => setSendControlMoving(false)}
-                    >
-                      {isStreaming &&
-                        (!canSteer ||
-                          !prompt.trim() ||
-                          Boolean(onFollowUp)) && (
-                          <Button
-                            variant="destructive"
-                            size="icon-sm"
-                            className={COMPOSER_SEND_ACTION}
-                            aria-label={t('common:stop')}
-                            onClick={() => {
-                              if (mode === 'agent') onStop?.()
-                              else if (currentThreadId)
-                                stopStreaming(currentThreadId)
-                            }}
-                          >
-                            <IconPlayerStopFilled />
-                          </Button>
-                        )}
-                      {(!isStreaming || (canSteer && prompt.trim())) &&
-                        (needsReplyModel ? (
-                          // Nothing is selected. When pressing Send would start
-                          // a model, the button says which one and looks like
-                          // Send, because it is: it loads that model and sends
-                          // (ATO-461). Only when nothing resolves does it read
-                          // as a choice — and then pressing it opens the choice.
-                          // A control labelled as a choice must never send
-                          // (AC-02).
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant={
-                                  replyModelPreview || canQueueSetup
-                                    ? 'default'
-                                    : 'secondary'
-                                }
-                                size="icon-sm"
-                                disabled={
-                                  !!setupSend ||
-                                  !prompt.trim() ||
-                                  isAttachmentPipelineBusy
-                                }
-                                data-test-id="send-message-button"
-                                data-needs-model="true"
-                                data-reply-model={replyModelPreview?.option.key}
-                                aria-label={needsModelSendLabel}
-                                onClick={() => handleSendMessage(prompt)}
-                                className={COMPOSER_SEND_ACTION}
-                              >
-                                <ArrowRight
-                                  className={cn(
-                                    (replyModelPreview || canQueueSetup) &&
-                                      'text-primary-fg'
-                                  )}
-                                />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              {needsModelSendLabel}
-                            </TooltipContent>
-                          </Tooltip>
-                        ) : (
-                          <Button
-                            variant="default"
-                            size="icon-sm"
-                            disabled={
-                              !prompt.trim() ||
-                              !!setupSend ||
-                              isAttachmentPipelineBusy ||
-                              blockSendUntilModelReady
-                            }
-                            data-test-id="send-message-button"
-                            aria-label={t(
-                              canSteer ? 'chat:pi.steer' : 'chat:sendMessage'
-                            )}
-                            onClick={() => handleSendMessage(prompt)}
-                            className={COMPOSER_SEND_ACTION}
-                          >
-                            <ArrowRight className="text-primary-fg" />
-                          </Button>
-                        ))}
-                      {canSteer && onFollowUp && prompt.trim() && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon-xs"
-                              aria-label={t('chat:pi.sendOptions')}
-                            >
-                              <ChevronDown />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              disabled={
-                                isAttachmentPipelineBusy ||
-                                blockSendUntilModelReady
-                              }
-                              onSelect={() =>
-                                void handleSendMessage(prompt, true)
-                              }
-                            >
-                              {t('chat:pi.follow_up')}
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                <AssistantSettingsButton />
+                {!standardLayout && !startView && sendActions}
               </div>
             </div>
           </div>
@@ -4007,6 +4560,19 @@ const ChatInput = memo(function ChatInput({
           )}
         </div>
       )}
+      {agentPickerOpen && (
+        <Suspense fallback={null}>
+          <AgentModels
+            onClose={() => setAgentPickerOpen(false)}
+            onChat={startView ? () => {
+              setAgentPickerOpen(false)
+              void router.navigate(
+                composerDestination('chat', textareaRef.current, startView, projectId)
+              )
+            } : undefined}
+          />
+        </Suspense>
+      )}
       <ReplyModelGate
         open={replyGateOpen}
         onOpenChange={setReplyGateOpen}
@@ -4022,15 +4588,7 @@ const ChatInput = memo(function ChatInput({
           <div className="flex-1 w-full flex justify-start px-2">
             <TokenCounter
               messages={threadMessages || []}
-              uploadedFiles={attachments
-                .filter((a) => a.type === 'image' && a.dataUrl)
-                .map((a) => ({
-                  name: a.name,
-                  type: a.mimeType || getFileTypeFromExtension(a.name),
-                  size: a.size || 0,
-                  base64: a.base64 || '',
-                  dataUrl: a.dataUrl!,
-                }))}
+              uploadedFiles={uploadedImages}
             />
           </div>
         )}

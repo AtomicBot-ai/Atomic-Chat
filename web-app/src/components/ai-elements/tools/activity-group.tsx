@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CircleAlert, ChevronRight, ListChecks, Loader2 } from 'lucide-react'
+import { CircleAlert, ChevronRight, ListChecks, Loader2 } from '@/components/icons/lucide'
 
 import {
   Collapsible,

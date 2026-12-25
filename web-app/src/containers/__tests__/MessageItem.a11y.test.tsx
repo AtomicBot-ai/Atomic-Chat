@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UIMessage } from 'ai'
 import { MessageItem } from '../MessageItem'
@@ -49,7 +55,8 @@ beforeEach(() => {
  * name its tooltip or confirmation already used.
  */
 describe('MessageItem action names', () => {
-  it('names copy, edit and delete on a user message', () => {
+  it('names each action and requires confirmation to delete a user message', async () => {
+    const onDelete = vi.fn()
     render(
       <MessageItem
         message={userMessage}
@@ -57,7 +64,7 @@ describe('MessageItem action names', () => {
         isLastMessage={false}
         status="ready"
         onEdit={vi.fn()}
-        onDelete={vi.fn()}
+        onDelete={onDelete}
       />
     )
 
@@ -66,11 +73,31 @@ describe('MessageItem action names', () => {
     expect(
       screen.getByRole('button', { name: 'common:editMessage' })
     ).toBeEnabled()
-    const remove = screen.getByRole('button', { name: 'common:deleteMessage' })
-    expect(remove).toHaveAttribute('aria-haspopup', 'dialog')
+    const more = screen.getByRole('button', { name: 'chat:moreMessageActions' })
+    const requestDeletion = async () => {
+      fireEvent.keyDown(more, { key: 'Enter' })
+      const remove = await screen.findByRole('menuitem', {
+        name: 'common:deleteMessage',
+      })
+      expect(remove).toHaveAttribute('aria-haspopup', 'dialog')
+      fireEvent.click(remove)
+      return screen.findByRole('dialog')
+    }
+    const dialog = await requestDeletion()
+    expect(onDelete).not.toHaveBeenCalled()
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'common:cancel' })
+    )
+    await waitFor(() => expect(more).toHaveFocus())
+    expect(onDelete).not.toHaveBeenCalled()
+    const reopened = await requestDeletion()
+    fireEvent.click(
+      within(reopened).getByRole('button', { name: 'common:deleteMessage' })
+    )
+    expect(onDelete).toHaveBeenCalledExactlyOnceWith('u1')
   })
 
-  it('names copy, delete and regenerate on the last assistant message', () => {
+  it('names copy, delete and regenerate on the last assistant message', async () => {
     const onRegenerate = vi.fn()
     render(
       <MessageItem
@@ -87,12 +114,16 @@ describe('MessageItem action names', () => {
     expect(
       within(actions).getByRole('button', { name: 'common:copy' })
     ).toBeInTheDocument()
-    expect(
-      within(actions).getByRole('button', { name: 'common:deleteMessage' })
-    ).toBeInTheDocument()
     fireEvent.click(
       within(actions).getByRole('button', { name: 'common:regenerate' })
     )
     expect(onRegenerate).toHaveBeenCalledWith('a1')
+    fireEvent.keyDown(
+      within(actions).getByRole('button', { name: 'chat:moreMessageActions' }),
+      { key: 'Enter' }
+    )
+    expect(
+      await screen.findByRole('menuitem', { name: 'common:deleteMessage' })
+    ).toBeVisible()
   })
 })

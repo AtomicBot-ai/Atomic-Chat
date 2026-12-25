@@ -22,6 +22,7 @@ export interface AtomicCatalogCollection {
   recommendations?: AtomicCatalogRecord[]
   low_spec_recommendations?: AtomicCatalogRecord[]
   tiers?: Record<string, AtomicCatalogRecord[]>
+  onboarding_cards?: AtomicCatalogRecord
 }
 export interface AtomicModelCatalog {
   schema_version: 1

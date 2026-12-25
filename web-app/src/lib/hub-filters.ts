@@ -61,6 +61,7 @@ export type HubFilterState = {
   sort: HubSortKey
   /** Hide entries that cannot fit the detected memory budget. */
   onlyFitting: boolean
+  toolsOnly?: boolean
   /** Keep only uncensored / abliterated builds (see `isUncensoredModel`). */
   uncensored: boolean
 }
@@ -187,6 +188,7 @@ export function normalizeHubFilters(
     }),
     ...(engine && engine.format === formats[0] ? { engine: engine.id } : {}),
     sort: isSortKey(value.sort) ? value.sort : DEFAULT_HUB_FILTERS.sort,
+    ...(value.toolsOnly === true && { toolsOnly: true }),
     onlyFitting:
       typeof value.onlyFitting === 'boolean'
         ? value.onlyFitting
@@ -203,6 +205,7 @@ export function serializeHubFilters(state: HubFilterState): string {
     formats: state.formats,
     sort: state.sort,
     onlyFitting: state.onlyFitting,
+    ...(state.toolsOnly && { toolsOnly: true }),
     uncensored: state.uncensored,
   })
 }

@@ -33,7 +33,7 @@ export function HubSearchToolbar({
     <HeaderPage className="hub-toolbar-header">
       <div className="hub-search-toolbar flex w-full min-w-0 items-center gap-2">
         {modelType && <div className="hub-model-type">{modelType}</div>}
-        <div className="hub-search-field flex min-w-0 items-center gap-2 rounded-full border border-input bg-input/20 px-3">
+        <div className="hub-search-field flex min-w-0 items-center gap-2 px-3">
           <HubSearchInput
             value={value}
             onChange={onChange}
@@ -43,7 +43,7 @@ export function HubSearchToolbar({
         </div>
         {controls}
         {showImport && (
-          <span className="ml-1 shrink-0 border-l border-border pl-3 empty:hidden">
+          <span className="ml-1 shrink-0 empty:hidden">
             <ImportLocalFile />
           </span>
         )}

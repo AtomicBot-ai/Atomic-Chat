@@ -1,240 +1,176 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { settingsSectionSearch } from '@/lib/settings-navigation'
 import { createFileRoute } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { useContext, useEffect } from 'react'
+import { SettingsCategoryContext } from '@/lib/settings-context'
+import { Card, CardItem } from '@/containers/Card'
 import { useHardware } from '@/hooks/useHardware'
-import { Progress } from '@/components/ui/progress'
+import { UsageMeter } from '@/containers/UsageMeter'
+import { memoryUsageInMiB } from '@/lib/memory-usage'
 import { route } from '@/constants/routes'
 import { formatMegaBytes } from '@/lib/utils'
-import { IconDeviceDesktopAnalytics } from '@tabler/icons-react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { toNumber } from '@/utils/number'
 import { useLlamacppDevices } from '@/hooks/useLlamacppDevices'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { DriverOutdatedBanner } from '@/containers/DriverOutdatedBanner'
 import { buildFallbackDevices } from '@/lib/gpuFallback'
 
 export const Route = createFileRoute(route.systemMonitor as any)({
+  validateSearch: settingsSectionSearch,
   component: SystemMonitorContent,
 })
 
-/** A usage readout, as the card shows it and as its meter announces it. */
-const formatPercent = (value: number) => `${value.toFixed(2)}%`
-
 function SystemMonitorContent() {
   const { t } = useTranslation()
-  const { hardwareData, systemUsage, updateSystemUsage } = useHardware()
-  const serviceHub = useServiceHub()
-
-  const { devices: llamacppDevices, fetchDevices } = useLlamacppDevices()
+  const embedded = useContext(SettingsCategoryContext) !== null
+  const hub = useServiceHub()
+  const { hardwareData, systemUsage, updateSystemUsage, pollingPaused } =
+    useHardware()
+  const { devices, fetchDevices } = useLlamacppDevices()
 
   useEffect(() => {
-    // Fetch llamacpp devices
-    fetchDevices()
-  }, [updateSystemUsage, fetchDevices])
+    if (!IS_MACOS) void fetchDevices()
+  }, [fetchDevices])
 
-  // Poll system usage every 5 seconds
   useEffect(() => {
-    const intervalId = setInterval(() => {
-      serviceHub.hardware().getSystemUsage()
-        .then((data) => {
-          if (data) {
-            updateSystemUsage(data)
-          }
-        })
-        .catch((error) => {
-          console.error('Failed to get system usage:', error)
-        })
-    }, 5000)
+    if (pollingPaused) return
+    let active = true
+    let pending = false
+    const read = async () => {
+      if (pending || document.visibilityState === 'hidden') return
+      pending = true
+      try {
+        const data = await hub.hardware().getSystemUsage()
+        if (data && active) updateSystemUsage(data)
+      } catch (error) {
+        console.warn('Could not read system usage:', error)
+      } finally {
+        pending = false
+      }
+    }
+    void read()
+    const interval = setInterval(read, 5000)
+    document.addEventListener('visibilitychange', read)
+    return () => {
+      active = false
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', read)
+    }
+  }, [pollingPaused, hub, updateSystemUsage])
 
-    return () => clearInterval(intervalId)
-  }, [updateSystemUsage, serviceHub])
-
-  // Calculate RAM usage percentage
-  const ramUsagePercentage =
-    toNumber(systemUsage.used_memory / hardwareData.total_memory) * 100
+  const total = hardwareData.total_memory
+  const memory = memoryUsageInMiB(total, systemUsage)
+  const rawCpu = systemUsage.cpu
+  const cpu =
+    typeof rawCpu === 'number' && rawCpu >= 0 && rawCpu <= 100 ? rawCpu : null
+  const memoryPercent = memory ? (memory.used / memory.total) * 100 : null
+  const fallbackDevices =
+    !IS_MACOS && !devices.length ? buildFallbackDevices(hardwareData.gpus) : []
 
   return (
-    <div className="flex flex-col h-full bg-background overflow-y-auto p-6">
-      <div className="flex items-center mb-4 gap-2">
-        <IconDeviceDesktopAnalytics className="text-muted-foreground/80 size-6" />
-        <h1 className="text-xl font-bold text-muted-foreground">
-          {t('system-monitor:title')}
-        </h1>
-      </div>
+    <div
+      className={
+        embedded
+          ? 'flex min-w-0 flex-col gap-5'
+          : 'flex h-full flex-col gap-5 overflow-y-auto p-6'
+      }
+    >
+      {!embedded && (
+        <h1 className="text-xl font-semibold">{t('system-monitor:title')}</h1>
+      )}
+      <Card title={t('system-monitor:cpuUsage')}>
+        <CardItem
+          title={t('system-monitor:model')}
+          actions={hardwareData.cpu.name || '—'}
+        />
+        <CardItem
+          title={t('system-monitor:cores')}
+          actions={hardwareData.cpu.core_count || '—'}
+        />
+        <CardItem
+          title={t('system-monitor:architecture')}
+          actions={hardwareData.cpu.arch || '—'}
+        />
+        <CardItem
+          title={t('system-monitor:currentUsage')}
+          actions={
+            <UsageMeter label={t('system-monitor:cpuUsage')} value={cpu} />
+          }
+        />
+      </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {/* CPU Usage Card */}
-        <div className="bg-secondary/50 rounded-lg p-6 shadow-sm">
-          <h2 className="text-base font-semibold mb-4">
-            {t('system-monitor:cpuUsage')}
-          </h2>
-          <div className="flex flex-col gap-2">
-            <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">
-                {t('system-monitor:model')}
-              </span>
-              <span className="text-foreground">{hardwareData.cpu.name}</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">
-                {t('system-monitor:cores')}
-              </span>
-              <span className="text-foreground">
-                {hardwareData.cpu.core_count}
-              </span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">
-                {t('system-monitor:architecture')}
-              </span>
-              <span className="text-foreground">{hardwareData.cpu.arch}</span>
-            </div>
-            <div className="mt-4">
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-muted-foreground">
-                  {t('system-monitor:currentUsage')}
-                </span>
-                <span className="text-foreground font-bold">
-                  {formatPercent(systemUsage.cpu)}
-                </span>
-              </div>
-              <Progress
-                value={systemUsage.cpu}
-                aria-label={t('system-monitor:cpuUsage')}
-                getValueLabel={() => formatPercent(systemUsage.cpu)}
-                className="h-3 w-full"
-              />
-            </div>
-          </div>
-        </div>
+      <Card title={t('system-monitor:memoryUsage')}>
+        <CardItem
+          title={t('system-monitor:totalRam')}
+          actions={total > 0 ? formatMegaBytes(total) : '—'}
+        />
+        <CardItem
+          title={t('system-monitor:availableRam')}
+          actions={
+            memory
+              ? formatMegaBytes(Math.max(0, memory.total - memory.used))
+              : '—'
+          }
+        />
+        <CardItem
+          title={t('system-monitor:usedRam')}
+          actions={memory ? formatMegaBytes(memory.used) : '—'}
+        />
+        <CardItem
+          title={t('system-monitor:currentUsage')}
+          actions={
+            <UsageMeter
+              label={t('system-monitor:memoryUsage')}
+              value={memoryPercent}
+            />
+          }
+        />
+      </Card>
 
-        {/* RAM Usage Card */}
-        <div className="bg-secondary/50 rounded-lg p-6 shadow-sm">
-          <h2 className="text-base font-semibold mb-4">
-            {t('system-monitor:memoryUsage')}
-          </h2>
-          <div className="flex flex-col gap-2">
-            <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">
-                {t('system-monitor:totalRam')}
-              </span>
-              <span className="text-foreground">
-                {formatMegaBytes(hardwareData.total_memory)}
-              </span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">
-                {t('system-monitor:availableRam')}
-              </span>
-              <span className="text-foreground">
-                {formatMegaBytes(
-                  hardwareData.total_memory - systemUsage.used_memory
-                )}
-              </span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">
-                {t('system-monitor:usedRam')}
-              </span>
-              <span className="text-foreground">
-                {formatMegaBytes(systemUsage.used_memory)}
-              </span>
-            </div>
-            <div className="mt-4">
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-muted-foreground">
-                  {t('system-monitor:currentUsage')}
-                </span>
-                <span className="text-foreground font-bold">
-                  {formatPercent(ramUsagePercentage)}
-                </span>
-              </div>
-              <Progress
-                value={ramUsagePercentage}
-                aria-label={t('system-monitor:memoryUsage')}
-                getValueLabel={() => formatPercent(ramUsagePercentage)}
-                className="h-3 w-full"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* GPU Usage Card */}
-        {!IS_MACOS && (
-          <div className="bg-secondary/50 rounded-lg p-6 shadow-sm">
-            <h2 className="text-base font-semibold mb-4">
-              {t('system-monitor:activeGpus')}
-            </h2>
-            {hardwareData.gpus.length > 0 && llamacppDevices.length === 0 && (
-              <DriverOutdatedBanner
-                gpus={hardwareData.gpus}
-                className="mb-4"
-              />
-            )}
-            <div className="flex flex-col gap-2">
-              {llamacppDevices.length > 0 ? (
-                llamacppDevices.map((device) => (
-                  <div key={device.id} className="flex flex-col gap-1">
-                    <div className="flex justify-between items-center">
-                      <span className="text-muted-foreground">
-                        {device.name}
-                      </span>
-                      <span
-                        className={`text-sm px-2 py-1 rounded-md ${
-                          device.activated
-                            ? 'bg-green-500/20 text-green-600 dark:text-green-400'
-                            : 'hidden'
-                        }`}
-                      >
-                        {device.activated
-                          ? t('system-monitor:active')
-                          : 'Inactive'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-muted-foreground">VRAM:</span>
-                      <span className="text-foreground">
-                        {formatMegaBytes(device.mem)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-muted-foreground">Free:</span>
-                      <span className="text-foreground">
-                        {formatMegaBytes(device.free)}
-                      </span>
-                    </div>
-                  </div>
-                ))
-              ) : hardwareData.gpus.length > 0 ? (
-                <>
-                  {buildFallbackDevices(hardwareData.gpus).map((device) => (
-                    <div key={device.id} className="flex flex-col gap-1">
-                      <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">
-                          {device.name}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center text-sm">
-                        <span className="text-muted-foreground">VRAM:</span>
-                        <span className="text-foreground">
-                          {formatMegaBytes(device.totalMemoryMiB)}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                  <p className="text-xs text-muted-foreground/80 mt-2">
-                    {t('system-monitor:liveStatsUnavailable')}
+      {!IS_MACOS && (
+        <Card
+          title={t('system-monitor:activeGpus')}
+          header={
+            fallbackDevices.length > 0 && (
+              <DriverOutdatedBanner gpus={hardwareData.gpus} />
+            )
+          }
+        >
+          {devices.map((device) => (
+            <CardItem
+              key={device.id}
+              title={device.name}
+              description={
+                device.activated ? t('system-monitor:active') : undefined
+              }
+              actions={
+                <div className="text-end tabular-nums">
+                  <p>{formatMegaBytes(device.mem)} VRAM</p>
+                  <p className="text-muted-foreground">
+                    {formatMegaBytes(device.free)} {t('system-monitor:free')}
                   </p>
-                </>
-              ) : (
-                <div className="text-muted-foreground text-center py-4">
-                  {t('system-monitor:noGpus')}
                 </div>
+              }
+            />
+          ))}
+          {fallbackDevices.map((device) => (
+            <CardItem
+              key={device.id}
+              title={device.name}
+              actions={`${formatMegaBytes(device.totalMemoryMiB)} VRAM`}
+            />
+          ))}
+          {devices.length === 0 && (
+            <p className="py-3 text-sm text-muted-foreground">
+              {t(
+                fallbackDevices.length
+                  ? 'system-monitor:liveStatsUnavailable'
+                  : 'system-monitor:noGpus'
               )}
-            </div>
-          </div>
-        )}
-      </div>
+            </p>
+          )}
+        </Card>
+      )}
     </div>
   )
 }

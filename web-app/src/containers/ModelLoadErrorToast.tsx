@@ -7,7 +7,7 @@
  * renders the sentence and keeps the log one click away — still copyable, since
  * it is exactly what a bug report needs.
  */
-import { IconChevronDown, IconChevronRight } from '@tabler/icons-react'
+import { IconChevronDown, IconChevronRight } from '@/components/icons/tabler'
 import type { CSSProperties } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'

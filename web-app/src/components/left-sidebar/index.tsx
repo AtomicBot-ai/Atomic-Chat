@@ -1,28 +1,37 @@
-import { startNewChat, projectDestination, useChatMode } from '@/lib/pi/navigation'
+import { AppLogo } from '@/components/AppLogo'
+import { useRef } from 'react'
+import {
+  AudioLines,
+  Image,
+  NewChat,
+  Search,
+  Video,
+} from '@/components/icons/navigation'
+import { useSidebarPeek } from './use-sidebar-peek'
+import {
+  startNewChat,
+  projectDestination,
+  useChatMode,
+  type ChatMode,
+} from '@/lib/pi/navigation'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import {
   Activity,
-  AudioLines,
   Blocks,
-  CircleUserRound,
-  Clapperboard,
   Cloud,
   Cpu,
   Download,
-  Image,
-  MessageCircle,
   Network,
-  RadioTower,
-  Search,
+  Server,
   Settings2,
   Shield,
   Wifi,
-  Workflow,
-} from 'lucide-react'
+} from '@/components/icons/lucide'
 import {
   Sidebar,
   SidebarContent,
   SidebarHeader,
+  SidebarFooter,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -46,33 +55,41 @@ import { NavProjects } from './NavProjects'
 import { NavServerAgents } from './NavServerAgents'
 import { NavGroupLabel, NavRow } from './NavRow'
 import { ScheduledNavRow } from './ScheduledNavRow'
+import { MemoryPressureNotice } from '@/providers/MemoryPressureNotice'
+import { ResourceStatus } from './ResourceStatus'
+import { DownloadStatus } from './SidebarUtilities'
 import { NavigationRail } from './NavigationRail'
 import { isPathActive, navigationSection } from '@/lib/navigation'
 import { WindowTitlebar } from './WindowTitlebar'
 import { cn } from '@/lib/utils'
 
 function WorkspaceNavigation({
+  mode,
   onCreateProject,
 }: {
+  mode: ChatMode
   onCreateProject: () => void
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const mode = useChatMode(s => s.mode)
-  const media = mode === 'chat' && PlatformFeatures[PlatformFeature.MEDIA_GENERATION]
-  const audio = mode === 'chat' && PlatformFeatures[PlatformFeature.AUDIO_GENERATION]
+  const media =
+    mode === 'chat' && PlatformFeatures[PlatformFeature.MEDIA_GENERATION]
+  const audio =
+    mode === 'chat' && PlatformFeatures[PlatformFeature.AUDIO_GENERATION]
 
   return (
     <>
-      <SidebarMenu className="px-2">
+      <SidebarMenu data-workspace-actions className="px-2">
         <SidebarMenuItem>
           <SidebarMenuButton
             className="font-medium"
-            onClick={() => navigate({ to: startNewChat() })}
+            onClick={() => navigate({ to: startNewChat(mode) })}
           >
-            <MessageCircle size={16} />
-            <span>{mode === 'agent' ? t('chat:pi.new') : t('common:newChat')}</span>
+            <NewChat size={18} />
+            <span>
+              {mode === 'agent' ? t('chat:pi.new') : t('common:newChat')}
+            </span>
           </SidebarMenuButton>
         </SidebarMenuItem>
         {IS_TAURI && (IS_MACOS || IS_LINUX || IS_WINDOWS) && (
@@ -85,7 +102,7 @@ function WorkspaceNavigation({
           <NavRow
             to={route.images.index}
             label={t('common:images')}
-            icon={<Image size={16} />}
+            icon={<Image size={18} />}
             active={isPathActive(pathname, route.images.index, true)}
             testId="images-link"
           />
@@ -94,7 +111,7 @@ function WorkspaceNavigation({
           <NavRow
             to={route.videos.index}
             label={t('common:video')}
-            icon={<Clapperboard size={16} />}
+            icon={<Video size={18} />}
             active={isPathActive(pathname, route.videos.index, true)}
             testId="videos-link"
           />
@@ -103,15 +120,15 @@ function WorkspaceNavigation({
           <NavRow
             to={route.audios.index}
             label={t('common:audios')}
-            icon={<AudioLines size={16} />}
+            icon={<AudioLines size={18} />}
             active={isPathActive(pathname, route.audios.index, true)}
             testId="audios-link"
           />
         )}
       </SidebarMenu>
-      <NavPinned />
-      <NavProjects onCreate={onCreateProject} />
-      <NavChats />
+      <NavPinned mode={mode} />
+      <NavProjects mode={mode} onCreate={onCreateProject} />
+      <NavChats mode={mode} />
     </>
   )
 }
@@ -129,7 +146,7 @@ function ServerNavigation() {
         <NavRow
           to={route.api.index}
           label={t('common:navigation.overview')}
-          icon={<RadioTower size={16} />}
+          icon={<Server size={16} />}
           active={isPathActive(pathname, route.api.index)}
         />
         <NavRow
@@ -219,81 +236,121 @@ function ModelsNavigation() {
   )
 }
 
-function AccountNavigation() {
-  const { t } = useTranslation()
-  const { pathname } = useLocation()
-
-  return (
-    <SidebarMenu className="px-2">
-      <NavRow
-        to={route.account.index}
-        label={t('common:navigation.overview')}
-        icon={<CircleUserRound size={16} />}
-        active={isPathActive(pathname, route.account.index)}
-      />
-      <NavRow
-        to={route.account.remote}
-        label={t('common:navigation.remoteModels')}
-        icon={<Workflow size={16} />}
-        active={isPathActive(pathname, route.account.remote)}
-        testId="account-remote-link"
-      />
-    </SidebarMenu>
-  )
-}
-
 const SECTION_TITLES = {
   chat: 'common:navigation.workspace',
   server: 'common:navigation.server',
   models: 'common:navigation.modelsHub',
-  account: 'common:navigation.account',
   settings: 'common:settings',
 } as const
 
 /**
  * The navigation shell: the icon rail picks a section, the floating sidebar
- * shows that section's navigation, and the title bar row above both holds the
- * sidebar toggle.
+ * shows its navigation, and the toolbar above the panel holds the toggle.
  */
+function visibleResources(section: string, mode: ChatMode) {
+  return (
+    (section !== 'chat' || mode === 'agent') &&
+    PlatformFeatures[PlatformFeature.HARDWARE_MONITORING]
+  )
+}
+
 export function LeftSidebar() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
-  const section = navigationSection(pathname)
+  const { pathname, searchStr } = useLocation()
+  const section = navigationSection(pathname, searchStr)
   const { addFolder } = useThreadManagement()
   const projectDialogOpen = useProjectDialog((state) => state.open)
   const setProjectDialogOpen = useProjectDialog((state) => state.setOpen)
   const { open: searchOpen, setOpen: setSearchOpen } = useSearchDialog()
   // In a window too narrow to dock it, the open sidebar lies over the page,
   // so it has to stack above the page's own raised layers.
-  const { compact, open: sidebarOpen } = useSidebar()
+  const { compact, isMobile, setOpenMobile, open: sidebarOpen } = useSidebar()
+
+  const savedMode = useChatMode((state) => state.mode)
+  const mediaPage = ['/images', '/videos', '/audios'].some((path) =>
+    isPathActive(pathname, path, true)
+  )
+  const mode = mediaPage ? 'chat' : savedMode
+  const showResources = visibleResources(section, mode)
+  const canPeek = !isMobile && !sidebarOpen
+  const peek = useSidebarPeek(canPeek)
+  const visibleSection =
+    peek.section === 'agent' ? 'chat' : (peek.section ?? section)
+  const visibleMode =
+    peek.section === 'agent' || peek.section === 'chat' ? peek.section : mode
+  const projectMode = useRef<ChatMode | undefined>(undefined)
 
   const handleCreateProject = async (name: string, assistantId?: string) => {
     const project = await addFolder(name, assistantId)
     setProjectDialogOpen(false)
-    navigate(projectDestination(project.id, useChatMode.getState().mode))
+    navigate(projectDestination(project.id, projectMode.current ?? mode))
+    projectMode.current = undefined
     return project.id
   }
 
   return (
     <>
-      <NavigationRail section={section} />
-      <WindowTitlebar section={section} />
+      {PlatformFeatures[PlatformFeature.HARDWARE_MONITORING] && (
+        <MemoryPressureNotice />
+      )}
+      <NavigationRail
+        mode={mode}
+        showResources={showResources}
+        section={section}
+        onSectionHover={canPeek ? peek.enter : undefined}
+        onSelectSection={peek.close}
+        onLeave={canPeek ? peek.leave : undefined}
+        peekedSection={peek.state === 'open' ? peek.section : undefined}
+      />
+      <WindowTitlebar mode={mode} section={section} onSearch={() => setSearchOpen(true)} />
       <div
-        className={cn('relative', compact && sidebarOpen ? 'z-[45]' : 'z-30')}
+        ref={peek.shell}
+        className={cn(
+          'relative shrink-0',
+          (compact && sidebarOpen) || peek.state ? 'z-[45]' : 'z-30'
+        )}
       >
-        <Sidebar variant="floating" collapsible="offcanvas">
-          <SidebarHeader className="gap-0 px-3 pb-2 pt-3">
-            <div className="flex items-center justify-between px-1 pb-1">
-              <h2 className="font-studio truncate text-lg font-semibold">
-                {t(SECTION_TITLES[section])}
+        <Sidebar
+          variant="floating"
+          collapsible="offcanvas"
+          className="context-sidebar-panel"
+          peek={peek.state}
+          onPointerLeave={
+            peek.state === 'open'
+              ? (event) => {
+                  if (event.pointerType === 'mouse')
+                    peek.leave(event.relatedTarget)
+                }
+              : undefined
+          }
+          onPeekClose={peek.close}
+        >
+          <SidebarHeader
+            className={cn(
+              'px-4 pt-1 pb-4',
+              visibleSection === 'settings' && 'sidebar-settings-heading'
+            )}
+          >
+            <div className="flex h-6 items-center justify-between">
+              <h2 className="min-w-0 truncate text-lg font-semibold">
+                {visibleSection === 'settings' ? (
+                  t(SECTION_TITLES.settings)
+                ) : (
+                  <AppLogo />
+                )}
               </h2>
-              {section === 'chat' && (
+              {isMobile && visibleSection === 'chat' && (
                 <button
                   type="button"
                   aria-label={t('common:navigation.searchChats')}
                   title={t('common:navigation.searchChats')}
-                  onClick={() => setSearchOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-expanded={searchOpen}
+                  onClick={() => {
+                    setOpenMobile(false)
+                    setSearchOpen(true)
+                  }}
                   className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-foreground/8"
                 >
                   <Search size={16} />
@@ -304,19 +361,36 @@ export function LeftSidebar() {
           <SidebarContent
             // Rows measure the sidebar's width (`@…/sidebar`) to decide what
             // fits beside a name.
-            className="@container/sidebar mask-b-from-95%"
-            aria-label={t(SECTION_TITLES[section])}
+            className={cn(
+              '@container/sidebar',
+              visibleSection !== 'settings' && 'mask-b-from-95%'
+            )}
+            aria-label={t(SECTION_TITLES[visibleSection])}
           >
-            {section === 'chat' && (
+            {visibleSection === 'chat' && (
               <WorkspaceNavigation
-                onCreateProject={() => setProjectDialogOpen(true)}
+                mode={visibleMode}
+                onCreateProject={() => {
+                  projectMode.current = visibleMode
+                  setProjectDialogOpen(true)
+                }}
               />
             )}
-            {section === 'server' && <ServerNavigation />}
-            {section === 'models' && <ModelsNavigation />}
-            {section === 'account' && <AccountNavigation />}
-            {section === 'settings' && <SettingsNavigation />}
+            {visibleSection === 'server' && <ServerNavigation />}
+            {visibleSection === 'models' && <ModelsNavigation />}
+            {visibleSection === 'settings' && <SettingsNavigation />}
           </SidebarContent>
+          <SidebarFooter
+            className="sidebar-status-footer"
+            data-docked={(!compact && !isMobile) || undefined}
+          >
+            {(sidebarOpen || isMobile) && (
+              <>
+                {showResources && <ResourceStatus />}
+                <DownloadStatus />
+              </>
+            )}
+          </SidebarFooter>
           <SidebarRail
             aria-label={t('common:navigation.resizeSidebar')}
             title={t('common:navigation.resizeSidebarHint')}
@@ -325,7 +399,10 @@ export function LeftSidebar() {
       </div>
       <AddProjectDialog
         open={projectDialogOpen}
-        onOpenChange={setProjectDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) projectMode.current = undefined
+          setProjectDialogOpen(open)
+        }}
         editingKey={null}
         onSave={handleCreateProject}
       />

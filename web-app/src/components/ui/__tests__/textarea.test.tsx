@@ -57,7 +57,8 @@ describe('Textarea', () => {
     expect(textarea).toHaveClass('min-h-16')
     expect(textarea).toHaveClass('w-full')
     expect(textarea).toHaveClass('rounded-md')
-    expect(textarea).toHaveClass('border')
+    expect(textarea).not.toHaveClass('border')
+    expect(textarea).toHaveClass('bg-muted', 'focus-visible:ring-[3px]')
   })
 
   it('forwards ref correctly', () => {

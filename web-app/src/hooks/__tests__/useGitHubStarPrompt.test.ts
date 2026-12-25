@@ -1,18 +1,15 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import {
+  claimStarPrompt,
   useApiGitHubStarPrompt,
   useGitHubStarPrompt,
 } from '../useGitHubStarPrompt'
 
-const { notify, currentWindow, invoke, listen } = vi.hoisted(() => ({
-  notify: vi.fn(),
+const { currentWindow, invoke, listen } = vi.hoisted(() => ({
   invoke: vi.fn(),
   listen: vi.fn(),
   currentWindow: { label: 'main' },
-}))
-vi.mock('@/components/GitHubStarPrompt', () => ({
-  showGitHubStarPrompt: notify,
 }))
 vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tauri-apps/api/core')>()),
@@ -45,22 +42,23 @@ it('asks once during the third active launch, across reloads and later launches'
   renderHook(() => useGitHubStarPrompt(true)).unmount()
   visit(false)
   visit()
-  expect(notify).not.toHaveBeenCalled()
+  expect(localStorage.getItem(activeVisitsKey)).not.toBe('3')
 
   sessionStorage.clear()
   const chat = renderHook(({ streaming }) => useGitHubStarPrompt(streaming), {
     initialProps: { streaming: false },
   })
-  expect(notify).not.toHaveBeenCalled()
+  expect(localStorage.getItem(activeVisitsKey)).not.toBe('3')
   chat.rerender({ streaming: true })
-  expect(notify).toHaveBeenCalledTimes(1)
-
+  expect(chat.result.current).toBe(false)
   chat.rerender({ streaming: false })
+  expect(chat.result.current).toBe(true)
+  expect(claimStarPrompt()).toBe(true)
   chat.rerender({ streaming: true })
   chat.unmount()
   visit()
   expect(localStorage.getItem(activeVisitsKey)).toBe('3')
-  expect(notify).toHaveBeenCalledTimes(1)
+  expect(claimStarPrompt()).toBe(false)
 })
 
 it('does not count detached windows as new app launches', () => {
@@ -70,7 +68,7 @@ it('does not count detached windows as new app launches', () => {
   expect(localStorage.getItem(activeVisitsKey)).toBeNull()
   currentWindow.label = 'main'
   visit()
-  expect(notify).not.toHaveBeenCalled()
+  expect(localStorage.getItem(activeVisitsKey)).not.toBe('3')
 })
 
 it('waits until a streaming conversation is visible', () => {
@@ -83,13 +81,13 @@ it('waits until a streaming conversation is visible', () => {
       initialProps: { streaming: true },
     })
     expect(localStorage.getItem(activeVisitsKey)).toBe('2')
-    expect(notify).not.toHaveBeenCalled()
+    expect(localStorage.getItem(activeVisitsKey)).not.toBe('3')
     chat.rerender({ streaming: false })
     hidden.mockReturnValue(false)
     act(() => document.dispatchEvent(new Event('visibilitychange')))
-    expect(notify).not.toHaveBeenCalled()
+    expect(localStorage.getItem(activeVisitsKey)).not.toBe('3')
     chat.rerender({ streaming: true })
-    expect(notify).toHaveBeenCalledTimes(1)
+    expect(localStorage.getItem(activeVisitsKey)).toBe('pending')
   } finally {
     hidden.mockRestore()
   }
@@ -106,7 +104,7 @@ it('shares a launch between a chat, a live API request, and the startup snapshot
   act(() => listen.mock.calls[0][1]())
   renderHook(() => useGitHubStarPrompt(true)).unmount()
   expect(localStorage.getItem(activeVisitsKey)).toBe('2')
-  expect(notify).not.toHaveBeenCalled()
+  expect(localStorage.getItem(activeVisitsKey)).not.toBe('3')
   api.unmount()
 
   sessionStorage.clear()
@@ -114,8 +112,7 @@ it('shares a launch between a chat, a live API request, and the startup snapshot
   renderHook(() => useApiGitHubStarPrompt())
   await waitFor(() => expect(invoke).toHaveBeenCalledTimes(2))
   act(() => listen.mock.calls[1][1]())
-  expect(notify).toHaveBeenCalledTimes(1)
-  expect(localStorage.getItem(activeVisitsKey)).toBe('3')
+  expect(localStorage.getItem(activeVisitsKey)).toBe('pending')
 })
 
 it('remembers a third API launch in the background until the main window is visible', async () => {
@@ -127,7 +124,7 @@ it('remembers a third API launch in the background until the main window is visi
     await waitFor(() =>
       expect(localStorage.getItem(activeVisitsKey)).toBe('pending')
     )
-    expect(notify).not.toHaveBeenCalled()
+    expect(localStorage.getItem(activeVisitsKey)).not.toBe('3')
     background.unmount()
     sessionStorage.clear()
     invoke.mockResolvedValue(false)
@@ -135,8 +132,7 @@ it('remembers a third API launch in the background until the main window is visi
     hidden.mockReturnValue(false)
     act(() => document.dispatchEvent(new Event('visibilitychange')))
     act(() => document.dispatchEvent(new Event('visibilitychange')))
-    expect(localStorage.getItem(activeVisitsKey)).toBe('3')
-    expect(notify).toHaveBeenCalledTimes(1)
+    expect(localStorage.getItem(activeVisitsKey)).toBe('pending')
   } finally {
     hidden.mockRestore()
   }
@@ -149,5 +145,12 @@ it('honours previously shown prompts when an API client uses the server', async 
   await waitFor(() => expect(invoke).toHaveBeenCalled())
   act(() => listen.mock.calls[0][1]())
   expect(localStorage.getItem(activeVisitsKey)).toBe('3')
-  expect(notify).not.toHaveBeenCalled()
+  expect(claimStarPrompt()).toBe(false)
+})
+
+it('honours the prototype dismissal even for a pending third launch', () => {
+  localStorage.setItem(activeVisitsKey, 'pending')
+  localStorage.setItem('atomic-star-dismissed', 'yes')
+  visit()
+  expect(claimStarPrompt()).toBe(false)
 })

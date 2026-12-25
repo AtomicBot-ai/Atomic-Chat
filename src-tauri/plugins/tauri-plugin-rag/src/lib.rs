@@ -6,6 +6,7 @@ use tauri::{
 mod commands;
 mod error;
 mod parser;
+pub mod spreadsheet_preview;
 
 pub use error::RagError;
 pub use parser::parse_document;

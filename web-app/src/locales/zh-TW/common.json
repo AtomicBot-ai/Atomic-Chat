@@ -1,4 +1,5 @@
 {
+  "selectConnector": "選擇連接器",
   "api": "API",
   "cloud": "Cloud",
   "assistants": "助理",
@@ -27,6 +28,12 @@
   "hub": "中心",
   "models": "模型",
   "images": "Images",
+  "leaveGeneration": {
+    "title": "離開此頁面？",
+    "warning": "現在離開很可能會中斷生成。",
+    "stay": "留下",
+    "leave": "離開"
+  },
   "video": "Video",
   "media": "Media",
   "helpSupport": "幫助與支援",

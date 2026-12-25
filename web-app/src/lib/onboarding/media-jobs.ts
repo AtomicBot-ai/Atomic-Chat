@@ -39,7 +39,7 @@ type Watchable<T> = {
 }
 
 /** Resolves once `done` holds for `store`: now, or at a later change. */
-function until<T>(
+export function until<T>(
   store: Watchable<T>,
   done: (state: T) => boolean
 ): Promise<void> {
@@ -351,6 +351,14 @@ export async function startMediaJob(job: OnboardingJob): Promise<boolean> {
     pointJob(job.key, { taskId: modelTaskId, title: family.name })
 
     if (!(await ensureEngine(job.key, family.name, modelTaskId))) return false
+    if (
+      useImageGenerationStore
+        .getState()
+        .installedArtifacts?.some(
+          (item) => item.id === job.artifactId && item.complete
+        )
+    )
+      return true
     await waitForChatModel(job.key)
     if (!queuedJob(job.key)) return false
     return await downloadModel(job, family, target.quantId, modelTaskId)

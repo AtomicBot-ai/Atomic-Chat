@@ -41,7 +41,7 @@ describe('ModelPickerDownloads', () => {
     expect(action).toHaveAttribute('data-slot', 'button')
     expect(action).toHaveAttribute('data-variant', 'secondary')
     expect(action).toHaveAttribute('data-size', 'sm')
-    expect(action).toHaveClass('h-[var(--control-height,1.75rem)]', 'w-full')
+    expect(action).toHaveClass('h-9', 'w-full')
     const logo = action.querySelector('img')
     expect(logo).toHaveAttribute('aria-hidden')
     expect(logo).toHaveClass('size-4')

@@ -36,6 +36,12 @@ import {
 } from '@/utils/registerRemoteProvider'
 import { syncActiveModelsFromEngines } from '@/utils/activeModelsSync'
 import {
+  hasResidentDecisionModel,
+  hasResidentEmbeddingModel,
+  hasResidentMediaModel,
+  setLocalApiServerRunning,
+} from '@/utils/localApiServerControl'
+import {
   isRecoverableModelLoadCode,
   loadBackendFromProvider,
   normalizeModelId,
@@ -607,6 +613,7 @@ export async function unloadModelByUser(params: {
 }): Promise<void> {
   const { modelId, providerName, serviceHub } = params
   recordUserStop(providerName, modelId)
+  let active: string[] | null
   try {
     const result = await serviceHub.models().stopModel(modelId, providerName)
     if (result && !result.success) {
@@ -614,12 +621,34 @@ export async function unloadModelByUser(params: {
     }
     clearUnloadedSelection(providerName, modelId)
   } finally {
-    const active = await serviceHub
+    active = await serviceHub
       .models()
       .getActiveModels()
       .catch(() => null)
     if (active) syncActiveModelsFromEngines(active)
   }
+
+  // Only an explicit, successful unload of the last model should close the
+  // listener. A switch can temporarily leave the engines empty, too.
+  if (active?.length !== 0 || !canStopAfterUnload()) return
+  const otherModels = await Promise.all([
+    hasResidentMediaModel(serviceHub.diffusion()),
+    hasResidentEmbeddingModel(serviceHub.embedding()),
+    hasResidentDecisionModel(serviceHub.decision()),
+  ])
+  if (!otherModels.some(Boolean) && canStopAfterUnload()) {
+    await setLocalApiServerRunning(false)
+  }
+}
+
+function canStopAfterUnload(): boolean {
+  const { serverStatus, activeModels, loadingModel } = useAppState.getState()
+  return (
+    serverStatus === 'running' &&
+    activeModels.length === 0 &&
+    !loadingModel &&
+    !activeSwitchPromise
+  )
 }
 
 /**

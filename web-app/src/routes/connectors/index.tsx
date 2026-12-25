@@ -1,7 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { IconChevronRight, IconCodeCircle, IconPlus } from '@tabler/icons-react'
+import {
+  IconChevronRight,
+  IconCodeCircle,
+  IconPlus,
+} from '@/components/icons/tabler'
 import { route } from '@/constants/routes'
 import {
   HIDDEN_SERVER_KEYS,
@@ -46,7 +50,12 @@ export const Route = createFileRoute(route.connectors.index as any)({
   component: ConnectorsPage,
 })
 
-function ConnectorsPage() {
+export function ConnectorsPage({
+  embedded,
+  scope,
+  initialQuery = '',
+}: { embedded?: boolean; scope?: string; initialQuery?: string } = {}) {
+  const [query, setQuery] = useState(initialQuery)
   const { t } = useTranslation()
   const serviceHub = useServiceHub()
   const {
@@ -455,12 +464,14 @@ function ConnectorsPage() {
 
   return (
     <Fragment>
-      <div className="flex h-svh w-full flex-col">
+      <div
+        className={cn('flex w-full flex-col', embedded ? 'h-full' : 'h-svh')}
+      >
         <HeaderPage>
           <div
             className={cn(
               'flex items-center justify-between w-full mr-2 pr-3',
-              !IS_MACOS && 'pr-30'
+              !IS_MACOS && !embedded && 'pr-30'
             )}
           >
             <span className="font-medium text-base font-studio">
@@ -497,39 +508,59 @@ function ConnectorsPage() {
                   {t('mcp-connectors:connectSectionDesc')}
                 </p>
               </div>
+              {embedded && (
+                <Input
+                  type="search"
+                  placeholder={t('common:taskTools.search')}
+                  aria-label={t('common:taskTools.search')}
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              )}
               <div className="grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2">
-                {gridItems.map(({ key, connector, installed }) => (
-                  <ConnectorCard
-                    key={key}
-                    connector={connector}
-                    installed={installed}
-                    status={
-                      installed
-                        ? effectiveMcpStatus(
-                            key,
-                            statusByName.get(key),
-                            availableTools
-                          )
-                        : undefined
-                    }
-                    busy={!!busyServers[key]}
-                    connecting={!!activationConnecting[key]}
-                    activationError={
-                      installed ? activationErrors[key] : undefined
-                    }
-                    onRetry={() => toggleServer(key, true)}
-                    onSetUp={() => connector && handleSetUp(connector)}
-                    onCancelSignIn={handleCancelSignIn}
-                    onToggle={(checked) => toggleServer(key, checked)}
-                    onEdit={() => handleOpenDialog(key)}
-                    onEditJson={() => handleOpenJsonEditor(key)}
-                    onTools={() => setToolsServerKey(key)}
-                    onDelete={() => {
-                      setServerToDelete(key)
-                      setDeleteDialogOpen(true)
-                    }}
-                  />
-                ))}
+                {gridItems
+                  .filter(({ key, connector }) =>
+                    [
+                      key,
+                      connector?.name,
+                      connector?.taglineKey && t(connector.taglineKey),
+                    ]
+                      .join(' ')
+                      .toLowerCase()
+                      .includes(query.trim().toLowerCase())
+                  )
+                  .map(({ key, connector, installed }) => (
+                    <ConnectorCard
+                      key={key}
+                      connector={connector}
+                      installed={installed}
+                      status={
+                        installed
+                          ? effectiveMcpStatus(
+                              key,
+                              statusByName.get(key),
+                              availableTools
+                            )
+                          : undefined
+                      }
+                      busy={!!busyServers[key]}
+                      connecting={!!activationConnecting[key]}
+                      activationError={
+                        installed ? activationErrors[key] : undefined
+                      }
+                      onRetry={() => toggleServer(key, true)}
+                      onSetUp={() => connector && handleSetUp(connector)}
+                      onCancelSignIn={handleCancelSignIn}
+                      onToggle={(checked) => toggleServer(key, checked)}
+                      onEdit={() => handleOpenDialog(key)}
+                      onEditJson={() => handleOpenJsonEditor(key)}
+                      onTools={() => setToolsServerKey(key)}
+                      onDelete={() => {
+                        setServerToDelete(key)
+                        setDeleteDialogOpen(true)
+                      }}
+                    />
+                  ))}
               </div>
               <p className="text-sm text-muted-foreground">
                 {t('mcp-connectors:findMore')}{' '}
@@ -666,7 +697,9 @@ function ConnectorsPage() {
         connector={
           toolsServerKey ? connectorByServerKey.get(toolsServerKey) : undefined
         }
-        scope={{ kind: 'default' }}
+        scope={
+          scope ? { kind: 'thread', threadId: scope } : { kind: 'default' }
+        }
       />
 
       <DeleteMCPServerConfirm

@@ -2,7 +2,7 @@ import {
   IconArrowRight,
   IconCircleCheck,
   IconCircleX,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
 

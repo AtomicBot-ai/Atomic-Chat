@@ -1,4 +1,5 @@
-import { ChevronDown } from 'lucide-react'
+import { Switch } from '@/components/ui/switch'
+import { ChevronDown } from '@/components/icons/lucide'
 import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -226,11 +227,10 @@ export function ServerConfiguration() {
           title={t('settings:serverConfig.autoStart')}
           description={t('settings:serverConfig.autoStartDesc')}
         >
-          <input
-            type="checkbox"
+          <Switch
             aria-label={t('settings:serverConfig.autoStart')}
             checked={draft.autoStart}
-            onChange={(event) => update('autoStart', event.target.checked)}
+            onCheckedChange={(checked) => update('autoStart', checked)}
           />
         </ServerSettingRow>
       </section>

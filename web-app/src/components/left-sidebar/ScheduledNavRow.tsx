@@ -1,4 +1,4 @@
-import { CalendarClock } from 'lucide-react'
+import { Scheduled } from '@/components/icons/Scheduled'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { hasUnreadMessages, useSchedules } from '@/lib/scheduled/store'
 import { useThreadReadStatus } from '@/stores/thread-read-store'
@@ -15,7 +15,7 @@ export function ScheduledNavRow({ active }: { active: boolean }) {
     <NavRow
       to="/scheduled"
       label={t('chat:scheduled.title')}
-      icon={<CalendarClock size={16} />}
+      icon={<Scheduled size={18} />}
       active={active}
       trailing={unread && <UnreadThreadDot />}
     />

@@ -1,4 +1,4 @@
-import { Minus, Square, X } from 'lucide-react'
+import { Minus, Square, X } from '@/components/icons/lucide'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'

@@ -85,7 +85,17 @@ for (const [width, font, theme] of [
       fastflowlm: staleFlm,
       recommended: rows,
       huggingFace: [],
-      onDevice: [],
+      onDevice: [
+        {
+          kind: 'library',
+          provider: 'llamacpp-upstream',
+          key: 'library:long',
+          title: 'Qwen3.8-27B-LongContext-Instruction-Tuned-Q4_K_M'.repeat(3),
+          detail: 'Local chat and coding',
+          matchIds: ['long'],
+          modelId: 'long',
+        },
+      ],
       library: [],
       detected: [],
       device: { name: 'AMD Ryzen AI 9 HX 370', memoryGb: 32, freeGb: 128 },
@@ -100,7 +110,7 @@ for (const [width, font, theme] of [
         <div className="ob-shell">
           <main className="ob-main">
             <div className="ob-content ob-model-step">
-              <ModelStep next={vi.fn()} handOff={vi.fn()} />
+              <ModelStep next={vi.fn()} />
             </div>
           </main>
         </div>
@@ -115,11 +125,20 @@ for (const [width, font, theme] of [
     const action = container.querySelector<HTMLButtonElement>(
       '.ob-model-actionbar button'
     )!
-    expect(screen.getAllByRole('radio')).toHaveLength(3)
+    const radios = screen.getAllByRole('radio')
+    expect(radios).toHaveLength(4)
+    const dot = radios[0].querySelector('.ob-radio')!
+    expect(dot.getBoundingClientRect().width).toBe(16)
+    expect(getComputedStyle(dot, '::after').opacity).toBe('1')
+    expectNoHorizontalOverflow(action)
     expect(screen.queryByText('Все модели FastFlowLM')).not.toBeInTheDocument()
     expectNoHorizontalOverflow(container.querySelector('.ob-main')!)
     expectNoHorizontalOverflow(catalog)
     expect(action.getBoundingClientRect().bottom).toBeLessThanOrEqual(800)
+    fireEvent.click(radios[1])
+    await settle(container)
+    expect(getComputedStyle(dot, '::after').opacity).toBe('0')
+    expectNoHorizontalOverflow(container.querySelector('.ob-main')!)
     fireEvent.scroll(catalog, { target: { scrollTop: catalog.scrollHeight } })
     expect(action.getBoundingClientRect().bottom).toBeLessThanOrEqual(800)
   })

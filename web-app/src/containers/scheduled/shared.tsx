@@ -1,5 +1,7 @@
-import { type ReactNode } from 'react'
-import { Check, ChevronDown } from 'lucide-react'
+import type { ComponentProps, ReactNode } from 'react'
+import { Check, ChevronDown } from '@/components/icons/setup'
+import { DialogContent } from '@/components/ui/dialog'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -7,6 +9,24 @@ import {
   DropdownMenuTrigger,
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu'
+
+import './Scheduled.css'
+
+export function ScheduleDialogContent({
+  className,
+  ...props
+}: ComponentProps<typeof DialogContent>) {
+  return (
+    <DialogContent
+      overlayClassName="bg-black/20 dark:bg-black/40 backdrop-blur-none"
+      className={cn(
+        'management-page scheduled-ui grid-cols-[minmax(0,1fr)] rounded-[24px] border-0 shadow-xl wrap-anywhere',
+        className
+      )}
+      {...props}
+    />
+  )
+}
 
 export function Row({
   title,
@@ -16,8 +36,8 @@ export function Row({
   children: ReactNode
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 min-w-0 px-4 py-2.5 min-h-11">
-      <span className="min-w-0 text-sm">{title}</span>
+    <div className="flex items-center justify-between gap-3 min-w-0 px-4 py-1 min-h-11">
+      <span className="min-w-0 text-sm wrap-anywhere">{title}</span>
       {children}
     </div>
   )
@@ -52,10 +72,10 @@ export function Picker({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="max-w-[min(28rem,85vw)] max-h-72 overflow-y-auto"
+        className="composer-menu scheduled-menu max-w-[min(28rem,85vw)]"
       >
         {options.map(([id, text]) => (
-          <DropdownMenuItem key={id} onSelect={() => change(id)}>
+          <DropdownMenuItem key={id} title={text} onSelect={() => change(id)}>
             <Check
               className={id === value ? 'shrink-0' : 'invisible shrink-0'}
             />

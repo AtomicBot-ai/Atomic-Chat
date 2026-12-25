@@ -1,3 +1,4 @@
+import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import {
@@ -5,7 +6,7 @@ import {
   IconChevronUp,
   IconExternalLink,
   IconTrash,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -25,7 +26,7 @@ import { useImageArtifact } from '@/hooks/useImageArtifact'
 import { useSelectedArtifact } from '@/hooks/useVideoSetting'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { pickDefaultQuant, recommendedQuant } from '@/lib/diffusion/fit'
-import { artifactId } from '@/lib/diffusion/models'
+import { artifactId, diffusionDownloadTaskId } from '@/lib/diffusion/models'
 import { workflowsForFamily } from '@/lib/diffusion/workflows'
 import { formatBytes } from '@/lib/downloadFormat'
 import { DIFFUSION_FAMILY_ICON_KEYS } from '@/lib/model-logo'
@@ -331,6 +332,7 @@ function MediaQuantRow({
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const setup = useHubSetup()
   const id = artifactId(family.id, quant.id)
   const artifact = useImageArtifact(id)
   const { setSelectedArtifactId } = useSelectedArtifact(family.modality)
@@ -344,12 +346,35 @@ function MediaQuantRow({
 
   // Picking the checkpoint here is what makes the studio open on it, the
   // same selection a download from the studio's own list records.
+  const enterStudio = () => {
+    setSelectedArtifactId(id)
+    const needsInstall =
+      !ready ||
+      useImageGenerationStore.getState().status?.install.state !== 'installed'
+    setup?.open(family.modality === 'video' ? 'video' : 'images', {
+      download: needsInstall,
+      job: needsInstall
+        ? {
+            key: family.id,
+            modelTitle: ready ? undefined : family.name,
+            kind: family.modality === 'video' ? 'video' : 'image',
+            title: family.name,
+            taskId: diffusionDownloadTaskId(id),
+            artifactId: id,
+            totalBytes: artifact.totalBytes,
+            phase: 'queued',
+          }
+        : undefined,
+    })
+  }
   const download = () => {
+    if (setup) return enterStudio()
     setSelectedArtifactId(id)
     void artifact.download()
   }
 
   const openInStudio = () => {
+    if (setup) return enterStudio()
     setSelectedArtifactId(id)
     void navigate({
       to: family.modality === 'video' ? route.videos.index : route.images.index,

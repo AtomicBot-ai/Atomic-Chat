@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { Card, CardItem } from '@/containers/Card'
 import { useServiceHub } from '@/hooks/useServiceHub'
@@ -23,7 +23,7 @@ const SIGNED_OUT_CODES = new Set([
  * Settings → Account: the sign-in form while signed out; profile, devices
  * and account deletion once signed in.
  */
-export function AccountPage() {
+export function AccountPage({ children }: { children?: ReactNode }) {
   const { t } = useTranslation()
   const account = useServiceHub().account()
   const status = useAccountStore((state) => state.status)
@@ -67,9 +67,12 @@ export function AccountPage() {
 
   if (!user) {
     return (
-      <Card title={t('common:navigation.account')}>
-        <AccountSignIn variant="rows" onSignedIn={setStatus} />
-      </Card>
+      <>
+        <Card grouped>
+          <AccountSignIn variant="rows" onSignedIn={setStatus} />
+        </Card>
+        {children}
+      </>
     )
   }
 
@@ -83,7 +86,8 @@ export function AccountPage() {
         onProfileUpdated={(next) => setUser(next.user)}
       />
       <AccountDevices />
-      <Card title={t('account:danger.title')}>
+      {children}
+      <Card grouped title={t('account:danger.title')}>
         <CardItem
           title={t('account:danger.deleteTitle')}
           description={t('account:danger.deleteDesc')}

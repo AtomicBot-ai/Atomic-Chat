@@ -1,8 +1,51 @@
-import { agentPathBasename, isAbsoluteAgentPath } from './agent-path'
+import type { AgentWorkspace } from '@/hooks/useAgentMode'
+import { agentPathBasename, isAbsoluteAgentPath, workspacePathKey } from './agent-path'
 
 const FILE_LINK_OR_CODE = /(```[\s\S]*?```|`[^`\n]+`|\[[^\]]*\]\([^)]+\))/g
-const FILE_LINK_PREFIX = 'https://atomic.local/open-file?path='
+export const FILE_LINK_PREFIX = 'https://atomic.local/open-file?path='
 const MARKDOWN_LINK = /\[([^\]]*)\]\((https:\/\/atomic\.local\/open-file\?[^)\s]+)\)/g
+
+// Rust returns canonical Windows roots (e.g. \\?\C:\work), while Markdown
+// typically uses C:/work. Preserve the original root for the scoped reader.
+export function comparablePath(path: string) {
+  return path
+    .replaceAll('\\', '/')
+    .replace(/^\/\/\?\/UNC\//i, '//')
+    .replace(/^\/\/\?\/(?=[a-z]:\/)/i, '')
+    .replace(
+      /^\/?([a-z]):\//i,
+      (_, drive: string) => drive.toUpperCase() + ':/'
+    )
+}
+
+export function resolveWorkspaceFile(path: string, workspace?: AgentWorkspace) {
+  if (!workspace || !path || path.includes('\0')) return
+  const normalized = comparablePath(path)
+  const absolute = isAbsoluteAgentPath(path)
+  const prefix = (root: string) => comparablePath(root).replace(/\/$/, '') + '/'
+  const root = absolute
+    ? [workspace.primaryRoot, ...workspace.externalRoots].find((candidate) => {
+        if (!candidate) return false
+        const base = prefix(candidate.path)
+        if (normalized.startsWith('//') !== base.startsWith('//')) return false
+        return workspacePathKey(candidate.path, normalized.slice(0, base.length)) ===
+          workspacePathKey(candidate.path, base)
+      })
+    : workspace.primaryRoot
+  if (!root) return
+  const relativePath = (
+    absolute ? normalized.slice(prefix(root.path).length) : normalized
+  )
+    .split('/')
+    .filter((segment) => segment && segment !== '.')
+    .join('/')
+  if (!relativePath || relativePath.split('/').includes('..')) return
+  return { rootId: root.rootId, rootPath: root.path, relativePath }
+}
+
+export function agentFileHref(path: string) {
+  return FILE_LINK_PREFIX + encodeURIComponent(path)
+}
 
 export type AgentFileReference = {
   path: string
@@ -217,7 +260,7 @@ export function linkAgentFileReferences(
           cleanPathLabels.has(label)
             ? (displayNamesByPath.get(path) ?? agentPathBasename(path))
             : label
-        return `[${displayLabel}](${FILE_LINK_PREFIX}${encodeURIComponent(path)})`
+        return `[${displayLabel}](${agentFileHref(path)})`
       })
     })
     .join('')

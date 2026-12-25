@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2 } from '@/components/icons/lucide'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -95,7 +95,10 @@ export function DeleteAccountDialog({ user }: { user: AccountUser }) {
       >
         {t('account:danger.delete')}
       </Button>
-      <DialogContent showCloseButton={!deleting}>
+      <DialogContent
+        className="account-dialog border-0"
+        showCloseButton={!deleting}
+      >
         {step === 'confirm' ? (
           <>
             <DialogHeader>

@@ -23,7 +23,7 @@ export const MediaPageHeading = memo(function MediaPageHeading({
       data-testid={`${testIdPrefix}-page-heading`}
     >
       <h1
-        className="font-studio text-xl font-medium leading-tight"
+        className="font-studio text-lg font-semibold leading-snug"
         data-testid={`${testIdPrefix}-page-title`}
       >
         {title}

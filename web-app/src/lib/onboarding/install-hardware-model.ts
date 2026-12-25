@@ -122,7 +122,7 @@ export async function prepareHardwareModel(
           await installGeniexModel({
             model: entry.model,
             variant: entry.variant,
-            device: 'npu',
+            device: entry.device ?? 'npu',
             hfToken: token,
           })
           break

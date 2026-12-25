@@ -120,6 +120,21 @@ describe('Server → Connections, try a request', () => {
     )
   })
 
+  it('runs the same check directly from the compact Overview block', async () => {
+    sendTest.mockResolvedValue({ ok: true, latencyMs: 12, model: 'gemma-4' })
+    render(<TryRequest compact />)
+
+    expect(screen.getByText(BASE)).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'api:connections.copyUrl' })
+    ).toBeEnabled()
+
+    await clickSend()
+
+    expect(sendTest.mock.calls).toEqual([[BASE, '', 'gemma-4']])
+    expect(screen.getByText(/api:connections.testOk/)).toBeInTheDocument()
+  })
+
   it('skips the embedding model project indexing loaded beside the chat model', async () => {
     useAppState.setState({
       activeModels: [EMBEDDING_MODEL_ID, 'nomic-embed', 'gemma-4'],

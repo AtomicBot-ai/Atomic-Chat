@@ -1,4 +1,6 @@
+import { useToolAvailable } from '@/hooks/useToolAvailable'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { toast } from 'sonner'
 import { usePackageSelection, usePiPackages } from './pi-packages'
 import { savedAgentInput } from './agent-input-status'
 import { queuedCapture } from '@/lib/telemetry-queue'
@@ -46,6 +48,7 @@ vi.mock('@tauri-apps/api/core', async (original) => ({
 vi.mock('@/utils/switchModel', () => ({ pendingModelSwitch: pendingSwitch }))
 vi.mock('@/lib/sentry', () => ({ captureHandledError: captureStreamError }))
 vi.mock('@/lib/telemetry-queue', () => ({ queuedCapture: vi.fn() }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() } }))
 vi.mock('@/services/provider-registry', async (original) => {
   const { BASELINE_PROVIDERS } = await import('@/constants/providers')
   return {
@@ -63,7 +66,9 @@ vi.mock('@/services/pi-agent/tauri', () => ({
   splashAgentCapabilities: vi.fn(),
   servedSessionWindow: vi.fn(),
 }))
-const { threads } = vi.hoisted(() => ({
+const { threads, fetchMessages, modifyMessage } = vi.hoisted(() => ({
+  fetchMessages: vi.fn(),
+  modifyMessage: vi.fn(),
   threads: { task: { metadata: { agent: { cwd: '/work' } } } } as Record<
     string,
     Thread
@@ -74,9 +79,9 @@ vi.mock('@/hooks/useServiceHub', () => ({
     models: () => ({ getActiveModels, startModel }),
     diffusion: () => ({ isSupported: () => false }),
     messages: () => ({
-      fetchMessages: async () => [],
+      fetchMessages,
       createMessage: async () => {},
-      modifyMessage: async () => {},
+      modifyMessage,
     }),
   }),
 }))
@@ -136,6 +141,7 @@ vi.mock('@/lib/model-sampling', () => ({ modelSamplingParams: () => ({}) }))
 
 beforeEach(() => {
   vi.resetAllMocks()
+  fetchMessages.mockResolvedValue([])
   vi.mocked(invoke).mockResolvedValue([])
   useAgentMode.getState().clearAll()
   resetModelLifecycleForTests()
@@ -159,6 +165,100 @@ beforeEach(() => {
       ? { entries: [] }
       : { commands: [], thinkingLevel: 'off' }
   )
+})
+
+it('resumes a short task for manual compaction without sending a prompt or losing the draft', async () => {
+  const view = () => usePiStore.getState().threads.task
+  const prompt = (text: string) => sendAgent('task', text, undefined, (key) => key)
+  threads.task.metadata = {
+    agent: { cwd: '/work', sessionFile: 'session' },
+    piContext: { model: served(), tokens: 4890, contextWindow: 32768 },
+  }
+  usePrompt.getState().setDraft('task', 'unfinished')
+  vi.mocked(servedSessionWindow).mockResolvedValue(32768)
+  vi.mocked(callPi).mockImplementation(async (_, command) => {
+    if (command === 'compact') {
+      expect(view().status).toBe('compaction_start')
+      expect(view().pendingPrompt).toBeUndefined()
+      await prompt('/compact')
+      vi.mocked(startPi).mock.calls[0][1]({ type: 'compaction_end', result: {} })
+      return { summary: 'A short summary' }
+    }
+    if (command === 'get_session_stats')
+      return { contextUsage: { tokens: null, contextWindow: 32768 } }
+    return { commands: [], thinkingLevel: 'off' }
+  })
+  await prompt('/compact')
+  expect(startPi).toHaveBeenCalledOnce()
+  expect(startPi).toHaveBeenCalledWith(
+    expect.objectContaining({ sessionFile: 'session', manualCompaction: true }),
+    expect.any(Function)
+  )
+  expect(vi.mocked(callPi).mock.calls.filter(([, type]) => type === 'compact')).toHaveLength(1)
+  expect(vi.mocked(callPi).mock.calls.some(([, type]) => type === 'prompt')).toBe(false)
+  expect(toast.success).toHaveBeenCalledWith('chat:contextCompaction.dividerTitle')
+  expect(view()).toMatchObject({ starting: false, context: { tokens: null } })
+  expect(view().status).toBeUndefined()
+  expect(usePrompt.getState().getDraft('task')).toBe('unfinished')
+  await prompt('continue')
+  expect(vi.mocked(startPi).mock.calls[1][0].manualCompaction).toBe(false)
+})
+
+it('reports when there is no history to compact and releases the task', async () => {
+  vi.mocked(callPi).mockImplementation(async (_, command) => {
+    if (command === 'compact') throw new Error('Already compacted')
+    return { commands: [], thinkingLevel: 'off' }
+  })
+  await sendAgent('task', '/compact', undefined, key => key)
+  expect(toast.info).toHaveBeenCalledWith('chat:contextCompaction.nothing')
+  expect(toast.success).not.toHaveBeenCalled()
+  expect(usePiStore.getState().threads.task).toMatchObject({ starting: false, failures: [] })
+})
+
+it('resumes imported text on the first follow-up without rewriting the transcript', async () => {
+  const id = 'agent-codex-example'
+  const agent = { cwd: '', sessionFile: 'saved.jsonl' }
+  threads[id] = {
+    id,
+    title: 'Imported',
+    updated: 1,
+    metadata: { kind: 'agent', importedFrom: 'codex', agent },
+  }
+  const entries = ['user', 'assistant'].map((role, timestamp) => ({
+    id: role,
+    type: 'message',
+    message: {
+      role,
+      timestamp,
+      content: [{ type: 'text', text: role + ' text' }],
+    },
+  }))
+  fetchMessages.mockResolvedValueOnce(
+    entries.map(({ id, message }) => ({
+      id,
+      role: message.role,
+      created_at: message.timestamp,
+      content: [{ type: 'text', text: { value: message.content[0].text } }],
+    }))
+  )
+  vi.mocked(attachPi).mockResolvedValue(true)
+  vi.mocked(callPi).mockImplementation(async (_, command) =>
+    command === 'get_entries'
+      ? { entries }
+      : { commands: [], thinkingLevel: 'off' }
+  )
+  await reconnectAgent(id)
+  expect(usePiStore.getState().threads[id].messages.map((m) => m.id)).toEqual([
+    'user',
+    'assistant',
+  ])
+  expect(modifyMessage).not.toHaveBeenCalled()
+  await sendAgent(id, 'Continue', undefined, (key) => key)
+  expect(startPi).toHaveBeenCalledWith(
+    expect.objectContaining({ threadId: id, ...agent }),
+    expect.any(Function)
+  )
+  delete threads[id]
 })
 
 it('remembers an answered written question even if the saved transcript still ends at that question', async () => {
@@ -191,6 +291,7 @@ it('remembers an answered written question even if the saved transcript still en
 })
 
 it('marks a submitted prompt pending immediately and launches with the installed package selection', async () => {
+  useToolAvailable.getState().setSkillMuted('task','pdf',true)
   usePiPackages.setState({ loaded: true })
   usePackageSelection.setState({ byChat: {}, installedIds: ['calculator'] })
   try {
@@ -201,10 +302,11 @@ it('marks a submitted prompt pending immediately and launches with the installed
     })
     await send
     expect(startPi).toHaveBeenCalledWith(
-      expect.objectContaining({ packageIds: ['calculator'] }),
+      expect.objectContaining({ packageIds: ['calculator'], mutedSkills: ['pdf'] }),
       expect.any(Function)
     )
   } finally {
+    useToolAvailable.setState({mutedSkills:{}})
     usePiPackages.setState({ loaded: false })
     usePackageSelection.setState({ byChat: {}, installedIds: undefined })
   }
@@ -516,6 +618,32 @@ it('recovers the same session after exit and restores context when reopened offl
   expect(view().context).toMatchObject({ tokens: 123, contextWindow: 65536 })
 })
 
+it.each([
+  ['stop', 'Done', 'settled'],
+  ['stop', '  ', undefined],
+  ['toolUse', 'Checking', undefined],
+  ['error', 'Partial', undefined],
+  ['length', 'Truncated', undefined],
+  ['aborted', 'Cancelled', undefined],
+] as const)('recognizes a completed interactive reply only after settlement (%s, "%s")', async (stopReason, content, expected) => {
+  const reply = () => usePiStore.getState().threads.task.interactiveReply
+  await sendAgent('task', 'hello', undefined, (key) => key)
+  const receive = vi.mocked(startPi).mock.calls[0][1]
+  receive({ type: 'agent_start' })
+  receive({
+    type: 'message_end',
+    message: { role: 'user', timestamp: 1, content: 'hello' },
+  })
+  receive({
+    type: 'message_end',
+    message: { role: 'assistant', timestamp: 2, stopReason, content },
+  })
+  expect(reply()).not.toBe('settled')
+  receive({ type: 'agent_settled' })
+  expect(reply()).toBe(expected)
+  await vi.waitFor(() => expect(usePiStore.getState().threads.task.saving).toBe(false))
+})
+
 it('keeps final-only provider usage on a cold reopen without starting Pi', async () => {
   await sendAgent('task', 'hello', undefined, (key) => key)
   const receive = vi.mocked(startPi).mock.calls[0][1]
@@ -801,10 +929,19 @@ it('executes only the latest finished plan once and preserves the draft after a 
   await run(plan)
   expect(useAgentMode.getState().planModes.task).toBe(true)
   expect(usePrompt.getState().getDraft('task')).toBe('Another idea')
-  await Promise.all([run(plan), run(plan)])
+  const edited = 'Review the revised configuration'
+  const save = (skipped: boolean) => useAgentMode.getState().savePlanReview(
+    'task', 'plan:task:latest', {markdown: edited, skipped}
+  )
+  save(true)
+  await run(edited)
+  save(false)
+  await run(plan)
+  expect(startPi).toHaveBeenCalledTimes(1)
+  await Promise.all([run(edited), run(edited)])
   expect(startPi).toHaveBeenCalledTimes(2)
   expect(callPi).toHaveBeenCalledWith('task', 'prompt', {
-    message: 'chat:pi.executePlan\n\n' + plan,
+    message: 'chat:pi.executePlan\n\n' + edited,
     images: [],
   })
   expect(
@@ -886,6 +1023,7 @@ it('loads the pinned model for a scheduled run without switching the interactive
       notify: 'off',
       tools: false,
       skills: false,
+      mutedSkills: ['private-skill'],
       schedule: {
         frequency: 'daily',
         date: '2026-01-01',
@@ -913,6 +1051,7 @@ it('loads the pinned model for a scheduled run without switching the interactive
       model: 'next',
       provider: 'strata',
       disableSkills: true,
+      mutedSkills: ['private-skill'],
       packageIds: [],
       connectors: [],
       planMode: false,
@@ -923,6 +1062,15 @@ it('loads the pinned model for a scheduled run without switching the interactive
     message: 'review',
     images: [],
   })
+  const receive = vi.mocked(startPi).mock.calls[0][1]
+  receive({ type: 'agent_start' })
+  receive({
+    type: 'message_end',
+    message: { role: 'assistant', timestamp: 2, content: 'Done', stopReason: 'stop' },
+  })
+  receive({ type: 'agent_settled' })
+  await vi.waitFor(() => expect(usePiStore.getState().threads.task.saving).toBe(false))
+  expect(usePiStore.getState().threads.task.interactiveReply).toBeUndefined()
 })
 
 it('records the numeric result in the task conversation without submitting a Pi prompt', async () => {
@@ -962,4 +1110,55 @@ it('opens an hourly proposal directly without starting a Pi turn or creating a t
   vi.mocked(attachPi).mockResolvedValue(true)
   await reconnectAgent('task')
   expect(usePiStore.getState().threads.task.messages).toEqual(messages)
+})
+
+it.each(['manual', 'skip'] as const)(
+  'shows a successful external folder once without changing approvals in %s mode',
+  async (mode) => {
+    const state = useAgentMode.getState()
+    state.setApprovalMode('task', mode)
+    state.setPrimaryRoot('task', { rootId: 'w', path: '/work', name: 'work', canEdit: true })
+    await sendAgent('task', 'read the report', undefined, (key) => key)
+    const receive = vi.mocked(startPi).mock.calls[0][1]
+    const root = { rootId: 'r', path: '/work-shared', name: 'work-shared' }
+    vi.mocked(invoke).mockClear().mockResolvedValue(root)
+    const report = (folder: string, toolName = 'read', isError = false) =>
+      receive({
+        type: 'tool_execution_end',
+        toolName,
+        isError,
+        result: { details: { atomicExternalFolder: folder } },
+      })
+    report('/work/subfolder')
+    report('/missing', 'read', true)
+    report('/ignored', 'bash')
+    expect(invoke).not.toHaveBeenCalled()
+    report(root.path)
+    await vi.waitFor(() => {
+      expect(state.getWorkspace('task').externalRoots).toEqual([{ ...root, canEdit: false }])
+    })
+    state.setExternalRootPermission('task', root.rootId, true)
+    report(root.path, 'ls')
+    report('/work-shared/sub', 'edit')
+    expect(invoke).toHaveBeenCalledTimes(1)
+    expect(state.getWorkspace('task').externalRoots).toEqual([{ ...root, canEdit: true }])
+    expect(state.getApprovalMode('task')).toBe(mode)
+    expect(state.getWorkspace('other').externalRoots).toEqual([])
+  }
+)
+
+it('keeps the existing Windows root when Pi reports a nested directory', async () => {
+  useAgentMode.getState().addExternalRoot('task', {
+    rootId: 'docs', path: String.raw`\\?\C:\Docs`, name: 'Docs', canEdit: false,
+  })
+  await sendAgent('task', 'save a report', undefined, (key) => key)
+  vi.mocked(invoke).mockClear()
+  vi.mocked(startPi).mock.calls[0][1]({
+    type: 'tool_execution_end', toolName: 'write',
+    result: { details: { atomicExternalFolder: 'c:/docs/notes' } },
+  })
+  expect(invoke).not.toHaveBeenCalled()
+  expect(useAgentMode.getState().getWorkspace('task').externalRoots).toMatchObject([
+    { rootId: 'docs', canEdit: false },
+  ])
 })

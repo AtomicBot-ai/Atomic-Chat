@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
-import { Link } from '@tanstack/react-router'
-import { ChevronRight } from 'lucide-react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { ChevronRight } from '@/components/icons/lucide'
+import { useSidebar } from '@/components/ui/sidebar'
 import { route } from '@/constants/routes'
 import { SERVER_AGENTS } from '@/constants/integrations'
 import { AgentIcon } from '@/containers/AgentIcon'
@@ -23,42 +24,38 @@ const DOT: Record<AgentState, string> = {
 }
 
 /**
- * The integration agents, in the Server's order, as a palette under the
- * Server navigation. An agent Atomic Chat can configure opens the setup guide
+ * Shortcuts to configured tools. An agent Atomic Chat can configure opens the setup guide
  * on Overview at its review; an editor set up by hand opens its card on All
  * integrations. Each says where it stands (`useAgentStatus`).
  */
 export function NavServerAgents() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { compact, setOpen } = useSidebar()
   const statusOf = useAgentStatus()
 
   useEffect(() => {
     detectIntegrationAgentsOnce()
   }, [])
 
+  const configured = SERVER_AGENTS.map((agent) => ({
+    agent,
+    status: statusOf(agent),
+  })).filter(({ status }) => status.configured)
+  if (!configured.length) return null
+
   return (
     <div className="px-3 pb-4">
       <p className="mb-2 px-1 pt-3 text-xs font-medium text-muted-foreground">
-        {t('common:navigation.agentsAndTools')}
+        {t('api:agents.configuredTools')}
       </p>
       <div className="space-y-0.5">
-        {SERVER_AGENTS.map((agent) => {
-          const { state, label: status } = statusOf(agent)
-          const guided = isGuidedAgent(agent)
-          return (
-            <Link
-              key={agent.id}
-              to={guided ? route.api.index : route.launch.index}
-              hash={guided ? undefined : agent.id}
-              onClick={() => {
-                if (guided)
-                  useServerSetup
-                    .getState()
-                    .openGuide({ path: 'agent', agentId: agent.id })
-              }}
-              aria-label={`${agent.name}: ${status}`}
-              className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs hover:bg-sidebar-foreground/8"
-            >
+        {configured.map(({ agent, status: { state, label: status } }) => {
+          const className =
+            'flex min-h-8 w-full items-center gap-2 rounded-xl px-2 py-1.5 text-start text-xs hover:bg-sidebar-foreground/8 focus-visible:outline-2 focus-visible:outline-ring'
+          const label = `${agent.name}: ${status}`
+          const content = (
+            <>
               <span
                 aria-hidden="true"
                 className="inline-flex size-5 shrink-0 items-center justify-center overflow-hidden rounded [&>div]:size-5 [&_svg]:max-h-4 [&_svg]:max-w-4"
@@ -75,6 +72,41 @@ export function NavServerAgents() {
                 size={12}
                 className="shrink-0 text-muted-foreground"
               />
+            </>
+          )
+          return isGuidedAgent(agent) ? (
+            <button
+              key={agent.id}
+              type="button"
+              aria-label={label}
+              className={className}
+              onClick={() => {
+                useServerSetup
+                  .getState()
+                  .openGuide({ path: 'agent', agentId: agent.id })
+                void navigate({ to: route.api.index })
+                if (compact) setOpen(false)
+              }}
+            >
+              {content}
+            </button>
+          ) : (
+            <Link
+              key={agent.id}
+              to={route.launch.index}
+              hash={agent.id}
+              onClick={() => {
+                if (compact) setOpen(false)
+              }}
+              activeOptions={{
+                exact: true,
+                includeHash: true,
+                includeSearch: false,
+              }}
+              aria-label={label}
+              className={className}
+            >
+              {content}
             </Link>
           )
         })}

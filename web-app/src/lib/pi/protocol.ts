@@ -1,3 +1,4 @@
+import { readPromptFiles } from './attachments'
 import type { UIMessage } from 'ai'
 
 export type Block = {
@@ -10,7 +11,12 @@ export type Block = {
   mimeType?: string
   data?: string
 }
+type ToolDetails = {
+  atomicFileChange?: 'created' | 'updated'
+  atomicExternalFolder?: string
+}
 export type PiMessage = {
+  details?: ToolDetails
   role: string
   timestamp: number
   content: Block[] | string
@@ -46,7 +52,7 @@ export type PiEvent = Partial<Omit<Dialog, 'message'>> & {
   toolName?: string
   toolCallId?: string
   isError?: boolean
-  result?: { content?: Block[] }
+  result?: { content?: Block[]; details?: ToolDetails }
   partialResult?: { content?: Block[] }
   assistantMessageEvent?: {
     type: string
@@ -69,6 +75,11 @@ export function piMessageTimestamp(message: UIMessage) {
     ?.createdAt
   const saved = (message as UIMessage & { createdAt?: Date }).createdAt
   return live ?? saved?.getTime() ?? Number.POSITIVE_INFINITY
+}
+
+export function planDocumentId(threadId: string, message: UIMessage) {
+  const timestamp = piMessageTimestamp(message)
+  return `plan:${threadId}:${Number.isFinite(timestamp) ? timestamp : message.id}`
 }
 
 export type PiInterruption = 'outputLimit' | 'streamInterrupted'
@@ -132,15 +143,48 @@ function userSkillText(text: string) {
     : text
 }
 
+// Count text parts only. Reasoning and tool parts can change on restore.
+export function planMetadata(message: UIMessage) {
+  const metadata = message.metadata as
+    | { proposedPlan?: boolean; planTextIndex?: number }
+    | undefined
+  if (message.role !== 'assistant' || !metadata?.proposedPlan) return
+  return { proposedPlan: true, planTextIndex: metadata.planTextIndex ?? 0 }
+}
+
 /** Only a finalized planning response may supply the executable text. */
 export function proposedPlan(message?: UIMessage): string | undefined {
-  if (
-    message?.role !== 'assistant' ||
-    !(message.metadata as { proposedPlan?: boolean } | undefined)?.proposedPlan
-  )
-    return
-  const part = message.parts.find((part) => part.type === 'text')
-  return part?.text
+  if (!message) return
+  const plan = planMetadata(message)
+  if (plan)
+    return message.parts.filter((part) => part.type === 'text')[
+      plan.planTextIndex
+    ]?.text
+}
+
+function splitPlan(text: string) {
+  // Reject ambiguous or nested proposals, and examples inside Markdown fences.
+  if (text.match(/<\/?proposed_plan>/g)?.length !== 2) return
+  const block =
+    /^ {0,3}<proposed_plan>[ \t]*\r?\n([\s\S]*?)\r?\n {0,3}<\/proposed_plan>[ \t]*$/m.exec(
+      text
+    )
+  const markdown = block?.[1].trim()
+  if (!block || !markdown) return
+  const before = text.slice(0, block.index).trim()
+  let fence: string | undefined
+  for (const [, marker, rest] of before.matchAll(
+    /^ {0,3}(`{3,}|~{3,})(.*)$/gm
+  )) {
+    if (!fence) fence = marker
+    else if (marker.startsWith(fence) && !rest.trim()) fence = undefined
+  }
+  if (fence) return
+  const after = text.slice(block.index + block[0].length).trim()
+  return {
+    texts: [before, markdown, after].filter(Boolean),
+    planTextIndex: before ? 1 : 0,
+  }
 }
 
 export function messageToUi(
@@ -154,7 +198,11 @@ export function messageToUi(
       : (message.content ?? [])
           .map(part)
           .filter((p): p is Part => p !== undefined)
-  let plan: string | undefined
+  const question =
+    message.role === 'user' && parts.find((p) => p.type === 'text')
+  const files = question && readPromptFiles(question.text)
+  if (files && question) question.text = files.text
+  let planTextIndex: number | undefined
   if (
     message.role === 'assistant' &&
     message.atomicPlanning &&
@@ -165,13 +213,16 @@ export function messageToUi(
       .map((p) => p.text)
       .join('')
       .trim()
-    const block =
-      /^<proposed_plan>[^\S\n]*\n([\s\S]+?)\n<\/proposed_plan>$/.exec(text)
-    if (block && !/<\/?proposed_plan>/.test(block[1])) plan = block[1].trim()
+    const plan = splitPlan(text)
     if (plan) {
+      planTextIndex = plan.planTextIndex
       const first = parts.indexOf(visible[0])
       for (const part of visible.slice(1)) parts.splice(parts.indexOf(part), 1)
-      parts[first] = { type: 'text', text: plan }
+      parts.splice(
+        first,
+        1,
+        ...plan.texts.map((text) => ({ type: 'text' as const, text }))
+      )
     }
   }
   return {
@@ -185,7 +236,8 @@ export function messageToUi(
         : parts,
     metadata: {
       createdAt: message.timestamp,
-      ...(plan && { proposedPlan: true }),
+      ...(files && { piAttachments: files.attachments }),
+      ...(planTextIndex !== undefined && { proposedPlan: true, planTextIndex }),
     },
   }
 }
@@ -194,7 +246,8 @@ function output(
   call: string | undefined,
   content: Block[] | string,
   failed?: boolean,
-  partial = false
+  partial = false,
+  details?: ToolDetails
 ) {
   return messages.map((message) => {
     const matched = message.parts.findIndex(
@@ -212,7 +265,9 @@ function output(
         ? { state: 'output-error', errorText: text }
         : {
             state: partial ? 'input-available' : 'output-available',
-            output: text,
+            output: details?.atomicFileChange
+              ? { text, atomicFileChange: details.atomicFileChange }
+              : text,
           }),
     } as Part
     return { ...message, parts }
@@ -283,7 +338,9 @@ export function historyFromEntries(entries: Entry[]): UIMessage[] {
         messages,
         entry.message.toolCallId,
         entry.message.content,
-        entry.message.isError
+        entry.message.isError,
+        false,
+        entry.message.details
       )
   }
   return messages
@@ -354,7 +411,8 @@ export function reducePiEvent(
       event.toolCallId,
       (event.partialResult ?? event.result)?.content ?? [],
       event.isError,
-      event.type === 'tool_execution_update'
+      event.type === 'tool_execution_update',
+      event.result?.details
     )
   }
   const delta = event.assistantMessageEvent

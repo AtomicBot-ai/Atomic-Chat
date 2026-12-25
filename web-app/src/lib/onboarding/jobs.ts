@@ -15,7 +15,7 @@ import { sanitizeModelId } from '@/lib/utils'
  * exception is where an interrupted transfer stopped, which the failure takes
  * out of the store (`OnboardingJob.stoppedAt`).
  */
-export type OnboardingJobKind = 'chat' | 'image' | 'video'
+export type OnboardingJobKind = 'chat' | 'image' | 'video' | 'audio'
 
 export type OnboardingJobPhase = 'queued' | 'running' | 'done' | 'failed'
 
@@ -29,10 +29,14 @@ export type OnboardingJob = {
   title: string
   /** The id the download store and the download panel know it by. */
   taskId: string
+  /** Exact file or MLX repo for Retry when byte-resume metadata is unavailable. */
+  download?: import('./start-download').OnboardingDownload
   /** Bytes to fetch, when known before the first progress event. */
   totalBytes?: number
   /** An image/video job's model file, as `family:quantId` (`lib/diffusion`). */
   artifactId?: string
+  /** Original label while the engine owns the active transfer. */
+  modelTitle?: string
   phase: OnboardingJobPhase
   /**
    * Where the transfer of `taskId` stood when it was interrupted. A failure
@@ -236,7 +240,10 @@ export type HandoffRun = {
 export function handoffPanelTracksJobs(run: HandoffRun): boolean {
   return (
     run.phase === 'handedOff' &&
-    run.destination === 'chat' &&
+    (run.destination === 'chat' ||
+      run.destination === 'images' ||
+      run.destination === 'video' ||
+      run.destination === 'audio') &&
     !run.panelDismissed &&
     !queueSettled(run.jobs)
   )

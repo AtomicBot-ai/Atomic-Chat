@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ArrowUpDown, SlidersHorizontal } from 'lucide-react'
+import { ArrowUpDown, SlidersHorizontal } from '@/components/icons/lucide'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -121,6 +121,7 @@ export function HubFilters({
     Boolean(state.engine),
     onlyLiked,
     state.uncensored,
+    state.toolsOnly,
     showOnlyDownloaded,
     state.onlyFitting && canFilterByFit,
   ].filter(Boolean).length
@@ -250,6 +251,16 @@ export function HubFilters({
           >
             {t('hub:installedOnDevice')}
           </DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem
+            checked={!!state.toolsOnly}
+            onSelect={(event) => event.preventDefault()}
+            onCheckedChange={(checked) =>
+              onChange({ ...state, toolsOnly: checked === true })
+            }
+            className={FILTER_CHECKBOX_CLASS}
+          >
+            {t('hub:supportsTools')}
+          </DropdownMenuCheckboxItem>
           {canFilterByFit && (
             <DropdownMenuCheckboxItem
               checked={state.onlyFitting}
@@ -277,6 +288,7 @@ export function HubFilters({
                 engine: undefined,
                 splashFormat: undefined,
                 uncensored: false,
+                toolsOnly: false,
                 onlyFitting: false,
               })
             }}

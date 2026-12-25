@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { IconTrash } from '@tabler/icons-react'
+import { IconTrash } from '@/components/icons/tabler'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {

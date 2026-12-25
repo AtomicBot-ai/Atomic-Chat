@@ -1,4 +1,4 @@
-import { IconDownload, IconLoader2 } from '@tabler/icons-react'
+import { Download, RefreshCircle } from '@/components/icons/providers'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -80,12 +80,12 @@ export function MlxEngineSetupCard() {
               installing && 'opacity-0'
             )}
           >
-            <IconDownload size={14} aria-hidden />
+            <Download size={14} aria-hidden />
             {t('settings:mlxEngine.setup.install')}
           </span>
           {installing && (
             <span className="absolute inset-0 flex items-center justify-center">
-              <IconLoader2 size={14} className="animate-spin" aria-hidden />
+              <RefreshCircle size={14} className="animate-spin" aria-hidden />
             </span>
           )}
         </Button>

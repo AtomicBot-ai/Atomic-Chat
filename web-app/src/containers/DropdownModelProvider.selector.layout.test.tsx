@@ -317,9 +317,8 @@ describe('model selector geometry', () => {
             within(footer).getByText('Download from Hugging Face')
           )
           const footerBounds = footer.getBoundingClientRect()
-          // A regular small button on the 28px control scale, not a tall
-          // call-to-action.
-          expect(footerBounds.height).toBeCloseTo(28, 0)
+          // A small button in a portal uses the standalone 36px size.
+          expect(footerBounds.height).toBeCloseTo(36, 0)
           const footerStyle = getComputedStyle(footer)
           const renderedRadius = Math.min(
             parseFloat(footerStyle.borderTopLeftRadius),
@@ -328,7 +327,7 @@ describe('model selector geometry', () => {
           )
           expect(renderedRadius).toBeCloseTo(footerBounds.height / 2, 0)
           expect(footerStyle.backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
-          expect(parseFloat(footerStyle.borderTopWidth)).toBeGreaterThan(0)
+          expect(parseFloat(footerStyle.borderTopWidth)).toBe(0)
           const logo = footer.querySelector('img') as HTMLElement
           expect(logo.getBoundingClientRect().width).toBeCloseTo(16, 0)
           expect(logo.getBoundingClientRect().height).toBeCloseTo(16, 0)

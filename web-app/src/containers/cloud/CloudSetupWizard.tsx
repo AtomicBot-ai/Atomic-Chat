@@ -1,5 +1,10 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { ArrowRight, Check, ChevronLeft, Cloud } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  Cloud,
+} from '@/components/icons/providers'
 
 import { Button } from '@/components/ui/button'
 import ProvidersAvatar from '@/containers/ProvidersAvatar'
@@ -79,7 +84,7 @@ export function CloudSetupWizard({
     >
       <div className="mx-auto max-w-3xl">
         <div className="mb-5 flex items-start gap-3">
-          <span className="shrink-0 rounded-xl bg-teal-300/10 p-3 text-teal-600 dark:text-teal-300">
+          <span className="management-panel shrink-0 p-3 text-foreground">
             <Cloud size={22} aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
@@ -88,11 +93,11 @@ export function CloudSetupWizard({
                 ? t('cloud:guide.stepChoose')
                 : t('cloud:guide.stepConnect')}
             </p>
-            <h1 className="font-studio text-xl font-semibold">
+            <h2 className="font-sans text-xl font-semibold tracking-tight">
               {step === 'choose'
                 ? t('cloud:guide.chooseTitle')
                 : t('cloud:guide.connectTitle', { provider: selectedTitle })}
-            </h1>
+            </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {step === 'choose'
                 ? t('cloud:guide.chooseDescription')
@@ -115,7 +120,7 @@ export function CloudSetupWizard({
                       onSelect(provider.provider)
                       setStep('connect')
                     }}
-                    className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:bg-secondary"
+                    className="management-panel management-tile flex min-w-0 items-center gap-3 p-4 text-left"
                   >
                     <ProvidersAvatar
                       provider={provider}
@@ -134,7 +139,7 @@ export function CloudSetupWizard({
                     {connected ? (
                       <Check
                         size={16}
-                        className="shrink-0 text-emerald-500"
+                        className="shrink-0 text-[var(--management-blue)]"
                         aria-hidden
                       />
                     ) : (
@@ -182,14 +187,11 @@ export function CloudSetupWizard({
             {selected &&
               isProviderConnected(selected) &&
               !selectedKeyStatus && (
-                <div
-                  role="status"
-                  className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4"
-                >
+                <div role="status" className="management-panel mt-4 p-4">
                   <p className="flex items-center gap-2 text-sm font-medium">
                     <Check
                       size={16}
-                      className="shrink-0 text-emerald-500"
+                      className="shrink-0 text-[var(--management-blue)]"
                       aria-hidden
                     />
                     {t('cloud:guide.successTitle', { provider: selectedTitle })}

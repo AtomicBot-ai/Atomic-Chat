@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
+import { useHubSetup } from '@/containers/onboarding/SetupContext'
+import { HubSetupAction } from '@/containers/onboarding/HubSetupAction'
+import { AgentCatalogContext } from './AgentCatalogContext'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { IconChevronDown, IconChevronUp } from '@/components/icons/tabler'
 import { MlxModelDownloadAction } from '@/containers/MlxModelDownloadAction'
 import { AtomicEngineAction } from '@/containers/engines/AtomicEngineAction'
 import { ModelDownloadAction } from '@/containers/ModelDownloadAction'
@@ -15,6 +18,8 @@ import { useTranslation } from '@/i18n/react-i18next-compat'
 import {
   findInstalledLocalModel,
   LLAMACPP_PROVIDERS,
+  MLX_PROVIDER,
+  mlxModelIds,
   quantModelIds,
 } from '@/lib/hub-installed'
 import {
@@ -58,7 +63,12 @@ export function DownloadOptionsSelect({
 }: DownloadOptionsSelectProps) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const setup = useHubSetup()
+  const agent = useContext(AgentCatalogContext)
+  const quants = setup?.quants ?? agent?.quants
+  const [selectedId, setSelectedId] = useState<string | null>(
+    () => quants?.get(model.model_name) ?? null
+  )
   const sectionRef = useRef<HTMLElement>(null)
 
   const returnToDownloadAction = () => {
@@ -108,10 +118,9 @@ export function DownloadOptionsSelect({
       }),
     [model]
   )
-  const selected =
-    model.quants?.find((quant) => quant.model_id === selectedId) ??
-    installedQuant ??
-    defaultQuant
+  const explicit = model.quants?.find((quant) => quant.model_id === selectedId)
+  const missingSelection = selectedId && !explicit
+  const selected = explicit ?? installedQuant ?? defaultQuant
   useEffect(() => {
     onQuantChange?.(selected?.model_id)
   }, [onQuantChange, selected?.model_id])
@@ -149,6 +158,9 @@ export function DownloadOptionsSelect({
   }
 
   if (model.is_mlx) {
+    const agentAction = agent?.installedAction(mlxModelIds(model), [
+      MLX_PROVIDER,
+    ])
     const sizeText = getMlxTotalFileSize(model)
     const fit = estimateFit(parseFileSizeToBytes(sizeText), budgetBytes)
     return (
@@ -171,11 +183,21 @@ export function DownloadOptionsSelect({
               </span>
             )}
           </div>
-          <MlxModelDownloadAction
-            model={model}
-            deletable
-            warnTooLarge={fit === 'no'}
-          />
+          {agentAction ??
+            (setup ? (
+              <HubSetupAction
+                key={model.model_name}
+                model={model}
+                size={sizeText}
+                warn={fit === 'no'}
+              />
+            ) : (
+              <MlxModelDownloadAction
+                model={model}
+                deletable
+                warnTooLarge={fit === 'no'}
+              />
+            ))}
         </div>
       </section>
     )
@@ -184,6 +206,10 @@ export function DownloadOptionsSelect({
   if (!model.quants?.length || !selected) return null
 
   const selectedSize = getTotalDownloadFileSize(model, selected)
+  const agentAction = agent?.installedAction(
+    quantModelIds(model, selected.model_id),
+    atomicSelected ? ['atomic-engine'] : LLAMACPP_PROVIDERS
+  )
   const selectedFit = quantFit(model, selected, budgetBytes)
   const atomicFile =
     (atomicSelected || atomicAvailable) &&
@@ -234,26 +260,42 @@ export function DownloadOptionsSelect({
             warning: the estimate is size against memory, not a measurement.
             An installed quant never warns — its button is "New chat".
             One group, so a "Requires PrismML" badge wraps with its button. */}
-        <div className="flex shrink-0 items-center gap-3">
-          {atomicAvailable && atomicFile && (
-            <AtomicEngineAction
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
+          {missingSelection ? (
+            <span role="alert">{t('onboarding:missingQuant')}</span>
+          ) : agentAction ? (
+            agentAction
+          ) : setup ? (
+            <HubSetupAction
               key={selected.path}
-              modelIds={quantModelIds(model, selected.model_id)}
-              primary={atomicSelected}
+              model={model}
+              variant={selected}
+              size={selectedSize}
+              warn={fitKnown && selectedFit === 'no'}
             />
+          ) : (
+            <>
+              {atomicAvailable && atomicFile && (
+                <AtomicEngineAction
+                  key={selected.path}
+                  modelIds={quantModelIds(model, selected.model_id)}
+                  primary={atomicSelected}
+                />
+              )}
+              <ModelDownloadAction
+                downloadOnly={atomicSelected}
+                variant={selected}
+                model={model}
+                asButton
+                deletable
+                warnTooLarge={fitKnown && selectedFit === 'no'}
+              />
+            </>
           )}
-          <ModelDownloadAction
-            downloadOnly={atomicSelected}
-            variant={selected}
-            model={model}
-            asButton
-            deletable
-            warnTooLarge={fitKnown && selectedFit === 'no'}
-          />
         </div>
       </div>
 
-      {atomicSelected && !atomicFile && (
+      {!setup && atomicSelected && !atomicFile && (
         <p className="mt-2 text-xs text-muted-foreground">
           {t('hub:atomicEngineDownloadOnly')}
         </p>
@@ -268,6 +310,7 @@ export function DownloadOptionsSelect({
                 <button
                   type="button"
                   onClick={() => {
+                    quants?.set(model.model_name, quant.model_id)
                     setSelectedId(quant.model_id)
                     setExpanded(false)
                     returnToDownloadAction()

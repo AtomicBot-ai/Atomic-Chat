@@ -1,4 +1,5 @@
 {
+  "selectConnector": "커넥터 선택",
   "assistants": "어시스턴트",
   "hardware": "하드웨어",
   "mcp-servers": "MCP 서버",
@@ -32,6 +33,12 @@
   "hub": "허브",
   "models": "모델",
   "images": "Images",
+  "leaveGeneration": {
+    "title": "이 페이지를 나갈까요?",
+    "warning": "지금 나가면 생성이 중단될 가능성이 높습니다.",
+    "stay": "머무르기",
+    "leave": "나가기"
+  },
   "video": "Video",
   "media": "Media",
   "launch": "연동",

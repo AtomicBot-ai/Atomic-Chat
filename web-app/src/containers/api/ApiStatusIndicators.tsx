@@ -29,6 +29,7 @@ export function StatusDot({
   return (
     <span
       aria-hidden
+      data-status-tone={tone}
       className={cn(
         'inline-block size-2 shrink-0 rounded-full',
         DOT_TONE[tone],
@@ -48,14 +49,10 @@ export const REQUEST_TONE: Record<ApiRequestStatus, StatusTone> = {
 // There is no shared `badge` primitive in this codebase; this follows the
 // pill recipe used by `components/ModelSourceBadge.tsx`.
 const BADGE_TONE: Record<ApiRequestStatus, string> = {
-  in_flight:
-    'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/45 dark:text-blue-200',
-  completed:
-    'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/45 dark:text-emerald-200',
-  error:
-    'border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/45 dark:text-red-200',
-  cancelled:
-    'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/45 dark:text-amber-200',
+  in_flight: 'bg-blue-500/10 text-blue-700 dark:text-blue-200',
+  completed: 'bg-foreground/[.06] text-foreground',
+  error: 'bg-red-500/10 text-red-700 dark:text-red-200',
+  cancelled: 'bg-amber-500/10 text-amber-800 dark:text-amber-200',
 }
 
 export function RequestStatusBadge({
@@ -69,7 +66,7 @@ export function RequestStatusBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-tight tracking-wider',
+        'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold leading-tight',
         BADGE_TONE[status],
         className
       )}

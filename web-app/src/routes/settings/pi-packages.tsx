@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
-import { ArrowLeft, ChevronRight, FileJson, Plus, Search } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronRight,
+  FileJson,
+  Plus,
+  Search,
+} from '@/components/icons/lucide'
 import { toast } from 'sonner'
+import { ToolsHub } from '@/containers/ToolsHub'
+import { Switch } from '@/components/ui/switch'
 import { PiPackageCard } from '@/containers/PiPackageCard'
 import { PiPackageImportDialog } from '@/containers/PiPackageImportDialog'
 import HeaderPage from '@/containers/HeaderPage'
@@ -25,7 +33,6 @@ import {
   packageManifest,
   searchPackages,
   type CatalogPackage,
-  type resourceTypes,
 } from '@/lib/pi/package-catalog'
 import {
   usePackageSelection,
@@ -36,6 +43,7 @@ import {
   usablePackage,
   type InstalledPackage,
   selectedPackageIds,
+  commandNames,
 } from '@/stores/pi-packages'
 
 export const Route = createFileRoute('/settings/pi-packages')({
@@ -72,7 +80,13 @@ export function PackagesPage({
   scope,
   restricted,
   back,
+  initialQuery = '',
+  installedId,
+  embedded,
 }: {
+  initialQuery?: string
+  installedId?: string
+  embedded?: boolean
   scope?: string
   restricted: boolean
   back: () => void
@@ -84,13 +98,28 @@ export function PackagesPage({
   const [index, setIndex] = useState(cached?.index)
   const [catalogError, setCatalogError] = useState('')
   const [retry, setRetry] = useState(0)
-  const [tab, setTab] = useState<'catalog' | 'installed'>('catalog')
-  const [query, setQuery] = useState('')
+  const [tab, setTab] = useState<'catalog' | 'installed'>(
+    installedId ? 'installed' : 'catalog'
+  )
+  const [query, setQuery] = useState(initialQuery)
+  const [manage, setManage] = useState(false)
   const [all, setAll] = useState(false)
   const [limit, setLimit] = useState(50)
   const [importMode, setImportMode] = useState<'folder' | 'config'>()
-  const [details, setDetails] = useState<Details>()
-  const [kinds, setKinds] = useState<(typeof resourceTypes)[number][] | null>()
+  const [details, setDetails] = useState<Details | undefined>(() => {
+    const installed = usePiPackages
+      .getState()
+      .installed.find((p) => p.id === installedId)
+    return installed
+      ? { installed, item: { ...installed, downloads: 0 } }
+      : undefined
+  })
+  const [manifest, setManifest] =
+    useState<Awaited<ReturnType<typeof packageManifest>>>()
+  const kinds = manifest?.kinds
+  const [phase, setPhase] = useState<'view' | 'install' | 'remove' | 'done'>(
+    'view'
+  )
   const [detailError, setDetailError] = useState('')
   const [detailRetry, setDetailRetry] = useState(0)
   const inventory = usePiPackages()
@@ -116,16 +145,20 @@ export function PackagesPage({
     return () => controller.abort()
   }, [cached, retry])
   useEffect(() => {
-    setKinds(undefined)
+    setManifest(undefined)
     setDetailError('')
-    if (!details || (details.installed && !details.update)) return
+    if (!details || details.installed?.localSource) return
     const controller = new AbortController()
     void packageManifest(details.item, controller.signal)
       .then((value) => {
-        if (!controller.signal.aborted) setKinds(value)
+        if (!controller.signal.aborted) setManifest(value)
       })
       .catch((e) => {
-        if (!controller.signal.aborted) setDetailError(String(e))
+        if (
+          !controller.signal.aborted &&
+          (!details.installed || details.update)
+        )
+          setDetailError(String(e))
       })
     return () => controller.abort()
   }, [details, detailRetry])
@@ -172,12 +205,29 @@ export function PackagesPage({
   const needsInstall = !local || details?.update
   const active = local && selected.includes(local.id)
 
+  const commands =
+    local && !details?.update
+      ? commandNames([local], [local.id], [], restricted)
+      : []
+  const resources =
+    local && !details?.update
+      ? [...local.skills, ...local.prompts]
+      : manifest?.resources
+  const example =
+    commands[0] ??
+    resources
+      ?.find(
+        (path) => /^[\w./-]+\.md$/.test(path) && !path.endsWith('SKILL.md')
+      )
+      ?.split('/')
+      .pop()
+      ?.slice(0, -3)
+
   async function apply() {
     if (!details) return
+    setDetailError('')
     try {
-      const record = needsInstall
-        ? await installPackage(details.item)
-        : details.installed!
+      const record = await installPackage(details.item)
       if (
         !details.update &&
         enable &&
@@ -185,17 +235,18 @@ export function PackagesPage({
         usablePackage(record, restricted)
       ) {
         usePackageSelection.getState().setPackage(scope, record.id, true)
-        back()
-      } else {
-        setDetails(undefined)
-        setTab('installed')
       }
+      setDetails({ item: details.item, installed: record })
+      setPhase('done')
+      setQuery('')
+      setTab('installed')
     } catch (e) {
       setDetailError(String(e))
     }
   }
   async function uninstall() {
     if (!local) return
+    setDetailError('')
     try {
       await removePackage(local)
       usePackageSelection.getState().forgetPackage(local.id)
@@ -206,7 +257,15 @@ export function PackagesPage({
   }
 
   return (
-    <div className="flex h-svh w-full min-w-0 flex-col">
+    <div
+      className={`flex ${embedded ? 'h-full' : 'h-svh'} w-full min-w-0 flex-col`}
+    >
+      {manage && (
+        <ToolsHub
+          initial={{ page: 'skills' }}
+          onClose={() => setManage(false)}
+        />
+      )}
       <HeaderPage>
         <div className="flex min-w-0 items-center justify-between gap-2 pe-3">
           <span className="truncate font-studio text-base font-medium">
@@ -238,7 +297,7 @@ export function PackagesPage({
       </HeaderPage>
       <main className="min-h-0 flex-1 overflow-y-auto p-4 pt-0">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 pt-4">
-          {scope && (
+          {scope && !embedded && (
             <Button
               variant="ghost"
               size="sm"
@@ -257,6 +316,16 @@ export function PackagesPage({
               {label('pageDescription')}
             </p>
           </div>
+          {!embedded && !scope && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="self-start"
+              onClick={() => setManage(true)}
+            >
+              {t('common:taskTools.manage')}
+            </Button>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex gap-1">
               {(['catalog', 'installed'] as const).map((value) => (
@@ -358,8 +427,9 @@ export function PackagesPage({
                     installed && usablePackage(installed, restricted)
                   )}
                   onDetails={() => {
+                    setPhase('view')
                     setDetailError('')
-                    setKinds(undefined)
+                    setManifest(undefined)
                     setDetails({
                       item: installed ? { ...item, ...installed } : item,
                       installed,
@@ -403,7 +473,10 @@ export function PackagesPage({
         }}
       >
         {details && (
-          <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <DialogContent
+            className="max-h-[85vh] overflow-y-auto wrap-anywhere"
+            showCloseButton={!inventory.busy}
+          >
             <DialogHeader>
               <DialogTitle className="break-all">
                 {details.item.name}
@@ -415,6 +488,15 @@ export function PackagesPage({
                 {label('version')}{' '}
                 {needsInstall ? details.item.version : local?.version}
               </span>
+              {!local?.localSource && (
+                <p>
+                  {label('publisher')}{' '}
+                  {manifest?.publisher || label('unknownPublisher')}
+                </p>
+              )}
+              {local && !details.update && (
+                <p role="status">{label('installedStatus')}</p>
+              )}
               {local?.localSource ? (
                 <p>{label('localPackage')}</p>
               ) : (
@@ -443,6 +525,56 @@ export function PackagesPage({
                         : 'inspect'
                     )}
               </p>
+              {resources && resources.length > 0 && (
+                <p className="text-muted-foreground">{resources.join(' · ')}</p>
+              )}
+              {!themeOnly && (
+                <p>
+                  {label('example')}{' '}
+                  {example ? (
+                    <code>/{example}</code>
+                  ) : (
+                    t('common:piPackages.exampleRequest', {
+                      name: details.item.name,
+                    })
+                  )}
+                </p>
+              )}
+              {needsInstall && (
+                <p>{label(details.update ? 'updateScope' : 'installScope')}</p>
+              )}
+              {local && scope && !details.update && phase !== 'remove' && (
+                <label className="flex items-center gap-2">
+                  <Switch
+                    checked={Boolean(active && allowed)}
+                    disabled={!allowed}
+                    onCheckedChange={(on) =>
+                      usePackageSelection
+                        .getState()
+                        .setPackage(scope, local.id, on)
+                    }
+                  />
+                  {t('common:taskTools.scope')}
+                </label>
+              )}
+              {phase === 'remove' && (
+                <div>
+                  <p>{label('removeWarning')}</p>
+                  {local && local.skills.length > 0 && (
+                    <p>
+                      {label('skills')} ·{' '}
+                      {commandNames(
+                        [{ ...local, prompts: [] }],
+                        [local.id],
+                        [],
+                        true
+                      )
+                        .map((name) => '/' + name)
+                        .join(', ')}
+                    </p>
+                  )}
+                </div>
+              )}
               {(!declared || declared.includes('extensions')) && (
                 <p>{label('executable')}</p>
               )}
@@ -453,64 +585,97 @@ export function PackagesPage({
               {detailError && (
                 <div role="alert">
                   {detailError}{' '}
-                  <Button
-                    variant="link"
-                    onClick={() => setDetailRetry((n) => n + 1)}
-                  >
-                    {label('retry')}
-                  </Button>
+                  {phase === 'view' && (
+                    <Button
+                      variant="link"
+                      onClick={() => setDetailRetry((n) => n + 1)}
+                    >
+                      {label('retry')}
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
             <DialogFooter className="flex-wrap">
-              {local && !details.update && (
-                <Button
-                  variant="destructive"
-                  disabled={Boolean(inventory.busy)}
-                  onClick={() => void uninstall()}
-                >
-                  {label('remove')}
-                </Button>
-              )}
-              {local &&
-                !details.update &&
-                !local.localSource &&
-                catalogByName.get(local.name) &&
-                catalogByName.get(local.name)?.version !== local.version && (
+              {phase === 'view' && local && !details.update && (
+                <>
                   <Button
-                    variant="outline"
-                    onClick={() => {
-                      setKinds(undefined)
-                      setDetails({
-                        item: catalogByName.get(local.name)!,
-                        installed: local,
-                        update: true,
-                      })
-                    }}
+                    variant="destructive"
+                    disabled={Boolean(inventory.busy)}
+                    onClick={() => setPhase('remove')}
                   >
-                    {label('update')}
+                    {label('removeApp')}
                   </Button>
-                )}
-              {(needsInstall || (enable && !active)) && (
+                  {!local.localSource &&
+                    catalogByName.has(local.name) &&
+                    catalogByName.get(local.name)?.version !==
+                      local.version && (
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setManifest(undefined)
+                          setDetails({
+                            item: catalogByName.get(local.name)!,
+                            installed: local,
+                            update: true,
+                          })
+                        }}
+                      >
+                        {label('update')}
+                      </Button>
+                    )}
+                </>
+              )}
+              {phase === 'view' && needsInstall && (
                 <Button
                   disabled={Boolean(
-                    inventory.busy ||
-                      themeOnly ||
-                      (needsInstall && kinds === undefined)
+                    inventory.busy || themeOnly || kinds === undefined
                   )}
-                  onClick={() => void apply()}
+                  onClick={() => setPhase('install')}
                 >
-                  {label(
-                    inventory.busy
-                      ? 'working'
-                      : details.update
-                        ? 'update'
-                        : needsInstall
-                          ? enable
-                            ? 'installEnable'
-                            : 'install'
-                          : 'enable'
-                  )}
+                  {label(details.update ? 'update' : 'install')}
+                </Button>
+              )}
+              {(phase === 'install' || phase === 'remove') && (
+                <>
+                  <Button
+                    variant="ghost"
+                    disabled={Boolean(inventory.busy)}
+                    onClick={() => {
+                      setDetailError('')
+                      setPhase('view')
+                    }}
+                  >
+                    {t('common:cancel')}
+                  </Button>
+                  <Button
+                    variant={phase === 'remove' ? 'destructive' : 'default'}
+                    disabled={Boolean(inventory.busy)}
+                    onClick={() =>
+                      void (phase === 'remove' ? uninstall() : apply())
+                    }
+                  >
+                    {label(
+                      inventory.busy
+                        ? 'working'
+                        : detailError
+                          ? 'retry'
+                          : phase === 'remove'
+                            ? 'confirmRemove'
+                            : details.update
+                              ? 'confirmUpdate'
+                              : 'confirmInstall'
+                    )}
+                  </Button>
+                </>
+              )}
+              {(phase === 'done' ||
+                (phase === 'view' && local && !details.update && scope)) && (
+                <Button
+                  variant="secondary"
+                  onClick={() => (scope ? back() : setDetails(undefined))}
+                >
+                  {t(scope ? 'common:taskTools.back' : 'common:close')}
                 </Button>
               )}
             </DialogFooter>

@@ -1,22 +1,13 @@
-/* The Server sidebar's control surface: one tinted panel holding Start/Stop,
- * Restart and the engine/model shortcuts, with a reduced-motion fallback. */
+/* Server controls in the sidebar. */
 .desktop-server-control {
-  --server-accent: #28786c;
-  --server-soft: #28786c14;
-  --server-glint: var(--server-accent);
+  --server-accent: var(--foreground);
+  --server-soft: color-mix(in srgb, var(--foreground) 7%, transparent);
   margin: 0 10px 12px;
   padding: 12px;
-  border: 1px solid #28786c30;
+  border: 0;
   border-radius: 14px;
-  background: linear-gradient(145deg, #28786c16, #28786c08);
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
   flex-shrink: 0;
-}
-.dark .desktop-server-control {
-  --server-accent: #a0e7db;
-  --server-soft: #8de0d21a;
-  --server-glint: white;
-  border-color: #8de0d22b;
-  background: linear-gradient(145deg, #29403d, #22302e);
 }
 .dsc-actions {
   display: flex;
@@ -32,17 +23,6 @@
   border-radius: 999px;
   font-size: 13px;
   cursor: pointer;
-  transition:
-    background 180ms ease,
-    color 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms ease;
-}
-.dsc-actions button:hover:not(:disabled) {
-  filter: brightness(1.12);
-}
-.dsc-actions button:active:not(:disabled) {
-  transform: scale(0.96);
 }
 .dsc-actions button:disabled {
   opacity: 0.35;
@@ -53,7 +33,8 @@
   cursor: progress;
 }
 .dsc-actions button:focus-visible,
-.dsc-detail:focus-visible {
+.dsc-detail:focus-visible,
+.dsc-model-link:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
@@ -62,32 +43,44 @@
   flex: 1;
   min-width: 0;
   font-weight: 600;
-  border: 1px solid transparent;
+  border: 0;
   overflow: hidden;
 }
 .dsc-start {
-  background: #b8e5da;
-  color: #183d34;
-  animation: dsc-attention 1.6s ease-in-out 2;
+  background: var(--foreground);
+  color: var(--background);
 }
 .dsc-stop {
   color: var(--server-accent);
   background: var(--server-soft);
-  border: 1px solid #78baad40;
+}
+.dsc-start:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--foreground) 86%, var(--background));
+}
+.dsc-stop:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--foreground) 11%, transparent);
 }
 .dsc-power-label {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  animation: dsc-label-in 220ms ease-out;
 }
-.dsc-restarting svg {
-  animation: dsc-spin 700ms linear infinite;
+.dsc-spinner {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 1.5px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dsc-spinner {
+    animation: dsc-spin 700ms linear infinite;
+  }
 }
 .dsc-power.dsc-restarting {
   background: var(--server-soft);
   color: var(--server-accent);
-  box-shadow: inset 0 0 0 1px var(--server-accent);
 }
 .dsc-details {
   display: grid;
@@ -104,13 +97,22 @@
   font-size: 11px;
   color: var(--muted-foreground);
 }
-.dsc-detail:hover,
-.dsc-detail:focus-visible {
+.dsc-model-link {
+  display: grid;
+  gap: 4px;
+  border-radius: 8px;
+}
+a.dsc-detail:is(:hover, :focus-visible),
+.dsc-model-link:is(:hover, :focus-visible) {
   background: var(--server-soft);
+}
+.desktop-server-control a[aria-current='page'] {
+  background: color-mix(in oklab, var(--sidebar-foreground) 10%, transparent);
+  color: var(--foreground);
 }
 .dsc-detail > svg {
   flex-shrink: 0;
-  color: var(--server-accent);
+  color: var(--muted-foreground);
 }
 .dsc-detail > span {
   flex: 1;
@@ -180,54 +182,10 @@
     transform: rotate(360deg);
   }
 }
-@keyframes dsc-label-in {
-  from {
-    opacity: 0.4;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes dsc-attention {
-  50% {
-    box-shadow: 0 0 0 4px #a0e7db25;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .desktop-server-control *,
   .desktop-server-control *::before {
     animation: none !important;
     transition: none !important;
-  }
-}
-
-/* A running server: a quiet highlight travels along Stop's rounded border.
- * White on the dark panel; the accent on the light one, where white would
- * vanish. The reduced-motion rule above holds it still. */
-.dsc-running-border {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: visible;
-}
-.dsc-running-border rect {
-  x: 0.75px;
-  y: 0.75px;
-  width: calc(100% - 1.5px);
-  height: calc(100% - 1.5px);
-  fill: none;
-  stroke: var(--server-glint);
-  stroke-width: 1.5px;
-  stroke-linecap: round;
-  stroke-dasharray: 12 88;
-  animation: dsc-border-travel 3.6s linear infinite;
-}
-@keyframes dsc-border-travel {
-  to {
-    stroke-dashoffset: -100;
   }
 }

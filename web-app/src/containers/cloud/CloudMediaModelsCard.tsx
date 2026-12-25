@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { IconLoader, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react'
+import { RefreshCircle, Plus, Refresh, Trash2 } from '@/components/icons/providers'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -119,9 +119,9 @@ export function CloudMediaModelsCard({ provider, custom, onChange }: CloudMediaM
                   onClick={() => void listModels(provider.provider, kind)}
                 >
                   {listing?.status === 'loading' ? (
-                    <IconLoader size={16} className="animate-spin text-muted-foreground" />
+                    <RefreshCircle size={16} className="animate-spin text-muted-foreground" />
                   ) : (
-                    <IconRefresh size={16} className="text-muted-foreground" />
+                    <Refresh size={16} className="text-muted-foreground" />
                   )}
                   <span>{t('cloud:models.reload')}</span>
                 </Button>
@@ -217,7 +217,7 @@ export function CloudMediaModelsCard({ provider, custom, onChange }: CloudMediaM
                   aria-label={t('cloud:media.remove', { name: descriptor?.name ?? model.id })}
                   onClick={() => onChange(withoutMediaModel(provider.media, model.id, model.kind))}
                 >
-                  <IconTrash size={16} className="text-muted-foreground" />
+                  <Trash2 size={16} className="text-muted-foreground" />
                 </Button>
               }
             />
@@ -254,7 +254,7 @@ function AddMediaModel({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="secondary" size="icon-sm" aria-label={t('cloud:media.add')}>
-          <IconPlus size={16} className="text-muted-foreground" />
+          <Plus size={16} className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-2">

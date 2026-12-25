@@ -9,7 +9,7 @@ import {
   SquareArrowOutUpRight,
   Trash2,
   X,
-} from 'lucide-react'
+} from '@/components/icons/lucide'
 import { useThreads } from '@/hooks/useThreads'
 import { useMessages } from '@/hooks/useMessages'
 import { useThreadManagementStore } from '@/hooks/useThreadManagement'
@@ -279,21 +279,22 @@ export const ThreadItem = memo(
         {dragHandle}
         {currentProjectId ? (
           <Link
+            aria-current={isActive ? 'page' : undefined}
             to={threadRoute(thread)}
             params={{ threadId: thread.id }}
             className={cn(
-              'bg-card dark:bg-secondary/20 mb-2 px-4 py-4 border hover:dark:bg-secondary/30 rounded-lg block',
-              isActive && 'bg-secondary dark:bg-secondary/80'
+              'block min-w-0 rounded-xl bg-card px-4 py-3 pr-20 transition-colors hover:bg-foreground/8',
+              isActive && 'bg-foreground/10'
             )}
           >
-            <span className="flex items-center gap-2 pr-14 min-w-0">
+            <span className="flex min-w-0 items-center gap-2 text-sm">
               {showStatusDot && <ThreadStatusDot pulsing={isBusy} />}
               <span className="truncate flex-1 min-w-0">{threadTitle}</span>
               {inputBadge}
-              <span className="text-xs text-muted-foreground">{t(isTask ? 'chat:pi.task' : 'chat:pi.chat')}</span>
+              <span className="sr-only">{t(isTask ? 'chat:pi.task' : 'chat:pi.chat')}</span>
             </span>
             {currentProjectId && lastUserMessageText && (
-              <div className="text-muted-foreground text-xs mt-1 line-clamp-1 pr-10">
+              <div className="mt-1 truncate text-xs text-muted-foreground">
                 {lastUserMessageText}
               </div>
             )}
@@ -345,7 +346,7 @@ export const ThreadItem = memo(
           onClick={() => togglePinnedThread(thread.id)}
           className={cn(
             'right-7 hover:bg-sidebar-foreground/8 [&>svg]:size-3 [&>svg]:text-muted-foreground',
-            currentProjectId && 'mt-4 mr-2',
+            currentProjectId && 'top-1/2 mr-2 -translate-y-1/2',
             subItem && 'top-1'
           )}
         >
@@ -357,7 +358,7 @@ export const ThreadItem = memo(
               showOnHover={Boolean(currentProjectId)}
               className={cn(
                 'hover:bg-sidebar-foreground/8',
-                currentProjectId && 'mt-4 mr-2',
+                currentProjectId && 'top-1/2 mr-2 -translate-y-1/2',
                 subItem && 'top-1'
               )}
             >

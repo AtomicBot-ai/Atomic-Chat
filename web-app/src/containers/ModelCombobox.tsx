@@ -2,7 +2,7 @@ import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { IconChevronDown, IconLoader2, IconRefresh } from '@tabler/icons-react'
+import { IconChevronDown, IconLoader2, IconRefresh } from '@/components/icons/tabler'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 

@@ -1,0 +1,39 @@
+.project-folder-panel .workspace-tree-row {
+  min-height: 28px;
+  font-size: var(--text-sm);
+}
+
+.project-folder-panel > div > .project-folder-entry > button {
+  min-height: 32px;
+  font-weight: 500;
+}
+
+.project-folder-branch {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease;
+}
+.project-folder-branch[data-expanded] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.project-folder-branch[data-root-branch] > div::before,
+.project-folder-entry:not(:last-child) > .project-folder-branch > div::after {
+  content: '';
+  display: block;
+}
+.project-folder-branch[data-root-branch] > div::before {
+  block-size: 4px;
+}
+.project-folder-entry:not(:last-child) > .project-folder-branch > div::after {
+  block-size: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-folder-branch {
+    transition: none;
+  }
+}

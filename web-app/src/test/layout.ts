@@ -32,7 +32,7 @@ export function withTranslations(children: ReactNode): ReactElement {
 }
 
 /** The app's default `--font-size-base`: `fontSizeOptions` "Medium". */
-export const DEFAULT_FONT_SIZE = '13px'
+export const DEFAULT_FONT_SIZE = '16px'
 /** Settings → Interface → Font size "Extra Large". */
 export const XL_FONT_SIZE = '20px'
 
@@ -81,6 +81,16 @@ export function setTheme(theme: Theme): void {
  */
 export async function settle(root: Element = document.body): Promise<void> {
   await document.fonts.ready
+  const nextFrame = () =>
+    new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  const pendingMenu = '.atomic-menu-motion[data-state="open"]:not([data-menu-ready])'
+  // Radix positions the popover before the menu starts its CSS transition.
+  for (let frame = 0; frame < 15; frame++) {
+    if (!root.matches(pendingMenu) && !root.querySelector(pendingMenu)) break
+    await nextFrame()
+  }
+  await nextFrame()
+  await nextFrame()
   await Promise.allSettled(
     root
       .getAnimations({ subtree: true })
@@ -138,6 +148,12 @@ export function expectNoHorizontalOverflow(
     }
 
     if (el === root) continue
+    // Progress translates its fill through a clipped track. The track itself
+    // must fit, but the hidden portion of the fill can extend beyond it.
+    if (
+      el.matches('[data-slot="progress"] > [data-slot="progress-indicator"]') &&
+      getComputedStyle(el.parentElement!).overflowX === 'hidden'
+    ) continue
     const box = rect(el)
     if (box.width === 0 && box.height === 0) continue
     if (box.right > bounds.right + tolerance) {

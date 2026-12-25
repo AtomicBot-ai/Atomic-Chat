@@ -48,10 +48,17 @@ describe('useToolAvailable', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       act(() => {
-        result.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-a', false)
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-a',
+          false
+        )
       })
 
-      expect(result.current.disabledTools['thread-1']).toContain('server-1::tool-a')
+      expect(result.current.disabledTools['thread-1']).toContain(
+        'server-1::tool-a'
+      )
     })
 
     it('should enable a tool for a thread', () => {
@@ -59,54 +66,120 @@ describe('useToolAvailable', () => {
 
       // First disable the tool
       act(() => {
-        result.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-a', false)
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-a',
+          false
+        )
       })
 
-      expect(result.current.disabledTools['thread-1']).toContain('server-1::tool-a')
+      expect(result.current.disabledTools['thread-1']).toContain(
+        'server-1::tool-a'
+      )
 
       // Then enable the tool
       act(() => {
-        result.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-a', true)
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-a',
+          true
+        )
       })
 
-      expect(result.current.disabledTools['thread-1']).not.toContain('server-1::tool-a')
+      expect(result.current.disabledTools['thread-1']).not.toContain(
+        'server-1::tool-a'
+      )
     })
 
     it('should handle multiple tools for same thread', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       act(() => {
-        result.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-a', false)
-        result.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-b', false)
-        result.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-c', false)
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-a',
+          false
+        )
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-b',
+          false
+        )
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-c',
+          false
+        )
       })
 
-      expect(result.current.disabledTools['thread-1']).toEqual(['server-1::tool-a', 'server-1::tool-b', 'server-1::tool-c'])
+      expect(result.current.disabledTools['thread-1']).toEqual([
+        'server-1::tool-a',
+        'server-1::tool-b',
+        'server-1::tool-c',
+      ])
     })
 
     it('should handle multiple threads independently', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       act(() => {
-        result.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-a', false)
-        result.current.setToolDisabledForThread('thread-2', 'server-1', 'tool-b', false)
-        result.current.setToolDisabledForThread('thread-3', 'server-1', 'tool-c', false)
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-a',
+          false
+        )
+        result.current.setToolDisabledForThread(
+          'thread-2',
+          'server-1',
+          'tool-b',
+          false
+        )
+        result.current.setToolDisabledForThread(
+          'thread-3',
+          'server-1',
+          'tool-c',
+          false
+        )
       })
 
-      expect(result.current.disabledTools['thread-1']).toEqual(['server-1::tool-a'])
-      expect(result.current.disabledTools['thread-2']).toEqual(['server-1::tool-b'])
-      expect(result.current.disabledTools['thread-3']).toEqual(['server-1::tool-c'])
+      expect(result.current.disabledTools['thread-1']).toEqual([
+        'server-1::tool-a',
+      ])
+      expect(result.current.disabledTools['thread-2']).toEqual([
+        'server-1::tool-b',
+      ])
+      expect(result.current.disabledTools['thread-3']).toEqual([
+        'server-1::tool-c',
+      ])
     })
 
     it('should not duplicate a tool disabled twice', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       act(() => {
-        result.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-a', false)
-        result.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-a', false)
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-a',
+          false
+        )
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-a',
+          false
+        )
       })
 
-      expect(result.current.disabledTools['thread-1']).toEqual(['server-1::tool-a'])
+      expect(result.current.disabledTools['thread-1']).toEqual([
+        'server-1::tool-a',
+      ])
     })
 
     it("starts a thread's first switch from the defaults it was running on", () => {
@@ -116,7 +189,12 @@ describe('useToolAvailable', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       act(() => {
-        result.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-b', false)
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-b',
+          false
+        )
       })
 
       expect(result.current.disabledTools['thread-1']).toEqual([
@@ -138,10 +216,18 @@ describe('useToolAvailable', () => {
           true
         )
       })
-      expect(result.current.disabledTools['thread-1']).toEqual(['s::a', 's::b', 's::c'])
+      expect(result.current.disabledTools['thread-1']).toEqual([
+        's::a',
+        's::b',
+        's::c',
+      ])
 
       act(() => {
-        result.current.setToolsDisabledForThread('thread-1', ['s::a', 's::c'], false)
+        result.current.setToolsDisabledForThread(
+          'thread-1',
+          ['s::a', 's::c'],
+          false
+        )
       })
       expect(result.current.disabledTools['thread-1']).toEqual(['s::b'])
     })
@@ -162,7 +248,12 @@ describe('useToolAvailable', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       act(() => {
-        result.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-a', true)
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-a',
+          true
+        )
       })
 
       expect(result.current.disabledTools['thread-1']).toEqual([])
@@ -173,7 +264,11 @@ describe('useToolAvailable', () => {
     it('should return false for enabled tools', () => {
       const { result } = renderHook(() => useToolAvailable())
 
-      const isDisabled = result.current.isToolDisabled('thread-1', 'server-1', 'tool-a')
+      const isDisabled = result.current.isToolDisabled(
+        'thread-1',
+        'server-1',
+        'tool-a'
+      )
       expect(isDisabled).toBe(false)
     })
 
@@ -181,10 +276,19 @@ describe('useToolAvailable', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       act(() => {
-        result.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-a', false)
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-a',
+          false
+        )
       })
 
-      const isDisabled = result.current.isToolDisabled('thread-1', 'server-1', 'tool-a')
+      const isDisabled = result.current.isToolDisabled(
+        'thread-1',
+        'server-1',
+        'tool-a'
+      )
       expect(isDisabled).toBe(true)
     })
 
@@ -195,7 +299,11 @@ describe('useToolAvailable', () => {
         result.current.setDefaultDisabledTools(['server-1::tool-default'])
       })
 
-      const isDisabled = result.current.isToolDisabled('new-thread', 'server-1', 'tool-default')
+      const isDisabled = result.current.isToolDisabled(
+        'new-thread',
+        'server-1',
+        'tool-default'
+      )
       expect(isDisabled).toBe(true)
     })
 
@@ -206,7 +314,11 @@ describe('useToolAvailable', () => {
         result.current.setDefaultDisabledTools(['server-1::tool-default'])
       })
 
-      const isDisabled = result.current.isToolDisabled('new-thread', 'server-1', 'tool-other')
+      const isDisabled = result.current.isToolDisabled(
+        'new-thread',
+        'server-1',
+        'tool-other'
+      )
       expect(isDisabled).toBe(false)
     })
 
@@ -215,10 +327,19 @@ describe('useToolAvailable', () => {
 
       act(() => {
         result.current.setDefaultDisabledTools(['server-1::tool-default'])
-        result.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-default', true)
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-default',
+          true
+        )
       })
 
-      const isDisabled = result.current.isToolDisabled('thread-1', 'server-1', 'tool-default')
+      const isDisabled = result.current.isToolDisabled(
+        'thread-1',
+        'server-1',
+        'tool-default'
+      )
       expect(isDisabled).toBe(false)
     })
   })
@@ -235,8 +356,18 @@ describe('useToolAvailable', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       act(() => {
-        result.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-a', false)
-        result.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-b', false)
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-a',
+          false
+        )
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-b',
+          false
+        )
       })
 
       const disabledTools = result.current.getDisabledToolsForThread('thread-1')
@@ -247,11 +378,18 @@ describe('useToolAvailable', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       act(() => {
-        result.current.setDefaultDisabledTools(['server-1::tool-default-1', 'server-1::tool-default-2'])
+        result.current.setDefaultDisabledTools([
+          'server-1::tool-default-1',
+          'server-1::tool-default-2',
+        ])
       })
 
-      const disabledTools = result.current.getDisabledToolsForThread('new-thread')
-      expect(disabledTools).toEqual(['server-1::tool-default-1', 'server-1::tool-default-2'])
+      const disabledTools =
+        result.current.getDisabledToolsForThread('new-thread')
+      expect(disabledTools).toEqual([
+        'server-1::tool-default-1',
+        'server-1::tool-default-2',
+      ])
     })
 
     it('should return thread-specific tools on top of the defaults they started from', () => {
@@ -259,11 +397,19 @@ describe('useToolAvailable', () => {
 
       act(() => {
         result.current.setDefaultDisabledTools(['server-1::tool-default'])
-        result.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-specific', false)
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-specific',
+          false
+        )
       })
 
       const disabledTools = result.current.getDisabledToolsForThread('thread-1')
-      expect(disabledTools).toEqual(['server-1::tool-default', 'server-1::tool-specific'])
+      expect(disabledTools).toEqual([
+        'server-1::tool-default',
+        'server-1::tool-specific',
+      ])
 
       // Later default changes no longer reach a thread that has its own copy.
       act(() => {
@@ -281,26 +427,46 @@ describe('useToolAvailable', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       act(() => {
-        result.current.setDefaultDisabledTools(['server-1::tool-1', 'server-1::tool-2', 'server-1::tool-3'])
+        result.current.setDefaultDisabledTools([
+          'server-1::tool-1',
+          'server-1::tool-2',
+          'server-1::tool-3',
+        ])
       })
 
-      expect(result.current.defaultDisabledTools).toEqual(['server-1::tool-1', 'server-1::tool-2', 'server-1::tool-3'])
+      expect(result.current.defaultDisabledTools).toEqual([
+        'server-1::tool-1',
+        'server-1::tool-2',
+        'server-1::tool-3',
+      ])
     })
 
     it('should replace existing default disabled tools', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       act(() => {
-        result.current.setDefaultDisabledTools(['server-1::tool-1', 'server-1::tool-2'])
+        result.current.setDefaultDisabledTools([
+          'server-1::tool-1',
+          'server-1::tool-2',
+        ])
       })
 
-      expect(result.current.defaultDisabledTools).toEqual(['server-1::tool-1', 'server-1::tool-2'])
+      expect(result.current.defaultDisabledTools).toEqual([
+        'server-1::tool-1',
+        'server-1::tool-2',
+      ])
 
       act(() => {
-        result.current.setDefaultDisabledTools(['server-1::tool-3', 'server-1::tool-4'])
+        result.current.setDefaultDisabledTools([
+          'server-1::tool-3',
+          'server-1::tool-4',
+        ])
       })
 
-      expect(result.current.defaultDisabledTools).toEqual(['server-1::tool-3', 'server-1::tool-4'])
+      expect(result.current.defaultDisabledTools).toEqual([
+        'server-1::tool-3',
+        'server-1::tool-4',
+      ])
     })
 
     it('should handle empty array', () => {
@@ -325,7 +491,10 @@ describe('useToolAvailable', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       act(() => {
-        result.current.setDefaultDisabledTools(['server-1::tool-1', 'server-1::tool-2'])
+        result.current.setDefaultDisabledTools([
+          'server-1::tool-1',
+          'server-1::tool-2',
+        ])
       })
 
       const defaultTools = result.current.getDefaultDisabledTools()
@@ -345,30 +514,66 @@ describe('useToolAvailable', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       const allTools: MCPTool[] = [
-        { name: 'tool-1', description: 'Tool 1', inputSchema: {}, server: 'server-1' },
-        { name: 'tool-2', description: 'Tool 2', inputSchema: {}, server: 'server-1' },
-        { name: 'tool-3', description: 'Tool 3', inputSchema: {}, server: 'server-1' },
+        {
+          name: 'tool-1',
+          description: 'Tool 1',
+          inputSchema: {},
+          server: 'server-1',
+        },
+        {
+          name: 'tool-2',
+          description: 'Tool 2',
+          inputSchema: {},
+          server: 'server-1',
+        },
+        {
+          name: 'tool-3',
+          description: 'Tool 3',
+          inputSchema: {},
+          server: 'server-1',
+        },
       ]
 
       act(() => {
-        result.current.setDefaultDisabledTools(['server-1::tool-1', 'server-1::tool-3'])
+        result.current.setDefaultDisabledTools([
+          'server-1::tool-1',
+          'server-1::tool-3',
+        ])
         result.current.initializeThreadTools('new-thread', allTools)
       })
 
-      expect(result.current.disabledTools['new-thread']).toEqual(['server-1::tool-1', 'server-1::tool-3'])
+      expect(result.current.disabledTools['new-thread']).toEqual([
+        'server-1::tool-1',
+        'server-1::tool-3',
+      ])
     })
 
     it('should not override existing thread settings', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       const allTools: MCPTool[] = [
-        { name: 'tool-1', description: 'Tool 1', inputSchema: {}, server: 'server-1' },
-        { name: 'tool-2', description: 'Tool 2', inputSchema: {}, server: 'server-1' },
+        {
+          name: 'tool-1',
+          description: 'Tool 1',
+          inputSchema: {},
+          server: 'server-1',
+        },
+        {
+          name: 'tool-2',
+          description: 'Tool 2',
+          inputSchema: {},
+          server: 'server-1',
+        },
       ]
 
       act(() => {
         result.current.setDefaultDisabledTools(['server-1::tool-1'])
-        result.current.setToolDisabledForThread('existing-thread', 'server-1', 'tool-2', false)
+        result.current.setToolDisabledForThread(
+          'existing-thread',
+          'server-1',
+          'tool-2',
+          false
+        )
         result.current.initializeThreadTools('existing-thread', allTools)
       })
 
@@ -382,23 +587,45 @@ describe('useToolAvailable', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       const allTools: MCPTool[] = [
-        { name: 'tool-1', description: 'Tool 1', inputSchema: {}, server: 'server-1' },
-        { name: 'tool-2', description: 'Tool 2', inputSchema: {}, server: 'server-1' },
+        {
+          name: 'tool-1',
+          description: 'Tool 1',
+          inputSchema: {},
+          server: 'server-1',
+        },
+        {
+          name: 'tool-2',
+          description: 'Tool 2',
+          inputSchema: {},
+          server: 'server-1',
+        },
       ]
 
       act(() => {
-        result.current.setDefaultDisabledTools(['server-1::tool-1', 'server-1::tool-nonexistent', 'server-1::tool-2'])
+        result.current.setDefaultDisabledTools([
+          'server-1::tool-1',
+          'server-1::tool-nonexistent',
+          'server-1::tool-2',
+        ])
         result.current.initializeThreadTools('new-thread', allTools)
       })
 
-      expect(result.current.disabledTools['new-thread']).toEqual(['server-1::tool-1', 'server-1::tool-2'])
+      expect(result.current.disabledTools['new-thread']).toEqual([
+        'server-1::tool-1',
+        'server-1::tool-2',
+      ])
     })
 
     it('should handle empty default tools', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       const allTools: MCPTool[] = [
-        { name: 'tool-1', description: 'Tool 1', inputSchema: {}, server: 'server-1' },
+        {
+          name: 'tool-1',
+          description: 'Tool 1',
+          inputSchema: {},
+          server: 'server-1',
+        },
       ]
 
       act(() => {
@@ -428,10 +655,17 @@ describe('useToolAvailable', () => {
 
       act(() => {
         result1.current.setDefaultDisabledTools(['server-1::tool-default'])
-        result1.current.setToolDisabledForThread('thread-1', 'server-1', 'tool-specific', false)
+        result1.current.setToolDisabledForThread(
+          'thread-1',
+          'server-1',
+          'tool-specific',
+          false
+        )
       })
 
-      expect(result2.current.defaultDisabledTools).toEqual(['server-1::tool-default'])
+      expect(result2.current.defaultDisabledTools).toEqual([
+        'server-1::tool-default',
+      ])
       expect(result2.current.disabledTools['thread-1']).toEqual([
         'server-1::tool-default',
         'server-1::tool-specific',
@@ -444,14 +678,32 @@ describe('useToolAvailable', () => {
       const { result } = renderHook(() => useToolAvailable())
 
       const allTools: MCPTool[] = [
-        { name: 'tool-a', description: 'Tool A', inputSchema: {}, server: 'test-server' },
-        { name: 'tool-b', description: 'Tool B', inputSchema: {}, server: 'test-server' },
-        { name: 'tool-c', description: 'Tool C', inputSchema: {}, server: 'test-server' },
+        {
+          name: 'tool-a',
+          description: 'Tool A',
+          inputSchema: {},
+          server: 'test-server',
+        },
+        {
+          name: 'tool-b',
+          description: 'Tool B',
+          inputSchema: {},
+          server: 'test-server',
+        },
+        {
+          name: 'tool-c',
+          description: 'Tool C',
+          inputSchema: {},
+          server: 'test-server',
+        },
       ]
 
       // Set default disabled tools (using composite keys)
       act(() => {
-        result.current.setDefaultDisabledTools(['test-server::tool-a', 'test-server::tool-b'])
+        result.current.setDefaultDisabledTools([
+          'test-server::tool-a',
+          'test-server::tool-b',
+        ])
       })
 
       // Initialize thread with defaults
@@ -459,26 +711,50 @@ describe('useToolAvailable', () => {
         result.current.initializeThreadTools('thread-1', allTools)
       })
 
-      expect(result.current.disabledTools['thread-1']).toEqual(['test-server::tool-a', 'test-server::tool-b'])
+      expect(result.current.disabledTools['thread-1']).toEqual([
+        'test-server::tool-a',
+        'test-server::tool-b',
+      ])
 
       // Enable tool-a for thread-1
       act(() => {
-        result.current.setToolDisabledForThread('thread-1', 'test-server', 'tool-a', true)
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'test-server',
+          'tool-a',
+          true
+        )
       })
 
-      expect(result.current.disabledTools['thread-1']).toEqual(['test-server::tool-b'])
+      expect(result.current.disabledTools['thread-1']).toEqual([
+        'test-server::tool-b',
+      ])
 
       // Disable tool-c for thread-1
       act(() => {
-        result.current.setToolDisabledForThread('thread-1', 'test-server', 'tool-c', false)
+        result.current.setToolDisabledForThread(
+          'thread-1',
+          'test-server',
+          'tool-c',
+          false
+        )
       })
 
-      expect(result.current.disabledTools['thread-1']).toEqual(['test-server::tool-b', 'test-server::tool-c'])
+      expect(result.current.disabledTools['thread-1']).toEqual([
+        'test-server::tool-b',
+        'test-server::tool-c',
+      ])
 
       // Verify tool states
-      expect(result.current.isToolDisabled('thread-1', 'test-server', 'tool-a')).toBe(false)
-      expect(result.current.isToolDisabled('thread-1', 'test-server', 'tool-b')).toBe(true)
-      expect(result.current.isToolDisabled('thread-1', 'test-server', 'tool-c')).toBe(true)
+      expect(
+        result.current.isToolDisabled('thread-1', 'test-server', 'tool-a')
+      ).toBe(false)
+      expect(
+        result.current.isToolDisabled('thread-1', 'test-server', 'tool-b')
+      ).toBe(true)
+      expect(
+        result.current.isToolDisabled('thread-1', 'test-server', 'tool-c')
+      ).toBe(true)
     })
   })
 })
@@ -495,36 +771,61 @@ describe('per-chat muted connectors', () => {
     const store = useToolAvailable.getState()
     store.setServerMutedForThread('thread-1', 'linear', true)
 
-    expect(useToolAvailable.getState().getMutedServersForThread('thread-1')).toEqual([
-      'linear',
-    ])
-    expect(useToolAvailable.getState().isServerMutedForThread('thread-1', 'linear')).toBe(
-      true
-    )
-    expect(useToolAvailable.getState().getMutedServersForThread('thread-2')).toEqual([])
+    expect(
+      useToolAvailable.getState().getMutedServersForThread('thread-1')
+    ).toEqual(['linear'])
+    expect(
+      useToolAvailable.getState().isServerMutedForThread('thread-1', 'linear')
+    ).toBe(true)
+    expect(
+      useToolAvailable.getState().getMutedServersForThread('thread-2')
+    ).toEqual([])
 
-    useToolAvailable.getState().setServerMutedForThread('thread-1', 'linear', false)
-    expect(useToolAvailable.getState().getMutedServersForThread('thread-1')).toEqual([])
+    useToolAvailable
+      .getState()
+      .setServerMutedForThread('thread-1', 'linear', false)
+    expect(
+      useToolAvailable.getState().getMutedServersForThread('thread-1')
+    ).toEqual([])
   })
 
   it('seeds a thread from the defaults the first time it is touched', () => {
     useToolAvailable.getState().setDefaultServerMuted('linear', true)
-    expect(useToolAvailable.getState().getMutedServersForThread('new-thread')).toEqual([
-      'linear',
-    ])
+    expect(
+      useToolAvailable.getState().getMutedServersForThread('new-thread')
+    ).toEqual(['linear'])
 
-    useToolAvailable.getState().setServerMutedForThread('new-thread', 'exa', true)
-    expect(useToolAvailable.getState().getMutedServersForThread('new-thread')).toEqual([
-      'linear',
-      'exa',
-    ])
+    useToolAvailable
+      .getState()
+      .setServerMutedForThread('new-thread', 'exa', true)
+    expect(
+      useToolAvailable.getState().getMutedServersForThread('new-thread')
+    ).toEqual(['linear', 'exa'])
     // The default itself is untouched by a per-thread change.
-    expect(useToolAvailable.getState().getDefaultMutedServers()).toEqual(['linear'])
+    expect(useToolAvailable.getState().getDefaultMutedServers()).toEqual([
+      'linear',
+    ])
   })
 
   it('does not duplicate a server muted twice', () => {
     useToolAvailable.getState().setServerMutedForThread('t', 'linear', true)
     useToolAvailable.getState().setServerMutedForThread('t', 'linear', true)
-    expect(useToolAvailable.getState().getMutedServersForThread('t')).toEqual(['linear'])
+    expect(useToolAvailable.getState().getMutedServersForThread('t')).toEqual([
+      'linear',
+    ])
   })
+})
+
+it('moves skill and connector decisions from the task draft only to its new thread', () => {
+  const tools = useToolAvailable.getState()
+  tools.setSkillMuted('draft', 'pdf', true)
+  tools.setServerMutedForThread('draft', 'notes', true)
+  tools.setToolsDisabledForThread('draft', ['email::send'], true)
+  tools.moveTaskTools('draft', 'thread')
+  const after = useToolAvailable.getState()
+  expect(after.mutedSkills.thread).toEqual(['pdf'])
+  expect(after.mutedSkills.draft).toBeUndefined()
+  expect(after.isServerMutedForThread('thread', 'notes')).toBe(true)
+  expect(after.isToolDisabled('thread', 'email', 'send')).toBe(true)
+  expect(after.defaultMutedServers).not.toContain('notes')
 })

@@ -73,6 +73,14 @@ yarn dev
 - Edit code in `web-app/` — Vite picks up the changes (hot reload), no restart needed.
 - When you edit Rust in `src-tauri/`, Tauri rebuilds and restarts the app on save.
 
+### Design system
+
+Open [Component review](http://localhost:1420/design-system.html) while Vite is running.
+To start only the web UI, run `yarn workspace @janhq/web-app vite` from the repository root.
+The page uses temporary settings and sample data. Try the controls, search the
+Iconoir catalog, or share a [dark, 20 px view](http://localhost:1420/design-system.html?theme=dark&size=20px).
+The desktop bundle does not include this development page.
+
 **When you are done:** close the Atomic Chat window, then press **Ctrl+C** once in the terminal. That way both Vite and Tauri shut down predictably, without extra messages about a stopped service.
 
 ---
@@ -157,6 +165,16 @@ If a user has relocated the data folder via `Settings → Advanced → Change da
 Desktop Agent development uses `<data>/pi-agent/` under the configured application data folder. Each thread has a subdirectory containing its model configuration and sessions. The sidecar receives that thread directory through `PI_CODING_AGENT_DIR`. Its sessions belong to Atomic Chat. Launch integrations manage the external pi installation separately.
 
 Use a fresh profile and working directory for RPC smoke tests. The managed provider resolves its loopback API key from the child environment. Resume a thread with its recorded session file after changing the served model or endpoint.
+
+## Simple setup card copy
+
+To preview new labels and descriptions, set `VITE_ONBOARDING_CARD_COPY` in `web-app/.env.development.local` and restart Vite. Values are public UI text. Use the same keys and locale objects as `collections.recommended.onboarding_cards` in the managed catalog.
+
+```dotenv
+VITE_ONBOARDING_CARD_COPY='{"atomicchat/qwen4-35b-a3b-gguf":{"en":{"label":"Everyday & agents","description":"Draft emails or delegate a task to an agent."}},"strata:qwen38":{"en":{"label":"Coding","description":"Review code and write tests locally."}}}'
+```
+
+Only listed cards are overridden. Remove the variable and restart Vite to return to catalog copy. The override does not change model selection, quantization or engines.
 
 ## FastFlowLM desktop development
 

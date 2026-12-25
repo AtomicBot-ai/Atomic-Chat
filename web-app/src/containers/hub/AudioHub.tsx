@@ -1,5 +1,5 @@
 import { useEffect, useMemo, type ReactNode } from 'react'
-import { IconCircleCheckFilled } from '@tabler/icons-react'
+import { IconCircleCheckFilled } from '@/components/icons/tabler'
 import { AudioEngineNotice } from '@/containers/audios/AudioEngineNotice'
 import { ModelLogo } from '@/containers/ModelLogo'
 import { AudioModelDetailPanel } from '@/containers/hub/AudioModelDetailPanel'

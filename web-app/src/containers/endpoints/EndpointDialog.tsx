@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Loader2 } from 'lucide-react'
+import { RefreshCircle } from '@/components/icons/providers'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -34,6 +34,7 @@ export type EndpointSaveRefusal = {
 
 type EndpointDialogProps = {
   open: boolean
+  onCloseAutoFocus?: (event: Event) => void
   onOpenChange: (open: boolean) => void
   /** The endpoint being configured; absent when adding one. */
   provider?: ProviderObject
@@ -68,6 +69,7 @@ const isHttpUrl = (value: string) => {
 export function EndpointDialog({
   open,
   onOpenChange,
+  onCloseAutoFocus,
   provider,
   takenNames,
   onSave,
@@ -153,7 +155,7 @@ export function EndpointDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="provider-dialog" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>
             {provider
@@ -250,7 +252,7 @@ export function EndpointDialog({
               disabled={saving || !draft.name.trim() || !draft.baseUrl.trim()}
             >
               {saving && (
-                <Loader2 size={14} className="animate-spin" aria-hidden />
+                <RefreshCircle size={14} className="animate-spin" aria-hidden />
               )}
               {saving
                 ? t('endpoints:dialog.checking')

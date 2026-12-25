@@ -10,8 +10,8 @@ import {
 /**
  * How a chat attachment is shown in the preview dialog.
  *
- * - `extracted`: office formats the webview cannot render; the dialog shows
- *   the text the document parser pulls out of them.
+ * - `extracted`: Office previews with a previously extracted text fallback.
+ * - `package`: archive listings or EPUB chapters.
  * - `markdown` / `html` / `text`: read from disk and shown as such.
  */
 export type AttachmentPreviewKind =
@@ -22,6 +22,8 @@ export type AttachmentPreviewKind =
   | 'markdown'
   | 'html'
   | 'text'
+  | 'package'
+  | 'mesh'
   | 'extracted'
   | 'unsupported'
 
@@ -61,7 +63,36 @@ export function classifyAttachmentPreview(
   if (mimeType?.startsWith('video/')) return 'video'
 
   const ext = attachmentPreviewExtension(name, fileType)
+  if (
+    /^(makefile|dockerfile|license|readme|gemfile)$/i.test(
+      name.split(/[\\/]/).pop() ?? ''
+    ) &&
+    !ext
+  )
+    return 'text'
   if (!ext) return 'unsupported'
+  if (['zip', 'tar', 'tgz', 'epub'].includes(ext) || /\.tar\.gz$/i.test(name))
+    return 'package'
+  if (['stl', 'obj', 'glb', 'gltf'].includes(ext)) return 'mesh'
+  if (['avif', 'bmp', 'ico'].includes(ext)) return 'image'
+  if (
+    [
+      'gitignore',
+      'dockerignore',
+      'editorconfig',
+      'properties',
+      'json5',
+      'mdx',
+      'bat',
+      'dart',
+      'ex',
+      'hs',
+      'tf',
+      'proto',
+      'prisma',
+    ].includes(ext)
+  )
+    return 'text'
   if (VIDEO_EXTENSIONS.has(ext)) return 'video'
   if (EXTRACTED_TEXT_EXTENSIONS.has(ext)) return 'extracted'
   if (MARKDOWN_EXTENSIONS.has(ext)) return 'markdown'

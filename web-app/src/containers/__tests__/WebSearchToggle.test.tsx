@@ -45,6 +45,7 @@ vi.mock('@/hooks/useThreads', () => ({
 
 import { useTools } from '@/hooks/useTools'
 import WebSearchToggle from '../WebSearchToggle'
+import { ComposerPlusMenu } from '../ComposerPlusMenu'
 import { useMCPServers } from '@/hooks/useMCPServers'
 import { useAppState } from '@/hooks/useAppState'
 import { useToolAvailable } from '@/hooks/useToolAvailable'
@@ -94,6 +95,65 @@ describe('WebSearchToggle', () => {
       defaultDisabledTools: [],
       mutedServers: {},
       defaultMutedServers: [],
+    })
+  })
+
+  describe('composer Add menu', () => {
+    const open = async (searchSupported = true) => {
+      const onAttach = vi.fn()
+      const user = userEvent.setup()
+      render(
+        <ComposerPlusMenu
+          className=""
+          projectId="sample"
+          threadId="route"
+          initialMessage={false}
+          onAttach={onAttach}
+          searchSupported={searchSupported}
+          chipSlot={null}
+          compact={false}
+          disabled={false}
+          ingesting={false}
+        />
+      )
+      await user.click(screen.getByTestId('composer-attach'))
+      const search = await screen.findByRole('menuitemcheckbox', {
+        name: 'chat:composer.webSearch',
+      })
+      return { user, search, onAttach }
+    }
+
+    it('keeps the file picker available without a search provider', async () => {
+      const { search, user, onAttach } = await open()
+      expect(search).toHaveAttribute('aria-disabled', 'true')
+      expect(search).toHaveTextContent('chat:composer.searchNotConfigured')
+      await user.click(screen.getByRole('menuitem', { name: 'chat:composer.file' }))
+      expect(onAttach).toHaveBeenCalledOnce()
+    })
+
+    it('respects the selected model and the secure project policy', async () => {
+      useMCPServers.setState({ mcpServers: { exa: { ...EXA, active: true } } })
+      const { search } = await open(false)
+      expect(search).toHaveAttribute('aria-disabled', 'true')
+      expect(search).toHaveTextContent('chat:composer.searchUnsupported')
+      act(() => useSecureEnvironments.setState({
+        environments: { sample: { network: false, allowedMcpServers: ['exa'], folders: [] } },
+      }))
+      expect(search).toHaveTextContent('common:secureEnvironmentBlock.webSearchOffline')
+      expect(search).toHaveAttribute('aria-checked', 'false')
+      act(() => useSecureEnvironments.setState({ environments: {} }))
+    })
+
+    it('unmutes only the route thread when switching chats', async () => {
+      useMCPServers.setState({ mcpServers: { exa: { ...EXA, active: true } } })
+      const tools = useToolAvailable.getState()
+      tools.setServerMutedForThread('route', 'exa', true)
+      const { search, user } = await open()
+      expect(search).toHaveAttribute('aria-checked', 'false')
+      await user.click(search)
+      await waitFor(() => expect(search).toHaveAttribute('aria-checked', 'true'))
+      expect(tools.getMutedServersForThread('route')).not.toContain('exa')
+      expect(deactivateMCPServer).not.toHaveBeenCalled()
     })
   })
 

@@ -13,7 +13,7 @@
  */
 import { useState, type ReactElement } from 'react'
 
-import { IconCircleCheck, IconCircleX, IconLoader2 } from '@tabler/icons-react'
+import { IconCircleCheck, IconCircleX, IconLoader2 } from '@/components/icons/tabler'
 
 import {
   Tooltip,
@@ -29,7 +29,13 @@ import { prettyModelName } from '@/lib/model-display-name'
 import { cn } from '@/lib/utils'
 import { cancelModelLoad, unloadModelByUser } from '@/utils/switchModel'
 
-export function ActiveModelIndicator({ className }: { className?: string }) {
+export function ActiveModelIndicator({
+  className,
+  dot = false,
+}: {
+  className?: string
+  dot?: boolean
+}) {
   const { t } = useTranslation()
   const status = useInferenceStatus()
   const serviceHub = useServiceHub()
@@ -58,11 +64,7 @@ export function ActiveModelIndicator({ className }: { className?: string }) {
           )}
         >
           {status.phase === 'failed' ? (
-            <IconCircleX
-              size={14}
-              stroke={1.75}
-              className="text-destructive"
-            />
+            <IconCircleX size={14} stroke={1.75} className="text-destructive" />
           ) : (
             <span className="size-2 rounded-full border border-muted-foreground" />
           )}
@@ -124,6 +126,11 @@ export function ActiveModelIndicator({ className }: { className?: string }) {
               'animate-spin text-muted-foreground',
               !busy && 'group-hover/dot:hidden group-focus-visible/dot:hidden'
             )}
+          />
+        ) : dot ? (
+          <span
+            aria-hidden
+            className="size-1.5 rounded-full bg-[#39b600] group-hover/dot:hidden group-focus-visible/dot:hidden dark:bg-green-400"
           />
         ) : (
           <IconCircleCheck

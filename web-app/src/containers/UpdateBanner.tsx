@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { IconRefresh } from '@tabler/icons-react'
+import { IconRefresh } from '@/components/icons/tabler'
 
 import {
   CORNER_ACTION,

@@ -188,7 +188,7 @@ describe('VideoViewer', () => {
     expect(player).toHaveAttribute('controls')
     expect(player).toHaveAttribute('preload', 'metadata')
     expect(screen.getByTestId('video-dimension-badge')).toHaveTextContent('768×512 · 24 fps')
-    expect(screen.getByTestId('video-viewer-frame')).toHaveClass('overflow-hidden', 'rounded-lg')
+    expect(screen.getByTestId('video-viewer-frame')).toHaveClass('overflow-hidden', 'rounded-xl')
   })
 
   it('offers the system player when the webview cannot decode the clip', async () => {

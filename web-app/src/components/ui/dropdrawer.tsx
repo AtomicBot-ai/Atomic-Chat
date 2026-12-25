@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons/lucide";
 import * as React from "react";
 
 import {
@@ -83,12 +83,14 @@ function DropDrawerTrigger({
 }
 
 function DropDrawerContent({
+  callout = false,
   className,
   children,
   ...props
-}:
+}: (
   | React.ComponentProps<typeof DrawerContent>
-  | React.ComponentProps<typeof DropdownMenuContent>) {
+  | React.ComponentProps<typeof DropdownMenuContent>
+) & { callout?: boolean }) {
   const { isMobile } = useDropDrawerContext();
   const [activeSubmenu, setActiveSubmenu] = React.useState<string | null>(null);
   const [submenuTitle, setSubmenuTitle] = React.useState<string | null>(null);
@@ -370,9 +372,9 @@ function DropDrawerContent({
       }}
     >
       <DropdownMenuContent
+        callout={callout}
         data-slot="drop-drawer-content"
         align="end"
-        sideOffset={4}
         className={cn(
           "max-h-(--radix-dropdown-menu-content-available-height) min-w-[220px] overflow-y-auto",
           className,

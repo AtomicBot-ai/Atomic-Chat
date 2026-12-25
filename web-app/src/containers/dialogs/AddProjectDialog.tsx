@@ -25,7 +25,7 @@ import { useAgentMode } from '@/hooks/useAgentMode'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { taskDraftKey } from '@/lib/pi/navigation'
 import { pickTaskWorkspace } from '@/lib/agent-workspace-actions'
-import { ChevronDown, FolderOpen, Plus } from 'lucide-react'
+import { ChevronDown, FolderOpen, Plus } from '@/components/icons/lucide'
 import AddEditAssistant from './AddEditAssistant'
 import { SecureEnvironmentFields } from './SecureEnvironmentFields'
 import {

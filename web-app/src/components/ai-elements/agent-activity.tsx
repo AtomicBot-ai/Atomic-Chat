@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { ChevronDownIcon } from 'lucide-react'
+import { ChevronDownIcon } from '@/components/icons/lucide'
 import {
   Collapsible,
   CollapsibleContent,

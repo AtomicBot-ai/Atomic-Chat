@@ -2,6 +2,7 @@
 """Check a committed Git tree, including new paths. Never import or execute its files."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import PurePosixPath
@@ -13,7 +14,7 @@ import sys
 DOCS = {".md", ".mdx", ".rst", ".adoc", ".txt"}
 SOURCE = set(
     ".ts .mts .cts .tsx .js .mjs .cjs .jsx .rs .py .json .yaml .yml .html .swift "
-    ".go .java .kt .cpp .cc .c .h .sh .toml .lock".split()
+    ".go .java .kt .cpp .cc .c .h .sh .toml .lock .hpp .cxx .m .mm .cs .rb .vue .svelte .pyi".split()
 )
 # Match distinctive parts of the retired implementations, including copied fixtures.
 # Shared API names, model IDs and local model import paths are valid.
@@ -27,9 +28,30 @@ SIGNATURES = {
     "old sampler": rb"constguidance:record<string,unknown>=\{txt_cfg:request[.]cfgscale",
     "scratch LoRA directory": rb"""for\(constflagof\[['"]--lora-model-dir['"],['"]--hires-upscalers-dir""",
 }
-PUBLISHER = re.compile(rb"un[-_ ]?sloth")
-REFERENCE = re.compile(
-    rb"studio[/\\]backend[/\\]core[/\\]inference|sd_cpp_args[.]py|openai_codex_auth[.]py|un[-_ ]?sloth\s+studio"
+# Check source notices, including compound SPDX expressions. A finding needs
+# provenance review. Preserve the notice when reviewing a third-party file.
+REVIEW_LICENSE = re.compile(
+    rb"(?m)^[ \t]*(?:(?://+|/\*+|\*+|#+|<!--)[ \t]*)?"
+    rb"(?:(?:spdx-license-identifier|licen[cs]e)\s*[:=][^\n]*\bagpl\b"
+    rb"|(?:(?:this (?:file|program) is )?licen[cs]ed under (?:the )?)?(?:gnu )?agpl[- ]?3\b"
+    rb"|gnu\s+affero\s+general\s+public\s+license\b)"
+)
+# Fingerprints of retired Atomic implementations. Match a compacted byte
+# window after each anchor, even in a renamed file with a different header.
+# Anchors alone (including API names) are not findings.
+WINDOW = 128
+RETIRED = (
+    (b'buf.startswith(ansi_erase', "03564c53df93ef94543545d9143b400db413e18aae9ab90ebec2745dcc67359b", "record splitter"),
+    (b'constmarkedtail=', "578794a110621e7795303d637f163c26d71317a127183f1fe0dbab5fe499c8bf", "diagnostic selection"),
+    (b'constvalues=(name:string)', "5cbdbd95658e7162ad436fd7313f0d315b7445545960b16f170897d97c775817", "argument summary"),
+    (b'letunreachablerounds=', "7238743ca1efa6813a0897a6919813e6a23f937cc7b86221cb0fc46242381bc8", "tunnel retry loop"),
+    (b"constslug=item['slug']", "992d372625eafa4db4e55c0b2031534f33381ca9a8641f86fa76b13b395fdd96", "catalog mapping"),
+    (b'letcut=31', "32e98b082a50997780d9c8f41b18ea42fe07f3348361559d980444b14c326b6d", "tool call encoding"),
+    (b'letslug=item.get("slug")', "132e25a0fb638e99094f3576e6368d5b068eb3f57c2e8e57a5af119cbb548d58", "Rust catalog mapping"),
+    (b'letdigest=sha256::digest', "5017d2259b74cb534fde2cc98e1b0b37dc05827414277876c08c3552ca03d87e", "Rust tool call encoding"),
+    (b'constinsetx=math.round', "1c210b1a014858696bb4d41d4d7889ad8c01b6216fb2b67f1588df215c9c139b", "outpaint geometry"),
+    (b'context.drawimage(image,0,0,sw', "01a72c5503181ea95c10075ebd95a3881574c342428ac54465b369d4491a10b6", "border extension"),
+    (b'for(const[canvas,color]', "0ef105fa502aacf8940bc02d2e2d009b35aa692c79a5feb47d652b76c3fa0520", "brush rendering"),
 )
 MAX_BYTES = 16 * 1024 * 1024
 
@@ -119,20 +141,43 @@ def check_versions(files, base):
 
 def findings(path, body):
     lower = body.lower()
-    if PurePosixPath(path).suffix.lower() in DOCS:
-        if PUBLISHER.search(lower) or b"studio (pr #9891)" in lower:
-            yield "review documentation reference"
-    if REFERENCE.search(lower):
-        yield "review previous source reference"
+    file = PurePosixPath(path)
+    if (
+        file.suffix.lower() in SOURCE
+        and (b"agpl" in lower or b"affero" in lower)
+        and REVIEW_LICENSE.search(lower)
+    ):
+        yield "review AGPL source and distribution terms"
     if re.search(rb"(?m)^<{7} ", body) and re.search(rb"(?m)^>{7} ", body):
         yield "unresolved conflict"
     compact = b"".join(lower.split())
+    for anchor, digest, label in RETIRED:
+        offset = compact.find(anchor)
+        while offset >= 0:
+            if hashlib.sha256(compact[offset : offset + WINDOW]).hexdigest() == digest:
+                yield "retired " + label
+                break
+            offset = compact.find(anchor, offset + 1)
     for rule, pattern in SIGNATURES.items():
         if re.search(pattern, compact):
             yield rule
 
 
-def check(tree, base):
+def package_license(body):
+    package = json.loads(body)
+    return package.get("license") if isinstance(package, dict) else None
+
+
+def new_agpl_package(body, previous):
+    license_id = package_license(body)
+    return (
+        isinstance(license_id, str)
+        and re.search(r"\bAGPL\b", license_id, re.IGNORECASE) is not None
+        and (previous is None or package_license(previous) != license_id)
+    )
+
+
+def check(tree, base, base_tree=None):
     errors = []
     files = {}
     records = subprocess.check_output(git("ls-tree", "-r", "-z", tree))
@@ -145,9 +190,7 @@ def check(tree, base):
             meta, name = record.split(b"\t", 1)
             mode, kind, oid = meta.split()
             path = os.fsdecode(name)
-            if name.lower().startswith(b"docs/") and PUBLISHER.search(name.lower()):
-                errors.append((path, "review documentation path"))
-            if path.endswith("tauri-plugin-atomic-diffusion/src/args.rs"):
+            if "tauri-plugin-atomic-diffusion" in PurePosixPath(path).parts and path.endswith(".rs"):
                 errors.append((path, "retired diffusion plugin"))
             if kind != b"blob" or mode == b"120000":
                 continue
@@ -165,6 +208,14 @@ def check(tree, base):
             body = reader.stdout.read(size)
             if len(body) != size or reader.stdout.read(1) != b"\n":
                 raise ValueError("truncated Git blob")
+            # Compare package declarations with the trusted base. An existing
+            # extension may have different terms from the repository root.
+            if base_tree and PurePosixPath(path).name == "package.json" and new_agpl_package(body, None):
+                old = subprocess.run(
+                    git("cat-file", "blob", f"{base_tree}:{path}"), capture_output=True
+                )
+                if old.returncode or new_agpl_package(body, old.stdout):
+                    errors.append((path, "review new AGPL package declaration"))
             if path in REQUIRED:
                 files[path] = body
             errors.extend((path, reason) for reason in findings(path, body))
@@ -185,12 +236,13 @@ def main():
     args = parser.parse_args()
     try:
         tree = resolve(args.revision)
+        base = None
         baseline = {}
         if args.base:
             base = resolve(args.base)
             for path in BASELINE:
                 baseline[path] = subprocess.check_output(git("cat-file", "blob", f"{base}:{path}"))
-        errors = check(tree, baseline)
+        errors = check(tree, baseline, base)
     except (
         OSError,
         ValueError,

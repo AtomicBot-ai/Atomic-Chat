@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { IconLoader2, IconPhoto } from '@tabler/icons-react'
+import { IconLoader2, IconPhoto } from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import {

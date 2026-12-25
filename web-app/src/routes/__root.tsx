@@ -1,3 +1,4 @@
+import { DesktopWindowSession } from '@/containers/DesktopWindowSession'
 import { createRootRoute, Outlet, useRouterState } from '@tanstack/react-router'
 // import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 
@@ -39,6 +40,7 @@ import ToolApproval from '@/containers/dialogs/ToolApproval'
 import AgentSwitchDialog from '@/containers/dialogs/AgentSwitchDialog'
 import VoiceSetupDialog from '@/containers/dialogs/VoiceSetupDialog'
 import ImageSetupDialog from '@/containers/dialogs/ImageSetupDialog'
+import { LeaveGenerationDialog } from '@/containers/dialogs/LeaveGenerationDialog'
 import { ImageGenerationProvider } from '@/providers/ImageGenerationProvider'
 import { VideoGenerationProvider } from '@/providers/VideoGenerationProvider'
 import { TranslationProvider } from '@/i18n/TranslationContext'
@@ -52,6 +54,7 @@ import { GlobalEventHandler } from '@/providers/GlobalEventHandler'
 import { StartupBackendCoordinator } from '@/providers/StartupBackendCoordinator'
 import { ServiceHubProvider } from '@/providers/ServiceHubProvider'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { SettingsProvider, SettingsWorkspace } from '@/containers/SettingsWorkspace'
 import { LeftSidebar } from '@/components/left-sidebar'
 import {
   MIN_PAGE_WIDTH,
@@ -117,6 +120,7 @@ const AppLayout = () => {
         // The navigation shell: a title bar row on top, the icon rail on the
         // left. The sidebar panel and every page offset themselves by these.
         className="app-shell"
+        data-onboarding={onOnboarding}
         style={
           {
             '--navigation-rail-width': `${NAVIGATION_RAIL_WIDTH}px`,
@@ -132,6 +136,7 @@ const AppLayout = () => {
         insetOffset={NAVIGATION_RAIL_WIDTH}
         minInsetWidth={MIN_PAGE_WIDTH}
       >
+        {IS_TAURI && (IS_MACOS || IS_WINDOWS || IS_LINUX) && <DesktopWindowSession />}
         <AnalyticProvider />
         {!onOnboarding && <KeyboardShortcutsProvider />}
         <DialogAppUpdater />
@@ -153,12 +158,16 @@ const AppLayout = () => {
           <>
             <SuboptimalBackendDialog />
             <WhatsNewDialog />
-            <LeftSidebar />
-            <SidebarInset>
-              <div className="bg-neutral-50 dark:bg-background size-full">
-                <Outlet />
-              </div>
-            </SidebarInset>
+            <SettingsProvider>
+              <LeftSidebar />
+              <SidebarInset>
+                <div className="bg-neutral-50 dark:bg-background size-full">
+                  <SettingsWorkspace>
+                    <Outlet />
+                  </SettingsWorkspace>
+                </div>
+              </SidebarInset>
+            </SettingsProvider>
           </>
         )}
 
@@ -191,34 +200,25 @@ const AppLayout = () => {
         {/* The video job store, bound once for the same reason; it reads the
             engine and the resident model through the image store. */}
         <VideoGenerationProvider />
+        <LeaveGenerationDialog />
       </SidebarProvider>
     </div>
   )
 }
 
-const LogsLayout = () => {
-  return (
-    <Fragment>
-      <main className="relative h-svh text-sm antialiased select-text bg-app">
-        <div className="flex h-full">
-          {/* Main content panel */}
-          <div className="h-full flex w-full">
-            <div className="bg-background text-foreground border w-full overflow-hidden">
-              <Outlet />
-            </div>
-          </div>
-        </div>
-      </main>
-    </Fragment>
-  )
-}
+const LogsLayout = () => (
+  <main className="h-svh overflow-hidden bg-background text-foreground text-sm antialiased">
+    <Outlet />
+  </main>
+)
 
 function RootLayout() {
   const getInitialLayoutType = () => {
     const pathname = window.location.pathname
     return (
       pathname === route.localApiServerlogs ||
-      pathname === route.systemMonitor ||
+      (pathname === route.systemMonitor &&
+        new URLSearchParams(window.location.search).get('window') === 'standalone') ||
       pathname === route.appLogs
     )
   }

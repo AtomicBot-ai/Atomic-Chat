@@ -7,10 +7,12 @@ import {
 } from '@/hooks/useGeneralSetting'
 import { useReasoningEffort } from '@/hooks/useReasoningEffort'
 import { useTranslation } from '@/i18n/react-i18next-compat'
+import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 
 type ReasoningEffortPanelProps = {
   className?: string
+  showToggle?: boolean
 }
 
 /**
@@ -20,6 +22,7 @@ type ReasoningEffortPanelProps = {
  * nearest level.
  */
 const SUBSTEPS = 100
+const THUMB_SIZE = 24
 
 /**
  * Settle used everywhere the control moves on its own: quick off the mark,
@@ -37,12 +40,12 @@ const clampIndex = (value: number, last: number) =>
  * which is also what clears a drag the closing panel cut short.
  *
  * The first stop is "Off": it switches the thinking phase off, and any stop
- * past it switches it back on at that level — the only on/off control the
- * composer has. Renders nothing while no model is selected, or for a model
- * with no thinking phase.
+ * past it switches it back on at that level. The optional switch restores
+ * the last effort without requiring another slider adjustment.
  */
 const ReasoningEffortPanel = memo(function ReasoningEffortPanel({
   className,
+  showToggle = false,
 }: ReasoningEffortPanelProps) {
   const { t } = useTranslation()
   const setReasoningBudget = useGeneralSetting(
@@ -54,6 +57,9 @@ const ReasoningEffortPanel = memo(function ReasoningEffortPanel({
   const {
     enabled,
     canDisable,
+    canToggle,
+    setReasoningEnabled,
+    shownLevel,
     preferenceDisabled,
     hasModel,
     levels: modelLevels,
@@ -97,6 +103,14 @@ const ReasoningEffortPanel = memo(function ReasoningEffortPanel({
   const isMax = displayLevel === 'max'
   const sliderPosition = dragging ? position : levelIndex * SUBSTEPS
 
+  const progress = lastIndex > 0 ? sliderPosition / (lastIndex * SUBSTEPS) : 0
+  // Radix moves the 24px thumb across the remaining track. End the fill at
+  // its outer edge so the inset white face has 2px of colour on every side.
+  const fillEnd = `calc(${progress * 100}% + ${THUMB_SIZE * (1 - progress)}px)`
+  // Follow the pointer continuously across the final interval, even on models
+  // whose highest supported level is named something other than Max.
+  const spectrum = Math.max(0, sliderPosition / SUBSTEPS - (lastIndex - 1))
+
   // Radix only learns the thumb's width after its first paint, and then nudges
   // `left` by half of it. With the glide already live that correction plays as
   // a slide of up to half a thumb every time the panel opens, so it waits for
@@ -139,13 +153,7 @@ const ReasoningEffortPanel = memo(function ReasoningEffortPanel({
       if (next === level && !preferenceDisabled) return
       setReasoningBudget(next)
     },
-    [
-      levels,
-      level,
-      preferenceDisabled,
-      setDisableReasoning,
-      setReasoningBudget,
-    ]
+    [levels, level, preferenceDisabled, setDisableReasoning, setReasoningBudget]
   )
 
   /** Commit the exact value Radix reports at the end of a pointer pass. */
@@ -205,7 +213,7 @@ const ReasoningEffortPanel = memo(function ReasoningEffortPanel({
 
   return (
     <div className={className} data-test-id="reasoning-effort-panel">
-      <div className="flex items-center gap-1.5 text-xs">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <span className="text-muted-foreground">
           {t('common:reasoningEffort.title')}
         </span>
@@ -231,6 +239,15 @@ const ReasoningEffortPanel = memo(function ReasoningEffortPanel({
             </span>
           ))}
         </span>
+        {showToggle && canToggle && (
+          <Switch
+            className="ms-auto focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={t('common:reasoning')}
+            title={t('common:reasoning')}
+            checked={Boolean(shownLevel)}
+            onCheckedChange={setReasoningEnabled}
+          />
+        )}
       </div>
       {levels.length > 1 && (
         <>
@@ -261,24 +278,25 @@ const ReasoningEffortPanel = memo(function ReasoningEffortPanel({
             }}
             onValueCommit={([next]) => commitPosition(next)}
           >
-            <SliderPrimitive.Track className="bg-muted relative h-6 w-full grow rounded-full">
-              <SliderPrimitive.Range
-                className={cn(
-                  'bg-muted-foreground/20 absolute h-full rounded-full',
-                  // Radix sizes the fill with `left`/`right`, not width.
-                  gliding &&
-                    `transition-[left,right] ${GLIDE} motion-reduce:transition-none`
-                )}
-              />
-              {/* Blue belongs to the top tier alone, and fades in over the
-                  grey fill rather than snapping on. */}
-              <div
+            <SliderPrimitive.Track className="reasoning-effort-track bg-muted relative h-6 w-full grow rounded-full">
+              <span
                 aria-hidden
+                data-effort-fill
                 className={cn(
-                  'pointer-events-none absolute inset-0 rounded-full bg-linear-to-r from-blue-500/10 via-blue-500/55 to-blue-500 transition-opacity duration-300 ease-out motion-reduce:transition-none',
-                  isMax ? 'opacity-100' : 'opacity-0'
+                  'reasoning-effort-fill pointer-events-none absolute inset-y-0 start-0 rounded-full bg-blue-500',
+                  gliding && `transition-[inline-size] ${GLIDE} motion-reduce:transition-none`
                 )}
-              />
+                style={{ inlineSize: fillEnd }}
+              >
+                <span
+                  data-effort-spectrum
+                  className={cn(
+                    'absolute inset-0 rounded-full',
+                    gliding && `transition-opacity ${GLIDE} motion-reduce:transition-none`
+                  )}
+                  style={{ backgroundImage: 'var(--effort-spectrum)', opacity: spectrum }}
+                />
+              </span>
               {/* Stops line up with where the thumb can actually sit:
                   inset by half the thumb (12px) minus half a dot (2px). */}
               <div className="pointer-events-none absolute inset-0 flex items-center justify-between px-[10px]">
@@ -296,12 +314,14 @@ const ReasoningEffortPanel = memo(function ReasoningEffortPanel({
               </div>
             </SliderPrimitive.Track>
             <SliderPrimitive.Thumb
+              data-slot="slider-thumb"
               aria-label={t('common:reasoningEffort.title')}
               aria-valuemin={0}
               aria-valuenow={previewIndex}
               aria-valuemax={lastIndex}
               aria-valuetext={levelLabel}
-              className="bg-background ring-ring/50 block h-5 w-6 rounded-lg shadow-md outline-hidden transition-shadow duration-200 ease-out hover:shadow-lg focus-visible:ring-4"
+              className="relative block cursor-grab rounded-full ring-ring/50 outline-hidden before:absolute before:inset-0.5 before:rounded-full before:bg-white before:shadow-[0_1px_3px_rgb(0_0_0/24%)] active:cursor-grabbing focus-visible:ring-4"
+              style={{ inlineSize: THUMB_SIZE, blockSize: THUMB_SIZE }}
             />
           </SliderPrimitive.Root>
         </>

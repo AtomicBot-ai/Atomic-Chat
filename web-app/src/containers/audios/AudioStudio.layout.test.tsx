@@ -119,19 +119,33 @@ describe('Audios studio geometry', () => {
     }
   )
 
-  it('leaves the selected tile’s ring room under the top of the gallery’s scroll box', async () => {
+  it('keeps the player and gallery reachable after the form on a narrow window', async () => {
+    await page.viewport(360, 720)
+    setFontSize(XL_FONT_SIZE)
+    await seedStudio()
+    await act(async () => settle())
+    const root = screen.getByTestId('audio-generation-page')
+    const form = screen.getByTestId('audio-form-scroller')
+    const player = screen.getByTestId('audio-viewer-section')
+    expectNoHorizontalOverflow(root)
+    expect(player.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      form.getBoundingClientRect().bottom - 1
+    )
+    expect(root.scrollHeight).toBeGreaterThan(root.clientHeight)
+    expect(player.getBoundingClientRect().height).toBeGreaterThan(200)
+    expect(screen.getByTestId('audio-gallery-grid').clientHeight).toBeGreaterThan(0)
+  })
+
+  it('highlights the selected audio tile without an outline', async () => {
     setFontSize(DEFAULT_FONT_SIZE)
     setTheme('dark')
     await seedStudio()
     await settle()
 
     const grid = screen.getByTestId('audio-gallery-grid')
-    const scroller = grid.parentElement!
-    const tile = within(grid).getAllByRole('button', { pressed: true })[0]
-    const ring = 2 // ring-2: drawn outside the tile, where the scroll box clips it
-    expect(
-      tile.getBoundingClientRect().top - scroller.getBoundingClientRect().top
-    ).toBeGreaterThanOrEqual(ring)
+    const tile = within(grid).getByRole('button', { pressed: true })
+    expect(getComputedStyle(tile).borderTopWidth).toBe('0px')
+    expect(getComputedStyle(tile).boxShadow).toBe('none')
   })
 
   it('shows a job’s phase in the pane without moving the gallery off the page', async () => {

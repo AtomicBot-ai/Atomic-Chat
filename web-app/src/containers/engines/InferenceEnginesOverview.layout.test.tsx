@@ -1,13 +1,20 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { page } from '@vitest/browser/context'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { useModelProvider } from '@/hooks/useModelProvider'
 import i18n from '@/i18n/setup'
-import type { EngineVersions } from '@/services/engines/types'
+import type { EngineId, EngineVersions } from '@/services/engines/types'
 import { useEngineVersionsStore } from '@/stores/engine-versions-store'
 import { useImageGenerationStore } from '@/stores/image-generation-store'
 import {
+  DEFAULT_FONT_SIZE,
   XL_FONT_SIZE,
   expectFits,
   expectNoHorizontalOverflow,
@@ -39,6 +46,18 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
+// The registry normally refreshes on import. The fixtures below own the list.
+vi.mock('@/services/provider-registry', () => ({
+  getCachedManifest: () => null,
+  getProvidersOrFallback: async () => ({
+    providers: [],
+    source: 'baseline',
+    fetchedAt: null,
+    manifestUpdatedAt: null,
+    error: null,
+  }),
+}))
+
 vi.mock('@/hooks/useServiceHub', () => ({
   useServiceHub: () => ({
     providers: () => ({ getProviders: async () => [] }),
@@ -59,12 +78,17 @@ vi.mock('@/containers/VoiceSettingsPanel', () => ({
     <div data-testid="voice-settings-panel" className="h-40 w-full" />
   ),
 }))
-// So does an engine's settings form, which is its page's.
-vi.mock('@/containers/engines/EngineDetail', () => ({
-  EngineDetail: () => (
-    <div data-testid="engine-settings" className="h-60 w-full" />
-  ),
-}))
+// Keep the real build picker inside the expanded row without starting an engine.
+vi.mock('@/containers/engines/EngineDetail', async () => {
+  const { InstalledEngineBuilds } = await import('./InstalledEngineBuilds')
+  return {
+    EngineDetail: ({ providerName }: { providerName: EngineId }) => (
+      <div data-testid="engine-settings" className="w-full">
+        <InstalledEngineBuilds engine={providerName} />
+      </div>
+    ),
+  }
+})
 
 vi.mock('@/lib/platform/const', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/platform/const')>()
@@ -122,7 +146,29 @@ function seed() {
   })
   useEngineVersionsStore.setState({
     engines: {
-      'llamacpp-upstream': versions('llamacpp-upstream', 'b10840', true),
+      'llamacpp-upstream': {
+        ...versions('llamacpp-upstream', 'b10840', true),
+        active_choice: 'client',
+        builds: [
+          {
+            version: 'b10840',
+            variant: 'macos-arm64',
+            origin: 'bundled',
+            active: true,
+            in_use: true,
+            removable: false,
+            not_removable_reason: 'active',
+          },
+          {
+            version: 'b10839',
+            variant: 'macos-arm64',
+            origin: 'downloaded',
+            active: false,
+            in_use: false,
+            removable: true,
+          },
+        ],
+      },
       // Builds on disk, none of them active: the longest status a row says.
       'llamacpp': {
         ...versions('llamacpp', 'b9999-9.9.9', false),
@@ -144,7 +190,7 @@ async function renderPage(width: number, fontSize: string, language: string) {
   seed()
   // The page column beside the 60 px rail and the 256 px sidebar.
   const { container } = render(
-    <div className="flex w-full">
+    <div className="app-shell flex w-full [--window-titlebar-height:42px]">
       <aside className="w-[316px] shrink-0">Sidebar</aside>
       <main data-testid="column" className="min-w-0 flex-1">
         {withTranslations(<InferenceEnginesOverview />)}
@@ -163,7 +209,10 @@ describe.each(['en', 'ru'])(
   (language) => {
     it.each(
       [1024, 1280].flatMap((width) =>
-        ['16px', XL_FONT_SIZE].map((fontSize) => ({ width, fontSize }))
+        [DEFAULT_FONT_SIZE, '16px', XL_FONT_SIZE].map((fontSize) => ({
+          width,
+          fontSize,
+        }))
       )
     )(
       'keeps every row on one line inside its card at $width px / $fontSize',
@@ -185,6 +234,7 @@ describe.each(['en', 'ru'])(
           name: i18n.t('providers:overview.checkForUpdates'),
         })
         expectOneLine(check.querySelector('span')!)
+        expect(check.getBoundingClientRect().height).toBeCloseTo(32, 0)
         expect(check.getBoundingClientRect().top).toBeLessThan(
           title.getBoundingClientRect().bottom
         )
@@ -196,7 +246,7 @@ describe.each(['en', 'ru'])(
           name: i18n.t('providers:overview.unavailable'),
         })
         expectOneLine(toggle.querySelector('span')!)
-        expectFits(toggle.querySelector('svg.lucide-chevron-down')!, toggle)
+        expectFits(toggle.querySelector('svg:last-child')!, toggle)
         expect(within(unavailable).queryByRole('list')).toBeNull()
         toggle.scrollIntoView({ block: 'end' })
         fireEvent.click(toggle)
@@ -241,7 +291,10 @@ describe.each(['en', 'ru'])(
             expectOneLine(update.querySelector('span')!)
             expectFits(update, row)
           }
-          expectFits(row.querySelector('svg.lucide-chevron-down')!, row)
+          expectFits(
+            row.querySelector('button[aria-expanded][aria-label] svg')!,
+            row
+          )
         }
 
         // The header of every card stays one row: name, status, Update and
@@ -271,6 +324,25 @@ describe.each(['light', 'dark'] as const)('%s theme', (theme) => {
 
       const panel = screen.getByTestId(panelId)
       expectFits(panel, row)
+      if (panelId === 'engine-settings') {
+        const builds = within(panel).getByRole('list')
+        expectFits(builds, panel)
+        const [active, other] = within(builds).getAllByRole('listitem')
+        expect(getComputedStyle(active).backgroundColor).not.toBe(
+          getComputedStyle(other).backgroundColor
+        )
+        expectFits(within(active).getByText('active'), active)
+        expectFits(
+          within(other).getByRole('button', { name: 'Make active' }),
+          other
+        )
+        for (const build of [active, other]) {
+          expectFits(
+            within(build).getByRole('button', { name: 'Remove' }),
+            build
+          )
+        }
+      }
       const header = row.firstElementChild!.getBoundingClientRect()
       expect(panel.getBoundingClientRect().top).toBeGreaterThanOrEqual(
         header.bottom

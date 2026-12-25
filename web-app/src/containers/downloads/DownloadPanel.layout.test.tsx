@@ -77,6 +77,14 @@ describe.each(['light', 'dark'] as const)(
           '7.81 / 18.60 GB'
         )
         expect(within(rows[1]).getByText('100%')).toBeVisible()
+        const bar = within(rows[0]).getByRole('progressbar')
+        const track = bar.getBoundingClientRect()
+        const fill = bar.querySelector('[data-slot="progress-indicator"]')!
+        expect(track.height).toBe(3)
+        expect(getComputedStyle(bar).overflowX).toBe('hidden')
+        expect(
+          (fill.getBoundingClientRect().right - track.left) / track.width
+        ).toBeCloseTo(0.42)
         expectSameHeight(rows)
         // Pause and Resume hold the same slot: the cancel column lines up.
         expectSameWidth(

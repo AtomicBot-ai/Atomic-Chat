@@ -46,10 +46,11 @@ import {
   settle,
   withTranslations,
 } from '@/test/layout'
+import { AccountSettingsFixture } from '@/test/AccountSettingsFixture'
 import { RemoteModelsPage } from './RemoteModelsPage'
 
-// The account section: the rail, then its sidebar, then the page.
-const RAIL = 60
+// Reserve the desktop rail and the open Settings sidebar.
+const RAIL = 52
 const SIDEBAR = 240
 
 const LONG_DEVICE =
@@ -162,6 +163,27 @@ afterEach(async () => {
   await i18n.changeLanguage('en')
 })
 
+it('keeps pairing codes and device actions readable at 320px', async () => {
+  await page.viewport(320, 800)
+  setTheme('dark')
+  setFontSize(XL_FONT_SIZE)
+  seed()
+  render(
+    withTranslations(
+      <AccountSettingsFixture title="Remote models">
+        <RemoteModelsPage />
+      </AccountSettingsFixture>
+    )
+  )
+  await screen.findByTestId('remote-request')
+  await screen.findAllByTestId('remote-host')
+  await settle()
+  expectNoHorizontalOverflow(
+    screen.getByRole('region', { name: 'Remote models' })
+  )
+  expect(screen.getByTestId('remote-request').textContent).toContain('936468')
+})
+
 for (const language of ['en', 'ru']) {
   for (const width of [1024, 1280]) {
     for (const font of [DEFAULT_FONT_SIZE, XL_FONT_SIZE]) {
@@ -175,13 +197,14 @@ for (const language of ['en', 'ru']) {
             seed()
             render(
               withTranslations(
-                <main
-                  style={{ width: width - RAIL - SIDEBAR }}
-                  className="flex flex-col gap-3 p-4"
+                <div
+                  style={{ width: width - RAIL - SIDEBAR, height: 850 }}
                   data-testid="page"
                 >
-                  <RemoteModelsPage />
-                </main>
+                  <AccountSettingsFixture title="Remote models">
+                    <RemoteModelsPage />
+                  </AccountSettingsFixture>
+                </div>
               )
             )
             const hosts = await screen.findAllByTestId('remote-host')

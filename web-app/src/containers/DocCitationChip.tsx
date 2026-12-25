@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ExtensionTypeEnum, type VectorDBExtension } from '@janhq/core'
-import { IconFileText } from '@tabler/icons-react'
+import { IconFileText } from '@/components/icons/tabler'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {

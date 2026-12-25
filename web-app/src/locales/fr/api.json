@@ -29,12 +29,14 @@
     "ctx": "{{count}} ctx"
   },
   "status": {
+    "running": "En marche",
     "ready": "Prêt",
     "noModel": "Aucun modèle chargé",
     "stopped": "Arrêté",
     "starting": "Démarrage…"
   },
   "stats": {
+    "summary": "Statistiques des requêtes",
     "inFlight": "En cours",
     "requests": "Requêtes",
     "completed": "Terminées",
@@ -54,6 +56,10 @@
     "historyCompactedDetail_other": "{{count}} messages · {{before}} → {{after}} tokens"
   },
   "log": {
+    "clearTitle": "Effacer le journal des requêtes ?",
+    "clearDescription": "Les requêtes actuelles seront supprimées. Les nouvelles requêtes continueront à apparaître dans le journal.",
+    "clearFailed": "Impossible d’effacer le journal. Réessayez.",
+    "clearing": "Suppression…",
     "searchPlaceholder": "Rechercher des requêtes",
     "searchHint": "Trouve une requête par son modèle, son point de terminaison, son aperçu ou son erreur",
     "empty": "Aucun trafic API pour l'instant. Dirigez un client vers l'URL de base pour voir les requêtes ici.",
@@ -75,6 +81,7 @@
     }
   },
   "detail": {
+    "close": "Fermer les détails de la requête",
     "selectPrompt": "Sélectionnez une requête pour examiner son prompt, sa réponse, ses jetons et ses erreurs.",
     "gone": "Cette requête ne figure plus dans le journal.",
     "started": "Début",
@@ -118,7 +125,7 @@
     "language": "Langage de l'exemple",
     "copyExample": "Copier l'exemple",
     "sendTest": "Envoyer une requête de test",
-    "startToTest": "Démarrez le serveur dans la barre latérale pour tester ce flux.",
+    "startToTest": "Démarrez le serveur pour envoyer une requête de test.",
     "testOk": "Réponse reçue · 200 OK · {{ms}} ms · {{model}} a répondu",
     "testNeedsModel": "Aucun modèle n'est encore chargé. Chargez-en un pour envoyer cette requête.",
     "testNoModel": "Le serveur n'a aucun modèle chargé pour répondre. Chargez un modèle, puis renvoyez le test.",
@@ -164,6 +171,11 @@
     "helperFailed": "Impossible de démarrer le modèle"
   },
   "overview": {
+    "localServer": "Serveur d’API local",
+    "recentWindow": "5 dernières minutes",
+    "trafficHistogram": "Requêtes par intervalle de 15 secondes sur les cinq dernières minutes",
+    "trafficStart": "Il y a 5 min",
+    "trafficNow": "Maintenant",
     "readyTitle": "Votre serveur est prêt pour vos outils",
     "stoppedTitle": "Connectez vos outils à des modèles locaux",
     "stoppedHint": "Démarrez le serveur dans la barre latérale, puis dirigez vos outils vers son adresse.",
@@ -177,6 +189,7 @@
     "guideMe": "Me guider"
   },
   "agents": {
+    "configuredTools": "Outils configurés",
     "title": "Agents et outils",
     "subtitle": "Gardez votre workflow. Passez à un modèle local.",
     "search": "Rechercher des agents",

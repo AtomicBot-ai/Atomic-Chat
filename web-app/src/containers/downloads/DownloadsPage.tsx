@@ -10,19 +10,19 @@ import {
   Image,
   Mic,
   PieChart,
-  Play,
-  Pause,
   Puzzle,
   Search,
   Trash2,
-  X,
   Zap,
-} from 'lucide-react'
+} from '@/components/icons/downloads'
 import { toast } from 'sonner'
 import { useNavigate } from '@tanstack/react-router'
 import { route } from '@/constants/routes'
 import { splashJobIdFromTask } from '@/services/splash/install'
-import { isSplashTransferStage } from '@/lib/downloadControls'
+import { DownloadActions } from './DownloadActions'
+import { DownloadProgressRow } from './DownloadProgressRow'
+import { useDownloadResultRows } from './useDownloadResultRows'
+import { downloadActions } from '@/lib/downloadControls'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -47,7 +47,7 @@ import { useSplashSourceRemoval } from '@/hooks/useSplashSourceRemoval'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { copyToClipboard } from '@/lib/clipboard'
-import { downloadStatusLabel, formatProgressPair } from '@/lib/downloadFormat'
+import { downloadStatusLabel, formatDownloadStatusLine } from '@/lib/downloadFormat'
 import {
   INVENTORY_CATEGORIES,
   type InventoryCategory,
@@ -134,6 +134,7 @@ export function DownloadsPage() {
   const navigate = useNavigate()
   const { items, loading, totalBytes, remove, cancel, pause, resume } =
     useInstalledInventory()
+  const { rows, agentAction, error, busy } = useDownloadResultRows()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('all')
   const [confirming, setConfirming] = useState<InventoryItem | null>(null)
@@ -206,6 +207,10 @@ export function DownloadsPage() {
     )
   }, [items, query, category, detailLine])
 
+  const failures = rows.filter((row) => row.failure &&
+    (category === 'all' || category === (row.kind === 'engine' ? 'engine' : 'local')) &&
+    (row.name ?? row.id).toLowerCase().includes(query.trim().toLowerCase()))
+
   const describeRefusal = (refusal: unknown): string => {
     const { code, message } = (refusal ?? {}) as Refusal
     const text =
@@ -273,13 +278,9 @@ export function DownloadsPage() {
     isManagedProvider(confirming.removal.provider)
 
   return (
-    <div className="flex h-svh w-full min-w-0 flex-col">
+    <div className="management-page flex h-svh w-full min-w-0 flex-col [--control-height:2rem]">
       <HeaderPage>
-        <div className="flex items-center justify-between">
-          <h1 className="font-studio text-lg font-semibold">
-            {t('downloads:title')}
-          </h1>
-        </div>
+        <h1 className="management-title">{t('downloads:title')}</h1>
       </HeaderPage>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
         <div
@@ -287,13 +288,10 @@ export function DownloadsPage() {
           data-testid="downloads-summary"
         >
           {tiles.map(({ icon: Icon, value, label, hint, pending }) => (
-            <div
-              key={label}
-              className="min-w-0 rounded-xl border border-border bg-card p-4"
-            >
+            <div key={label} className="management-panel min-w-0 p-4">
               <Icon size={17} className="mb-3 text-muted-foreground" />
               <div
-                className="font-studio truncate text-xl font-semibold tabular-nums"
+                className="truncate text-xl font-semibold tracking-tight tabular-nums"
                 aria-label={label}
                 aria-busy={pending || undefined}
               >
@@ -327,7 +325,7 @@ export function DownloadsPage() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t('downloads:search')}
-              className="pl-9"
+              className="management-field rounded-full pl-9"
             />
           </div>
           <select
@@ -336,7 +334,7 @@ export function DownloadsPage() {
             onChange={(event) =>
               setCategory(event.target.value as CategoryFilter)
             }
-            className="h-9 max-w-[45%] shrink-0 rounded-md border border-input bg-background px-3 text-sm"
+            className="management-field h-8 max-w-[45%] shrink-0 rounded-full px-3 text-sm"
           >
             {(['all', ...INVENTORY_CATEGORIES] as const).map((value) => (
               <option key={value} value={value}>
@@ -345,12 +343,18 @@ export function DownloadsPage() {
             ))}
           </select>
         </div>
-        <div className="overflow-hidden rounded-xl border border-border">
+        {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
+        {failures.length > 0 && (
+          <ul className="dl-panel mb-3 overflow-hidden rounded-xl">
+            {failures.map((row) => <DownloadProgressRow key={row.id} {...row} />)}
+          </ul>
+        )}
+        <div className="management-panel overflow-hidden">
           <table
             className="w-full table-fixed text-left text-sm"
             aria-busy={loading || undefined}
           >
-            <thead className="bg-secondary/30 text-xs text-muted-foreground">
+            <thead className="bg-foreground/[.035] text-xs text-muted-foreground">
               <tr>
                 <th className="p-3 font-medium">
                   {t('downloads:column.download')}
@@ -358,7 +362,7 @@ export function DownloadsPage() {
                 <th className="w-[11em] p-3 font-medium">
                   {t('downloads:column.storage')}
                 </th>
-                <th className="w-[3.75rem] p-3">
+                <th className="w-[calc(2*var(--control-height)+1rem)] py-3 pr-3">
                   <span className="sr-only">
                     {t('downloads:column.actions')}
                   </span>
@@ -370,16 +374,18 @@ export function DownloadsPage() {
                 const Icon = KIND_ICONS[item.kind]
                 const detail = detailLine(item)
                 const splashJob = item.download && splashJobIdFromTask(item.download.id)
-                const stage = item.download?.stage?.kind
+                const actions = item.download && downloadActions(item.download.id, item.download.stage?.kind)
+                const onUse = item.kind === 'model' && item.removal?.type === 'model'
+                  ? agentAction(item.removal.modelId, item.removal.provider) : undefined
                 return (
                   <tr
                     key={item.key}
                     data-testid="downloads-row"
-                    className="group border-t border-border hover:bg-secondary/20"
+                    className="group even:bg-foreground/[.02] hover:bg-foreground/[.04]"
                   >
                     <td className="p-3">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-foreground/[.055]">
                           <Icon size={17} />
                         </div>
                         <div className="min-w-0">
@@ -397,6 +403,11 @@ export function DownloadsPage() {
                               </div>
                             )}
                             {item.modelId && <ModelIdCopy id={item.modelId} />}
+                            {onUse && (
+                              <Button size="sm" variant="ghost" disabled={busy} onClick={onUse}>
+                                {t('hub:agent.use')}
+                              </Button>
+                            )}
                           </div>
                           {detail && (
                             <div
@@ -417,10 +428,9 @@ export function DownloadsPage() {
                           </div>
                           {item.download.total > 0 && (
                             <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                              {formatProgressPair(
-                                item.download.current,
-                                item.download.total
-                              )}
+                              {formatDownloadStatusLine(t, { ...item.download, paused: false, stage: undefined,
+                                bytesPerSecond: item.download.paused || item.download.stage ? undefined : item.download.bytesPerSecond
+                              }, { runningWord: false })}
                             </div>
                           )}
                         </div>
@@ -436,38 +446,15 @@ export function DownloadsPage() {
                         </span>
                       )}
                     </td>
-                    <td className="p-3 text-right whitespace-nowrap">
-                      {/* A paused download, also one a quit cut off and the
-                          relaunch brought back, picks up from its bytes. */}
-                      {item.download?.paused && (
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={t('common:resumeDownload')}
-                          title={t('common:resumeDownload')}
-                          onClick={() => resume(item)}
-                          className="text-muted-foreground"
-                        >
-                          <Play size={15} />
-                        </Button>
-                      )}
-                      {splashJob && !item.download?.paused && isSplashTransferStage(stage) && (
-                        <Button variant="ghost" size="icon-sm"
-                          aria-label={t('common:pauseDownload')} onClick={() => pause(item)}>
-                          <Pause size={15} />
-                        </Button>
-                      )}
-                      {item.download ? (
-                        (!splashJob || stage !== 'splash-publishing') && <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={t('common:cancelDownload')}
-                          title={t('common:cancelDownload')}
-                          onClick={() => cancel(item)}
-                          className="text-muted-foreground"
-                        >
-                          <X size={15} />
-                        </Button>
+                    <td className="py-3 pr-3 text-right whitespace-nowrap">
+                      {item.download && actions ? (
+                        <DownloadActions
+                          paused={item.download.paused}
+                          pausable={actions.pausable}
+                          onPause={() => pause(item)}
+                          onResume={() => resume(item)}
+                          onCancel={actions.canCancel ? () => cancel(item) : undefined}
+                        />
                       ) : (
                         <Button
                           variant="ghost"
@@ -507,7 +494,7 @@ export function DownloadsPage() {
                       key={`pending-${index}`}
                       aria-hidden="true"
                       data-testid="downloads-row-pending"
-                      className="border-t border-border"
+                      className="even:bg-foreground/[.02]"
                     >
                       <td className="p-3">
                         <div className="flex min-w-0 items-center gap-3">

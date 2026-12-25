@@ -67,6 +67,37 @@ describe('outpaintGeometry', () => {
     expect(g.offsetX + g.drawWidth).toBeLessThan(g.width)
   })
 
+  it('keeps unsnapped source edges flush where no growth was requested', () => {
+    const g = outpaintGeometry({
+      width: 513,
+      height: 735,
+      expandPercent: 33,
+      sides: { left: true, right: false, top: false, bottom: false },
+      constraints: SD,
+    })
+    expect(g.width % SD.dimMultiple).toBe(0)
+    expect(g.height % SD.dimMultiple).toBe(0)
+    expect(g.offsetX).toBeGreaterThan(0)
+    expect(g.offsetX + g.drawWidth).toBe(g.width)
+    expect(g.keep.x + g.keep.width).toBe(g.width)
+    expect(g.keep.y).toBe(0)
+    expect(g.keep.height).toBe(g.height)
+    expect(g.keep.x - g.offsetX).toBe(Math.round(0.02 * g.drawWidth))
+  })
+
+  it('shares an enlarged minimum canvas proportionally for a small source', () => {
+    const g = outpaintGeometry({
+      width: 64,
+      height: 64,
+      expandPercent: 50,
+      sides: ALL_SIDES,
+      constraints: SD,
+    })
+    expect([g.width, g.height]).toEqual([256, 256])
+    expect([g.drawWidth, g.drawHeight]).toEqual([128, 128])
+    expect([g.offsetX, g.offsetY]).toEqual([64, 64])
+  })
+
   it('snaps the canvas to the model grid', () => {
     const g = outpaintGeometry({
       width: 1000,

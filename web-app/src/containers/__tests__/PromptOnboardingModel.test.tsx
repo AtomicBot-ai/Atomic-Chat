@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   addLocalDownloadingModel: vi.fn(),
   clearResumableDownload: vi.fn(),
   setDownloadOrigin: vi.fn(),
-  pullModelWithMetadata: vi.fn(),
+  pullModelWithMetadata: vi.fn().mockResolvedValue(undefined),
   captureReminder: vi.fn(),
   localDownloadingModels: new Set<string>(),
 }))

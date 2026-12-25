@@ -1,16 +1,17 @@
 import { create } from 'zustand'
 
 type HeaderOverlayState = {
-  // How many floating 32px controls are painted over the page header's
-  // top-right corner — today the agent workspace's "run settings" and "open
-  // files sidebar" buttons, which are positioned against the window edge
-  // rather than laid out in the header. Header content aligned to that same
-  // edge (the context gauge) reads this and shifts left so they never overlap.
+  workspaceToggleHost: HTMLDivElement | null
+  setWorkspaceToggleHost: (host: HTMLDivElement | null) => void
+  // Tabs reserve space for floating workspace controls, including the
+  // settings shortcut while a question takes the place of the composer.
   rightOverlayButtons: number
   setRightOverlayButtons: (count: number) => void
 }
 
 export const useHeaderOverlay = create<HeaderOverlayState>()((set) => ({
+  workspaceToggleHost: null,
+  setWorkspaceToggleHost: (workspaceToggleHost) => set({ workspaceToggleHost }),
   rightOverlayButtons: 0,
   setRightOverlayButtons: (count) =>
     set((state) =>

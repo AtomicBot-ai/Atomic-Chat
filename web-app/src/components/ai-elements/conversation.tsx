@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { IconArrowDown } from '@tabler/icons-react'
+import { IconArrowDown } from '@/components/icons/tabler'
 import type { ComponentProps } from 'react'
 import { useCallback, useEffect, memo } from 'react'
 import { StickToBottom, useStickToBottomContext } from 'use-stick-to-bottom'

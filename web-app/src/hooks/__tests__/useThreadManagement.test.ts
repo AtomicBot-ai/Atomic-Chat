@@ -2,6 +2,15 @@ import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ProjectsService } from '@/services/projects/types'
 
+// These fixtures have no conversations. Keep the real workspace store
+// while avoiding a fresh chat engine and notification stack on every reset.
+vi.mock('@/hooks/useThreads', () => ({
+  useThreads: { getState: () => ({ threads: {} }) },
+}))
+vi.mock('@/hooks/useToolApproval', () => ({
+  useToolApproval: { getState: () => ({ allowAllMCPPermissions: false }) },
+}))
+
 const projects = [
   { id: 'project-1', name: 'First', updated_at: 2 },
   { id: 'project-2', name: 'Second', updated_at: 1 },
@@ -14,7 +23,9 @@ let getProjects: ReturnType<typeof vi.fn>
 const loadModule = async () => {
   vi.resetModules()
   const { seedServiceHub } = await import('@/test/service-hub')
-  seedServiceHub({ projects: { getProjects } as unknown as ProjectsService })
+  seedServiceHub({
+    projects: { getProjects, deleteProject: vi.fn() } as unknown as ProjectsService,
+  })
   return import('@/hooks/useThreadManagement')
 }
 
@@ -52,6 +63,23 @@ describe('useThreadManagement', () => {
     expect(getProjects.mock.calls).toEqual([[]])
     hooks.forEach((hook) => hook.unmount())
   })
+
+  it.each(['deleteFolder', 'deleteFolderWithThreads'] as const)(
+    'forgets only the deleted project’s browser selection on %s',
+    async (operation) => {
+      const { useThreadManagementStore } = await loadModule()
+      const { useAgentMode } = await import('@/hooks/useAgentMode')
+      const { projectBrowserKey } = await import('@/lib/pi/navigation')
+      const root = { rootId: 'root', name: 'Docs', path: '/docs', canEdit: false }
+      for (const project of projects) {
+        useAgentMode.getState().setPrimaryRoot(projectBrowserKey(project.id), root)
+      }
+      await useThreadManagementStore.getState()[operation](projects[0].id)
+      const { workspaces } = useAgentMode.getState()
+      expect(workspaces[projectBrowserKey(projects[0].id)]).toBeUndefined()
+      expect(workspaces[projectBrowserKey(projects[1].id)].primaryRoot).toEqual(root)
+    }
+  )
 
   it('lets a later consumer retry after a failed read', async () => {
     getProjects.mockRejectedValueOnce(new Error('projects unavailable'))

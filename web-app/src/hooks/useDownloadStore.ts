@@ -90,6 +90,8 @@ export type DownloadState = {
   // fixes the root cause; this map keeps the UI honest for clients on
   // an older cached catalog.
   downloadOriginByModelId: { [modelId: string]: string }
+  // MLX imports often use a short id without the repository prefix.
+  mlxDownloads: Set<string>
   downloadRequestOriginByModelId: {
     [modelId: string]: DownloadRequestOrigin
   }
@@ -120,7 +122,8 @@ export type DownloadState = {
   setDownloadOrigin: (
     modelId: string,
     modelName: string,
-    requestOrigin?: DownloadRequestOrigin
+    requestOrigin?: DownloadRequestOrigin,
+    format?: 'mlx'
   ) => void
   setDownloadRequestOrigin: (
     modelId: string,
@@ -139,6 +142,7 @@ export const useDownloadStore = create<DownloadState>((set) => ({
   pausedDownloads: new Set(),
   resumeParams: {},
   downloadOriginByModelId: {},
+  mlxDownloads: new Set(),
   downloadRequestOriginByModelId: {},
   removeDownload: (id: string) =>
     set((state) => {
@@ -274,9 +278,13 @@ export const useDownloadStore = create<DownloadState>((set) => ({
   setDownloadOrigin: (
     modelId: string,
     modelName: string,
-    requestOrigin: DownloadRequestOrigin = 'standalone'
+    requestOrigin: DownloadRequestOrigin = 'standalone',
+    format?: 'mlx'
   ) =>
     set((state) => ({
+      mlxDownloads: format === 'mlx'
+        ? new Set(state.mlxDownloads).add(modelId)
+        : state.mlxDownloads,
       downloadOriginByModelId: {
         ...state.downloadOriginByModelId,
         [modelId]: modelName,
@@ -310,7 +318,10 @@ export const useDownloadStore = create<DownloadState>((set) => ({
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { [modelId]: __, ...requestOrigins } =
         state.downloadRequestOriginByModelId
+      const mlxDownloads = new Set(state.mlxDownloads)
+      mlxDownloads.delete(modelId)
       return {
+        mlxDownloads,
         downloadOriginByModelId: rest,
         downloadRequestOriginByModelId: requestOrigins,
       }

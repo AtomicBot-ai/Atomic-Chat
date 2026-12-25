@@ -1,7 +1,6 @@
 import { memo } from 'react'
-import { IconAlertTriangle, IconX } from '@tabler/icons-react'
-
 import { Button } from '@/components/ui/button'
+import { MediaNotice } from '@/containers/images/MediaNotice'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import {
   describeDiffusionError,
@@ -49,26 +48,19 @@ export const ImageErrorBanner = memo(function ImageErrorBanner({
     actionLabelKeys?.[action] ?? errorActionLabelKey(action)
 
   return (
-    <div
-      role="alert"
+    <MediaNotice
+      tone="error"
       data-testid="image-error-banner"
-      className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3"
-    >
-      <IconAlertTriangle
-        size={18}
-        className="mt-0.5 shrink-0 text-destructive"
-      />
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-sm font-medium">{t(copy.titleKey, copyValues)}</p>
-        <p className="text-xs text-muted-foreground">
-          {t(copy.bodyKey, copyValues)}
-        </p>
-        {(described.action || described.secondaryAction) && (
-          <div className="flex flex-wrap gap-2 pt-1">
+      title={t(copy.titleKey, copyValues)}
+      description={t(copy.bodyKey, copyValues)}
+      dismiss={{ label: t('common:close'), onClick: onDismiss }}
+      actions={
+        (described.action || described.secondaryAction) && (
+          <>
             {described.action && (
               <Button
-                size="sm"
-                variant="outline"
+                type="button"
+                size="xs"
                 onClick={() =>
                   onAction(described.action as DiffusionErrorAction)
                 }
@@ -78,7 +70,8 @@ export const ImageErrorBanner = memo(function ImageErrorBanner({
             )}
             {described.secondaryAction && (
               <Button
-                size="sm"
+                type="button"
+                size="xs"
                 variant="ghost"
                 onClick={() =>
                   onAction(described.secondaryAction as DiffusionErrorAction)
@@ -87,18 +80,10 @@ export const ImageErrorBanner = memo(function ImageErrorBanner({
                 {t(labelKey(described.secondaryAction))}
               </Button>
             )}
-          </div>
-        )}
-      </div>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label={t('common:close')}
-        onClick={onDismiss}
-      >
-        <IconX size={14} />
-      </Button>
-    </div>
+          </>
+        )
+      }
+    />
   )
 })
 

@@ -954,6 +954,15 @@ mod tests {
     }
 
     #[test]
+    fn shortened_call_id_keeps_complete_utf8_characters() {
+        let long = "🚀".repeat(17);
+        let expected = format!("{}_d6da251a2569b01eebbb67b52a1c10e6", "🚀".repeat(7));
+        assert_eq!(responses_call_id(&long), expected);
+        let exact = "🚀".repeat(16);
+        assert_eq!(responses_call_id(&exact), exact);
+    }
+
+    #[test]
     fn over_long_call_ids_are_shortened_without_colliding() {
         let short = "call_abc";
         assert_eq!(responses_call_id(short), short);

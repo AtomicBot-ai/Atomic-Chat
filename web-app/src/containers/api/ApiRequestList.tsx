@@ -1,4 +1,4 @@
-import { IconChevronDown, IconSearch } from '@tabler/icons-react'
+import { IconChevronDown, IconSearch } from '@/components/icons/tabler'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useMemo, useRef } from 'react'
 
@@ -17,7 +17,7 @@ import type { ApiLogEntry, ApiLogFilter } from '@/types/apiServerLog'
 import { endpointLabel } from '@/utils/apiServerLogNormalize'
 import { formatMs, formatTime } from '@/utils/apiServerStats'
 
-import { REQUEST_TONE, StatusDot } from './ApiStatusIndicators'
+import { RequestStatusBadge, StatusDot } from './ApiStatusIndicators'
 
 const FILTERS: ApiLogFilter[] = [
   'all',
@@ -55,27 +55,34 @@ function ApiRequestRow({
     <button
       type="button"
       onClick={onSelect}
+      aria-expanded={selected}
       className={cn(
-        'flex w-full flex-col gap-1 rounded-lg border border-transparent px-2 py-2 text-left transition-colors hover:bg-accent',
-        selected && 'border-border bg-accent'
+        'flex w-full flex-col gap-1 rounded-lg px-2 py-2 text-left transition-colors hover:bg-foreground/[.055]',
+        selected && 'bg-foreground/[.08]'
       )}
     >
       <div className="flex w-full items-center gap-2">
-        <StatusDot
-          tone={entry.kind === 'request' ? REQUEST_TONE[entry.status] : 'idle'}
-        />
+        {entry.kind !== 'request' && <StatusDot tone="idle" />}
         <span className="truncate font-mono text-xs text-foreground">
           {entry.kind === 'request'
             ? endpointLabel(entry.endpoint)
             : entry.title}
         </span>
+        {entry.kind === 'request' && (
+          <RequestStatusBadge status={entry.status} className="shrink-0" />
+        )}
         <span className="ml-auto shrink-0 text-[11px] tabular-nums text-muted-foreground">
           {entry.kind === 'request' && entry.durationMs !== undefined
             ? formatMs(entry.durationMs)
             : ''}
         </span>
       </div>
-      <div className="flex w-full items-center gap-2 pl-4">
+      <div
+        className={cn(
+          'flex w-full items-center gap-2',
+          entry.kind !== 'request' && 'pl-4'
+        )}
+      >
         <span className="truncate text-xs text-muted-foreground">
           {entry.kind === 'request' ? (entry.model ?? '—') : entry.detail}
         </span>
@@ -86,9 +93,7 @@ function ApiRequestRow({
         </span>
       </div>
       {preview && entry.kind === 'request' && (
-        <p className="line-clamp-1 pl-4 text-xs text-muted-foreground/80">
-          {preview}
-        </p>
+        <p className="line-clamp-1 text-xs text-muted-foreground">{preview}</p>
       )}
     </button>
   )
@@ -126,14 +131,11 @@ export function ApiRequestList({
   })
   const items = virtualizer.getVirtualItems()
 
-  const filterLabel = useMemo(
-    () => t(`api:log.filter.${filter}`),
-    [filter, t]
-  )
+  const filterLabel = useMemo(() => t(`api:log.filter.${filter}`), [filter, t])
 
   return (
-    <div className="flex min-h-0 flex-col rounded-lg border border-border bg-card">
-      <div className="flex items-center gap-2 border-b border-border p-2">
+    <div className="management-panel flex min-h-0 flex-col">
+      <div className="flex items-center gap-2 px-3 pt-3 pb-2">
         <div className="relative min-w-0 flex-1">
           <IconSearch
             size={14}
@@ -145,7 +147,7 @@ export function ApiRequestList({
             placeholder={t('api:log.searchPlaceholder')}
             aria-label={t('api:log.searchPlaceholder')}
             title={t('api:log.searchHint')}
-            className="h-8 pl-8 text-xs"
+            className="management-field h-8 pl-8 text-sm"
           />
         </div>
         <DropdownMenu>

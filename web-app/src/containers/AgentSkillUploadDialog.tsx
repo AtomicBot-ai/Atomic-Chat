@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IconFolderPlus } from '@tabler/icons-react'
+import { IconFolderPlus } from '@/components/icons/tabler'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {

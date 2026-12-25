@@ -1,4 +1,5 @@
 {
+  "selectConnector": "Selecciona un conector",
   "api": "API",
   "cloud": "Cloud",
   "assistants": "Asistentes",
@@ -35,6 +36,12 @@
   "hub": "Hub",
   "models": "Modelos",
   "images": "Images",
+  "leaveGeneration": {
+    "title": "¿Salir de esta página?",
+    "warning": "Si sales ahora, lo más probable es que se interrumpa la generación.",
+    "stay": "Quedarme",
+    "leave": "Salir"
+  },
   "video": "Video",
   "media": "Media",
   "helpSupport": "Ayuda y soporte",

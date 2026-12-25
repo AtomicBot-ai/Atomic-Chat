@@ -8,11 +8,13 @@ import {
 } from '../AttachmentPreviewDialog'
 import { AttachmentChip } from '../AttachmentChip'
 import { seedServiceHub } from '@/test/service-hub'
+import type { CoreService } from '@/services/core/types'
 import type { RAGService } from '@/services/rag/types'
 import type { OpenerService } from '@/services/opener/types'
 
 const mocks = vi.hoisted(() => ({
   fileStat: vi.fn(),
+  invoke: vi.fn(),
   readFileHead: vi.fn(),
   parseDocument: vi.fn(),
   openPath: vi.fn(async () => {}),
@@ -50,6 +52,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.fileStat.mockResolvedValue({ isDirectory: false, size: 12 })
   seedServiceHub({
+    core: { invoke: mocks.invoke } as unknown as CoreService,
     rag: { parseDocument: mocks.parseDocument } as unknown as RAGService,
     opener: {
       openPath: mocks.openPath,
@@ -107,6 +110,45 @@ describe('AttachmentPreviewDialog', () => {
       '/src/main.rs',
       TEXT_PREVIEW_MAX_BYTES
     )
+  })
+
+  it('opens a structured workbook before trying extracted text', async () => {
+    mocks.invoke.mockResolvedValueOnce({
+      parts: [],
+      entries: [],
+      sheets: [{ name: 'Sales', start: [2, 1], rows: [['12'], ['9']] }],
+    })
+    render(
+      <AttachmentPreviewDialog
+        source={{
+          name: 'sales.xlsx',
+          path: '/docs/sales.xlsx',
+          inlineContent: 'old',
+        }}
+        onClose={vi.fn()}
+      />
+    )
+    expect(await screen.findByText('Sales')).toBeVisible()
+    expect(mocks.invoke).toHaveBeenCalledWith('preview_package', {
+      path: '/docs/sales.xlsx',
+    })
+    fireEvent.click(screen.getByText('B'))
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('9')
+    fireEvent.click(screen.getByText('12'))
+    expect(screen.getByText('B3')).toBeVisible()
+    expect(mocks.parseDocument).not.toHaveBeenCalled()
+  })
+
+  it('does not reparse a package rejected by the bounded reader', async () => {
+    mocks.invoke.mockRejectedValueOnce('Workbook exceeds preview limits')
+    render(
+      <AttachmentPreviewDialog
+        source={{ name: 'sales.xlsx', path: '/docs/sales.xlsx' }}
+        onClose={vi.fn()}
+      />
+    )
+    expect(await screen.findByText('attachmentPreview.failed')).toBeVisible()
+    expect(mocks.parseDocument).not.toHaveBeenCalled()
   })
 
   it('shows the text parsed out of an office document', async () => {
@@ -178,7 +220,7 @@ describe('AttachmentPreviewDialog', () => {
   it('offers the file’s own app for what it cannot preview', async () => {
     render(
       <AttachmentPreviewDialog
-        source={{ name: 'notes.zip', path: '/tmp/notes.zip' }}
+        source={{ name: 'notes.rar', path: '/tmp/notes.rar' }}
         onClose={vi.fn()}
       />
     )
@@ -188,13 +230,13 @@ describe('AttachmentPreviewDialog', () => {
     ).toBeInTheDocument()
     fireEvent.click(screen.getAllByText('attachmentPreview.open')[0])
     await waitFor(() =>
-      expect(mocks.openPath).toHaveBeenCalledWith('/tmp/notes.zip')
+      expect(mocks.openPath).toHaveBeenCalledWith('/tmp/notes.rar')
     )
     fireEvent.click(
       screen.getByRole('button', { name: 'attachmentPreview.showInFolder' })
     )
     await waitFor(() =>
-      expect(mocks.revealItemInDir).toHaveBeenCalledWith('/tmp/notes.zip')
+      expect(mocks.revealItemInDir).toHaveBeenCalledWith('/tmp/notes.rar')
     )
   })
 })
@@ -213,9 +255,9 @@ function ChipWithPreview({
   return (
     <>
       <AttachmentChip
-        name="notes.zip"
+        name="notes.rar"
         isProcessing={isProcessing}
-        onOpen={() => setSource({ name: 'notes.zip', path: '/tmp/notes.zip' })}
+        onOpen={() => setSource({ name: 'notes.rar', path: '/tmp/notes.rar' })}
         onRemove={onRemove}
       />
       <AttachmentPreviewDialog
@@ -230,7 +272,7 @@ describe('AttachmentChip', () => {
   it('opens the preview on click', async () => {
     render(<ChipWithPreview />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'notes.zip' }))
+    fireEvent.click(screen.getByRole('button', { name: 'notes.rar' }))
     expect(await screen.findByRole('dialog')).toHaveTextContent(
       'attachmentPreview.unsupported'
     )
@@ -239,7 +281,7 @@ describe('AttachmentChip', () => {
   it('opens the preview from the keyboard', async () => {
     render(<ChipWithPreview />)
 
-    fireEvent.keyDown(screen.getByRole('button', { name: 'notes.zip' }), {
+    fireEvent.keyDown(screen.getByRole('button', { name: 'notes.rar' }), {
       key: 'Enter',
     })
     expect(await screen.findByRole('dialog')).toBeInTheDocument()

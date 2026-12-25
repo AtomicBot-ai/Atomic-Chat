@@ -30,11 +30,13 @@
   },
   "status": {
     "ready": "Ready",
+    "running": "Running",
     "noModel": "No model loaded",
     "stopped": "Stopped",
     "starting": "Starting…"
   },
   "stats": {
+    "summary": "Request statistics",
     "inFlight": "In flight",
     "requests": "Requests",
     "completed": "Completed",
@@ -60,6 +62,10 @@
     "noMatches": "No requests match this filter.",
     "clearFilters": "Clear filters",
     "feedUnavailable": "Live request telemetry is unavailable in this build. Server controls still work.",
+    "clearTitle": "Clear the request log?",
+    "clearDescription": "This removes the requests currently in the log. New requests will still appear.",
+    "clearFailed": "Could not clear the log. Try again.",
+    "clearing": "Clearing…",
     "filter": {
       "all": "All requests",
       "in_flight": "In flight",
@@ -75,6 +81,7 @@
     }
   },
   "detail": {
+    "close": "Close request details",
     "selectPrompt": "Select a request to inspect its prompt, reply, tokens and errors.",
     "gone": "That request is no longer in the log.",
     "started": "Started",
@@ -118,7 +125,7 @@
     "language": "Example language",
     "copyExample": "Copy example",
     "sendTest": "Send test request",
-    "startToTest": "Start the server in the sidebar to test this flow.",
+    "startToTest": "Start the server to send a test request.",
     "testOk": "Response received · 200 OK · {{ms}} ms · {{model}} answered",
     "testNeedsModel": "No model is loaded yet. Load one to send this request.",
     "testNoModel": "The server has no model loaded to answer with. Load a model, then send the test again.",
@@ -163,11 +170,16 @@
     "helperFailed": "Could not start the model"
   },
   "overview": {
+    "localServer": "Local API server",
     "readyTitle": "Your server, ready for your tools",
     "stoppedTitle": "Connect your tools to local models",
     "stoppedHint": "Start the server in the sidebar, then point your tools at its address.",
     "connectionDetails": "Connection details",
     "activityTitle": "Server activity & logs",
+    "recentWindow": "Last 5 minutes",
+    "trafficHistogram": "Requests per 15 seconds over the last five minutes",
+    "trafficStart": "5 min ago",
+    "trafficNow": "Now",
     "noActivity": "No requests yet. They show up here while Atomic Chat is open.",
     "openActivity": "Open activity",
     "inFlight": "in progress",
@@ -177,6 +189,7 @@
   },
   "agents": {
     "title": "Agents & tools",
+    "configuredTools": "Configured tools",
     "subtitle": "Keep your workflow. Make the model local.",
     "search": "Search agents",
     "searchPlaceholder": "Find a tool…",

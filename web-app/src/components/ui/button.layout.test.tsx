@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
 
-import { X } from 'lucide-react'
+import { X } from '@/components/icons/lucide'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -63,8 +63,8 @@ describe('Button text placement (real browser)', () => {
 
 /**
  * Real-browser layout: inside the app shell every control sits on one scale
- * (`index.css`) — regular actions, fields and selects 28px, compact icon
- * actions 24px, large actions 32px — whatever height a call site asked for,
+ * (`index.css`) — regular actions, fields and selects 32px, compact icon
+ * actions 28px, large actions 36px — whatever height a call site asked for,
  * and icon buttons stay square.
  */
 describe('Control scale inside the app shell (real browser)', () => {
@@ -73,7 +73,7 @@ describe('Control scale inside the app shell (real browser)', () => {
     return { width: Math.round(width), height: Math.round(height) }
   }
 
-  it('puts actions, fields and selects on 28/24/32 and keeps icons square', async () => {
+  it('puts actions, fields and selects on 32/28/36 and keeps icons square', async () => {
     const { container } = render(
       <div className="app-shell">
         <div className="flex flex-wrap items-start gap-3 p-4">
@@ -111,24 +111,24 @@ describe('Control scale inside the app shell (real browser)', () => {
       container.querySelector(`[data-testid="${id}"]`)!
 
     for (const id of ['default', 'sm', 'sm-h7', 'input', 'select']) {
-      expect(box(get(id)).height, id).toBe(28)
+      expect(box(get(id)).height, id).toBe(32)
     }
-    expect(box(get('icon'))).toEqual({ width: 28, height: 28 })
-    expect(box(get('icon-sm'))).toEqual({ width: 28, height: 28 })
-    expect(box(get('xs')).height).toBe(24)
-    expect(box(get('icon-xs-size7'))).toEqual({ width: 24, height: 24 })
-    expect(box(get('lg')).height).toBe(32)
-    expect(box(get('icon-lg'))).toEqual({ width: 32, height: 32 })
+    expect(box(get('icon'))).toEqual({ width: 32, height: 32 })
+    expect(box(get('icon-sm'))).toEqual({ width: 32, height: 32 })
+    expect(box(get('xs')).height).toBe(28)
+    expect(box(get('icon-xs-size7'))).toEqual({ width: 28, height: 28 })
+    expect(box(get('lg')).height).toBe(36)
+    expect(box(get('icon-lg'))).toEqual({ width: 36, height: 36 })
   })
 
-  it('leaves the title bar sidebar toggle at 28px, like the control beside it', async () => {
+  it('uses the dedicated title bar toggle size', async () => {
     const { container } = render(
       <div className="app-shell">
         <div data-window-titlebar>
           <Button
             data-sidebar="trigger"
-            size="icon"
-            className="size-7"
+            size="icon-lg"
+            className="size-8"
             aria-label="Toggle sidebar"
           />
         </div>
@@ -136,8 +136,8 @@ describe('Control scale inside the app shell (real browser)', () => {
     )
     await settle(container)
     expect(box(container.querySelector('[data-sidebar="trigger"]')!)).toEqual({
-      width: 28,
-      height: 28,
+      width: 32,
+      height: 32,
     })
   })
 })

@@ -8,6 +8,7 @@ import {
   groupPiSteps,
   historyFromEntries,
   messageToUi,
+  planMetadata,
   proposedPlan,
   reducePiEvent,
   type PiEvent,
@@ -284,46 +285,71 @@ it('exposes only complete plans from a successful planning turn', () => {
     { stopReason: 'aborted' },
     { content: 'Which file?' },
     { content: block.slice(0, -1) },
+    { content: '<proposed_plan>\n   \n</proposed_plan>' },
+    { content: block + '\n' + block },
+    { content: '<proposed_plan>\n' + block + '\n</proposed_plan>' },
+    { content: 'Example:\n```markdown\n' + block + '\n```' },
+    { content: 'Example: ' + block },
   ]) {
     expect(projectedPlan({ ...plan, ...change })).toBeUndefined()
   }
 })
 
-it('restores executable Markdown verbatim from stored plan content', () => {
-  const markdown = 'Review the <think> tag in the parser.'
-  const live = messageToUi(
-    {
+it.each([
+  ['', ''],
+  ['I reviewed the project.', ''],
+  ['', 'One caveat.'],
+  ['I reviewed the project.', 'One caveat.'],
+])(
+  'keeps prose outside the live and restored plan (%s / %s)',
+  (before, after) => {
+    const markdown = 'Review the <think> tag in the parser.'
+    const [live] = reducePiEvent([], {
+      type: 'message_end',
+      message: {
+        role: 'assistant',
+        timestamp: 1,
+        atomicPlanning: true,
+        stopReason: 'stop',
+        content: [
+          { type: 'thinking', thinking: 'Check the syntax' },
+          { type: 'text', text: before + '\r\n\r\n<proposed_' },
+          {
+            type: 'text',
+            text: 'plan>\r\n' + markdown + '\r\n</proposed_plan>\r\n' + after,
+          },
+        ],
+      },
+    })
+    expect(proposedPlan(live)).toBe(markdown)
+    expect(
+      live.parts.filter((part) => part.type === 'text').map((part) => part.text)
+    ).toEqual([before, markdown, after].filter(Boolean))
+    const restored = convertThreadMessageToUIMessage({
+      id: live.id,
+      thread_id: 'task',
+      object: 'thread.message',
       role: 'assistant',
-      timestamp: 1,
-      atomicPlanning: true,
-      stopReason: 'stop',
-      content: '<proposed_plan>\n' + markdown + '\n</proposed_plan>',
-    },
-    'ready-plan'
-  )!
-  const restored = convertThreadMessageToUIMessage({
-    id: live.id,
-    thread_id: 'task',
-    object: 'thread.message',
-    role: 'assistant',
-    created_at: 1,
-    completed_at: 1,
-    status: MessageStatus.Ready,
-    content: extractContentPartsFromUIMessage(live),
-    metadata: live.metadata as Record<string, unknown>,
-  })
-  expect(proposedPlan(restored ?? undefined)).toBe(markdown)
-  const steps = messageToUi(
-    {
-      role: 'assistant',
-      content: [{ type: 'thinking', thinking: 'Check the parser first' }],
-    },
-    'steps'
-  )!
-  const groups = groupPiSteps([steps, restored!])
-  expect(groups.map(proposedPlan)).toEqual([undefined, markdown])
-  expect(groups[1].id).toBe(live.id)
-})
+      created_at: 1,
+      completed_at: 1,
+      status: MessageStatus.Ready,
+      content: extractContentPartsFromUIMessage(live),
+      metadata: planMetadata(live),
+    })
+    expect(restored.parts).toEqual(live.parts)
+    expect(proposedPlan(restored ?? undefined)).toBe(markdown)
+    const steps = messageToUi(
+      {
+        role: 'assistant',
+        content: [{ type: 'thinking', thinking: 'Check the parser first' }],
+      },
+      'steps'
+    )!
+    const groups = groupPiSteps([steps, restored!])
+    expect(groups.map(proposedPlan)).toEqual([undefined, markdown])
+    expect(groups[1].id).toBe(live.id)
+  }
+)
 
 it('restores a completed question between assistant messages in its original position', () => {
   const question = { question: 'Platform?', options: ['Browser', 'Console'] }

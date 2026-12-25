@@ -1,0 +1,16 @@
+{
+  "title": "Коннекторы",
+  "addServer": "Добавить сервер",
+  "importConfig": "Импорт конфигурации",
+  "connectSection": "MCP-коннекторы",
+  "connectSectionDesc": "Подключайте новые MCP-серверы и управляйте существующими.",
+  "findMore": "Другие MCP-серверы доступны на",
+  "advancedSection": "Дополнительные настройки",
+  "setUp": "Настроить",
+  "connected": "Подключено",
+  "statusError": "Ошибка",
+  "statusInactive": "Неактивно",
+  "statusConnecting": "Подключение…",
+  "statusFailed": "Не удалось подключиться",
+  "statusErrorLabel": "Ошибка MCP-сервера {{error}}"
+}

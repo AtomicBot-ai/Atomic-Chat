@@ -1,4 +1,14 @@
 {
+  "queue": {
+    "view": "Voir tous les téléchargements",
+    "installing": "Installation…",
+    "ready": "Prêt",
+    "count": "{{count}} téléchargements",
+    "dismiss": "Masquer",
+    "network": "Connexion perdue",
+    "disk": "Espace disque insuffisant",
+    "failed": "Échec du téléchargement"
+  },
   "title": "Téléchargements",
   "summary": {
     "totalStorage": "Stockage total",

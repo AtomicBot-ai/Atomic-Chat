@@ -78,7 +78,8 @@ export async function followCoreDownload<T>(
   const report = (bytes: number, size: number) => {
     reported = true
     transferred = Math.max(transferred, bytes)
-    total = Math.max(total, size, transferred)
+    // An unknown content length must not look like a completed transfer.
+    total = size || total ? Math.max(total, size, transferred) : 0
     onProgress?.({ transferred, total })
     emitTransferProgress(taskId, 'Backend', transferred, total)
   }
@@ -104,7 +105,7 @@ export async function followCoreDownload<T>(
   try {
     const result = await call()
     // Nothing was downloaded, and no row was opened.
-    if (reported) emitTransferSuccess(taskId, 'Backend', total)
+    if (reported) emitTransferSuccess(taskId, 'Backend', total || transferred)
     return result
   } catch (error) {
     if (isCancelled(error)) {

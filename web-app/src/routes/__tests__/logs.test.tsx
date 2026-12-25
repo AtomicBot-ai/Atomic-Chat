@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import { toast } from 'sonner'
+import { Route as ServerLogsRoute } from '../local-api-server/logs'
 import { Route as LogsRoute } from '../logs'
 import type { ServiceHub } from '@/services'
 import type { UnifiedLogEntry } from '@/services/app/types'
@@ -11,7 +12,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 vi.mock('@/constants/routes', () => ({
-  route: { appLogs: '/logs' },
+  route: { appLogs: '/logs', localApiServerlogs: '/local-api-server/logs' },
 }))
 
 vi.mock('@/i18n/react-i18next-compat', () => ({
@@ -101,6 +102,24 @@ describe('Logs window', () => {
         .textContent
     expect(time(rows()[0])).toBe('[2026-09-28 12:00:05 UTC]')
     expect(time(rows()[1])).toBe(time(rows()[0]))
+  })
+
+  it('shows core, engine and shell server logs without unrelated app messages', async () => {
+    const Component = ServerLogsRoute.component as React.ComponentType
+    readUnifiedLogs.mockResolvedValueOnce([
+      ...ENTRIES,
+      entry('app', '12:00:11', 'proxy started', {
+        target: 'app_lib::core::server::proxy',
+      }),
+    ])
+    await act(async () => {
+      render(<Component />)
+    })
+    expect(rows().map((row) => row.textContent)).toEqual([
+      expect.stringContaining('[stderr] llama_model_loader'),
+      expect.stringContaining('load failed'),
+      expect.stringContaining('proxy started'),
+    ])
   })
 
   it('filters by source without changing the order', async () => {

@@ -1,5 +1,10 @@
 import { useMemo, useState, type RefObject } from 'react'
-import { ChevronRight, CircleCheck, Search, TriangleAlert } from 'lucide-react'
+import {
+  ChevronRight,
+  CircleCheck,
+  Search,
+  TriangleAlert,
+} from '@/components/icons/providers'
 
 import { Input } from '@/components/ui/input'
 import ProvidersAvatar from '@/containers/ProvidersAvatar'
@@ -96,8 +101,8 @@ export function CloudProviderBrowser({
         aria-pressed={selected === provider.provider}
         onClick={() => onSelect(provider.provider, model)}
         className={cn(
-          'flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-left transition-colors hover:bg-secondary',
-          selected === provider.provider && 'bg-secondary'
+          'flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-left transition-colors hover:bg-(--management-hover)',
+          selected === provider.provider && 'bg-(--management-panel)'
         )}
       >
         <ProvidersAvatar provider={provider} className="size-6 shrink-0" />
@@ -121,7 +126,7 @@ export function CloudProviderBrowser({
         {connected && (
           <CircleCheck
             size={14}
-            className="shrink-0 text-emerald-500"
+            className="shrink-0 text-[var(--management-blue)]"
             aria-hidden
           />
         )}
@@ -147,10 +152,7 @@ export function CloudProviderBrowser({
   return (
     <aside
       ref={catalogRef}
-      className={cn(
-        'flex min-h-0 min-w-0 flex-col border-r border-border',
-        className
-      )}
+      className={cn('flex min-h-0 min-w-0 flex-col', className)}
       aria-label={t('cloud:browser.label')}
     >
       <div className="p-3 pb-2">
@@ -165,7 +167,7 @@ export function CloudProviderBrowser({
             onChange={(e) => setQuery(e.target.value)}
             aria-label={t('cloud:browser.searchLabel')}
             placeholder={t('cloud:browser.searchPlaceholder')}
-            className="pl-9"
+            className="management-field pl-9"
           />
         </div>
       </div>
@@ -176,10 +178,7 @@ export function CloudProviderBrowser({
               {t('cloud:browser.models', { count: models.length })}
             </h2>
             {models.slice(0, MODEL_RESULTS_LIMIT).map((model) => (
-              <div
-                key={model.key}
-                className="mb-3 rounded-xl border border-border p-1"
-              >
+              <div key={model.key} className="management-panel mb-3 p-1">
                 <div className="min-w-0 px-3 py-2">
                   <h3
                     className="truncate text-sm font-medium"

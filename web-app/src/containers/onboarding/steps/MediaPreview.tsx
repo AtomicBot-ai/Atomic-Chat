@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ImageIcon, Pause, Play, Video } from 'lucide-react'
+import { ImageIcon, Pause, Play, Video } from '@/components/icons/lucide'
 
 import { useTranslation } from '@/i18n/react-i18next-compat'
 
