@@ -28,6 +28,12 @@
   "hub": "Centrum Modeli",
   "models": "Modele",
   "images": "Images",
+  "leaveGeneration": {
+    "title": "Opuścić tę stronę?",
+    "warning": "Jeśli teraz opuścisz stronę, generowanie najprawdopodobniej zostanie przerwane.",
+    "stay": "Zostań",
+    "leave": "Opuść stronę"
+  },
   "video": "Video",
   "media": "Media",
   "helpSupport": "Pomoc i Obsługa",

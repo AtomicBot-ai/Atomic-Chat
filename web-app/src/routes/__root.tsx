@@ -40,6 +40,7 @@ import ToolApproval from '@/containers/dialogs/ToolApproval'
 import AgentSwitchDialog from '@/containers/dialogs/AgentSwitchDialog'
 import VoiceSetupDialog from '@/containers/dialogs/VoiceSetupDialog'
 import ImageSetupDialog from '@/containers/dialogs/ImageSetupDialog'
+import { LeaveGenerationDialog } from '@/containers/dialogs/LeaveGenerationDialog'
 import { ImageGenerationProvider } from '@/providers/ImageGenerationProvider'
 import { VideoGenerationProvider } from '@/providers/VideoGenerationProvider'
 import { TranslationProvider } from '@/i18n/TranslationContext'
@@ -199,6 +200,7 @@ const AppLayout = () => {
         {/* The video job store, bound once for the same reason; it reads the
             engine and the resident model through the image store. */}
         <VideoGenerationProvider />
+        <LeaveGenerationDialog />
       </SidebarProvider>
     </div>
   )

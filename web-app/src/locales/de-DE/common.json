@@ -28,6 +28,12 @@
   "hub": "Hub",
   "models": "Modelle",
   "images": "Images",
+  "leaveGeneration": {
+    "title": "Diese Seite verlassen?",
+    "warning": "Wenn du die Seite jetzt verlässt, wird die Generierung wahrscheinlich unterbrochen.",
+    "stay": "Bleiben",
+    "leave": "Verlassen"
+  },
   "video": "Video",
   "media": "Media",
   "helpSupport": "Hilfe & Support",

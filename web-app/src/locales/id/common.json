@@ -28,6 +28,12 @@
   "hub": "Hub",
   "models": "Model",
   "images": "Images",
+  "leaveGeneration": {
+    "title": "Tinggalkan halaman ini?",
+    "warning": "Jika Anda keluar sekarang, proses pembuatan kemungkinan besar akan terhenti.",
+    "stay": "Tetap di sini",
+    "leave": "Keluar"
+  },
   "video": "Video",
   "media": "Media",
   "helpSupport": "Bantuan & Dukungan",

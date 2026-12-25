@@ -111,6 +111,12 @@
   "models": "Modèles",
   "modelHub": "Hub de modèles",
   "images": "Images",
+  "leaveGeneration": {
+    "title": "Quitter cette page ?",
+    "warning": "Si vous quittez cette page maintenant, la génération sera probablement interrompue.",
+    "stay": "Rester",
+    "leave": "Quitter"
+  },
   "video": "Video",
   "audios": "Audio",
   "media": "Médias",

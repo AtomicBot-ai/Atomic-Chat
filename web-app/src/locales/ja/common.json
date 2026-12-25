@@ -26,6 +26,12 @@
   "hub": "ハブ",
   "models": "モデル",
   "images": "Images",
+  "leaveGeneration": {
+    "title": "このページを離れますか？",
+    "warning": "今このページを離れると、生成が中断される可能性が高くなります。",
+    "stay": "このページに留まる",
+    "leave": "離れる"
+  },
   "video": "Video",
   "media": "Media",
   "helpSupport": "ヘルプとサポート",

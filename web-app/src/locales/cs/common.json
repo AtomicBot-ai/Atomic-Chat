@@ -28,6 +28,12 @@
   "hub": "Centrum",
   "models": "Modely",
   "images": "Images",
+  "leaveGeneration": {
+    "title": "Opustit tuto stránku?",
+    "warning": "Pokud teď odejdete, generování se pravděpodobně přeruší.",
+    "stay": "Zůstat",
+    "leave": "Odejít"
+  },
   "video": "Video",
   "media": "Media",
   "helpSupport": "Nápověda a podpora",

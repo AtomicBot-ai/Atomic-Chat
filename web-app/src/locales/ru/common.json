@@ -129,6 +129,12 @@
   "hub": "Хаб",
   "models": "Модели",
   "images": "Images",
+  "leaveGeneration": {
+    "title": "Уйти со страницы?",
+    "warning": "Если уйти сейчас, генерация, скорее всего, прервётся.",
+    "stay": "Остаться",
+    "leave": "Уйти"
+  },
   "video": "Videos",
   "audios": "Audios",
   "media": "Media",
