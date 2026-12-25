@@ -117,7 +117,7 @@ export function ChatThreadLayout({
   return (
     <div
       ref={root}
-      className="chat-thread conversation-split overflow-hidden"
+      className="chat-thread conversation-split h-full overflow-hidden"
       data-split={companion ? true : undefined}
     >
       <ConversationHeader mode="chat" threadId={threadId}>

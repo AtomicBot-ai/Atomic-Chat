@@ -1517,44 +1517,47 @@ describe('Open chat and Add menu', () => {
         withTranslations(
           <main className="app-shell flex">
             {width >= 1024 && <aside className="w-[292px] shrink-0" />}
-            <ChatThreadLayout
-              threadId="sample"
-              title={fontSize === XL_FONT_SIZE ? title.repeat(10) : title}
-              composer={<ChatInput standardLayout threadId="sample" />}
-            >
-              <MessageItem
-                message={{
-                  id: 'question',
-                  role: 'user',
-                  parts: [
-                    {
-                      type: 'text',
-                      text: 'Let’s explore the Atomic Chat interface.',
-                    },
-                  ],
-                }}
-                isFirstMessage
-                isLastMessage={false}
-                status="ready"
-                onEdit={vi.fn()}
-              />
-              <MessageItem
-                message={{
-                  id: 'answer',
-                  role: 'assistant',
-                  parts: [
-                    {
-                      type: 'text',
-                      text: 'Use the sidebar to browse models, images, video, cloud providers, the local server and settings.',
-                    },
-                  ],
-                }}
-                isFirstMessage={false}
-                isLastMessage
-                status="ready"
-                onRegenerate={vi.fn()}
-              />
-            </ChatThreadLayout>
+            {/* The route outlet is a block inside SidebarInset. */}
+            <div className="size-full min-w-0" data-testid="chat-outlet">
+              <ChatThreadLayout
+                threadId="sample"
+                title={fontSize === XL_FONT_SIZE ? title.repeat(10) : title}
+                composer={<ChatInput standardLayout threadId="sample" />}
+              >
+                <MessageItem
+                  message={{
+                    id: 'question',
+                    role: 'user',
+                    parts: [
+                      {
+                        type: 'text',
+                        text: 'Let’s explore the Atomic Chat interface.',
+                      },
+                    ],
+                  }}
+                  isFirstMessage
+                  isLastMessage={false}
+                  status="ready"
+                  onEdit={vi.fn()}
+                />
+                <MessageItem
+                  message={{
+                    id: 'answer',
+                    role: 'assistant',
+                    parts: [
+                      {
+                        type: 'text',
+                        text: 'Use the sidebar to browse models, images, video, cloud providers, the local server and settings.',
+                      },
+                    ],
+                  }}
+                  isFirstMessage={false}
+                  isLastMessage
+                  status="ready"
+                  onRegenerate={vi.fn()}
+                />
+              </ChatThreadLayout>
+            </div>
           </main>
         )
       )
@@ -1563,6 +1566,17 @@ describe('Open chat and Add menu', () => {
       const field = attach.closest('.home-field')!.getBoundingClientRect()
       const bubble = document.querySelector('.chat-user-bubble')!
       const answer = document.querySelector('.thread-messages .markdown')!
+      const outlet = screen.getByTestId('chat-outlet').getBoundingClientRect()
+      const log = screen.getByRole('log').getBoundingClientRect()
+      const composer = attach
+        .closest('.thread-composer')!
+        .getBoundingClientRect()
+      expect(bubble.getBoundingClientRect().top).toBeGreaterThanOrEqual(log.top)
+      expect(answer.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        log.bottom
+      )
+      expect(log.bottom).toBeCloseTo(composer.top, 0)
+      expect(composer.bottom).toBeCloseTo(outlet.bottom, 0)
       expect(field.height).toBe(48)
       expect(getComputedStyle(bubble).borderRadius).toBe('16px')
       expect(bubble.getBoundingClientRect().right).toBeCloseTo(
