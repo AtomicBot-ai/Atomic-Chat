@@ -1,12 +1,12 @@
 {
   "newVersion": "Yeni Version {{version}}",
   "updateAvailable": "Güncellemeler",
-  "nightlyBuild": "Nightly Build",
+  "nightlyBuild": "Gecelik Derleme",
   "showReleaseNotes": "Show release notları",
   "hideReleaseNotes": "Hide release notları",
-  "openRelease": "Open release",
+  "openRelease": "Sürümü aç",
   "remindMeLater": "Beni daha sonra Remind",
-  "downloading": "Downloading...",
+  "downloading": "İndiriliyor...",
   "updateNow": "Update Now Update Now",
   "update": "Update Update Update Update Update Update Update",
   "starting": "Başlangıç...",
@@ -19,7 +19,7 @@
     "moreHighlights": "+{{count}} daha fazla"
   },
   "engine": {
-    "title": "New {{engine}} update",
+    "title": "Yeni {{engine}} güncellemesi",
     "downloadSize": "{{size}} indir",
     "noRestartNeeded": "Güncellemeden sonra yeniden başlama gerek yok",
     "restartRequired": "Güncellemeden sonra yeniden başlamak gerekir",

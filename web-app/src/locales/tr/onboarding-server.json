@@ -5,7 +5,7 @@
     "everyday": "Chat, yaz, fikirler keşfeder ve görüntüler veya video yaratır.",
     "everydayAction": "İş alanımı açın",
     "power": "Bir uç noktası yapılandırın veya bir acenteyi bağlayın",
-    "powerAction": "Set up a server"
+    "powerAction": "Sunucu kur"
   },
   "server": {
     "title": "Koşullarınıza bağlı olarak.",
@@ -14,7 +14,7 @@
     "incompatibleNone": "Sunucu bu cihazda bir model çalışır. Bir uç noktası ortaya çıkarmak veya bir ajan bağlanmak için yerel bir model seçin.",
     "incompatibleModel": "{{name}} sohbet için çalışır, ancak yerel API sunucusu bunu çalıştıramaz. Bir uç noktası ortaya çıkarmak veya bir ajan bağlanmak için yerel bir model seçin.",
     "chooseModel": "Yerel bir model seçin",
-    "endpoint": "Configure an endpoint",
+    "endpoint": "Uç noktayı yapılandır",
     "endpointBody": "Bir ev sahibi ve liman seçin, bir API anahtarı ayarlayın ve sunucunuza başlayın.",
     "endpointAction": "Bana ayarları göster",
     "agents": "Bir acenteye bağlayın",
@@ -23,9 +23,9 @@
   },
   "guide": {
     "label": "Yönelme",
-    "skip": "Skip guide",
+    "skip": "Kılavuzu atla",
     "next": "Sonraki ipucu",
-    "done": "Done",
+    "done": "Tamam",
     "viewConnection": "View connection ayrıntıları",
     "downloading": "Modeliniz indirilir. Beklerken bu ayarları hazırlayabilirsiniz.",
     "stillDownloading": "Modeliniz hala indiriliyor",

@@ -8,15 +8,15 @@
   "preview": {
     "imageAlt": "Karanlık bir stüdyoda bir mint-yeşil yüzü olan bir inci robot",
     "videoAlt": "Bir inci robot dalgaları ve gülümsemeleri",
-    "play": "Play video",
-    "pause": "Pause video"
+    "play": "Videoyu oynat",
+    "pause": "Videoyu durdur"
   },
   "purpose": {
     "image": "Hızlı bir şekilde görüntü oluşturun",
     "video": "Kısa videolar oluşturun · yüksek hafıza kullanımı"
   },
   "size": {
-    "download": "{{size}} GB download",
+    "download": "{{size}} GB indirme",
     "onDisk": "{{size}} GB disk üzerinde"
   },
   "memory": "~{{size}} GB bellek",
@@ -28,7 +28,7 @@
     "interrupted": "Interrupted · kaldırmak için tıklayın",
     "downloaded": "Downloaded Downloaded"
   },
-  "order": "Download order: {{order}}",
+  "order": "İndirme sırası: {{order}}",
   "skip": "Geç",
   "engineTitle": "Resim motoru {{name}}"
 }

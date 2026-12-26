@@ -6,7 +6,7 @@
   "readyOnDevice": "cihazınıza hazır",
   "explore": "Uygulamayı keşfedin",
   "startChatting": "sohbet etmeye başlayın",
-  "playGame": "Play Atomic Mines",
+  "playGame": "Atomic Mayın Tarlası oyna",
   "hideGame": "Gizle oyunu",
   "email": {
     "label": "Daha sonra geri gelmeyi tercih et?",
@@ -24,7 +24,7 @@
     "unmarked_one": "{{count}} Atom işaretsiz",
     "unmarked_other": "{{count}} atomlar işaretsiz",
     "newGame": "Yeni oyun",
-    "board": "Minesweeper board",
+    "board": "Mayın Tarlası tahtası",
     "cellHidden": "Row {{row}}, sütun {{column}}, gizli",
     "cellFlagged": "Row {{row}}, sütun {{column}}, bayrakged",
     "cellOpen": "Row {{row}}, sütun {{column}}, {{count}} komşu atomlar",

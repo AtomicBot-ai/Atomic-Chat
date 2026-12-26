@@ -3,7 +3,7 @@
   "lead": "Daha fazla seçim için bir sağlayıcı bağlayın. Yerel modeliniz indirmeye devam ediyor.",
   "providers": "Bulut sağlayıcıları",
   "keyFor": "{{provider}} API anahtar",
-  "connected": "Connected",
+  "connected": "Bağlandı",
   "notVerified": "Doğrulanmamış değil",
   "skip": "Geç",
   "keyPlaceholder": "API anahtarı girin",

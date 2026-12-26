@@ -1,6 +1,6 @@
 {
-  "retry": "Retry",
-  "retryLabel": "Retry download",
+  "retry": "Tekrar Dene",
+  "retryLabel": "İndirmeyi tekrar dene",
   "panel": {
     "label": "Kurulum indirmeleri",
     "backToSetup": "Kuruluma geri dön",
@@ -10,12 +10,12 @@
     "downloading": "Downloading {{percent}}%%%",
     "paused": "Pa used {{percent}}%%%",
     "interrupted": "İndirin",
-    "queued": "Queued",
+    "queued": "Kuyrukta",
     "trigger": "{{name}} · {{status}}",
     "section": "Model indir",
     "progress": "{{name}} indir",
-    "pause": "Pause",
-    "resume": "Resume",
-    "retry": "Retry"
+    "pause": "Dur",
+    "resume": "Devam Et",
+    "retry": "Tekrar Dene"
   }
 }

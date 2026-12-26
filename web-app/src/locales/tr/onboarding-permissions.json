@@ -15,10 +15,15 @@
     "detail": "Atom Sohbeti, bir indirme tamamlandığında bir bildirim gösterebilir. Bunu daha sonra sistem ayarlarında değiştirebilirsiniz."
   },
   "microphone": {
-    "title": "Microphone",
+    "title": "Mikrofon",
     "reason": "Hızlılarınızı konuşun ve ses konuşmaları kullanın.",
     "ask": "Mikrofona izin ver?",
     "detail": "Microphone erişimi yalnızca kayıt yapmaya başladığında kullanılır. Text chat olmadan çalışır."
   },
-  "warning": "Uyarı"
+  "warning": {
+    "title": "İzinler olmadan devam edilsin mi?",
+    "body": "Siz izin verene kadar ses girişi ve indirme bildirimleri kapalı kalır. Erişimi daha sonra Ayarlar'dan etkinleştirebilirsiniz.",
+    "review": "İzinleri gözden geçir",
+    "proceed": "İzinler olmadan devam et"
+  }
 }

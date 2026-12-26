@@ -17,7 +17,7 @@
   "noModelFound": "Hiçbir model bulunamadı",
   "noModelFoundDesc": "Mevcut modeller burada listelenecektir. Henüz herhangi bir modeliniz yoksa, indirmek için Hub'ı ziyaret edin.",
   "configuration": "Yapı oluşturma",
-  "apiEndpoint": "API Endpoint",
+  "apiEndpoint": "API Uç Noktası",
   "testConnection": "Test Bağlantısı",
   "addModel": {
     "title": "Yeni Model Ekle",
@@ -30,22 +30,22 @@
     "modelExistsDesc": "Lütfen farklı bir model kimlik seçin."
   },
   "deleteModel": {
-    "title": "Delete Model: {{modelId}}",
+    "title": "Model {{modelId}} sil",
     "description": "Bu modeli silmek istediğinizden emin misiniz? Bu eylem geri alınamaz.",
     "managedShared": "Bu model GPU motorlarının ortak mağazasındadır ({{engines}}): Motor önbellekleri ile her birinden.",
     "success": "Model {{modelId}} kalıcı olarak silinmiştir.",
     "successFreed": "Model {{modelId}} kalıcı olarak silinmiştir; {{size}} ücretsiz.",
     "cancel": "Cancel Cancel Cancel Cancel",
-    "delete": "Delete"
+    "delete": "Sil"
   },
   "deleteProvider": {
-    "title": "Delete Provider",
+    "title": "Sağlayıcı Sil",
     "description": "Bu sağlayıcıyı ve tüm modellerini deneyin. Bu eylem geri alınamaz.",
     "success": "Sağlayıcı {{provider}} kalıcı olarak silinmiştir.",
     "confirmTitle": "Delete Sağlayıcı: {{provider}}",
     "confirmDescription": "Bu sağlayıcıyı silmek istediğinizden emin misiniz? Bu eylem geri alınamaz.",
     "cancel": "Cancel Cancel Cancel Cancel",
-    "delete": "Delete"
+    "delete": "Sil"
   },
   "engineSettings": "Motor ayarları",
   "resetEngineSettings": {
@@ -57,7 +57,7 @@
     "success": "Motor ayarları varsayılanlara sıfırlama"
   },
   "editModel": {
-    "title": "Edit Model: {{modelId}}",
+    "title": "Model {{modelId}} düzenle",
     "description": "Aşağıdaki seçenekleri zorlayarak model yeteneklerini yapılandırın.",
     "capabilities": "Yetenekler",
     "tools": "Araçlar",
@@ -71,7 +71,7 @@
     }
   },
   "addProvider": "Add Add Provider",
-  "addOpenAIProvider": "Add OpenAI Provider",
+  "addOpenAIProvider": "OpenAI Sağlayıcısı Ekle",
   "enterNameForProvider": "Sağlayıcı için isim girin",
   "registry": {
     "refresh": "Yeni katalog kataloğu",
@@ -94,8 +94,8 @@
     "update": {
       "available": "Yeni bir sürüm mevcuttur: {{version}}",
       "button": "Update...",
-      "title": "Update vLLM?",
-      "body": "Motor kaldırıldı ve yeni sürümden tekrar kuruldu. İndirme modelleriniz kalıyor. Yeni motor görüntüsü {{size indirmektedir; ayarlandığında, vLLM modelleri yüklenemez.",
+      "title": "vLLM güncellensin mi?",
+      "body": "{{size}} GB alan gerekli",
       "confirm": "Update Update Update Update Update Update Update"
     },
     "failed": "Kurulum durdu:",
@@ -124,7 +124,7 @@
         "addressPoolsFix": "Bunu önlemek için, Docker'in adresini VPN'den dışlayın veya Docker'e \"default-address-pools\" ile diğer aralıkları //docker/daemon.json. Şimdi hala yükleyebilirsiniz."
       },
       "cancel": "Cancel Cancel Cancel Cancel",
-      "agree": "Agree and install",
+      "agree": "Kabul et ve yükle",
       "reboot": "Windows, WSL'den sonra yeniden başlatılabilir. Yeniden başlatmadan sonra, açık Atom Sohbeti: Kurulum kendi başına devam ediyor.",
       "wslDisk": "Disk: Atom Sohbetinin WSL dağıtımını {{required}} için {{path}}; {{free}} orada ücretsiz.",
       "wslDiskNoFree": "Disk: Atom Sohbetinin WSL dağıtımını {{required}} için {{path}}.",
@@ -162,21 +162,21 @@
       "verifying": "Motor imajını Doğrulayın",
       "activating": "Yüklemeyi bitirmek",
       "removing": "Motorun geri çekilmesi",
-      "cancelling": "Cancelling",
+      "cancelling": "İptal ediliyor",
       "ready": "Yükleme",
       "removed": "Kaldırın",
-      "cancelled": "Cancelled",
+      "cancelled": "İptal",
       "failed": "Başarısızlık"
     },
     "remove": {
-      "space": "Motor görüntüsü, Docker'in depolamasında {{size ilişkindir. Atom Sohbeti kaldırmak ücretsiz değildir; motoru ilk önce çıkarın.",
+      "space": "{{size}} GB alan gerekli",
       "button": "Kaldır motor",
       "title": "vLLM'yi Çıkarın mı?",
       "body": "Motor görüntüsü, önbellekleri ve kurulum silinir. Docker, NVIDIA Konteyner Toolkit ve docker grubu bu bilgisayarda kalıyor.",
       "keepModels": "İndirilen modelleri tutun",
       "modelsStay": "İndirilen modeller kalır: {{engines}} onları kullanır. Sadece son motorla siliniyorlar.",
       "confirm": "Kaldırın",
-      "spaceWindows": "Motor görüntüsü, Atom Sohbetinin WSL dağıtımında {{size ilişkindir. Atom Sohbeti kaldırmak ne görüntüyü ne de dağıtımını ortadan kaldırır; motoru ortadan kaldırır ve sonra burada ilk olarak çevre.",
+      "spaceWindows": "{{size}} GB alan gerekli",
       "bodyWindows": "Motor görüntüsü, önbellekleri ve kurulum silinir. Atom Sohbeti'nin WSL dağılımı, Docker ve PNG Container Toolkit ile birlikte, kalır; onu daha sonra çevre olarak kaldırabilirsiniz."
     },
     "settings": {
@@ -186,11 +186,11 @@
       "gpuMissing": "Kurtarılan kart {{gpu}} şu anda bu bilgisayarda değil; bir sonraki yük kartı en ücretsiz hafıza ile kullanır ve bunu söyler.",
       "outputTooLong": "Max print tokens ({{output}}) bağlam uzunluğundan daha az olmalıdır ({{context}}).",
       "logs": "Model logları",
-      "viewLogs": "View logs",
+      "viewLogs": "Günlükleri gör",
       "noLogs": "Henüz giriş yok: bu model yüklenemez.",
       "gpuDescription": "Kart üzerinde model yükleri. Değişiklikler bir sonraki yükten uygulanır.",
       "logsDescription": "Modelin koşu oturumunun motor girişi veya son başarısız yükü.",
-      "logOf": "Log of {{model}}"
+      "logOf": "{{model}} günlüğü"
     },
     "notInstalledWindows": "vLLM kurulu değildir. Gerekirse WSL'de ortaya çıkıyor, Atom Sohbeti'nin Docker ile kendi WSL dağıtımını ayarlar ve içinde NVIDIA Konteyner Toolkit'i indirin ve motor imajını indirin.",
     "reboot": {
@@ -218,7 +218,7 @@
       "reboot": "WSL döndü. Windows'u bitirmek için yeniden başlayın; yeniden başlatmadan sonra, açık Atom Sohbeti ve kurulum kendi başına devam eder.",
       "relogin": "Docker grubuna eklendin. Etkisi almak için geri kaydolun ve imzalayın; sonra Atom Sohbeti açın ve kurulum kendi başına devam eder.",
       "restartNow": "Şimdi yeniden başla",
-      "signOutNow": "Sign out now",
+      "signOutNow": "Şimdi çıkış yap",
       "later": "Daha sonra daha sonra",
       "details": "Detaylar",
       "actionFailed": "Bunu buradan yapamaz ({{error}}). Kendiniz yapın; kurulum daha sonra devam ediyor."
@@ -262,8 +262,8 @@
     "update": {
       "available": "Yeni bir sürüm mevcuttur: {{version}}",
       "button": "Update...",
-      "title": "Update SGLang?",
-      "body": "Motor kaldırıldı ve yeni sürümden tekrar kuruldu. İndirme modelleriniz kalıyor. Yeni motor görüntüsü {{size indirmektedir; ayarlandığında, SGLang modelleri yüklenemez.",
+      "title": "SGLang güncellensin mi?",
+      "body": "{{size}} GB alan gerekli",
       "confirm": "Update Update Update Update Update Update Update"
     },
     "failed": "Kurulum durdu:",
@@ -292,7 +292,7 @@
         "addressPoolsFix": "Bunu önlemek için, Docker'in adresini VPN'den dışlayın veya Docker'e \"default-address-pools\" ile diğer aralıkları //docker/daemon.json. Şimdi hala yükleyebilirsiniz."
       },
       "cancel": "Cancel Cancel Cancel Cancel",
-      "agree": "Agree and install",
+      "agree": "Kabul et ve yükle",
       "reboot": "Windows, WSL'den sonra yeniden başlatılabilir. Yeniden başlatmadan sonra, açık Atom Sohbeti: Kurulum kendi başına devam ediyor.",
       "wslDisk": "Disk: Atom Sohbetinin WSL dağıtımını {{required}} için {{path}}; {{free}} orada ücretsiz.",
       "wslDiskNoFree": "Disk: Atom Sohbetinin WSL dağıtımını {{required}} için {{path}}.",
@@ -330,21 +330,21 @@
       "verifying": "Motor imajını Doğrulayın",
       "activating": "Yüklemeyi bitirmek",
       "removing": "Motorun geri çekilmesi",
-      "cancelling": "Cancelling",
+      "cancelling": "İptal ediliyor",
       "ready": "Yükleme",
       "removed": "Kaldırın",
-      "cancelled": "Cancelled",
+      "cancelled": "İptal",
       "failed": "Başarısızlık"
     },
     "remove": {
-      "space": "Motor görüntüsü, Docker'in depolamasında {{size ilişkindir. Atom Sohbeti kaldırmak ücretsiz değildir; motoru ilk önce çıkarın.",
+      "space": "{{size}} GB alan gerekli",
       "button": "Kaldır motor",
       "title": "SGLang'ı Çıkarın mı?",
       "body": "Motor görüntüsü, önbellekleri ve kurulum silinir. Docker, NVIDIA Konteyner Toolkit ve docker grubu bu bilgisayarda kalıyor.",
       "keepModels": "İndirilen modelleri tutun",
       "modelsStay": "İndirilen modeller kalır: {{engines}} onları kullanır. Sadece son motorla siliniyorlar.",
       "confirm": "Kaldırın",
-      "spaceWindows": "Motor görüntüsü, Atom Sohbetinin WSL dağıtımında {{size ilişkindir. Atom Sohbeti kaldırmak ne görüntüyü ne de dağıtımını ortadan kaldırır; motoru ortadan kaldırır ve sonra burada ilk olarak çevre.",
+      "spaceWindows": "{{size}} GB alan gerekli",
       "bodyWindows": "Motor görüntüsü, önbellekleri ve kurulum silinir. Atom Sohbeti'nin WSL dağılımı, Docker ve PNG Container Toolkit ile birlikte, kalır; onu daha sonra çevre olarak kaldırabilirsiniz."
     },
     "settings": {
@@ -354,11 +354,11 @@
       "gpuMissing": "Kurtarılan kart {{gpu}} şu anda bu bilgisayarda değil; bir sonraki yük kartı en ücretsiz hafıza ile kullanır ve bunu söyler.",
       "outputTooLong": "Max print tokens ({{output}}) bağlam uzunluğundan daha az olmalıdır ({{context}}).",
       "logs": "Model logları",
-      "viewLogs": "View logs",
+      "viewLogs": "Günlükleri gör",
       "noLogs": "Henüz giriş yok: bu model yüklenemez.",
       "gpuDescription": "Kart üzerinde model yükleri. Değişiklikler bir sonraki yükten uygulanır.",
       "logsDescription": "Modelin koşu oturumunun motor girişi veya son başarısız yükü.",
-      "logOf": "Log of {{model}}"
+      "logOf": "{{model}} günlüğü"
     },
     "notInstalledWindows": "SGLang yüklü değildir. Gerekirse WSL'de ortaya çıkıyor, Atom Sohbeti'nin Docker ile kendi WSL dağıtımını ayarlar ve içinde NVIDIA Konteyner Toolkit'i indirin ve motor imajını indirin.",
     "reboot": {
@@ -386,7 +386,7 @@
       "reboot": "WSL döndü. Windows'u bitirmek için yeniden başlayın; yeniden başlatmadan sonra, açık Atom Sohbeti ve kurulum kendi başına devam eder.",
       "relogin": "Docker grubuna eklendin. Etkisi almak için geri kaydolun ve imzalayın; sonra Atom Sohbeti açın ve kurulum kendi başına devam eder.",
       "restartNow": "Şimdi yeniden başla",
-      "signOutNow": "Sign out now",
+      "signOutNow": "Şimdi çıkış yap",
       "later": "Daha sonra daha sonra",
       "details": "Detaylar",
       "actionFailed": "Bunu buradan yapamaz ({{error}}). Kendiniz yapın; kurulum daha sonra devam ediyor."
@@ -420,14 +420,14 @@
   "foundryLocal": {
     "engine": {
       "title": "Foundry Local motor",
-      "notInstalled": "Foundry Local is not installed",
+      "notInstalled": "Foundry Local yüklü değil",
       "installDescription": "Microsoft “Yerel runtime {{version}}, indirmek için {{size}} hakkında. Ayrıca Microsoft'tan gelen hızlandırıcıları da hazırlar (CUDA 2 GB'ye kadardır). NPU eklentileri Windows aracılığıyla gelir. Atom Sohbeti bunu kontrol eder ve her modeli kendi sürecinde çalışır.",
       "install": "Yükleme {{version}}",
       "installing": "Downloading... {{percent}}%%%",
       "noBuild": "Bu bilgisayar için Foundry Local inşa mevcut değil.",
-      "installed": "Foundry Local {{version}}",
+      "installed": "Foundry Local {{version}} yüklü",
       "installedDescription": "runtime modelleri başlıyor. Hızlandırıcılar aşağıda hazırlanmaktadır.",
-      "update": "Update to {{version}}",
+      "update": "{{version}} sürümüne güncelle",
       "checking": "Ne yüklü olduğunu kontrol edin..."
     },
     "accelerators": {
@@ -437,7 +437,7 @@
       "notPrepared": "Hazırlanmamış değil",
       "preparing": "Hazırlanma...",
       "downloading": "Downloading... {{percent}}%%%",
-      "retry": "Retry",
+      "retry": "Tekrar Dene",
       "prepare": "Hazırlanmaya hazırlanın",
       "sizeWarning": "Microsoft'tan indirmeleri hazırlamak: CUDA 10 MB hakkında 2 GB, WebGPU'ya kadardır; NPU eklentileri Windows tarafından kurulur ve birkaç dakika sürebilir.",
       "busy": "Hızlandırıcılar zaten hazırlanmaktadır; yukarıdaki ilerleme şovları.",
@@ -456,9 +456,9 @@
       "install": "Yükleme {{version}}",
       "installing": "Downloading... {{percent}}%%%",
       "noBuild": "Bu bilgisayar için LiteRT-LM inşa mevcut değil.",
-      "installed": "LiteRT-LM {{version}}",
+      "installed": "LiteRT-LM {{version}} yüklü",
       "installedDescription": "Kütüphane modelleri, CPU, GPU veya Intel NPU'da başlar.",
-      "update": "Update to {{version}}",
+      "update": "{{version}} sürümüne güncelle",
       "checking": "Ne yüklü olduğunu kontrol edin...",
       "checkAgain": "Tekrar tekrar kontrol edin"
     },
@@ -466,12 +466,12 @@
       "title": "Intel NPU",
       "description": "Bu bilgisayar Intel NPU için inşa edilen modeller Intel'in OpenVINO kütüphanelerine ihtiyaç duyuyor. Sadece onları hazırlarken indirilirler.",
       "openvino": "Intel OpenVINO {{version}}",
-      "detail": "{{npu}} NPU, {{size indirmek için",
+      "detail": "{{npu}} NPU {{size}} GB",
       "ready": "Hazır Hazır Hazır Hazır",
       "notPrepared": "Hazırlanmamış değil",
       "preparing": "Hazırlanma...",
       "downloading": "Downloading... {{percent}}%%%",
-      "retry": "Retry",
+      "retry": "Tekrar Dene",
       "prepare": "Hazırlayın ({{size}})",
       "busy": "OpenVINO zaten hazırlanıyor; yukarıdaki ilerleme gösteriyor.",
       "prepareFailed": "OpenVINO'yu hazırlamak başarısız oldu: {{message}}",
@@ -486,9 +486,9 @@
       "install": "Yükleme {{version}}",
       "installing": "Downloading... {{percent}}%%%",
       "noBuild": "Şu anda bu bilgisayar için GenieX inşa edilmiyor.",
-      "installed": "GenieX {{version}}",
+      "installed": "GenieX {{version}} yüklü",
       "installedDescription": "SDK modelleri Hexagon NPU'da Adreno GPU veya CPU'da başlıyor.",
-      "update": "Update to {{version}}",
+      "update": "{{version}} sürümüne güncelle",
       "checking": "Ne yüklü olduğunu kontrol edin...",
       "checkAgain": "Tekrar tekrar kontrol edin"
     },
@@ -517,8 +517,8 @@
     "update": {
       "available": "Yeni bir sürüm mevcuttur: {{version}}",
       "button": "Update...",
-      "title": "Update TensorRT-LLM?",
-      "body": "Motor kaldırıldı ve yeni sürümden tekrar kuruldu. İndirme modelleriniz kalıyor. Yeni motor görüntüsü {{size indirmektedir; ayarlandığında, TensorRT-LLM modelleri yükleyemez.",
+      "title": "TensorRT-LLM güncellensin mi?",
+      "body": "{{size}} GB alan gerekli",
       "confirm": "Update Update Update Update Update Update Update"
     },
     "failed": "Kurulum durdu:",
@@ -547,7 +547,7 @@
         "addressPoolsFix": "Bunu önlemek için, Docker'in adresini VPN'den dışlayın veya Docker'e \"default-address-pools\" ile diğer aralıkları //docker/daemon.json. Şimdi hala yükleyebilirsiniz."
       },
       "cancel": "Cancel Cancel Cancel Cancel",
-      "agree": "Agree and install",
+      "agree": "Kabul et ve yükle",
       "reboot": "Windows, WSL'den sonra yeniden başlatılabilir. Yeniden başlatmadan sonra, açık Atom Sohbeti: Kurulum kendi başına devam ediyor.",
       "wslDisk": "Disk: Atom Sohbetinin WSL dağıtımını {{required}} için {{path}}; {{free}} orada ücretsiz.",
       "wslDiskNoFree": "Disk: Atom Sohbetinin WSL dağıtımını {{required}} için {{path}}.",
@@ -585,21 +585,21 @@
       "verifying": "Motor imajını Doğrulayın",
       "activating": "Yüklemeyi bitirmek",
       "removing": "Motorun geri çekilmesi",
-      "cancelling": "Cancelling",
+      "cancelling": "İptal ediliyor",
       "ready": "Yükleme",
       "removed": "Kaldırın",
-      "cancelled": "Cancelled",
+      "cancelled": "İptal",
       "failed": "Başarısızlık"
     },
     "remove": {
-      "space": "Motor görüntüsü, Docker'in depolamasında {{size ilişkindir. Atom Sohbeti kaldırmak ücretsiz değildir; motoru ilk önce çıkarın.",
+      "space": "{{size}} GB alan gerekli",
       "button": "Kaldır motor",
       "title": "TensorRT-LLM'yi Çıkarın?",
       "body": "Motor görüntüsü, önbellekleri ve kurulum silinir. Docker, NVIDIA Konteyner Toolkit ve docker grubu bu bilgisayarda kalıyor.",
       "keepModels": "TensorRT-LLM modellerini tut",
       "modelsStay": "İndirilen modeller kalır: {{engines}} onları kullanır. Sadece son motorla siliniyorlar.",
       "confirm": "Kaldırın",
-      "spaceWindows": "Motor görüntüsü, Atom Sohbetinin WSL dağıtımında {{size ilişkindir. Atom Sohbeti kaldırmak ne görüntüyü ne de dağıtımını ortadan kaldırır; motoru ortadan kaldırır ve sonra burada ilk olarak çevre.",
+      "spaceWindows": "{{size}} GB alan gerekli",
       "bodyWindows": "Motor görüntüsü, önbellekleri ve kurulum silinir. Atom Sohbeti'nin WSL dağılımı, Docker ve PNG Container Toolkit ile birlikte, kalır; onu daha sonra çevre olarak kaldırabilirsiniz."
     },
     "settings": {
@@ -609,11 +609,11 @@
       "gpuMissing": "Kurtarılan kart {{gpu}} şu anda bu bilgisayarda değil; bir sonraki yük kartı en ücretsiz hafıza ile kullanır ve bunu söyler.",
       "outputTooLong": "Max print tokens ({{output}}) bağlam uzunluğundan daha az olmalıdır ({{context}}).",
       "logs": "Model logları",
-      "viewLogs": "View logs",
+      "viewLogs": "Günlükleri gör",
       "noLogs": "Henüz giriş yok: bu model yüklenemez.",
       "gpuDescription": "Kart üzerinde model yükleri. Değişiklikler bir sonraki yükten uygulanır.",
       "logsDescription": "Modelin koşu oturumunun motor girişi veya son başarısız yükü.",
-      "logOf": "Log of {{model}}"
+      "logOf": "{{model}} günlüğü"
     },
     "notInstalledWindows": "TensorRT -LLM kurulu değildir. Gerekirse WSL'de ortaya çıkıyor, Atom Sohbeti'nin Docker ile kendi WSL dağıtımını ayarlar ve içinde NVIDIA Konteyner Toolkit'i indirin ve motor imajını indirin.",
     "reboot": {
@@ -641,7 +641,7 @@
       "reboot": "WSL döndü. Windows'u bitirmek için yeniden başlayın; yeniden başlatmadan sonra, açık Atom Sohbeti ve kurulum kendi başına devam eder.",
       "relogin": "Docker grubuna eklendin. Etkisi almak için geri kaydolun ve imzalayın; sonra Atom Sohbeti açın ve kurulum kendi başına devam eder.",
       "restartNow": "Şimdi yeniden başla",
-      "signOutNow": "Sign out now",
+      "signOutNow": "Şimdi çıkış yap",
       "later": "Daha sonra daha sonra",
       "details": "Detaylar",
       "actionFailed": "Bunu buradan yapamaz ({{error}}). Kendiniz yapın; kurulum daha sonra devam ediyor."
@@ -692,7 +692,7 @@
     "build": "Build {{version}}",
     "mediaDescription": "Görüntüler ve videolar",
     "voiceDescription": "{{model}} · konuşma tanıma",
-    "enable": "Turn {{name}} on or off",
+    "enable": "{{name}} aç veya kapat",
     "status": {
       "disabled": "Engelliler"
     },
@@ -705,7 +705,7 @@
       "noActiveBuild": "Aktif bir yapı yok"
     },
     "update": "Update Update Update Update Update Update Update",
-    "updateEngine": "Update {{name}}",
+    "updateEngine": "{{name}} Güncelle",
     "updateFailed": "Motor güncelleyemez",
     "checkForUpdates": "güncelleştirme için kontrol",
     "checkFailed": "Motor güncelleştirmeleri için çekmeyebilir",
@@ -729,7 +729,7 @@
       "noBuild": "Bu bilgisayar için doğrulanmış HızlıFlowLM inşaı mevcut değildir.",
       "installed": "HızlıFlowLM {{version}}",
       "installedDescription": "Yerel Yerel Yerel Yerel - sadece AMD XDNA2 için motor inşa. Modeller Atom Sohbeti tarafından ayrı olarak kurulur.",
-      "update": "Update to {{version}}",
+      "update": "{{version}} sürümüne güncelle",
       "checking": "Ne yüklü olduğunu kontrol edin...",
       "checkAgain": "Tekrar tekrar kontrol edin"
     },

@@ -3,7 +3,7 @@
   "subtitle": "Dış kodlama ajanlarını ve asistanları yükleyin, sonra onları bir tıklama ile yerel Atom Sohbet modellerinize işaret edin.",
   "serverSection": "Yerel API Server",
   "serverSectionDesc": "Yerel modelleriniz için bir OpenAI uyumlu bir sunucu çalıştırın, sonra aşağıdaki ajanları işaret edin.",
-  "codingAgents": "Coding Agents",
+  "codingAgents": "Kodlama Araçları",
   "codingAgentsDesc": "Okuyabilecek yardımcıları, değiştirebilir ve projelerinizde kod uygular.",
   "assistants": "Asistanlar",
   "assistantsDesc": "Günlük görevlere yardımcı olan AI asistanları.",
@@ -57,7 +57,7 @@
     "building": "Bina...",
     "settingUp": "Set up..."
   },
-  "docs": "Docs",
+  "docs": "Belgeler",
   "usingRunningModel": "Koşu modelleme modelini kullanarak",
   "noRunningModel": "Koşu modeli yok",
   "installLog": "Yükleme logu",

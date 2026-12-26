@@ -1,6 +1,6 @@
 {
   "page": {
-    "title": "Audios",
+    "title": "Sesler",
     "subtitle": "Konuşma, müzik ve ses efektleri oluşturun."
   },
   "mode": {
@@ -18,7 +18,21 @@
       "hint": "Bir açıklamadan bir ses oluşturun."
     }
   },
-  "model": "Model",
+  "model": {
+    "select": "Ses modeli seç",
+    "listTitle_speech": "Konuşma modelleri",
+    "listTitle_music": "Müzik modelleri",
+    "listTitle_effects": "Ses efektleri modelleri",
+    "download": "İndir {{name}}",
+    "downloadShort": "İndir",
+    "downloaded": "İndirildi",
+    "remove": "{{name}} Kaldır",
+    "removeTitle": "{{name}} kaldırılsın mı?",
+    "removeDescription": "Model dosyası bilgisayardan kaldırılır ve {{size}} boşalır. Kayıtlarınız korunur.",
+    "removeConfirm": "Sil",
+    "downloadFailed": "{{name}} indirilemedi",
+    "unavailable": "Ses engini bu bilgisayarda çalıştırılana kadar dosyalar açılmaz"
+  },
   "engine": {
     "groupTitle": "Audio Audio Audio",
     "rowDescription": "Konuşma, müzik ve ses efekti modelleri.",
@@ -53,7 +67,7 @@
     "resetHint": "Ses ayarlarını geri yükleyin. Metininiz kalır.",
     "voice": "Ses Ses",
     "voiceDefault": "Model varsayılan varsayılan",
-    "voiceDefaultNamed": "{{voice}} (default)",
+    "voiceDefaultNamed": "{{voice}} (varsayılan)",
     "voiceHint": "Modelin diğer sesleri burada başlıyorktan sonra görünür.",
     "speed": "Hız Hız Hız Hız",
     "speedHint": "Konuşma oranı. 1 normal hızdır.",
@@ -113,8 +127,8 @@
     "details": "Detaylar",
     "showInFolder": "klasöründe göster",
     "showFailed": "klasörü açamadı",
-    "delete": "Delete",
-    "deleteClip": "Delete: {{prompt}}",
+    "delete": "Sil",
+    "deleteClip": "Sil: {{prompt}}",
     "seconds": "{{seconds}}",
     "sampleRate": "{{rate}} kHz",
     "mono": "Mono",
@@ -126,7 +140,7 @@
   "delete": {
     "title": "Bu klibi delete mi?",
     "description": "Ses dosyası ve tarifi bu bilgisayardan kaldırıldı.",
-    "confirm": "Delete",
+    "confirm": "Sil",
     "failed": "klipleri silmeyebilir"
   },
   "notifications": {
@@ -219,7 +233,7 @@
   },
   "setup": {
     "card": {
-      "downloadModel": "Download model"
+      "downloadModel": "Model indir"
     }
   }
 }

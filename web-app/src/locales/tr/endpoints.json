@@ -1,7 +1,7 @@
 {
   "title": "Özel Endpoint",
   "description": "Ağınızda herhangi bir OpenAI uyumlu sunucu veya model uç noktası bağlayın.",
-  "add": "Add New Endpoint",
+  "add": "Yeni Uç Nokta Ekle",
   "empty": {
     "title": "Kendi modelleriniz, nerede koşuyorlar",
     "description": "İlk özel uç noktanızı ekleyin."
@@ -10,7 +10,7 @@
   "status": {
     "notChecked": "Kontrol etmeme",
     "checking": "Checking...",
-    "connected": "Connected · {{models}}",
+    "connected": "Bağlı · {{models}}",
     "reachable": "Başarılı · {{latency}} ms · {{models}}",
     "failed": "Cevap yok",
     "unverified": "Anahtar doğrulanmadı",
@@ -20,12 +20,12 @@
     "ping": "Ping Ping",
     "models": "Model modelleri",
     "showModels": "{{name}} modelleri",
-    "configure": "Configure {{name}}",
+    "configure": "{{name}} Yapılandır",
     "remove": "{{name}}"
   },
   "dialog": {
-    "addTitle": "Add New Endpoint",
-    "configureTitle": "Configure endpoint",
+    "addTitle": "Yeni Uç Nokta Ekle",
+    "configureTitle": "Uç noktayı yapılandır",
     "description": "Bir isim girin ve sunucunun temel URL'si.",
     "name": "Name Name Name Name Name Name Name Name Name Name Name",
     "namePlaceholder": "Benim yerel sunucum",

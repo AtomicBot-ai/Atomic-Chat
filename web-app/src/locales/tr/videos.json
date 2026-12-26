@@ -4,7 +4,12 @@
     "subtitle": "Hızlı bir şekilde video klipleri oluşturun, yerel olarak",
     "loading": "İşler hazır olsun..."
   },
-  "model": "Model",
+  "model": {
+    "select": "Video modeli seç",
+    "startingToast": "Video modeli başlatılıyor…",
+    "stoppingToast": "Video modeli durduruluyor…",
+    "noneInCatalog": "Bu motor için listelenen video modeli yok."
+  },
   "setup": {
     "model": {
       "title": "Bir video modeli seçin",
@@ -14,7 +19,7 @@
       "title": "Yerel AI ile video oluşturun",
       "description": "Metin veya bilgisayarınızda videoya bir resim açın. Başlamak için, medya motoru kurmak, sonra bir model indirin.",
       "engine": "Medya motorunu yükleyin",
-      "downloadModel": "Download model"
+      "downloadModel": "Model indir"
     }
   },
   "form": {
@@ -30,7 +35,7 @@
     "portraitSuffix": "(portrait)",
     "duration": "Süre süresi",
     "durationHint": "klipler ne kadar sürer. Frame, modelin kendi ızgarasını takip eder.",
-    "durationSeconds": "{{saniyeler",
+    "durationSeconds": "{{seconds}} saniye",
     "durationFrames": "{{frames}} çerçeveler",
     "frameRate": "Frame oranı",
     "frameRateHint": "Model başına sabit.",
@@ -58,21 +63,21 @@
     "choose": "Mode Mode Mode",
     "imageToVideo": {
       "title": "Videoya video",
-      "hint": "Animate a still image"
+      "hint": "Sabit görseli canlandır"
     },
     "soon": "Yakında Yakında Yakında Yakında Yakında"
   },
   "estimate": {
-    "duration": "Takes {{range}}",
+    "duration": "{{range}} sürer",
     "tight": "bellek sıkı",
     "exceeds": "Needs -{{required}} GB bellek, {{available}} GB mevcut.",
     "exceedsAdvice": "Çözümün veya uzunluğun altında veya daha küçük bir model seçin.",
     "historyShort": "Geçmişten itibaren",
     "history": "Bu bilgisayarda geçmiş nesillerden tahmin edin",
     "units": {
-      "s": "s",
-      "min": "min",
-      "h": "h"
+      "s": "sn",
+      "min": "dk",
+      "h": "sa"
     }
   },
   "confirmExceeds": {
@@ -86,16 +91,16 @@
     "step": "Adım {{step}}/{{total}}",
     "elapsed": "{{seconds}}",
     "phase": {
-      "queued": "Queued",
+      "queued": "Kuyrukta",
       "encoding": "Hızlıca teşvik edin...",
       "sampling": "Sampling...",
       "decoding": "Genişleme çerçeveleri...",
       "postprocessing": "Encoding video...",
       "saving": "galeriye kurtarmak...",
       "generating": "Başlangıç...",
-      "completed": "Done",
+      "completed": "Tamam",
       "failed": "Başarısızlık",
-      "cancelled": "Cancelled"
+      "cancelled": "İptal"
     },
     "remaining": "{{duration}} ayrıldı",
     "slowdown": {
@@ -120,8 +125,8 @@
     "recipe": "Detaylar",
     "saveAs": "Kurtarın...",
     "reveal": "klasöründe göster",
-    "delete": "Delete",
-    "deleteCount": "Delete {{count}}",
+    "delete": "Sil",
+    "deleteCount": "{{count}} sil",
     "previous": "Önceki video",
     "next": "Sonraki video",
     "restore": "Bu ayarları geri yükleyin",
@@ -140,7 +145,7 @@
     "details": {
       "model": "Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model",
       "size": "Boyut Boyutu",
-      "frames": "Frames",
+      "frames": "Kare",
       "framesValue": "{{frames}} @ {{fps}} fps",
       "duration": "Süre süresi",
       "seconds": "{{seconds}}",
@@ -150,14 +155,14 @@
       "seed": "Tohum",
       "sampler": "Örnekr",
       "engine": "Motor",
-      "took": "Took"
+      "took": "Süre"
     }
   },
   "delete": {
     "title": "Delete {{count}} videoları?",
     "titleOne": "Bu videoyu mı sil?",
     "description": "dosyalar video klasöründen kaldırıldı. Bu geri alınmaz.",
-    "confirm": "Delete",
+    "confirm": "Sil",
     "failed": "Videolar silinemezdi"
   },
   "errors": {
@@ -177,7 +182,10 @@
     "readyTitle": "Video hazır",
     "readyBody": "Saçlarınız galeride."
   },
-  "download": "İndir",
+  "download": {
+    "finishingModel": "Video modeli kontrol ediliyor",
+    "modelReady": "Video modeli hazır"
+  },
   "remote": {
     "seconds": "{{seconds}}",
     "audio": "Sound Sound Sound",

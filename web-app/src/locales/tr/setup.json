@@ -68,7 +68,7 @@
     "defaultSummary": "Dengeli hız ve kalite",
     "whyComfortable": "{{size}} - uzun bir bağlam için oda ile {{budget}} {{pool}}nıza uygun.",
     "whyTight": "{{size}} - {{budget}} {{pool}}nize uygun, ancak uzun sohbetler için küçük oda bırakır.",
-    "whySpills": "{{size}} - {{budget}}nızdan daha büyük, bu yüzden çalışacak, sadece daha yavaş.",
+    "whySpills": "{{budget}} bütçe {{pool}} havuz {{size}} boyut taşıyor",
     "whyWontLoad": "{{size}} - {{budget}} {{pool}}nizden daha fazlasına ihtiyaç duyar.",
     "whyCpuOnly": "{{size}} - GPU tespit edilmedi, bu yüzden CPU'nuzun çalıştırabileceği en hızlı model budur.",
     "whyUnknown": "{{size}} - neredeyse her şey üzerinde çalışan bir ışık, hızlı model.",

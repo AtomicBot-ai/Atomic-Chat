@@ -1,13 +1,13 @@
 {
   "title": "Kazımlar",
   "addServer": "Sunucu ekle",
-  "importConfig": "Import Config",
+  "importConfig": "Yapılandırmayı İçe Aktar",
   "connectSection": "MCPups",
   "connectSectionDesc": "Yeni MCP sunucularına bağlanın ve zaten sahip olduğunuz şeyleri yönetin.",
   "findMore": "Daha fazla MCP sunucusu bul",
   "advancedSection": "Gelişmiş bölüm",
   "setUp": "Set Up Up",
-  "connected": "Connected",
+  "connected": "Bağlı",
   "statusError": "Hata hatası",
   "statusInactive": "Inaktif",
   "statusConnecting": "Connecting...",
@@ -15,18 +15,18 @@
   "statusErrorLabel": "MCP sunucusu hatası: {{error}}",
   "activation": {
     "failed": "{{name}} başlatamaz",
-    "retry": "Retry",
-    "edit": "Edit"
+    "retry": "Tekrar Dene",
+    "edit": "Düzenle"
   },
   "by": "{{name}}",
   "featuredBadge": "Seçiciler",
   "officialBadge": "Resmi",
   "serverActions": "Sunucu eylemleri",
-  "enableConnector": "Enable {{name}}",
-  "editJson": "Edit JSON",
+  "enableConnector": "{{name}} Etkinleştir",
+  "editJson": "JSON Düzenle",
   "tools": "Araçlar",
   "logs": {
-    "show": "Show logs",
+    "show": "Günlükleri Göster",
     "hide": "Gizle logları"
   },
   "oauth": {
@@ -36,7 +36,7 @@
     "comingSoon": "Browser işareti-in yakında geliyor"
   },
   "secretDialog": {
-    "title": "Connect {{name}}",
+    "title": "{{name}} Bağlan",
     "desc": "Bu bağlantının çalışması için anahtara ihtiyacı vardır. MCP yapılandırmanızda yerel olarak depolanır.",
     "connect": "Connect Connect Connect",
     "getKey": "API anahtarınızı alın"
@@ -78,7 +78,7 @@
     "exa": "Web arama",
     "atomicmail": "E-posta e-posta e-posta",
     "linear": "Sorunlar ve projeler",
-    "notion": "Pages & databases",
+    "notion": "Sayfalar & veri tabanları",
     "sentry": "Hata izleme",
     "atlassian": "Jira & Confluence",
     "stripe": "Ödemeler",
@@ -88,10 +88,10 @@
     "paypal": "Ödemeler",
     "trello": "Kurullar",
     "granola": "Toplantı notları",
-    "calcom": "Scheduling",
-    "airtable": "Bases & records",
+    "calcom": "Zamanlama",
+    "airtable": "Veri tabanları & kayıtlar",
     "webflow": "Siteler & CMS",
-    "firecrawl": "Web scraping",
+    "firecrawl": "Web kazıma",
     "perplexity": "Web araştırma",
     "zapier": "App otomasyonları",
     "resend": "İşlemsel e-posta",

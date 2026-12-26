@@ -5,7 +5,7 @@
   "deleteConfirmation": "Delete",
   "deleteConfirmationDesc": "Bu asistanı silmek istediğinizden emin misiniz? Bu eylem geri alınamaz.",
   "cancel": "İptal",
-  "delete": "Delete",
+  "delete": "Sil",
   "addAssistant": "Add Asistan",
   "emoji": "Duygu",
   "name": "İsim",
@@ -19,9 +19,9 @@
   "parameters": "Parametreler",
   "key": "Anahtar",
   "value": "Değer değeri",
-  "stringValue": "String",
+  "stringValue": "Metin",
   "numberValue": "Sayı Numarası Sayı Numarası",
-  "booleanValue": "Boolean",
+  "booleanValue": "Mantıksal",
   "jsonValue": "JSON",
   "trueValue": "Gerçek Gerçek Gerçek Gerçek Gerçek",
   "falseValue": "Yanlış Yanlış Yanlış",
@@ -58,9 +58,9 @@
   "contextSizeDeviceMax": "Bu cihazda {{size}} yukarı",
   "contextSizeDeviceMaxBelowTrained": "Bu cihazda {{size}}ye kadar; model {{trained}} desteklemektedir.",
   "paramCategory": {
-    "sampling": "Sampling",
+    "sampling": "Örnekleme",
     "penalties": "Ceza",
     "general": "General General General General General General General General General General General General",
-    "context": "Context"
+    "context": "Bağlam"
   }
 }

@@ -1,6 +1,6 @@
 {
   "scheduled": {
-    "title": "Scheduled",
+    "title": "Zamanlandı",
     "task": "Görev Görevi",
     "name": "Görev adı",
     "prompt": "Ajan için talimatlar...",
@@ -11,15 +11,15 @@
     "add": "Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add Add",
     "save": "Kaydet Kaydet Kaydet",
     "cancel": "Cancel Cancel Cancel Cancel",
-    "edit": "Edit",
+    "edit": "Düzenle",
     "update": "Kaydet değişiklikler",
-    "pause": "Pause",
-    "resume": "Resume",
+    "pause": "Dur",
+    "resume": "Hareketten",
     "run": "Şimdi Run Run",
     "open": "Açık sohbet",
-    "view": "View task",
-    "duplicate": "Duplicate",
-    "delete": "Delete",
+    "view": "Görev Göster",
+    "duplicate": "Klonla",
+    "delete": "Sil",
     "confirm": "Bu programı silin? Mevcut sohbetler tutulacaktır.",
     "history": "Run History",
     "noHistory": "Henüz çalışmıyor",
@@ -29,14 +29,14 @@
     "active": "Aktif Aktif Aktif Aktif Aktif Aktif Aktif",
     "paused": "Pa used Pa used",
     "done": "Bitmiş Bitti",
-    "queued": "Queued",
+    "queued": "Kuyrukta",
     "waiting": "girdilere ihtiyaç var",
     "running": "Koşu Koşu",
     "completed": "Görev tamamlandı",
     "failed": "Görev başarısız oldu",
     "interrupted": "Run kesinti",
     "missed": "Bayan Bayan",
-    "manual": "Manual run",
+    "manual": "Manuel Çalıştır",
     "repeat": "Tekrar Tekrar Tekrar Tekrar tekrarlayın",
     "once": "Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once Once",
     "counterTitle": "sayıyı {{step}} ile artırın",
@@ -70,7 +70,7 @@
     "project": "Project Project Project Project",
     "none": "Hiçbir proje",
     "folder": "Çalışma klasörü",
-    "default": "Agent workspace",
+    "default": "Aracı Çalışma Alanı",
     "access": "Access Access Access Access Access Access Access Access Access Access Access Access",
     "autoHint": "Auto komutları çalıştırabilir, dosyaları değiştirebilir ve sormadan interneti kullanabilir.",
     "tools": "Bağlantılı aletler",
@@ -91,7 +91,7 @@
     "missing": "Sohbet veya proje mevcut değildir. Onu yeniden bağlantı kurma görevini analiz edin.",
     "removed": "Takvimi silindi",
     "stale": "Bu görev değişti. En son sürümü açın.",
-    "connected": "Scheduled",
+    "connected": "Planlanmış",
     "fresh": "Yeni sohbet her biri koşuyor",
     "shared": "Özel görev sohbet sohbet",
     "reset": "Yeni bir görev sohbetine başlayın",
@@ -101,7 +101,7 @@
   "githubStar": {
     "title": "Atom Sohbetinin tadını çıkarın?",
     "description": "Yıldızınız diğerlerinin projeyi keşfetmesine yardımcı oluyor.",
-    "action": "Star on GitHub"
+    "action": "GitHub üzerinde yıldızla"
   },
   "pi": {
     "needsInput": "girdilere ihtiyaç var",
@@ -111,7 +111,7 @@
     "composerActions": "Boş eylemler",
     "openPlan": "Yan panelde açık plan",
     "returnPlan": "sohbet planı",
-    "downloadPlan": "Download Markdown",
+    "downloadPlan": "Markdown İndir",
     "exportFailed": "Planı kurtaramaz.",
     "planChanges": "Ne değiştirmek istediğinizi açıklayın...",
     "implementPrompt": "Bu planı uygulamak?",
@@ -131,7 +131,7 @@
     "steer": "Bir sonraki adımda",
     "yourAnswer": "Cevabınız Cevabınız",
     "skipQuestions": "Tüm Skip all Skip all Skip Skip all Skip all Skip all Skip Skip all Skip all Skip all Skip Skip all Skip Skip all Skip Skip all Skip all Skip all Skip all Skip all Skip all Skip Skip all Skip all Skip all Skip all Skip all Skip Skip Skip all Skip all Skip all Skip all Skip all Skip Skip Skip all Skip all Skip all Skip Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip Skip all Skip all Skip all Skip Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip Skip all Skip all Skip all Skip all Skip all Skip Skip all Skip all Skip all Skip Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip all Skip",
-    "questionSkipped": "Skipped",
+    "questionSkipped": "Atlandı",
     "inputRequired": "Ajan girişinize ihtiyaç duyar",
     "start": "Ne üzerinde çalışmak istersiniz?",
     "mode": "Konuşma modu",
@@ -139,7 +139,7 @@
     "agent": "Agent Agent",
     "new": "Yeni Görev",
     "task": "Görev Görevi",
-    "projectHistory": "Chats and tasks",
+    "projectHistory": "Sohbet ve görevler",
     "projectEmpty": "Henüz sohbet veya görev yok",
     "folder": "İş alanı seçin",
     "imageOnly": "Bu ajan görüntü eklerini kabul eder.",
@@ -154,11 +154,11 @@
     "confirm": "Onay Onay Onay Onaylandı",
     "loading": "Açılış görevi...",
     "thinking": "Düşünmeyi Düşünmek",
-    "compact": "Compact context",
+    "compact": "Kısa Bağlam",
     "clearQueue": "Clear kuyruğu",
     "auto_retry_start": "Model talebini yeniden deneyin...",
     "compaction_start": "Compacting context...",
-    "version": "Pi version",
+    "version": "Pi Versiyonu",
     "commands": "Komutanlar"
   },
   "agentError": {
@@ -179,7 +179,7 @@
   "temporaryChat": "Geçici Sohbet",
   "temporaryChatDescription": "Sohbet tarihinize kurtarılacak geçici bir konuşma başlatın.",
   "status": {
-    "empty": "No Chats Found"
+    "empty": "Sohbet Bulunamadı"
   },
   "sendMessage": "Mesaj Gönder",
   "replyGate": {
@@ -198,8 +198,8 @@
     "backgroundFailed": "kuyruk mesajı gönderilmedi. Sohbeti açın ve tekrar deneyin.",
     "recommendedForDevice": "cihazınız için en iyi uyum",
     "download": "Download Download Download Download Download",
-    "downloadSize": "Download {{size}}",
-    "downloadLabel": "Download {{name}}",
+    "downloadSize": "{{size}} indir",
+    "downloadLabel": "{{name}} İndir",
     "findingRecommendation": "Cihazınız için en uygun olanı bulmak...",
     "queuedNotice": "Mesajınız bir kez model hazır olacak.",
     "startingNotice": "Başlangıç",
@@ -218,11 +218,11 @@
     "rowHint": "{{size}} · {{reason}}",
     "installedHint": "Zaten bu cihazda zaten",
     "download": "Download Download Download Download Download",
-    "downloadLabel": "Download {{name}}",
+    "downloadLabel": "{{name}} İndir",
     "downloading": "Downloading...",
     "downloadingPercent": "Downloading... {{percent}}%%%",
     "use": "Use Use Use Use Use",
-    "useLabel": "Use {{name}}",
+    "useLabel": "Kullan {{name}}",
     "finding": "Cihazınız için vizyon modelleri bulmak...",
     "empty": "Bildiğimiz vizyon modellerinden hiçbiri bu cihazı sığmıyor. Daha küçük bir kişi için Hugging Face'e göz atın.",
     "huggingFaceTitle": "Hugging Face",
@@ -231,9 +231,9 @@
     "browse": "Göze Göz"
   },
   "newConversation": "Yeni Konuşma Yeni Konuşma",
-  "clearHistory": "Clear History",
+  "clearHistory": "Geçmişi Sil",
   "activity": {
-    "actionErrors": "Hatalarla Eylemler: {{ Toplam}}",
+    "actionErrors": "{{failed}}/{{total}} eylem başarısız",
     "working": "Çalışma...",
     "completedActions": "Tamamlanan {{count}} eylemleri",
     "completedActions_one": "Tamamlanan {{count}} eylemi",
@@ -305,7 +305,7 @@
     "actions": {
       "edit": {
         "running": "{{target}} analiz edin...",
-        "success": "Edited {{target}}",
+        "success": "{{target}} Düzenlendi",
         "error": "{{target}} düzenleyebilir",
         "denied": "Editing {{target}} reddedildi",
         "skipped": "Kayak aynı düzenlemeyi tekrarladı"
@@ -340,7 +340,7 @@
       },
       "shell": {
         "running": "Bir komutla ...",
-        "success": "Ran a command",
+        "success": "Komut çalıştırıldı",
         "error": "Komut başarısız oldu",
         "denied": "Komutan reddedildi",
         "skipped": "Kayak aynı komutunu tekrarladı"
@@ -379,9 +379,9 @@
     "generating": "Preview, nesil tamamlandıktan sonra kullanılabilir."
   },
   "agentMode": {
-    "menuItem": "Agent mode",
+    "menuItem": "Aracı Modu",
     "agent": "Agent Agent",
-    "turnOff": "Turn off Agent mode",
+    "turnOff": "Aracı Modu Aç",
     "providerUnavailable": "Ajan modu yerel bir modele veya bir API anahtarı ile bir bulut sağlayıcısına ihtiyaç duyar.",
     "providerKeyMissing": "Ajan modu kullanmak için bu sağlayıcı için bir API anahtarı ekleyin.",
     "modelWithoutTools": "Bu model araçları aramıyor, bu yüzden Agent modu bunun için kapalı ve mesajlarınız sohbete gidiyor. Ajan modu kullanmaya çalışan bir araçla bir model seçin."
@@ -394,7 +394,7 @@
     "skip": "Auto Auto Auto Auto",
     "skipDescription": "Her araç, dosyalara ve internete erişim dahil olmak üzere sormadan çağrı yapar.",
     "menuTitle": "Araç aramaları nasıl onaylanmalı?",
-    "skipConfirmTitle": "Enable Auto?",
+    "skipConfirmTitle": "Otomatik Al?",
     "skipConfirmBody": "Araçlar dosyaları değiştirebilir veya silebilir, komutlar çalıştırın ve interneti sormadan kullanabilir. Yeni sohbetler bu ayarı miras alır.",
     "skipConfirmCancel": "Cancel Cancel Cancel Cancel",
     "skipConfirmAccept": "Anlıyorum"
@@ -407,11 +407,11 @@
     "preview": "Action önizleme",
     "resources": "Etkilenen kaynaklar",
     "timeoutNotice": "Cevap vermiyorsanız, bu istek geri dönüş süresinden sonra otomatik olarak reddedilecektir.",
-    "deny": "Deny",
+    "deny": "Reddet",
     "alwaysAllow": "Her zaman bu eyleme izin verin",
-    "approveOnce": "Approve once",
+    "approveOnce": "Tekrar onayla",
     "resolveFailed": "Onay kararı göndermeye başarısız oldu.",
-    "showDetails": "Show details",
+    "showDetails": "Detayları Göster",
     "hideDetails": "Gizle detayları",
     "summary": {
       "command": "Bu komut dosyaları, ağ bağlantılarını, süreçleri veya sistem ayarlarını değiştirebilir.",
@@ -428,7 +428,7 @@
     "title": "klasörün erişimine izin İzin İzin Ver",
     "description": "{{tool}} bu klasöre erişim gerektirir.",
     "canEditNotice": "Bu iş için erişim sağlar. Her zaman izin, klasörü bu Agent thread için CAN EDIT erişimi ile Dışa ekler.",
-    "deny": "Deny",
+    "deny": "Reddet",
     "allow": "İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin",
     "alwaysAllow": "Her zaman izin verin",
     "resolveFailed": "klasör erişim kararını göndermek için başarısız oldu."
@@ -437,10 +437,10 @@
     "workingDirectory": "Çalışma rehberi",
     "clearSelection": "Clear klasör seçimi",
     "choose": "Bir klasör seçin",
-    "change": "Change agent workspace",
+    "change": "Aracı Çalışma Alanı Değiştir",
     "default": "Varsayılan olarak",
     "defaultDescription": "Atom Sohbet veri klasörü içinde ajan-iş alanı klasörü kullanın.",
-    "projectFiles": "Project Files",
+    "projectFiles": "Proje Dosyaları",
     "external": "Dış Dış Dış Dış Dış Dış",
     "canEdit": "EDIT",
     "viewOnly": "İNCE",
@@ -452,7 +452,7 @@
   },
   "runSettings": {
     "temperature": "Sıcaklık",
-    "title": "Run settings",
+    "title": "Çalıştırma ayarları",
     "open": "Açık koşu ayarları",
     "close": "Close run ayarları",
     "model": "Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model",
@@ -494,8 +494,8 @@
     }
   },
   "threadType": {
-    "chat": "Chat thread",
-    "agent": "Agent thread"
+    "chat": "Sohbet Sohbeti",
+    "agent": "Aracı Sohbeti"
   },
   "composer": {
     "attachFiles": "File dosyaları",
@@ -505,7 +505,7 @@
   "attachmentPreview": {
     "open": "Open Open Open Open",
     "showInFolder": "klasöründe göster",
-    "openPreview": "Preview {{name}}",
+    "openPreview": "{{name}} önizle",
     "image": "Image Image Image",
     "unsupported": "Preview bu dosya türü için mevcut değildir.",
     "failed": "Bu dosyayı önleyemez.",
@@ -529,7 +529,7 @@
     "contextReloadFailed": "Model daha büyük bir bağlamda yüklemedi, bu yüzden mevcut boyutunu tutar.",
     "contextGrowthSpent": "bağlam zaten bu mesaj için bir kez büyüdü. Tarihin devam etmesi için kısaltın.",
     "outputLimitReached": "Bu cevap maksimum uzunluğuna ulaştı ve kesildi. Modelin geri kalanını almaya devam etmesini isteyin.",
-    "retry": "Retry",
+    "retry": "Tekrar dene",
     "details": "Detaylar",
     "genericTitle": "Hata oluşturma yanıt",
     "genericMessage": "Model, cevap bitmeden önce bir hata bildirdi. Tekrar mesajınızı göndermek için yeniden deneyin; bildirilen şey ayrıntıları altında.",
@@ -541,7 +541,7 @@
     "contextOverflowShortenMessage": "Bu mesaj - arama sonuçları ve araç çıktısı dahil - modelden daha uzun bir süre işlem yapabiliyor. Tarihten kısa veya eklenmiş içerik miktarını azaltın (örneğin daha az web arama sonuçları) ve tekrar deneyin.",
     "increaseContext": "Art Context Boyutu",
     "contextAtMax": "Model maksimum bağlamına ulaştı, oto-expand durdu",
-    "compactAndRetry": "Compact and retry",
+    "compactAndRetry": "Kısalt ve tekrarla",
     "contextOverflowCompactMessage": "Bu konuşma artık modelin bağlamına uymaz. Tarih, eski mesajları özetlemek için, sonra model tekrar cevap verir."
   },
   "queuedSend": {

@@ -1,12 +1,12 @@
 {
-  "title": "Tool Call Request",
+  "title": "Araç Çağrısı İsteği",
   "description": "Asistan aracı kullanmak istiyor: <strong>{{toolName}}</strong>",
   "securityNotice": "<strong>Güvenlik Uyarısı:</strong> Mali araçlar veya konuşma içeriği, yardımcıyı zararlı eylemler denemeye zorlayabilir. Her bir araç, uygulamaroving'den önce dikkatlice aramaktadır.",
-  "deny": "Deny",
+  "deny": "Reddet",
   "allowOnce": "Bir kez izin verin",
   "alwaysAllow": "Davranışa İzin Ver",
   "permissions": "İzinler",
-  "approve": "Approve",
-  "reject": "Reject",
+  "approve": "Onayla",
+  "reject": "Reddet",
   "parameters": "Tool Parametreleri"
 }

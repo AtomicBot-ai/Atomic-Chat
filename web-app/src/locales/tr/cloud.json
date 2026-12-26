@@ -10,7 +10,7 @@
     "providers": "Sağlayıcılar · {{count}}",
     "availableThrough": "{{count}} sağlayıcıları aracılığıyla kullanılabilir",
     "availableThroughOne": "1 sağlayıcı aracılığıyla kullanılabilir",
-    "configure": "Configure {{provider}}",
+    "configure": "{{provider}} bilgisayarda yapılandır",
     "configureFor": "{{provider}} için {{model}}",
     "back": "Tüm sağlayıcıları",
     "noResults": "Hiçbir model veya sağlayıcı bulunamadı.",
@@ -25,7 +25,7 @@
     "stepConnect": "2 · Hesabınızı bağlayın",
     "chooseTitle": "Bulut modellerini iş alanınıza getirin",
     "chooseDescription": "Onları indirmeden veya cihazınızın hafızasını kullanmadan evlenmiş modeller kullanın. Başlamak için bir sağlayıcı bağlayın, sonra istediğiniz kadar çok ekleyin.",
-    "connectTitle": "Connect {{provider}}",
+    "connectTitle": "{{provider}} Bağlantı",
     "connectDescription": "Sağlayıcınızın API anahtarını kullanın veya aşağıda imzalayın. Sağlayıcı hesabınız model erişimi ve faturalandırmayı ele alır.",
     "choose": "{{provider}} seçin",
     "modelsAvailable": "{{count}} modelleri mevcut",
@@ -34,7 +34,7 @@
     "browseHint": "Ayrıca bağlantı kurmadan önce modeller araabilirsiniz.",
     "connectedOne": "1 sağlayıcı bağlantılı",
     "connectedCount": "{{count}} sağlayıcıları bağlantılı",
-    "done": "Done",
+    "done": "Tamam",
     "browse": "Browse sağlayıcıları",
     "back": "Başka bir sağlayıcı seçin",
     "successTitle": "{{provider}} bağlantılı",
@@ -54,11 +54,11 @@
     "baseUrl": "Base URL URL",
     "connect": "Connect Connect Connect",
     "save": "Önemli Kurtarın",
-    "connected": "Connected",
+    "connected": "Bağlı",
     "notConnected": "Bağlanmamak",
     "keyless": "Bu uç nokta makinenizde çalışır ve API anahtarına ihtiyaç duymaz.",
     "disconnect": "Disconnectconnect",
-    "disconnectTitle": "Disconnect {{provider}}",
+    "disconnectTitle": "{{provider}} Bağlantısını Kes?",
     "disconnectDescription": "Kurtarılan API anahtarı siliniyor ve bu sağlayıcının modelleri model seçiciden ayrılıyor. Tekrar anahtara girerek yeniden bağlantı.",
     "cancel": "Cancel Cancel Cancel Cancel",
     "saved": "{{provider}} bağlantılı.",
@@ -82,12 +82,49 @@
   "subscription": {
     "title": "ChatGPT abonelik (Kox)",
     "description": "Sistem tarayıcınızda yazarlayın. Hediyeler asla tarayıcı depolamasına girmezler.",
-    "connectInBrowser": "Connect in browser",
+    "connectInBrowser": "Tarayıcıda bağla",
     "unavailable": "Henüz mevcut değil.",
     "connecting": "Tarayıcı için bekleyin...",
     "browserHint": "Tarayıcınızda ChatGPT'ye kaydolun, sonra geri gel.",
     "modelCount": "{{count}} model seçici modelde mevcut modeller"
   },
-  "models": "Modeller",
-  "media": "Ortam"
+  "models": {
+    "count": "{{count}} modeller",
+    "countOne": "1 model",
+    "countNone": "Model yok",
+    "searchPlaceholder": "Modelleri ara",
+    "noResults": "Hiç model eşleşmedi.",
+    "reload": "Modelleri yenile"
+  },
+  "media": {
+    "title": "Media modelleri",
+    "description": "Bu provider tarafından sunulan sohbet ve video modelleri.",
+    "connectFirst": "Önce provider'i bağlayın",
+    "images": "Görseller ({{count}})",
+    "videos": "Video ({{count}})",
+    "pickApi": "Hangi media API bu sunucuya konuşuru listelemek için",
+    "emptyImages": "Hala model yok. + ile ekleyin veya Reload butonuna basın",
+    "emptyVideos": "Hala video model yok. + ile ekleyin veya Reload butonuna basın",
+    "remove": "{{name}} Kaldır",
+    "add": "Görsel model ekle",
+    "searchPlaceholder": "Sözlüyerek arama ya da yazın model ID",
+    "noneToAdd": "Diğer ekleme gerektirmez",
+    "addById": "Add \"{{id}}\"",
+    "api": {
+      "none": "None API",
+      "imageLabel": "Görüntü API",
+      "videoLabel": "Video API",
+      "openai-images": "OpenAI uyumlu Görsel API",
+      "a1111": "Automatic1111 / Forge API",
+      "openai-videos": "OpenAI uyumlu Video API"
+    },
+    "workflow": {
+      "create": "Görsel oluştur",
+      "edit": "Düzenle",
+      "reference": "Referans",
+      "transform": "Değiştir",
+      "inpaint": "Inpaint",
+      "imageToVideo": "Görsel → Video"
+    }
+  }
 }

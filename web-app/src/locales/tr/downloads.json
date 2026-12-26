@@ -3,12 +3,12 @@
   "summary": {
     "totalStorage": "Toplam depolama",
     "enginesNotCounted": "Motorlar dahil edilmedi",
-    "items": "Downloaded items",
+    "items": "İndirilen öğeler",
     "freeSpace": "Ücretsiz uzay"
   },
   "search": "Ara",
   "searchLabel": "Arama indirmeleri",
-  "categoryLabel": "Download category",
+  "categoryLabel": "İndirme kategorisi",
   "category": {
     "lora": "LoRA",
     "all": "Tüm indirmeler",

@@ -7,7 +7,7 @@
   "workflow": {
     "create": {
       "label": "Create Create Create Create Create Create",
-      "title": "Create images",
+      "title": "Görsel oluştur",
       "hint": "Genrate a new image from a quick"
     },
     "transform": {
@@ -26,8 +26,8 @@
       "hint": "tuvali büyütün ve kenarları doldurun"
     },
     "upscale": {
-      "label": "Upscale",
-      "title": "Upscale",
+      "label": "Yükselt",
+      "title": "Yükselt",
       "hint": "Enlarge ve yeniden bir görüntü oluşturabilir"
     },
     "reference": {
@@ -36,8 +36,8 @@
       "hint": "Bir referans görüntü tarafından yönlendirilen Genrate"
     },
     "edit": {
-      "label": "Edit",
-      "title": "Edit",
+      "label": "Düzenle",
+      "title": "Düzenle",
       "hint": "Bir talimat ile bir görüntüyü değiştirin"
     },
     "choose": "Mode Mode Mode",
@@ -48,14 +48,14 @@
     "chooseCompatibleModel": "Model seçin"
   },
   "setup": {
-    "done": "Done",
+    "done": "Tamam",
     "doneBlocked": "Motoru yükleyin ve ilk önce en az bir model.",
     "engine": {
       "checking": "Checking...",
       "unsupported": "Bu bilgisayar için henüz medya motoru yok.",
       "offline": "Motor inşalarının listesini yükleyemez.",
       "checkFailed": "Hangi motor inşaının bu bilgisayara uyduğunu kontrol edemez.",
-      "retrying": "Tekrar denemek... {{ Toplam}}",
+      "retrying": "Yeniden deneniyor {{attempt}}/{{total}}",
       "attempts": "Tried {{count}} süreleri.",
       "reason": {
         "server": "sunucu",
@@ -85,17 +85,53 @@
       "title": "Yerel AI ile görüntü oluşturun",
       "description": "Bilgisayarınızda doğru görüntülere metin girin. Başlamak için, medya motoru kurmak, sonra bir model indirin.",
       "engine": "Medya motorunu yükleyin",
-      "downloadModel": "Download model"
+      "downloadModel": "Model indir"
     }
   },
-  "model": "Model",
+  "model": {
+    "installed": "Yüklü",
+    "available": "Mevcut",
+    "download": "İndir",
+    "finishDownload": "İndirmeyi tamamla",
+    "progress": "{{current}} / {{total}} GB",
+    "downloadFailed": "{{name}} indirilemedi",
+    "loadingCatalog": "Model kataloğu yükleniyor…",
+    "noneInCatalog": "Bu motor için görüntülenen görsel modeli yok.",
+    "pick": "{{name}} {{quant}} seç",
+    "sizeGb": "{{size}} GB",
+    "recommended": "Önerilen",
+    "downloaded": "İndirildi",
+    "incomplete": "Eksik",
+    "load": "Çalıştır",
+    "loading": "Başlatılıyor…",
+    "startingToast": "Görsel model başlatılıyor…",
+    "startedToast": "{{name}} hazır",
+    "startFailed": "{{name}} başlatılamadı",
+    "stoppingToast": "Görsel model durduruluyor…",
+    "stoppedToast": "{{name}} durduruldu",
+    "stopFailed": "{{name}} durdurılamadı",
+    "unload": "Durdur",
+    "loaded": "Çalışıyor",
+    "readyToLoad": "İlk Üretmede başlar",
+    "notInstalled": "İndirilmedi",
+    "remove": "Kaldır",
+    "removeTitle": "{{name}} ({{quant}}) kaldırılsın mı?",
+    "removeDescription": "Model dosyası silinir. Diğer modellerle paylaşılan yan dosyalar korunur.",
+    "removeFailed": "Model kaldırılamadı",
+    "selector": "Model",
+    "none": "Model seçilmedi",
+    "change": "Değiştir",
+    "select": "Görsel model seç",
+    "selectorHint": "Form oluştururken kullanılacak kontrol noktasını seçin. Diskte olmayan modeller önce indirilir.",
+    "notForWorkflow": "{{workflow}} için değil"
+  },
   "plan": {
-    "title": "Download {{name}} · {{quant}}",
+    "title": "{{name}} indirilen · {{quant}}",
     "description": "Bu dosyalar gereklidir. Diskte zaten biri atılır.",
     "kind": {
       "transformer": "Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model",
       "vae": "VAE",
-      "text_encoder": "Text encoder"
+      "text_encoder": "Metin kodlayıcı"
     },
     "present": "Disk üzerinde",
     "sizeGb": "{{size}} GB",
@@ -104,7 +140,14 @@
     "gatedLink": "Genel ayarlar.",
     "download": "Download Download Download Download Download"
   },
-  "download": "İndir",
+  "download": {
+    "finishingModel": "Görsel model kontrol ediliyor",
+    "finishingEngine": "Medya motoru tamamlanıyor",
+    "checkingFiles": "İndirilen dosyalar doğrulanıyor…",
+    "readyAfterCheck": "Bu kontrolden sonra kullanıma hazır.",
+    "modelReady": "Görsel model hazır",
+    "engineReady": "Medya motoru hazır"
+  },
   "form": {
     "prompt": "Prompt",
     "promptPlaceholder": "Görüntüyü açıklayın...",
@@ -120,12 +163,12 @@
     "guidance": "Rehberlik",
     "guidanceHint": "FLUX tarzı modeller için rehberlik gücü.",
     "seed": "Tohum",
-    "seedPlaceholder": "Random",
+    "seedPlaceholder": "Rastgele",
     "seedRandom": "Yeni rastgele tohum",
     "seedLock": "Çekin",
     "seedUnlock": "Unlock the tohum",
     "batchSize": "Batch büyüklüğü",
-    "runs": "Runs",
+    "runs": "Çalışma",
     "generate": "Genrate",
     "generateCount": "Genrate {{count}} görüntüler",
     "stop": "Dur Dur Dur Dur Dur",
@@ -158,9 +201,9 @@
     "memoryModel": "Offload her şeyi",
     "engineHint": "Hangi former nesillere hizmet eder.",
     "evictChat": "Sohbetten Ücretsiz hafıza",
-    "sourceImage": "Source image",
+    "sourceImage": "Kaynak görsel",
     "referenceImage": "Referans imajı",
-    "dropzone": "Click or drop an image",
+    "dropzone": "Tıklayın veya bir görsel bırakın",
     "imageFiles": "Fotoğraflar",
     "removeImage": "Kaldır görüntü",
     "replaceImage": "Değiştiri",
@@ -174,14 +217,14 @@
     "strengthHint": "Resim ne kadar uzakta kırmızırawn. Low kaynağı tutar; 1 gürültüden başlar.",
     "expandBy": "genişleterek",
     "expandHint": "Her seçilmiş taraf ne kadar büyür, kaynağın yüzde biri olarak.",
-    "sides": "Sides",
+    "sides": "Kalanlar",
     "side": {
       "top": "Top Top Top Top",
       "bottom": "Alt",
       "left": "Sol sol sol",
       "right": "Doğru"
     },
-    "scale": "Scale",
+    "scale": "Ölçek",
     "scaleHint": "Kaç kez daha büyük. Modelin büyüklüğü sınırı tarafından büyülendi.",
     "detailStrength": "Güç Detaylı",
     "detailStrengthHint": "Enlarged resimde ne kadar yeni detay çizilir. Kaynaktan daha yüksek sürüklenir.",
@@ -222,7 +265,7 @@
     "toPortrait": "portreye geçiş",
     "toLandscape": "Peyzaja geçiş",
     "squareNoFlip": "Square görüntüleri aynı genişlik ve yüksekliğe sahiptir.",
-    "presets": "{{label}} presets"
+    "presets": "{{label}} ön hazırlık"
   },
   "progress": {
     "label": "Nesil ilerleme",
@@ -235,16 +278,16 @@
     "image": "görüntü {{index}} of {{total}}",
     "run": "{{run}} of {{total}}",
     "phase": {
-      "queued": "Queued",
+      "queued": "Beklemede",
       "encoding": "Hızlıca teşvik edin...",
       "sampling": "Sampling...",
       "decoding": "Decoding image...",
       "postprocessing": "Nihai görüntü hazırlamak...",
       "saving": "galeriye kurtarmak...",
       "generating": "Başlangıç...",
-      "completed": "Done",
+      "completed": "Tamam",
       "failed": "Başarısızlık",
-      "cancelled": "Cancelled"
+      "cancelled": "İptal"
     }
   },
   "gallery": {
@@ -263,9 +306,9 @@
     "recipe": "Detaylar",
     "saveAs": "Kurtarın...",
     "reveal": "klasöründe göster",
-    "delete": "Delete",
-    "deleteCount": "Delete {{count}}",
-    "previous": "Previous image",
+    "delete": "Sil",
+    "deleteCount": "{{count}} sil",
+    "previous": "Önceki görsel",
     "next": "Sonraki resim",
     "fullscreen": "Tüm boyutları görüntüle",
     "restore": "Bu ayarları geri yükleyin",
@@ -287,7 +330,7 @@
       "batchSeed": "Batch tohum",
       "sampler": "Örnekr",
       "engine": "Motor",
-      "duration": "Took",
+      "duration": "Süre:",
       "seconds": "{{seconds}}"
     },
     "useAsSource": "Kaynak olarak kullanım",
@@ -297,7 +340,7 @@
     "title": "Delete {{count}} görüntüleri?",
     "titleOne": "Bu görüntüyü dene?",
     "description": "dosyalar çıktı klasöründen kaldırıldı. Bu geri alınmaz.",
-    "confirm": "Delete",
+    "confirm": "Sil",
     "failed": "Görüntüler silinemezdi"
   },
   "confirmExceeds": {
