@@ -23,6 +23,9 @@
   "orcarouter": {
     "title": "OrcaRouter"
   },
+  "martllm": {
+    "title": "MartLLM"
+  },
   "huggingface": {
     "title": "Hugging Face"
   }

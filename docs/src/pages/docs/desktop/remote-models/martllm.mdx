@@ -1,0 +1,28 @@
+---
+title: MartLLM
+description: Connect MartLLM to Atomic Chat and select a cloud model for a conversation.
+keywords: [Atomic Chat, MartLLM, cloud providers, API key]
+---
+
+# MartLLM
+
+[MartLLM](https://martllm.com/?ref=agent:atomic-chat) gives you access to chat models from
+many model makers through one API key and one prepaid balance. When you select a MartLLM
+model, Atomic Chat sends your messages to MartLLM for processing.
+
+## Connect your account
+
+1. Create an API key on the [MartLLM API keys](https://martllm.com/signup?ref=agent:atomic-chat&next=/dashboard/keys) page.
+2. In Atomic Chat, open **Cloud** in the sidebar and search for **MartLLM**.
+   If the setup guide opens, select **Browse providers** first.
+3. Select **MartLLM**, paste your key into **API key**, and choose **Connect**.
+   The default base URL is `https://api.martllm.com/v1`.
+4. Open a chat and select a model under **MartLLM** in the model picker.
+
+The full model list, with each model's price, is on the
+[MartLLM models page](https://martllm.com/models?ref=agent:atomic-chat) and in
+`https://api.martllm.com/v1/models`, which answers without a key.
+
+Atomic Chat loads cloud providers from its remote catalog. If MartLLM is missing,
+select **Refresh catalog** on the **Cloud** page. The provider appears once the
+published catalog includes it.

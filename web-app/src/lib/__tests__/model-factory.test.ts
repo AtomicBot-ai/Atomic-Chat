@@ -160,6 +160,7 @@ describe('ModelFactory', () => {
     // bag (`top_k`, `repeat_penalty`, …), which strict upstreams reject.
     it.each([
       ['aimlapi', false],
+      ['martllm', false],
       ['openrouter', false],
       ['orcarouter', false],
       ['edenai', false],

@@ -273,6 +273,8 @@ export const getProviderTitle = (provider: string) => {
       return 'OpenAI'
     case 'chatgpt':
       return 'ChatGPT subscription (Codex)'
+    case 'martllm':
+      return 'MartLLM'
     case 'openrouter':
       return 'OpenRouter'
     case 'orcarouter':
