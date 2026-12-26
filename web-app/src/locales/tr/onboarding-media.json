@@ -1,34 +1,34 @@
 {
-  "title": "Metinin ötesine gidin.",
-  "lead": "Görüntü veya video oluşturma ekleyin. Bu indirmeler sohbet modelinizden sonra çalışır.",
-  "art": {
-    "image": "Fotoğraflar",
-    "video": "Video Video Video"
-  },
-  "preview": {
-    "imageAlt": "Karanlık bir stüdyoda bir mint-yeşil yüzü olan bir inci robot",
-    "videoAlt": "Bir inci robot dalgaları ve gülümsemeleri",
-    "play": "Videoyu oynat",
-    "pause": "Videoyu durdur"
-  },
-  "purpose": {
-    "image": "Hızlı bir şekilde görüntü oluşturun",
-    "video": "Kısa videolar oluşturun · yüksek hafıza kullanımı"
-  },
-  "size": {
-    "download": "{{size}} GB indirme",
-    "onDisk": "{{size}} GB disk üzerinde"
-  },
-  "memory": "~{{size}} GB bellek",
-  "caution": "Bu cihazın belleğinin çoğunu kullanın. Diğer uygulamaları kapatın.",
-  "queue": {
-    "add": "Add to kuyruk",
-    "queued": "Queued · kaldırmak için tıklayın",
-    "downloading": "Downloading · kaldırmak için tıklayın",
-    "interrupted": "Interrupted · kaldırmak için tıklayın",
-    "downloaded": "Downloaded Downloaded"
-  },
-  "order": "İndirme sırası: {{order}}",
-  "skip": "Geç",
-  "engineTitle": "Resim motoru {{name}}"
+    "title":  "Metinin ötesine gidin.",
+    "lead":  "Görüntü veya video oluşturma ekleyin. Bu indirmeler sohbet modelinizden sonra çalışır.",
+    "art":  {
+                "image":  "Fotoğraflar",
+                "video":  "Video Video Video"
+            },
+    "preview":  {
+                    "imageAlt":  "Karanlık bir stüdyoda bir mint-yeşil yüzü olan bir inci robot",
+                    "videoAlt":  "Bir inci robot dalgaları ve gülümsemeleri",
+                    "play":  "Videoyu oynat",
+                    "pause":  "Videoyu durdur"
+                },
+    "purpose":  {
+                    "image":  "Hızlı bir şekilde görüntü oluşturun",
+                    "video":  "Kısa videolar oluşturun · yüksek hafıza kullanımı"
+                },
+    "size":  {
+                 "download":  "{{size}} GB indirme",
+                 "onDisk":  "{{size}} GB disk üzerinde"
+             },
+    "memory":  "~{{size}} GB bellek",
+    "caution":  "Bu cihazın belleğinin çoğunu kullanın. Diğer uygulamaları kapatın.",
+    "queue":  {
+                  "add":  "Add to kuyruk",
+                  "queued":  "Queued · kaldırmak için tıklayın",
+                  "downloading":  "Downloading · kaldırmak için tıklayın",
+                  "interrupted":  "Interrupted · kaldırmak için tıklayın",
+                  "downloaded":  "Downloaded Downloaded"
+              },
+    "order":  "İndirme sırası: {{order}}",
+    "skip":  "Geç",
+    "engineTitle":  "Resim motoru {{name}}"
 }
