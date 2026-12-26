@@ -509,6 +509,23 @@ export const MCP_CONNECTORS: MCPConnector[] = [
       env: {},
     },
   },
+  {
+    serverKey: 'healthvietnam',
+    name: 'Health Vietnam',
+    author: 'Health Vietnam',
+    descriptionKey: 'mcp-connectors:descriptions.healthvietnam',
+    taglineKey: 'mcp-connectors:taglines.healthvietnam',
+    icon: { bg: '#059669' },
+    docsUrl: 'https://github.com/healthvietnam/healthvietnam.com',
+    matchUrls: ['healthvietnam.com/mcp'],
+    config: {
+      type: 'http',
+      url: 'https://healthvietnam.com/mcp',
+      command: '',
+      args: [],
+      env: {},
+    },
+  },
   // Hidden while its sign-in is 'oauth-soon': GitHub's remote MCP has no
   // Dynamic Client Registration (OAuth is limited to registered apps like the
   // first-party Copilot IDEs), so browser sign-in cannot work yet. The entry

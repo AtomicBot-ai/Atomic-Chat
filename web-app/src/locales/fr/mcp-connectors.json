@@ -72,7 +72,8 @@
     "perplexity": "Recherche web en temps réel avec des réponses sourcées par Perplexity.",
     "zapier": "Exécutez des actions dans des milliers d'applications via votre serveur MCP Zapier.",
     "resend": "Envoyez des e-mails transactionnels via l'API Resend.",
-    "shopify-dev": "Documentation développeur et schémas GraphQL de Shopify pour créer des applications."
+    "shopify-dev": "Documentation développeur et schémas GraphQL de Shopify pour créer des applications.",
+    "healthvietnam": "Guides médicaux en lecture seule dans 15 langues et calculateurs cliniques OMS Asie-Pacifique (non diagnostique ; sans PHI)."
   },
   "taglines": {
     "exa": "Recherche web",
@@ -96,6 +97,7 @@
     "zapier": "Automatisations d'applications",
     "resend": "E-mail transactionnel",
     "shopify-dev": "Documentation dev Shopify",
-    "github": "Dépôts et pull requests"
+    "github": "Dépôts et pull requests",
+    "healthvietnam": "Référentiel santé OMS-APAC"
   }
 }
