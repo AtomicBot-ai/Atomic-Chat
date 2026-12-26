@@ -53,7 +53,7 @@
     "confirmTitle": "Motor ayarları mı?",
     "confirmDescription": "Aşağıdaki her ayar, çevre değişkenleri ve ekstra tartışmalar dahil olmak üzere varsayılanına geri döner. Oluşturulan arka uç ve GPU seçimi oldukları gibi kalır. Bir koşu modeli onları uygulamak için yeniden başlar.",
     "cancel": "İptal",
-    "confirm": "reset",
+    "confirm": "Sıfırla",
     "success": "Motor ayarları varsayılanlara sıfırlama"
   },
   "editModel": {
@@ -242,7 +242,7 @@
       "running": "Bir kurulum veya kaldırma ilerlemede; önce bitirmek veya iptal etmektir.",
       "confirmTitle": "vLLM kurulum durumunu yeniden yükleyin mi?",
       "confirmBody": "Tamamlanmış ve başarısız kurulum girişimleri arşivlenmiş ve bir sonraki kurulum bu bilgisayarın taze bir kontrolünden başlıyor. WSL dağıtım, motor görüntüsü ve modelleriniz oldukları gibi kalıyor.",
-      "confirm": "reset",
+      "confirm": "Sıfırla",
       "cancel": "İptal",
       "resetDone": "Değişim devleti sıfırlama ({{count}} girişimleri arşivlendi)",
       "resetFailed": "Kurulum durumunu sıfırlamayabilir: {{reason}}"
@@ -410,7 +410,7 @@
       "running": "Bir kurulum veya kaldırma ilerlemede; önce bitirmek veya iptal etmektir.",
       "confirmTitle": "SGLang kurulum durumunu sıfırlayın mı?",
       "confirmBody": "Tamamlanmış ve başarısız kurulum girişimleri arşivlenmiş ve bir sonraki kurulum bu bilgisayarın taze bir kontrolünden başlıyor. WSL dağıtım, motor görüntüsü ve modelleriniz oldukları gibi kalıyor.",
-      "confirm": "reset",
+      "confirm": "Sıfırla",
       "cancel": "İptal",
       "resetDone": "Değişim devleti sıfırlama ({{count}} girişimleri arşivlendi)",
       "resetFailed": "Kurulum durumunu sıfırlamayabilir: {{reason}}"
@@ -665,7 +665,7 @@
       "running": "Bir kurulum veya kaldırma ilerlemede; önce bitirmek veya iptal etmektir.",
       "confirmTitle": "TensorRT-LLM kurulum durumunu sıfırlayın?",
       "confirmBody": "Tamamlanmış ve başarısız kurulum girişimleri arşivlenmiş ve bir sonraki kurulum bu bilgisayarın taze bir kontrolünden başlıyor. WSL dağıtım, motor görüntüsü ve modelleriniz oldukları gibi kalıyor.",
-      "confirm": "reset",
+      "confirm": "Sıfırla",
       "cancel": "İptal",
       "resetDone": "Değişim devleti sıfırlama ({{count}} girişimleri arşivlendi)",
       "resetFailed": "Kurulum durumunu sıfırlamayabilir: {{reason}}"

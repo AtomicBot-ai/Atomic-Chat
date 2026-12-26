@@ -1,13 +1,13 @@
 {
   "atomicEngineDownloadOnly": "Bu ölçüm sadece Atom Motorunda indirmek için mevcuttur.",
   "atomicEngine": {
-    "autoContext": "Auto",
+    "autoContext": "Otomatik",
     "manualContext": "Manual context uzunluğu",
-    "contextDescription": "Auto, cihaz ve model için bağlamı seçer. Maya 4K veya 8K jetonlarında başlar ve Qwen4 bir sonraki yük üzerinde etkisi alır.",
+    "contextDescription": "Otomatik, cihaz ve model için bağlamı seçer. Maya 4K veya 8K jetonlarında başlar ve Qwen4 bir sonraki yük üzerinde etkisi alır.",
     "pending": "Bir Atom Motor salıvermeyi Bekliyor",
     "install": "Atom Motoru İndir",
-    "update": "Update Atom Engine",
-    "run": "Atom Engine ile Run",
+    "update": "Atom Engine'ı güncelle",
+    "run": "Atom Engine ile çalıştır",
     "quantRequired": "Atom Engine ile çalıştırmak için bu ölçümü indirin.",
     "quantUnsupported": "Oluşturulan Atom Motoru inşa bu niceleştirmeyi desteklemiyor."
   },
@@ -26,8 +26,8 @@
     "none": "LoRA olmadan",
     "search": "Arama LoRA adaptörleri...",
     "empty": "Uyumlu LoRA adaptörleri bulundu",
-    "chat": "Chat",
-    "image": "Image",
+    "chat": "Sohbet",
+    "image": "Görüntü",
     "video": "Video"
   },
   "drafters": {
@@ -52,7 +52,7 @@
     "drafter": "drafter",
     "cancel": "İptal",
     "remove": "Kaldırın",
-    "download": "Download",
+    "download": "İndir",
     "installed": "İndirildi",
     "applying": "Uygulama...",
     "update": "Güncelleme motoru",
@@ -67,7 +67,7 @@
   "installedOnDevice": "Bu cihazda yüklendi",
   "loadingModels": "Yükleniyor modeller...",
   "noModels": "Hiçbir model bulunamadı",
-  "clearSearch": "Clear arama",
+  "clearSearch": "Aramayı temizle",
   "by": "Yemin olsun",
   "downloads": "İndirmeler",
   "variants": "Varyantlar",
@@ -89,7 +89,7 @@
   "allModelsTitle": "Tüm modeller",
   "recEverydayUse": "Her gün günlük kullanım kullanımı",
   "recVisionKnowledge": "Vizyon & Bilgi",
-  "recFinetuningChat": "Güzel-tuning & chat",
+  "recFinetuningChat": "İnce ayar ve sohbet",
   "recMathReasoning": "Matematik ve akıl yürütme",
   "recCoding": "Kodlama",
   "recForMlx": "MLX için",
@@ -131,7 +131,7 @@
   "readmeUnavailable": "OKME bu model için mevcut değildir.",
   "tooLargeTitle": "Bu model bu cihazda çalıştırılamaz",
   "tooLargeDescription": "Bu cihazın sahip olduğundan daha fazla hafızaya ihtiyacı var, bu yüzden yavaş yükleme veya koşmaya başarısız olabilir.",
-  "downloadAnyway": "Her neyse Download her neyse",
+  "downloadAnyway": "Yine de indir",
   "categoryChat": "Sohbet",
   "categoryImages": "Fotoğraflar",
   "categoryVideo": "Video",
@@ -164,7 +164,7 @@
     "format": "Biçim",
     "showOnly": "Sadece göster",
     "liked": "Liked modeller",
-    "clear": "Clear filtreler"
+    "clear": "Filtreleri temizle"
   },
   "import": {
     "button": "İthalat dosyası",
@@ -208,7 +208,7 @@
     "blocked": {
       "title": "vLLM bu bilgisayarda henüz kurulamaz",
       "body": "Aşağıda listelenenleri düzeltin, sonra tekrar kontrol edin. vLLM ayarları sayfası her adımda yürür.",
-      "openProvider": "Open vLLM ayarları",
+      "openProvider": "vLLM ayarlarını aç",
       "checkAgain": "Tekrar tekrar kontrol edin"
     },
     "blocker": {
@@ -222,7 +222,7 @@
       "checking": "Bu modelin bu bilgisayarda vLLM ile çalışabileceğini kontrol edin...",
       "otherCard": "Bu uygun olacaktır: {{cards}}. O kartı vLLM ayarlarında seçin.",
       "gated": "Hugging Face erişimi reddetti. Model sayfasını açın, koşullarını kabul edin (ve ihtiyacınız olan durumlarda Hugging Face token ayarlamanız), sonra tekrar deneyin: {{url}}",
-      "noSpace": "Bu model için {{path}} için yeterli ücretsiz yer değil: {{needed}}, {{free}} ücretsiz. Orada biraz alan ve tekrar deneyin."
+      "noSpace": "Bu model için {{path}} konumunda yeterli boş alan yok: {{needed}}, {{free}} boş. Biraz alan boşaltıp tekrar deneyin."
     },
     "installEngine": "Yükleme vLLM"
   },
@@ -231,7 +231,7 @@
     "blocked": {
       "title": "SGLang bu bilgisayarda henüz kurulamaz",
       "body": "Aşağıda listelenenleri düzeltin, sonra tekrar kontrol edin. SGLang ayarları sayfası her adımda yürür.",
-      "openProvider": "Open SGLang ayarları",
+      "openProvider": "SGLang ayarlarını aç",
       "checkAgain": "Tekrar tekrar kontrol edin"
     },
     "blocker": {
@@ -245,7 +245,7 @@
       "checking": "Bu modelin SGLang ile bu bilgisayarda çalışabileceğini kontrol edin...",
       "otherCard": "Bu uygun olacaktır: {{cards}}. Bu kartı SGLang ayarlarında seçin.",
       "gated": "Hugging Face erişimi reddetti. Model sayfasını açın, koşullarını kabul edin (ve ihtiyacınız olan durumlarda Hugging Face token ayarlamanız), sonra tekrar deneyin: {{url}}",
-      "noSpace": "Bu model için {{path}} için yeterli ücretsiz yer değil: {{needed}}, {{free}} ücretsiz. Orada biraz alan ve tekrar deneyin."
+      "noSpace": "Bu model için {{path}} konumunda yeterli boş alan yok: {{needed}}, {{free}} boş. Biraz alan boşaltıp tekrar deneyin."
     },
     "installEngine": "SGLang"
   },
@@ -268,7 +268,7 @@
       "checking": "Bu modelin bu bilgisayarda çalışabileceğini kontrol edin...",
       "otherCard": "Bu uygun olacaktır: {{cards}}. TensorRT-LLM ayarlarında bu kartı seçin.",
       "gated": "Hugging Face erişimi reddetti. Model sayfasını açın, koşullarını kabul edin (ve ihtiyacınız olan durumlarda Hugging Face token ayarlamanız), sonra tekrar deneyin: {{url}}",
-      "noSpace": "Bu model için {{path}} için yeterli ücretsiz yer değil: {{needed}}, {{free}} ücretsiz. Orada biraz alan ve tekrar deneyin."
+      "noSpace": "Bu model için {{path}} konumunda yeterli boş alan yok: {{needed}}, {{free}} boş. Biraz alan boşaltıp tekrar deneyin."
     },
     "installEngine": "Motoru yükleyin"
   },
@@ -289,8 +289,8 @@
   "searchEmbeddingPlaceholder": "Arama gömme modelleri...",
   "embeddingInputs": "Girişler",
   "embeddingModality": {
-    "text": "Text",
-    "image": "Image",
+    "text": "Metin",
+    "image": "Görüntü",
     "audio": "Audio"
   },
   "embeddingDimensions": "Ölçüler",
@@ -319,7 +319,7 @@
   "embeddingFile": "Dosya",
   "decisionLocalModel": "llama.cpp modelleriniz arasında bir karar modeli. Karar modülünde çalışıyor, sohbette değil.",
   "decisionFolderModel": "Katalogun listemediğini karar / modellerin bir klasörüne koyduğunuz bir karar modeli. Karar modülünde çalışıyor, sohbette değil.",
-  "decisionLocalServe": "Basın Yerel API Server aracılığıyla API müşterilerine hizmet etmeye başlayın.",
+  "decisionLocalServe": "Basın Yerel API sunucusu aracılığıyla API müşterilerine hizmet etmeye başlayın.",
   "decisionModelId": "Model Kimliği",
   "decisionFile": "Dosya",
   "available": "Mevcut kullanılabilir",
@@ -340,7 +340,7 @@
   "prismSetupEngineNone": "NO PrismML bu bilgisayar için inşa",
   "prismSetupModel": "Model",
   "prismSetupProjector": "Görüntü desteği",
-  "prismSetupTotal": "Download",
+  "prismSetupTotal": "İndir",
   "prismSetupFree": "{{size}} ücretsiz",
   "prismSetupVision": "Ayrıca indirme görüntü desteği",
   "prismSetupReplacement": "Bunun yerine {{file}} kullanın.",
@@ -363,7 +363,7 @@
     "installEngine": "Createry",
     "updateEngine": "Foundry güncelle",
     "runtimeRequired": "Foundry Local {{active}} aktiftir. Bu model {{minimum}} veya yeni gerektirir.",
-    "noCompatibleUpdate": "Bu bilgisayar için uyumlu Foundry Local update mevcut değildir.",
+    "noCompatibleUpdate": "Bu bilgisayar için uyumlu Foundry Local güncellemesi mevcut değildir.",
     "prepareAccelerator": "Pilotları hazırlayın",
     "sourceUnavailable": "Foundry Local model kaynağı mevcut değildir."
   },
@@ -378,7 +378,7 @@
     "runsHere": "Bu bilgisayarda Runs",
     "installEngine": "LiteRT-LM",
     "prepareAccelerator": "OpenVINO",
-    "gatedNoToken": "Bu model kapılı. Hugging Face hakkındaki koşullarını kabul edin, sonra Hugging Face token in Settings.",
+    "gatedNoToken": "Bu model kapalıdır. Hugging Face koşullarını kabul edin, ardından Ayarlar'da Hugging Face belirteci ekleyin.",
     "setToken": "Token ayarla",
     "gated": "Hugging Face erişimi reddetti. Model sayfasını açın, koşullarını kabul edin (ve ihtiyacınız olan durumlarda Hugging Face token ayarlamanız), sonra tekrar deneyin: {{url}}"
   },
@@ -398,7 +398,7 @@
     "installEngine": "GenieX",
     "noDeviceHere": "Bu model burada koşmak için bir cihazı yok.",
     "noBundleHere": "Bu model bu bilgisayarın çipleri için bir paket yok.",
-    "gatedNoToken": "Bu model kapılı. Hugging Face hakkındaki koşullarını kabul edin, sonra Hugging Face token in Settings.",
+    "gatedNoToken": "Bu model kapalıdır. Hugging Face koşullarını kabul edin, ardından Ayarlar'da Hugging Face belirteci ekleyin.",
     "setToken": "Token ayarla",
     "gated": "Hugging Face erişimi reddetti. Model sayfasını açın, koşullarını kabul edin (ve ihtiyacınız olan durumlarda Hugging Face token ayarlamanız), sonra tekrar deneyin: {{url}}",
     "device": {
@@ -447,7 +447,7 @@
     "vision": "Metin ve görüntüler",
     "adapter": "Ring adaptörü",
     "noAdapter": "Hiçbir şey yok",
-    "gated": "Takma Face access required",
+    "gated": "Hugging Face erişimi gerekli",
     "toDownload": "{{size}} indir",
     "peakSpace": "Bu hacimde Peak disk kullanımı: {{size}}",
     "localFilesMissing": "Seçilen klasör bu paketten eksik dosyalardır.",
@@ -494,9 +494,9 @@
     "catalogUnavailable": "Strata kataloğu mevcut değildir.",
     "insufficientDisk": "Yeterli disk alanı değil",
     "quantization": "Kuantize",
-    "gpuAuto": "Auto",
-    "gpuDescription": "Auto, Strata'nın uyumlu bir GPU seçmesine izin verir. Sonraki model yüküne uygun.",
-    "gpuMissing": "kaydedilen GPU mevcut listede değildir. Auto seçin veya başka bir GPU seçin.",
+    "gpuAuto": "Otomatik",
+    "gpuDescription": "Otomatik, Strata'nın uyumlu bir GPU seçmesine izin verir. Sonraki model yüküne uygun.",
+    "gpuMissing": "kaydedilen GPU mevcut listede değildir. Otomatik seçin veya başka bir GPU seçin.",
     "contextDescription": "Modelin varsayılan bağlam uzunluğu için 0 kullanın. Sonraki model yüküne uygun.",
     "updateApp": "Strata'yı kullanmak için Atom Sohbeti.",
     "unsupportedBundle": "Bu model bu bilgisayarda sunulan Strata binası için kullanılamaz.",
@@ -523,11 +523,11 @@
     "acquiring": "Strata model dosyalarını satın almak...",
     "updateModel": "Model güncelle",
     "engineTitle": "Strata motoru",
-    "updateEngine": "Update Strata motoru"
+    "updateEngine": "Strata motorunu güncelle"
   },
   "fastflowlm": {
     "catalog": "Tüm HızlıFlowLM modelleri",
-    "install": "Download",
+    "install": "İndir",
     "resume": "Hareketten",
     "setup": "FastFlowLM ayarla",
     "checking": "uyumluluk kontrol etmek...",

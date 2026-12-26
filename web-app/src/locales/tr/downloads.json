@@ -20,7 +20,7 @@
     "engine": "Motorlar"
   },
   "column": {
-    "download": "Download",
+    "download": "İndir",
     "storage": "Depolama",
     "actions": "Eylemler"
   },
@@ -38,7 +38,7 @@
   },
   "unknownSize": "Bu öğenin büyüklüğü bilinmemektedir",
   "remove": "{{name}}",
-  "removeTitle": "Download indir",
+  "removeTitle": "İndirmeyi kaldır",
   "copyId": "{{name}}",
   "idCopied": "Model ID kopyalandı",
   "confirm": {

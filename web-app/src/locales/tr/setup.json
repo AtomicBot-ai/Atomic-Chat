@@ -36,7 +36,7 @@
     "empty": "Şu anda bulut sağlayıcıları mevcut değildir.",
     "keyTitle": "{{provider}} bağlan",
     "keyDescription": "API anahtarınızı bu sağlayıcıyı bağlanmak için yapıştırın.",
-    "keyLabel": "API anahtar anahtarı",
+    "keyLabel": "API anahtarı",
     "keyPlaceholder": "API anahtarı",
     "keyProtected": "Anahtarınız bu cihazda depolanır ve sağlayıcı aramak dışında asla onu terk etmez.",
     "showKey": "API anahtarını göster",
@@ -59,8 +59,8 @@
     "huggingFaceHintGguf": "Herhangi bir model ekleyin",
     "huggingFaceTrigger": "Hugging Face modellerine göz atın",
     "browse": "Göze Göz",
-    "connect": "Connect",
-    "addApiKey": "API Key",
+    "connect": "Bağlan",
+    "addApiKey": "API anahtarı",
     "add": "Ekle"
   },
   "recommend": {
@@ -90,6 +90,6 @@
   "wontFitDialog": {
     "title": "Bu model hafızaya sığmayacak",
     "body": "indirecek, ama yükmeyecektir. Yine de indirin?",
-    "confirm": "Her neyse Download her neyse"
+    "confirm": "Yine de indir"
   }
 }

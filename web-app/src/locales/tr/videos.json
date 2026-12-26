@@ -25,7 +25,7 @@
   "form": {
     "title": "Create videoları oluşturun",
     "hint": "Genrate a short klip from a quick",
-    "prompt": "Prompt",
+    "prompt": "Komut istemi",
     "promptPlaceholder": "Sahneyi ve nasıl hareket ettiğini açıklayın...",
     "negativePrompt": "Olumsuz çabuk",
     "negativePlaceholder": "Ne kaçınır...",
@@ -46,7 +46,7 @@
     "guidanceHint": "Hızlıca nasıl takip edilir. Yüksek daha katı ve yakınlaşmaya daha yavaştır.",
     "distilledGuidance": "Distilled rehberlik",
     "distilledGuidanceHint": "Onu ortaya koyan modeller için rehberlik gücü.",
-    "reset": "reset",
+    "reset": "Sıfırla",
     "resetHint": "ayarları model varsayılanlara geri koyun. Hızlı kalır.",
     "advanced": "Gelişmiş ayarlar",
     "disabled": {
@@ -60,7 +60,7 @@
     }
   },
   "workflow": {
-    "choose": "Mode",
+    "choose": "Mod",
     "imageToVideo": {
       "title": "Videoya video",
       "hint": "Sabit görseli canlandır"
@@ -134,7 +134,7 @@
     "restored": "Forma restore edilen ayarlar.",
     "loadOffer": "Bu video farklı bir model kullandı. Şimdi Yükleniyor mu?",
     "copyPrompt": "Hemen kopyala",
-    "promptCopied": "Prompt kopyalandı",
+    "promptCopied": "Komut istemi kopyalandı",
     "saved": "Video kurtarıldı.",
     "saveFailed": "Video kurtarılamaz",
     "revealFailed": "klasörü açamadı",

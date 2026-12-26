@@ -1,7 +1,7 @@
 {
   "title": "Bütünleşmeler",
   "subtitle": "Dış kodlama ajanlarını ve asistanları yükleyin, sonra onları bir tıklama ile yerel Atom Sohbet modellerinize işaret edin.",
-  "serverSection": "Yerel API Server",
+  "serverSection": "Yerel API Sunucu",
   "serverSectionDesc": "Yerel modelleriniz için bir OpenAI uyumlu bir sunucu çalıştırın, sonra aşağıdaki ajanları işaret edin.",
   "codingAgents": "Kodlama Araçları",
   "codingAgentsDesc": "Okuyabilecek yardımcıları, değiştirebilir ve projelerinizde kod uygular.",
@@ -50,7 +50,7 @@
   "installing": "Yüklemek...",
   "enable": "Çalıştır",
   "enabling": "Koşu...",
-  "installAndRun": "Yükleme & Run",
+  "installAndRun": "Yükle ve çalıştır",
   "installSteps": {
     "installing": "Yüklemek...",
     "downloading": "Downloading...",

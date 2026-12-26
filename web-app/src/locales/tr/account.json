@@ -38,7 +38,7 @@
     "unknownDevice": "Bilinmeyen cihaz",
     "platformDevice": "{{platform}} cihazı",
     "appVersion": "Atom Sohbeti {{version}}",
-    "serverVersion": "Atom Server {{version}}",
+    "serverVersion": "Atom Sunucu {{version}}",
     "lastUsed": "Aktif {{time}}",
     "signOut": "Çıkış yap",
     "signOutDevice": "Çıkış yap {{name}}",
@@ -89,7 +89,7 @@
     "network": "Atomic Chat'e ulaşılamıyor. Bağlantınızı kontrol edip tekrar deneyin.",
     "timeout": "Giriş çok uzun sürdü. Tekrar deneyin.",
     "unexpected": "Bir sorun oluştu. Tekrar deneyin.",
-    "ownHost": "Bu, bu bilgisayarın kendi kodudur.",
+    "ownHost": "Bu, bu bilgisayarın kendi kodu.",
     "limitReached": "Bu bilgisayar paylaşabileceği en fazla cihaza ulaştı.",
     "alreadyPaired": "Bu cihaz zaten o bilgisayara erişime sahip.",
     "hostNotFound": "Bu bilgisayar artık modellerini paylaşmıyor."
@@ -167,7 +167,7 @@
       "codePlaceholder": "Başka bilgisayardan kod, örn. BCDF-GHJK",
       "pair": "Eşleştir",
       "invalidCode": "Bu kod yanlış, kullanılmış veya süresi dolmuş.",
-      "ownHost": "Bu, bu bilgisayarın kendi kodudur.",
+      "ownHost": "Bu, bu bilgisayarın kendi kodu.",
       "limitReached": "Bu bilgisayar paylaşabileceği en fazla cihaza ulaştı.",
       "hostOffline": "Çevrimdışı, geri dönmesi bekleniyor",
       "codeMissing": "Diğer bilgisayarda gösterilen kodu girin."

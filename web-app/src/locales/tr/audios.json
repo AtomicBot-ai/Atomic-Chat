@@ -4,10 +4,10 @@
     "subtitle": "Konuşma, müzik ve ses efektleri oluşturun."
   },
   "mode": {
-    "choose": "Mode",
+    "choose": "Mod",
     "speech": {
       "title": "Konuşma Metinleri",
-      "hint": "Bir sesle metin aloud okuyun."
+      "hint": "Bir sesle metni sesli okuyun."
     },
     "music": {
       "title": "Müzik çevirisi",
@@ -58,12 +58,12 @@
     "retry": "Tekrar tekrar kontrol edin"
   },
   "form": {
-    "text": "Text",
+    "text": "Metin",
     "textPlaceholder": "Okumak için metin girin...",
-    "prompt": "Prompt",
+    "prompt": "Komut istemi",
     "promptPlaceholder": "İstediğin sesi açıklayın...",
     "settings": "Ayarlar",
-    "reset": "reset",
+    "reset": "Sıfırla",
     "resetHint": "Ses ayarlarını geri yükleyin. Metininiz kalır.",
     "voice": "Ses",
     "voiceDefault": "Model varsayılanı",
@@ -73,7 +73,7 @@
     "speedHint": "Konuşma oranı. 1 normal hızdır.",
     "language": "Dil",
     "languagePlaceholder": "Metin çevirisi",
-    "instruct": "Style",
+    "instruct": "Üslup",
     "instructHint": "Ses nasıl ses duyulmalıdır.",
     "instructPlaceholder": "Calm ve sıcak",
     "lyrics": "Şarkı Sözleri",
@@ -82,9 +82,9 @@
     "durationHint": "Saniyelerdeki kliplerin uzunluğu.",
     "tempo": "Tempo",
     "tempoHint": "Dakikada Beats. Boşluk, modelin seçimine izin verir.",
-    "auto": "Auto",
+    "auto": "Otomatik",
     "loop": "Ring playback",
-    "advanced": "Advanced",
+    "advanced": "Gelişmiş",
     "steps": "Adım",
     "stepsHint": "Daha fazla adım daha uzun sürer. Boş, modelin kendi sayılarını kullanır.",
     "negativePrompt": "kullanmaktan kaçının",
@@ -115,7 +115,7 @@
   },
   "gallery": {
     "title": "Galeri",
-    "open": "Açık: {{prompt}}",
+    "open": "Açık: {{komut istemi}}",
     "loadMore": "Daha fazlasını göster",
     "empty": {
       "title": "Sesiniz burada görünür",
@@ -128,7 +128,7 @@
     "showInFolder": "klasöründe göster",
     "showFailed": "klasörü açamadı",
     "delete": "Sil",
-    "deleteClip": "Sil: {{prompt}}",
+    "deleteClip": "Sil: {{komut istemi}}",
     "seconds": "{{seconds}}",
     "sampleRate": "{{rate}} kHz",
     "mono": "Mono",
@@ -138,7 +138,7 @@
     "seed": "Tohum: {{seed}}"
   },
   "delete": {
-    "title": "Bu klibi delete mi?",
+    "title": "Bu klibi silmek istiyor musunuz?",
     "description": "Ses dosyası ve tarifi bu bilgisayardan kaldırıldı.",
     "confirm": "Sil",
     "failed": "klipleri silmeyebilir"

@@ -29,7 +29,7 @@
   "newTask": "Yeni görev",
   "newBadge": "Yeni",
   "unreadMessages": "Okunmamış mesajlar",
-  "newAgentChat": "Yeni Ajan Chat",
+  "newAgentChat": "Yeni Ajan Sohbeti",
   "chats": "Sohbetler",
   "agentChats": "Ajan sohbetleri",
   "searchChats": "Sohbetlerde ara",
@@ -68,7 +68,7 @@
   "createNewSkill": "Yeni Oluşturun Yeni Oluştur",
   "writeSkillInstructions": "Donanım talimatları yaz",
   "uploadASkill": "Bir yetenek",
-  "uploadSkill": "download yetenek",
+  "uploadSkill": "Yetenek indir",
   "uploadSkillDescription": "Bir yetenek tanımı yükleyin.",
   "dropSkillToUpload": "Bırakın veya yüklemek için tıklayın",
   "uploadingSkill": "Yetenek...",
@@ -275,7 +275,7 @@
   "noToolsAvailable": "Mevcut hiçbir alet mevcut değildir",
   "noModelsFoundFor": "Hiçbir model \"{{searchValue}}\" için bulunamadı",
   "modelPicker": {
-    "downloadFromHuggingFace": "Hugging Face Download",
+    "downloadFromHuggingFace": "Hugging Face'ten indir",
     "noRunnableModels": "Henüz yönetilemez modeller yok.",
     "providerSettings": "{{provider}} için platformlar",
     "downloadSize": "{{size}} indir"
@@ -287,7 +287,7 @@
   "customAvatar": "Özel avatar",
   "editAssistant": "Asistan düzenle",
   "jan": "Atom Bot",
-  "metadata": "Metadata",
+  "metadata": "Meta veriler",
   "regenerate": "Yeniden üret",
   "threadImage": "Sohbet görseli",
   "editMessage": "Mesaj",
@@ -312,8 +312,8 @@
   "pickColorAppPrimary": "App ana görünümü rengini seç",
   "pickColorAppAccent": "App vurgu rengini seç",
   "pickColorAppDestructive": "App tehlikeli rengini seç",
-  "apiKeyRequired": "API Key gereklidir",
-  "enterTrustedHosts": "Bu sunucunun adresi, e.g. 192.168.1.100, my-host (veya * for all)",
+  "apiKeyRequired": "API anahtarı gereklidir",
+  "enterTrustedHosts": "Bu sunucunun adresi, örn. 192.168.1.100, my-host (veya * tümü için)",
   "placeholder": {
     "chatInput": "Bana bir şey sorun..."
   },
@@ -332,7 +332,7 @@
   "searchModels": "Arama modelleri...",
   "searchStyles": "Arama stilleri...",
   "createAssistant": "Create Asistan",
-  "enterApiKey": "API Key",
+  "enterApiKey": "API anahtarı",
   "scrollToBottom": "Aşağıya dön",
   "generateAiResponse": "AI Yanıtı üret",
   "continueAiResponse": "AI Response ile devam et",
@@ -366,7 +366,7 @@
     "errorParse": "Başarısız JSON",
     "errorPaste": "JSON'u Söylemeye Başarısız",
     "errorFormat": "Geçersiz JSON formatı",
-    "titleAll": "Edit All Servers Build",
+    "titleAll": "Tüm sunucuları düzenle",
     "placeholder": "JSON konfigürasyonuna girin...",
     "save": "Kaydet"
   },
@@ -441,7 +441,7 @@
       "description": "Bu sohbeti silmek istediğinizden emin misiniz? Bu eylem geri alınamaz."
     },
     "messageMetadata": {
-      "title": "Mesaj Metadata"
+      "title": "Mesaj meta verileri"
     }
   },
   "projects": {
@@ -477,7 +477,7 @@
       "saveThreadsAdvice": "Sohbetleri kurtarmak için, onları sohbet listesine veya başka bir projeye silmeden önce hareket edin.",
       "starredWarning": "Hala proje içinde rol oynadınız.",
       "deleteButton": "Sil",
-      "successWithName": "Project \"{{projectName}}\" silindi başarıyla",
+      "successWithName": "Proje \"{{projectName}}\" silindi başarıyla",
       "successWithoutName": "Proje silindi başarıyla",
       "error": "Projeyi silmek için başarısız oldu. Lütfen tekrar deneyin.",
       "ariaLabel": "Projeyi {{projectName}} sil"
@@ -493,9 +493,9 @@
       "addAssistant": "Asistan Ekle",
       "createButton": "Oluştur",
       "updateButton": "Güncelle",
-      "alreadyExists": "Project \"{{projectName}}\" zaten var",
-      "createSuccess": "Project \"{{projectName}}\" başarıyla oluşturuldu",
-      "updateSuccess": "Project \"{{projectName}}\" başarıyla güncellendi"
+      "alreadyExists": "Proje \"{{projectName}}\" zaten var",
+      "createSuccess": "Proje \"{{projectName}}\" başarıyla oluşturuldu",
+      "updateSuccess": "Proje \"{{projectName}}\" başarıyla güncellendi"
     },
     "noConversationsIn": "{{projectName}}'de konuşma yok",
     "startNewConversation": "{{projectName}}'de bir konuşma başlatmak için yukarıdaki bir mesaj yazın.",
@@ -528,7 +528,7 @@
       "network": "İnternet erişimi",
       "networkDescription": "İndirme paketlerini indirin ve web sitesine ulaşın. Ne zaman dışarıda, komutlar internete ulaşamıyor ve web arama bu projenin sohbetlerinde kapatılıyor.",
       "saveError": "Güvenli ortamı kurtaramaz: {{error}}",
-      "createdWithoutIt": "Project \"{{projectName}}\" oluşturuldu, ancak güvenli ortamı kurtarılamadı, bu yüzden şimdilik sıradan bir proje: {{error}}",
+      "createdWithoutIt": "Proje \"{{projectName}}\" oluşturuldu, ancak güvenli ortamı kurtarılamadı, bu yüzden şimdilik sıradan bir proje: {{error}}",
       "connectors": "Kazımlar",
       "connectorsDescription": "Bu projenin sohbetlerinde kenetlenmedi. Tabletler, kendi dosyalarına ve internete olan kumbox dışında çalışır, bu yüzden bu projeye güvendiğinizlere izin verin.",
       "needsNetwork": "İnternet erişimine ihtiyaç var",
@@ -619,7 +619,7 @@
     },
     "projectCreated": {
       "title": "Proje Oluşturuldu",
-      "description": "Project \"{{projectName}}\" başarıyla oluşturuldu"
+      "description": "Proje \"{{projectName}}\" başarıyla oluşturuldu"
     },
     "projectRenamed": {
       "title": "Proje Yeniden Adlandırıldı",
@@ -627,11 +627,11 @@
     },
     "projectDeleted": {
       "title": "Proje Silindi",
-      "description": "Project \"{{projectName}}\" silindi başarıyla"
+      "description": "Proje \"{{projectName}}\" silindi başarıyla"
     },
     "projectAlreadyExists": {
       "title": "Proje zaten mevcut",
-      "description": "Project \"{{projectName}}\" zaten var"
+      "description": "Proje \"{{projectName}}\" zaten var"
     },
     "projectDeleteFailed": {
       "title": "Silme Başarısız",
@@ -639,11 +639,11 @@
     },
     "threadAssignedToProject": {
       "title": "Sohbet Atandı",
-      "description": "Chat \"{{projectName}}\" başarıyla atanır"
+      "description": "Sohbet \"{{projectName}}\" başarıyla atandı"
     },
     "threadRemovedFromProject": {
       "title": "Sohbet kaldırıldı",
-      "description": "Chat \"{{projectName}}\" başarıyla kaldırıldı"
+      "description": "Sohbet \"{{projectName}}\" başarıyla kaldırıldı"
     },
     "fileUploaded": {
       "title": "Dosya",
@@ -736,13 +736,13 @@
     "empty": "Henüz bağlantı yok",
     "manage": "Bağlantıları Yönetin",
     "toolCount": "{{count}} araçları",
-    "toggleFailed": "{{server}} başlatamaz",
-    "starting": "Başlangıç {{server}}",
-    "stopping": "{{server}} durduruluyor",
+    "toggleFailed": "{{sunucu}} başlatamaz",
+    "starting": "Başlangıç {{sunucu}}",
+    "stopping": "{{sunucu}} durduruluyor",
     "connecting": "Connecting...",
     "disconnecting": "Bağlanma...",
-    "ready": "{{server}} hazır",
-    "stopped": "{{server}} kapalı",
+    "ready": "{{sunucu}} hazır",
+    "stopped": "{{sunucu}} kapalı",
     "cost": "{{count}} araçları · ≈{{tokens}} jeton",
     "costShare": "{{count}} araçları · ≈{{tokens}} belirteçler ( bağlamın% {{share}}%)",
     "heavy": "Ağır: Bu araç tanımları tek başına {{share}}% {{ctx}}-token bağlamı her istekte alır.",
@@ -753,7 +753,7 @@
     "costPartial": "{{count}} bağlantı {{enabled}} etkin {{tokens}} token",
     "costSharePartial": "{{count}} bağlantı {{enabled}} etkin {{share}} paylaş {{tokens}} token",
     "configureTools": "Araçlar",
-    "systemServersAgentOnly": "Fetch ve Sequential thinking only run in Agent mode",
+    "systemServersAgentOnly": "Fetch ve Sequential thinking yalnızca Ajan modunda çalışır",
     "systemServersAgentOnlyHint": "Modelin onları kullanmasına izin vermek için besteci “+” menüsünde Agent modunda dön.",
     "toolCount_one": "{{count}} araç"
   },
@@ -804,7 +804,7 @@
     "version": "Sürüm",
     "extensions": "Eklentiler",
     "skills": "Beceri becerisi",
-    "prompts": "Prompt şablon",
+    "prompts": "Komut istemi şablon",
     "themes": "Terminal temaları",
     "inspect": "Paket içeriği yükleme sırasında kontrol edilecektir.",
     "executable": "Extensions, yerel ajan süreci olarak aynı erişimle kod çalıştırabilir.",
@@ -839,7 +839,7 @@
   "toolCostHint": {
     "title": "Araç tanımları {{tokens}} bağlam belirteçleri {{ctx}} alır",
     "body": "Bağlantılı konektörler ({{servers}}) her istek için araç tanımlarını ekler, bu nedenle yerel bir modelden gelen cevaplar yavaşlanır. Bu sohbet için ihtiyaç duymadığınız olanları açın.",
-    "mute": "Bu sohbet için {{server}} kapatın",
+    "mute": "Bu sohbet için {{sunucu}} kapatın",
     "dismiss": "Kapat"
   },
   "cornerCard": {
@@ -857,9 +857,9 @@
   },
   "inferenceStatus": {
     "starting": "{{model}} başlayın...",
-    "startingDetail": "Model hafızaya yüklenir. Chat, hazır olduğu kadar kısa sürede cevap verecektir.",
+    "startingDetail": "Model hafızaya yüklenir. Sohbet, hazır olduğu kadar kısa sürede cevap verecektir.",
     "restarting": "{{model}} için yeniden başlamak...",
-    "restartingDetail": "Önceki motor durduruluyor ve bu başladı. Chat, takas bitinceye kadar duraklanır.",
+    "restartingDetail": "Önceki motor durduruluyor ve bu başladı. Sohbet, takas bitinceye kadar duraklanır.",
     "ready": "{{model}} yüklenir",
     "notLoaded": "Hiçbir model yüklenmez - ilk mesaj bir tane başlayacak",
     "retry": "Tekrar tekrar deneyin",
@@ -926,13 +926,13 @@
     "agentsAndTools": "Araçlar",
     "installed": "Yükleme",
     "notInstalled": "Hiçbir yükleme",
-    "discover": "Discover",
+    "discover": "Keşfet",
     "localModels": "Yerel modeller",
     "cloudProviders": "Bulut sağlayıcıları",
     "customEndpoint": "Özel Endpoint",
     "inferenceEngines": "Inference motorları",
     "mcpConnectors": "MCP konektörleri",
-    "serverStart": "Start",
+    "serverStart": "Başlat",
     "serverStop": "Dur",
     "serverStarting": "Başlangıç...",
     "engine": "Motor",
@@ -962,7 +962,7 @@
     "notSent": "Gönderilmedi.",
     "rateLimited": "Çok fazla mesaj. Bir an bekleyin, sonra tekrar deneyin.",
     "retry": "Tekrar Dene",
-    "disclosure": "Mesajlarınız Atom Sohbet ekibine gider. App version, OS ve donanım bilgileri bize cevap vermemize yardımcı olmak için bağlıdır."
+    "disclosure": "Mesajlarınız Atom Sohbet ekibine gider. Uygulama sürümü, işletim sistemi ve donanım bilgileri bize cevap vermemize yardımcı olmak için bağlıdır."
   },
   "leaveGeneration": {
     "leave": "Ayrıl",

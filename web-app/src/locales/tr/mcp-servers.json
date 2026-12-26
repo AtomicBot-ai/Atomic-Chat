@@ -20,7 +20,7 @@
   "connection": "Bağlantı Bağlantısı",
   "connectionLocal": "Bu bilgisayarda",
   "connectionRemote": "Web adresi",
-  "commandLinePlaceholder": "npx -y @modelcontextprotocol/server-filesystem ~ /Documents",
+  "commandLinePlaceholder": "npx -y @modelcontextprotocol/sunucu-filesystem ~ /Documents",
   "url": "URL",
   "enterUrl": "https://ör.com/mcp",
   "showAdvanced": "Gelişmiş seçenekleri göster",
@@ -48,23 +48,23 @@
   "key": "Anahtar",
   "value": "Değer değeri",
   "save": "Kaydet",
-  "status": "Durum durumu",
+  "status": "Durum",
   "connected": "Bağlı",
   "disconnected": "Ayrıştırma",
   "deleteServer": {
     "title": "MCP Sunucusunu Sil",
     "description": "MCP sunucusu {{serverName}} silmek istediğinizden emin misiniz? Bu eylem geri alınamaz.",
     "delete": "Sil",
-    "success": "MCP server {{serverName}} başarıyla silindi"
+    "success": "MCP sunucu {{serverName}} başarıyla silindi"
   },
   "editJson": {
-    "title": "MCP Server için JSON: {{serverName}}",
+    "title": "MCP Sunucu için JSON: {{serverName}}",
     "titleAll": "Tüm MCP Servers JSON",
     "placeholder": "JSON yapılandırmasını girin",
     "errorParse": "İlk verileri görmezden gelmeye başarısız oldu",
     "errorPaste": "Invalid JSON formatı geçmiş içerik",
     "errorFormat": "Geçersiz JSON formatı",
-    "errorServerName": "Server adı gereklidir ve boş olamaz",
+    "errorServerName": "Sunucu adı gereklidir ve boş olamaz",
     "errorMissingServerNameKey": "JSON {\"serverName\" olarak yapılandırılmış olmalıdır: {config}} - eksik sunucu adı anahtar",
     "errorInvalidType": "'{{serverName}}' sunucusu için geçersiz tür '{{type}}'. Tür 'stdio', 'http' veya 'sse' olmalıdır.",
     "save": "Kaydet"
@@ -80,7 +80,7 @@
   "args": "Argümanlar",
   "env": "Değişkenler",
   "serverStatusActive": "Sunucu {{serverKey}} başarıyla etkinleştirildi",
-  "serverStatusInactive": "Server {{serverKey}} başarıyla etkinleştirilir",
+  "serverStatusInactive": "Sunucu {{serverKey}} başarıyla etkinleştirilir",
   "runtimeSettings": {
     "title": "Runtime Ayarları",
     "description": "Atom Bot'un MCP sunucularını nasıl yönettiği ve yeniden yönetmesi.",
@@ -93,7 +93,7 @@
   },
   "logs": {
     "allServers": "Tüm sunucular",
-    "serverFilterLabel": "Filtre Tarafından server",
+    "serverFilterLabel": "Filtre Tarafından sunucu",
     "noLogs": "No MCP henüz oturum açmaz"
   }
 }

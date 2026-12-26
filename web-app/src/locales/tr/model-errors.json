@@ -37,7 +37,7 @@
   "generationCrashTitle": "Model, nesil sırasında çöktü",
   "generationCrashDescription": "Modelin geri dönüş süreci beklenmedik bir şekilde bir yanıt verirken çıktı. Bu, bazı GPU sürücüleri üzerinde Vulkan backends ile olabilir. Modeli yeniden yüklemeye çalışın veya Ayarlarda bir CPU'ya geri dönün.",
   "startupTimedOutTitle": "Sunucuyu başlatmak için başarısız oldu: zaman dışarı çıktı",
-  "startupTimedOutDescription": "Yerel API Server'ı başlatmak çok uzun sürdü ve aborted. Bu, modelin geri dönüşleri sıkı bir şekilde hazırlanıp dosyaları indirmesi durumunda olabilir. Lütfen tekrar deneyin veya ağ bağlantınızı kontrol edin.",
+  "startupTimedOutDescription": "Yerel API Sunucu'ı başlatmak çok uzun sürdü ve aborted. Bu, modelin geri dönüşleri sıkı bir şekilde hazırlanıp dosyaları indirmesi durumunda olabilir. Lütfen tekrar deneyin veya ağ bağlantınızı kontrol edin.",
   "mlxEngineMissingTitle": "MLX motoru kurulmıyor",
   "mlxEngineMissingDescription": "Bir kere indirmedir. Motor içinde olduğu kadar model yükler.",
   "mlxEngineMissingAction": "Yükleme"

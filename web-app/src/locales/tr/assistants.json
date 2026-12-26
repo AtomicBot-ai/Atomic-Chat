@@ -1,8 +1,8 @@
 {
   "title": "Asistanlar",
-  "editAssistant": "Edit Asistan",
-  "deleteAssistant": "Delete",
-  "deleteConfirmation": "Delete",
+  "editAssistant": "Asistanı düzenle",
+  "deleteAssistant": "Sil",
+  "deleteConfirmation": "Sil",
   "deleteConfirmationDesc": "Bu asistanı silmek istediğinizden emin misiniz? Bu eylem geri alınamaz.",
   "cancel": "İptal",
   "delete": "Sil",
@@ -54,13 +54,13 @@
   "contextSizeFit": "Cihaz belleğine Fit to device memory",
   "contextSizeFitHint": "Motor bu cihazı sığan en büyük bağlamı seçelim. Off: el ile ayarlayın.",
   "contextSizeFitOn": "Bu cihazın hafızasına sığmak için motor tarafından Chosen. Onu el ile kurmak için kapatın.",
-  "contextSizeFitAtMax": "bağlam bu cihazın hafızasına donatılmıştır. Bunu el ile ayarlamak için model ayarlarında \"Fit to device memory\" in the model settings to set it by hand.",
+  "contextSizeFitAtMax": "Bağlam, bu cihazın belleğine sığacak şekilde ayarlanmıştır. Elle ayarlamak için model ayarlarında \"Fit to device memory\" seçeneğini kullanın.",
   "contextSizeDeviceMax": "Bu cihazda {{size}} yukarı",
   "contextSizeDeviceMaxBelowTrained": "Bu cihazda {{size}}ye kadar; model {{trained}} desteklemektedir.",
   "paramCategory": {
     "sampling": "Örnekleme",
     "penalties": "Ceza",
-    "general": "General",
+    "general": "Genel",
     "context": "Bağlam"
   }
 }

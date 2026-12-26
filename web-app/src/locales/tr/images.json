@@ -8,12 +8,12 @@
     "create": {
       "label": "Oluştur",
       "title": "Görsel oluştur",
-      "hint": "Genrate a new image from a quick"
+      "hint": "Hızlı bir istekten yeni bir görüntü oluştur"
     },
     "transform": {
       "label": "Dönüşümü",
       "title": "Dönüşümü",
-      "hint": "Redraw a image from your quick"
+      "hint": "Hızlı isteğinizden bir görüntüyü yeniden çiz"
     },
     "inpaint": {
       "label": "In Paint",
@@ -40,7 +40,7 @@
       "title": "Düzenle",
       "hint": "Bir talimat ile bir görüntüyü değiştirin"
     },
-    "choose": "Mode",
+    "choose": "Mod",
     "unavailable": "Yüklenen model bunu yapamaz",
     "unavailableSelected": "Seçilen model bunu yapamaz",
     "compatibleModelTitle": "{{workflow}} uyumlu bir modele ihtiyaç duyar",
@@ -138,7 +138,7 @@
     "total": "{{missing}} GB indirmek için ({{total}} GB toplam).",
     "gatedHint": "Bu model Hugging Face'de kapalıdır. erişime erişim ile bir token ekleyin",
     "gatedLink": "Genel ayarlar.",
-    "download": "Download"
+    "download": "İndir"
   },
   "download": {
     "finishingModel": "Görsel model kontrol ediliyor",
@@ -149,14 +149,14 @@
     "engineReady": "Medya motoru hazır"
   },
   "form": {
-    "prompt": "Prompt",
+    "prompt": "Komut istemi",
     "promptPlaceholder": "Görüntüyü açıklayın...",
     "shortcut": "Find+Enter üretmek için",
     "shortcutMac": "to üretmek için girin",
     "negativePrompt": "Olumsuz çabuk",
     "negativePlaceholder": "Ne kaçınır...",
     "advanced": "Gelişmiş ayarlar",
-    "reset": "reset",
+    "reset": "Sıfırla",
     "steps": "Adım",
     "cfgScale": "CFG ölçeği",
     "cfgScaleHint": "Hızlıca nasıl takip edilir. Yüksek daha katı ve yakınlaşmaya daha yavaştır.",
@@ -188,14 +188,14 @@
     "negativeHint": "Görüntüden uzak ne yönlendirmek. Sadece rehberlik yukarıdayken kullanılır 1.",
     "stepsHint": "Denoising pass. Daha fazlası daha yavaştır ve nadiren model varsayılanına yardımcı olur.",
     "batchSizeHint": "Bir geçişteki görüntüler. Birden hızlı, ancak daha fazla hafıza kullanır.",
-    "runsHint": "nesli tekrarlayın, biri başka bir şeyden sonra çalışır. Her run bir sonraki tohum alır.",
-    "seedHint": "Her bir run için taze rastgele bir tohum için boş bırakın.",
+    "runsHint": "Üretimi tekrarlayın; biri diğeri bitince çalışır. Her çalışma bir sonraki tohumu alır.",
+    "seedHint": "Her çalışma için taze bir rastgele tohum için boş bırakın.",
     "advancedHint": "Yükleme zamanındaki seçenekler. Bir dahaki sefere model yüklendiğinde geçerli olur.",
     "mediaSettings": "Açık Medya ayarları",
     "resetHint": "ayarları model varsayılanlara geri koyun. Hızlı kalır.",
     "memory": "Hafıza",
     "memoryHint": "Kilolar nerede hazırlanırken oturur. Auto model büyüklüğü ve bu bilgisayardan alır; hız maliyetinde ücretsiz GPU hafızasını boşaltın.",
-    "memoryAuto": "Auto",
+    "memoryAuto": "Otomatik",
     "memoryNone": "GPU üzerinde tutun",
     "memoryGroup": "Offload ağırlıks",
     "memoryModel": "Offload her şeyi",
@@ -211,7 +211,7 @@
     "sourceSize": "{{width}}×{{height}}",
     "mask": "Maske",
     "maskHint": "Ne değişmesi gerektiği üzerine Paint. Her şey tutulur.",
-    "clearMask": "Clear maskesi",
+    "clearMask": "Maskeyi temizle",
     "brushSize": "Fırça büyüklüğü",
     "strength": "Güçlü Güç",
     "strengthHint": "Resim ne kadar uzakta kırmızırawn. Low kaynağı tutar; 1 gürültüden başlar.",
@@ -272,16 +272,16 @@
     "stopping": "Dosyayı durdurun...",
     "step": "Adım {{step}}/{{total}}",
     "eta": "~{{seconds}} sn",
-    "generatingImage": "Genating image",
+    "generatingImage": "Görüntü oluşturuluyor",
     "elapsed": "{{seconds}}",
-    "finalizingImage": "Finaling image...",
+    "finalizingImage": "Görüntü sonlandırılıyor...",
     "image": "görüntü {{index}} of {{total}}",
     "run": "{{run}} of {{total}}",
     "phase": {
       "queued": "Beklemede",
       "encoding": "Hızlıca teşvik edin...",
       "sampling": "Sampling...",
-      "decoding": "Decoding image...",
+      "decoding": "Görüntü çözümleniyor...",
       "postprocessing": "Nihai görüntü hazırlamak...",
       "saving": "galeriye kurtarmak...",
       "generating": "Başlangıç...",
@@ -316,8 +316,8 @@
     "restored": "Forma restore edilen ayarlar.",
     "loadOffer": "Bu görüntü farklı bir model kullandı. Şimdi Yükleniyor mu?",
     "copyPrompt": "Hemen kopyala",
-    "promptCopied": "Prompt kopyalandı",
-    "saved": "Image kurtarıldı.",
+    "promptCopied": "Komut istemi kopyalandı",
+    "saved": "Görüntü kurtarıldı.",
     "saveFailed": "Görüntü kurtarılamaz",
     "revealFailed": "klasörü açamadı",
     "details": {
@@ -452,7 +452,7 @@
       "body": "Motoru değiştirmeden önce modeli boşaltın."
     },
     "NOT_CONFIGURED": {
-      "title": "Image nesli ayarlanmadı",
+      "title": "Görüntü oluşturma ayarlanmadı",
       "body": "Veri klasörü henüz yapılandırılmıyor. Medya ayarlarını kontrol edin."
     },
     "INTERNAL": {
@@ -508,7 +508,7 @@
     "cloud": "Bulut",
     "selfHosted": "Kendi kendini barındırdı",
     "otherModel": "Diğer model",
-    "auto": "Auto",
+    "auto": "Otomatik",
     "size": "Boyut Boyutu",
     "aspectRatio": "Aspect oranı",
     "resolution": "Karar",

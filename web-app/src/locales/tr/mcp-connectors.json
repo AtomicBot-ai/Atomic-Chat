@@ -38,7 +38,7 @@
   "secretDialog": {
     "title": "{{name}} Bağlan",
     "desc": "Bu bağlantının çalışması için anahtara ihtiyacı vardır. MCP yapılandırmanızda yerel olarak depolanır.",
-    "connect": "Connect",
+    "connect": "Bağlan",
     "getKey": "API anahtarınızı alın"
   },
   "secrets": {
