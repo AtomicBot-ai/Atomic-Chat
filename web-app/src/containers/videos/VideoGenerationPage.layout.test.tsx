@@ -72,7 +72,9 @@ vi.mock('@/hooks/useServiceHub', async (importOriginal) => {
   }
 })
 vi.mock('./VideoPromptForm', () => ({
-  VideoPromptForm: () => <div data-testid="video-prompt-form" />,
+  VideoPromptForm: () => (
+    <div className="min-h-80 overflow-y-auto" data-media-form-scroller data-testid="video-form-scroller" />
+  ),
 }))
 vi.mock('./VideoGalleryGrid', () => ({
   VideoGalleryGrid: () => (
@@ -131,6 +133,33 @@ describe('video page viewer geometry', () => {
       theme: 'light' as const,
     },
   ])
+
+  it('stacks the controls and gallery when the workspace is narrow', async () => {
+    await page.viewport(620, 640)
+    const view = render(
+      withTranslations(
+        <div style={{ width: 620 }}>
+          <VideoGenerationPage search={{}} />
+        </div>
+      )
+    )
+    await act(async () => {
+      await settle(view.container)
+    })
+
+    const root = screen.getByTestId('video-generation-page')
+    const controls = root.querySelector('aside')!
+    const results = screen.getByTestId('video-media-pane')
+    expect(results.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      controls.getBoundingClientRect().bottom - 1
+    )
+    expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth + 1)
+    expect(root.scrollHeight).toBeGreaterThan(root.clientHeight)
+
+    const scroller = screen.getByTestId('video-form-scroller')
+    expect(getComputedStyle(scroller).overflowY).toBe('visible')
+    expect(getComputedStyle(controls).borderRightWidth).toBe('0px')
+  })
 
   it.each(cases)(
     'keeps the actions under the $shape clip and gives the gallery the rest at $viewport px, $font',

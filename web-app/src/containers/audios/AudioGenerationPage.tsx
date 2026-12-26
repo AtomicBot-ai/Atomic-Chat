@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useState } from 'react'
 
 import { ImageEmptyState } from '@/containers/images/ImageEmptyState'
 import { MediaStudioFrame } from '@/containers/images/MediaStudio'
+import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useAudioGeneration } from '@/hooks/useAudioGeneration'
 import type { AudioErrorAction } from '@/lib/audio/errors'
 import { useAudioGenerationStore } from '@/stores/audio-generation-store'
@@ -19,9 +20,15 @@ import './audios.css'
  * nothing that can start.
  */
 export const AudioGenerationPage = memo(function AudioGenerationPage() {
+  const { t } = useTranslation()
   const [modelsOpen, setModelsOpen] = useState(false)
   const { modelReady } = useAudioGeneration()
   const core = useAudioGenerationStore((state) => state.core)
+  const supportedEngine = useAudioGenerationStore(
+    (state) =>
+      state.status?.install.state === 'installed' ||
+      state.hostBackendId !== null
+  )
   const lastError = useAudioGenerationStore((state) => state.lastError)
   const clearError = useAudioGenerationStore((state) => state.clearError)
   const hasContent = useAudioGenerationStore(
@@ -43,17 +50,23 @@ export const AudioGenerationPage = memo(function AudioGenerationPage() {
     else void store.generate()
   }, [])
 
-  const canPickModel = core === 'ready' && !modelReady
+  const canPickModel = core === 'ready' && supportedEngine && !modelReady
+  const emptyDescription =
+    core === 'too-old'
+      ? t('audios:form.disabled.coreTooOld')
+      : core !== 'ready'
+        ? t('audios:form.disabled.coreUnavailable')
+        : undefined
 
   return (
     <MediaStudioFrame testId="audio-generation-page">
-      <aside className="col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col border-r border-border">
+      <aside className="media-studio-controls">
         <AudioPromptForm
           modelsOpen={modelsOpen}
           onModelsOpenChange={setModelsOpen}
         />
       </aside>
-      <section className="relative col-start-2 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden">
+      <section className="media-studio-results">
         {lastError && (
           <div className="shrink-0 px-6 pt-3">
             <AudioErrorBanner
@@ -69,7 +82,8 @@ export const AudioGenerationPage = memo(function AudioGenerationPage() {
           <div className="min-h-0 flex-1">
             <ImageEmptyState
               modality="audio"
-              modelPicked={!canPickModel}
+              modelPicked={modelReady}
+              description={emptyDescription}
               onDownloadModel={
                 canPickModel ? () => setModelsOpen(true) : undefined
               }

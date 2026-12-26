@@ -1,7 +1,8 @@
+import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useEffect, useState } from 'react'
 import { strataCanonicalDescriptor } from '@atomic-chat/core/client'
 import { useNavigate } from '@tanstack/react-router'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide'
 import type {
   StrataCheckResult,
   StrataModelDescriptor,
@@ -135,6 +136,7 @@ function StrataVariantDownloadOptions({ descriptor }: { descriptor: StrataModelD
   const serviceHub = useServiceHub()
   const token = useGeneralSetting((state) => state.huggingfaceToken)
   const id = descriptor.variant_id
+  const setup = useHubSetup()
   const task = strataTaskId(id)
   const installed = useModelProvider((state) =>
     state.providers
@@ -211,6 +213,8 @@ function StrataVariantDownloadOptions({ descriptor }: { descriptor: StrataModelD
 
   async function run(action: 'engine' | 'download' | 'import' | 'resume') {
     if (busy) return
+    if (setup && action !== 'import')
+      return setup.hardware({ provider: 'strata', descriptor }, !!installed)
     setBusy(true)
     setProblem(undefined)
     let succeeded = false
@@ -324,7 +328,7 @@ function StrataVariantDownloadOptions({ descriptor }: { descriptor: StrataModelD
       {descriptor.gated && !token && (
         <Button
           variant="outline"
-          onClick={() => void navigate({ to: route.settings.general })}
+          onClick={() => void navigate({ to: route.settings.storage })}
         >
           {t('hub:strata.setToken')}
         </Button>
@@ -334,6 +338,11 @@ function StrataVariantDownloadOptions({ descriptor }: { descriptor: StrataModelD
           <>
             <Button
               onClick={() => {
+                if (setup)
+                  return setup.hardware(
+                    { provider: 'strata', descriptor },
+                    true
+                  )
                 useModelProvider.getState().selectModelProvider('strata', id)
                 void switchToModel({
                   modelId: id,
@@ -362,8 +371,11 @@ function StrataVariantDownloadOptions({ descriptor }: { descriptor: StrataModelD
           </>
         )}
         {canInstallEngine && (
-          <Button disabled={busy} onClick={() => void run('engine')}>
-            {t('hub:strata.installEngine')}
+          <Button
+            disabled={busy || (!!setup && descriptor.gated && !token)}
+            onClick={() => void run('engine')}
+          >
+            {t(setup ? 'hub:download' : 'hub:strata.installEngine')}
           </Button>
         )}
         {progress &&

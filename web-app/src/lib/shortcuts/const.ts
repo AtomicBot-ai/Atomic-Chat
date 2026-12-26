@@ -29,5 +29,9 @@ export const PlatformShortcuts: ShortcutMap = {
   [ShortcutAction.GO_TO_SETTINGS]: { key: ',', usePlatformMetaKey: true },
 
   // Search - opens search dialog
-  [ShortcutAction.SEARCH]: { key: 'k', usePlatformMetaKey: true },
+  [ShortcutAction.SEARCH]: {
+    key: 'f',
+    shiftKey: true,
+    usePlatformMetaKey: true,
+  },
 }

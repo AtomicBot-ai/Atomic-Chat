@@ -1,4 +1,5 @@
-import { Globe } from 'lucide-react'
+import { Switch } from '@/components/ui/switch'
+import { Globe } from '@/components/icons/lucide'
 
 import { ServerSettingRow } from '@/containers/server/ServerPageParts'
 import type { RemoteAccessView } from '@/hooks/useRemoteAccess'
@@ -54,11 +55,10 @@ export function RemoteAccessCard({ remote }: { remote: RemoteAccessView }) {
         title={t('settings:remoteLan.remote.autoStartTitle')}
         description={t('settings:remoteLan.remote.autoStartDesc')}
       >
-        <input
-          type="checkbox"
+        <Switch
           aria-label={t('settings:remoteLan.remote.autoStartTitle')}
           checked={remote.autoStart}
-          onChange={(event) => remote.setAutoStart(event.target.checked)}
+          onCheckedChange={(checked) => remote.setAutoStart(checked)}
         />
       </ServerSettingRow>
       <NoKeyConfirmDialog

@@ -1,7 +1,13 @@
+import { HubNoResults } from '@/containers/hub/HubSearch'
 import { Link } from '@tanstack/react-router'
 import { openUrl } from '@tauri-apps/plugin-opener'
-import { ArrowRight, LoaderCircle, Network, Search } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import {
+  ArrowRight,
+  LoaderCircle,
+  Network,
+  Search,
+} from '@/components/icons/lucide'
+import { useEffect, useState, useRef } from 'react'
 
 import { route } from '@/constants/routes'
 import { SERVER_AGENTS } from '@/constants/integrations'
@@ -38,6 +44,7 @@ export function ServerAgents() {
   const installed = useLaunchStore((state) => state.installed)
   const phase = useLaunchStore((state) => state.phase)
   const [query, setQuery] = useState('')
+  const search = useRef<HTMLInputElement>(null)
   // First-run setup's "Pick your tool" points at the cards.
   const picking = useGuideHint('agents', 0)
 
@@ -59,12 +66,13 @@ export function ServerAgents() {
       <div className="sp-section-heading">
         <div className="min-w-0">
           <h2>{t('api:agents.title')}</h2>
-          <p>{t('api:agents.subtitle')}</p>
         </div>
         <div className="sp-actions">
           <label className="sp-search">
             <Search size={15} aria-hidden="true" />
             <input
+              ref={search}
+              type="search"
               aria-label={t('api:agents.search')}
               placeholder={t('api:agents.searchPlaceholder')}
               value={query}
@@ -192,7 +200,11 @@ export function ServerAgents() {
         })}
       </div>
       {visible.length === 0 && (
-        <p className="sp-empty">{t('api:agents.noMatch', { query })}</p>
+        <HubNoResults
+          message={t('api:agents.noMatch', { query })}
+          onClearSearch={() => setQuery('')}
+          searchRef={search}
+        />
       )}
       <button
         type="button"

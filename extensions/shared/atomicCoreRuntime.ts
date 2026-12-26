@@ -451,7 +451,19 @@ export function createCoreRuntime(provider: CoreProvider, invoke: Invoke) {
   }
 
   async function getLoadedModels(): Promise<string[]> {
-    return (await listSessions()).map((session) => session.model_id)
+    try {
+      return (await listSessions()).map((session) => session.model_id)
+    } catch (error) {
+      // The webview can still poll after the app closes its control gate.
+      // Keep session lookups for inference and genuine startup errors strict.
+      if (
+        isCoreError(error) &&
+        error.code === 'CORE_NOT_RUNNING' &&
+        (error.details === 'the app is starting up or shutting down' ||
+          error.message === 'Atomic Chat is shutting down.')
+      ) return []
+      throw error
+    }
   }
 
   /**

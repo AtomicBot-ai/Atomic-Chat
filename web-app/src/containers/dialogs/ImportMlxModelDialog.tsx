@@ -13,7 +13,7 @@ import { toast } from 'sonner'
 import {
   IconLoader2,
   IconCheck,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { ExtensionManager } from '@/lib/extension'
 
 type ImportMlxModelDialogProps = {

@@ -1,5 +1,5 @@
 import { memo, useId, useState, type ComponentType } from 'react'
-import { IconCheck, IconChevronDown, type IconProps } from '@tabler/icons-react'
+import { IconCheck, IconChevronDown, type IconProps } from '@/components/icons/tabler'
 
 import {
   DropdownMenu,
@@ -66,6 +66,7 @@ function MediaModeSelectInner<Id extends string>({
             type="button"
             className="flex h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-full border border-input bg-background px-3.5 text-left text-sm font-medium shadow-xs outline-none transition-colors duration-150 ease-out hover:bg-secondary/60 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:bg-secondary/60 dark:border-input dark:bg-input/30"
             aria-labelledby={`${labelId} ${titleId}`}
+            data-media-field-control
             data-mode={active.id}
             data-testid={`${testIdPrefix}-workflow-select`}
           >
@@ -87,9 +88,15 @@ function MediaModeSelectInner<Id extends string>({
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
+          data-media-field-menu
           align="start"
           sideOffset={6}
-          className="w-(--radix-dropdown-menu-trigger-width) min-w-[260px] max-w-[calc(100vw-2rem)] rounded-xl bg-background/95 p-1.5 shadow-xl backdrop-blur-2xl"
+          className={cn(
+            'w-(--radix-dropdown-menu-trigger-width)',
+            testIdPrefix === 'image'
+              ? 'min-w-[260px] max-w-[calc(100vw-2rem)] rounded-xl bg-background/95 p-1.5 shadow-xl backdrop-blur-2xl'
+              : 'min-w-0 max-w-(--radix-dropdown-menu-content-available-width) border-0'
+          )}
           data-testid={`${testIdPrefix}-workflow-menu`}
         >
           {modes.map((mode) => {

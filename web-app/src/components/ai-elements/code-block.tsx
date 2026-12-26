@@ -2,7 +2,7 @@
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { CheckIcon, CopyIcon } from 'lucide-react'
+import { CheckIcon, CopyIcon } from '@/components/icons/lucide'
 import {
   type ComponentProps,
   createContext,
@@ -129,11 +129,13 @@ export const CodeBlock = ({
       >
         <div className="relative">
           <div
+            data-code-block-content
             className="overflow-x-hidden dark:hidden [&>pre]:m-0 [&>pre]:bg-background! [&>pre]:p-4 [&>pre]:text-foreground! [&>pre]:text-sm [&>pre]:whitespace-pre-wrap [&>pre]:wrap-anywhere [&_code]:block [&_code]:font-mono [&_code]:text-sm [&_code]:wrap-anywhere [&_span]:whitespace-pre-wrap [&_span]:wrap-anywhere"
             // biome-ignore lint/security/noDangerouslySetInnerHtml: "this is needed."
             dangerouslySetInnerHTML={{ __html: html }}
           />
           <div
+            data-code-block-content
             className="hidden overflow-x-hidden dark:block [&>pre]:m-0 [&>pre]:bg-background! [&>pre]:p-4 [&>pre]:text-foreground! [&>pre]:text-sm [&>pre]:whitespace-pre-wrap [&>pre]:wrap-anywhere [&_code]:block [&_code]:font-mono [&_code]:text-sm [&_code]:wrap-anywhere [&_span]:whitespace-pre-wrap [&_span]:wrap-anywhere"
             // biome-ignore lint/security/noDangerouslySetInnerHtml: "this is needed."
             dangerouslySetInnerHTML={{ __html: darkHtml }}

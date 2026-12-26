@@ -49,3 +49,12 @@ it('keeps fresh conversations isolated from previous generated text', () => {
   expect(prompt).not.toContain('Previous forecast')
   expect(prompt).toContain('Check the forecast')
 })
+
+it('retains the approved plan for an existing scheduled task', () => {
+  const draft = {
+    prompt: 'Write a project review',
+    approvedPlan: 'Read the changelog',
+    newChat: true,
+  }
+  expect(executionPrompt({ draft })).toContain(draft.approvedPlan)
+})

@@ -16,7 +16,7 @@ vi.mock('posthog-js', () => ({
 
 const navigate = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, ...props }: any) => (
+  Link: ({ children, to, activeOptions: _activeOptions, ...props }: any) => (
     <a href={to} {...props}>
       {children}
     </a>
@@ -141,21 +141,20 @@ describe('ServerControlPanel', () => {
     expect(power).toBeDisabled()
   })
 
-  it('runs a highlight along Stop only once the server is up', () => {
+  it('updates the label in place without inserting a running highlight', () => {
     const { rerender } = render(<ServerControlPanel />)
     const power = screen.getByTestId('server-panel-power')
-    expect(power.querySelector('.dsc-running-border')).toBeNull()
+    const label = power.querySelector('.dsc-power-label')
 
     setStatus('pending')
     rerender(<ServerControlPanel />)
-    expect(power.querySelector('.dsc-running-border')).toBeNull()
+    expect(power.querySelector('.dsc-power-label')).toBe(label)
 
     setStatus('running')
     rerender(<ServerControlPanel />)
-    expect(power.querySelector('.dsc-running-border')).toHaveAttribute(
-      'aria-hidden',
-      'true'
-    )
+    expect(power.querySelector('.dsc-power-label')).toBe(label)
+    expect(power).toHaveTextContent('common:navigation.serverStop')
+    expect(power.querySelector('.dsc-running-border')).toBeNull()
   })
 
   it('shows the model the next start will load', () => {
@@ -194,7 +193,7 @@ describe('ServerControlPanel', () => {
       'title',
       'AtomicChat/Muse-Glimmer-30B-AD-IQ4_XS'
     )
-    expect(row).toHaveAttribute('href', '/api/model')
+    expect(row.closest('a')).toHaveAttribute('href', '/api/model')
     expect(within(row).getByText('Muse Glimmer 30B AD').tagName).toBe('STRONG')
     expect(within(row).getByText('IQ4_XS').tagName).toBe('SMALL')
     expect(row).not.toHaveTextContent('AtomicChat')

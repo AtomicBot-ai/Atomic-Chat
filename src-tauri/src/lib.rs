@@ -121,6 +121,7 @@ pub fn run() {
         core::filesystem::commands::readdir_sync,
         core::filesystem::commands::read_file_sync,
         core::filesystem::commands::read_file_chunk,
+        core::filesystem::preview::preview_package,
         core::filesystem::commands::get_os_home_dir,
         core::filesystem::commands::get_env_vars,
         core::filesystem::commands::create_symlink,
@@ -231,6 +232,7 @@ pub fn run() {
         core::pi_agent::packages::pi_packages_install,
         core::pi_agent::packages::pi_packages_remove,
         core::scheduled_tasks::scheduled_tasks,
+        core::scheduled_tasks::reports::scheduled_report,
         core::scheduled_tasks::calendar::scheduled_preview,
         core::pi_agent::pi_agent_status,
         core::pi_agent::pi_agent_start,
@@ -291,6 +293,8 @@ pub fn run() {
         core::account::remote::commands::account_remote_disconnect,
         core::account::remote::commands::account_remote_remove_host,
         // Threads
+        core::threads::agent_history::list_agent_chats,
+        core::threads::agent_history::import_agent_chats,
         core::threads::commands::list_threads,
         core::threads::commands::create_thread,
         core::threads::commands::modify_thread,
@@ -324,6 +328,8 @@ pub fn run() {
         core::artifact::clear_artifact_html,
         // Tray status (desktop only runtime behaviour; the symbol exists on mobile as a no-op)
         core::tray_status::update_tray_status,
+        shutdown::window::set_quit_confirmation,
+        shutdown::window::answer_quit_confirmation,
         // Telemetry (ATO-113): consent sync + zero-PII context tags for Sentry
         core::telemetry::commands::set_telemetry_consent,
         core::telemetry::commands::set_telemetry_context,
@@ -331,6 +337,7 @@ pub fn run() {
         // Where a model is served. One answer for the webview, whoever owns the session.
         core::sessions::resolve_local_session,
         core::sessions::list_local_sessions,
+        core::sessions::memory::model_process_memory,
         // atomic-chat-core: one call for the whole control API, its status and
         // its snapshot. Desktop only — the core is a native
         // process the mobile targets do not ship.
@@ -603,7 +610,15 @@ pub fn run() {
                 core::webview_store::create_windows(app, storage)?;
             }
 
-            let log_dir = get_jan_data_folder_path(app.handle().clone()).join("logs");
+            let data_folder = get_jan_data_folder_path(app.handle().clone());
+            #[cfg(windows)]
+            if !core::app::startup::prepare_profile(&data_folder, |error| {
+                core::app::startup::retry_profile(&data_folder, error)
+            }) {
+                app.handle().exit(1);
+                return Ok(());
+            }
+            let log_dir = data_folder.join("logs");
             core::logs::setup(app.handle(), &log_dir)?;
 
             // Reap backend processes orphaned by a previous *abnormal* exit
@@ -649,21 +664,25 @@ pub fn run() {
                 .plugin(tauri_plugin_updater::Builder::new().build())?;
 
             // Start migration
-            let store_path = get_jan_data_folder_path(app.handle().clone()).join("store.json");
-            let store = app
-                .handle()
-                .store(&store_path)
-                .map_err(|error| format!("Failed to open {}: {error}", store_path.display()))?;
+            let store_path = data_folder.join("store.json");
+            let store = match app.handle().store(&store_path) {
+                Ok(store) => store,
+                Err(error) => {
+                    log::error!("Failed to open the application store: {error}");
+                    app.handle().exit(1);
+                    return Ok(());
+                }
+            };
             let stored_version = store
                 .get("version")
                 .and_then(|v| v.as_str().map(String::from))
                 .unwrap_or_default();
             let app_version = app.config().version.clone().unwrap_or_default();
             // Migrate extensions
-            if let Err(e) =
-                setup::install_extensions(app.handle().clone(), stored_version != app_version)
-            {
-                log::error!("Failed to install extensions: {e}");
+            let extensions =
+                setup::install_extensions(app.handle().clone(), stored_version != app_version);
+            if let Err(error) = &extensions {
+                log::error!("Failed to install extensions: {error}");
             }
 
             // Migrate MCP servers
@@ -671,7 +690,6 @@ pub fn run() {
                 log::error!("Failed to migrate MCP servers: {e}");
             }
 
-            let data_folder = get_jan_data_folder_path(app.handle().clone());
             if let Err(e) = core::workspace::ensure_default_agent_workspace(&data_folder) {
                 log::error!("{e}");
             }
@@ -689,11 +707,13 @@ pub fn run() {
                 Err(error) => log::error!("Failed to resolve bundled Agent skills: {error}"),
             }
 
-            // Store the new app version
-            store.set("version", serde_json::json!(app_version));
-            store
-                .save()
-                .map_err(|error| format!("Failed to save {}: {error}", store_path.display()))?;
+            // Keep the previous version on a failed upgrade so the next launch retries it.
+            if extensions.is_ok() {
+                store.set("version", serde_json::json!(app_version));
+                if let Err(error) = store.save() {
+                    log::warn!("Could not persist the app version: {error}");
+                }
+            }
             // Migration completed
 
             // Tray icon: always on for macOS (matches menu-bar product conventions);
@@ -787,7 +807,7 @@ pub fn run() {
             RunEvent::ExitRequested { code, api, .. } => {
                 log::info!("Application exit requested");
                 #[cfg(desktop)]
-                if shutdown::defer_exit(app, code) {
+                if shutdown::window::prompt(app, code) || shutdown::defer_exit(app, code) {
                     api.prevent_exit();
                 }
             }

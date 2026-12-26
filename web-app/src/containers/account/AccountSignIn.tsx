@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react'
+import { Loader2 } from '@/components/icons/lucide'
 
 import { Button } from '@/components/ui/button'
 import { CardItem } from '@/containers/Card'
@@ -59,7 +59,7 @@ export function AccountSignIn({
     busy === 'google' ? (
       <div
         className={cn(
-          'flex h-[var(--control-height-large,2rem)] min-w-0 items-center gap-2 rounded-full border border-border px-3',
+          'flex h-[var(--control-height-large,2rem)] min-w-0 items-center gap-2 rounded-full bg-foreground/5 px-3',
           rows && 'max-w-72'
         )}
         role="status"
@@ -191,7 +191,10 @@ export function AccountSignIn({
 
   if (rows) {
     return (
-      <div className={cn('min-w-0', className)} data-testid="account-sign-in">
+      <div
+        className={cn('account-sign-in min-w-0', className)}
+        data-testid="account-sign-in"
+      >
         {step === 'email' && googleAvailable && (
           <CardItem
             title={t('account:signIn.googleRowTitle')}
@@ -207,9 +210,10 @@ export function AccountSignIn({
                 : t('account:signIn.googleRowTitle')
             }
             description={t('account:signIn.emailRowDesc')}
+            classNameWrapperAction="account-sign-in-actions"
             actions={
               <form
-                className="flex items-center gap-2"
+                className="account-inline-form"
                 onSubmit={sendCode}
                 noValidate
               >
@@ -231,9 +235,10 @@ export function AccountSignIn({
                 {codeLinks}
               </span>
             }
+            classNameWrapperAction="account-sign-in-actions"
             actions={
               <form
-                className="flex items-center gap-2"
+                className="account-inline-form"
                 onSubmit={submitCode}
                 noValidate
               >
@@ -258,10 +263,8 @@ export function AccountSignIn({
           {googleAvailable && googleControl}
 
           {googleAvailable && (
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="h-px flex-1 bg-border" />
+            <div className="text-center text-xs text-muted-foreground">
               {t('account:signIn.or')}
-              <span className="h-px flex-1 bg-border" />
             </div>
           )}
 

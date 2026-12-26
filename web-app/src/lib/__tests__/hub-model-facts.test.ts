@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { hubEngine, modelEngineIds } from '@/lib/hub-model-engines'
 import {
   hubModelFacts,
+  hubSupportsTools,
   hubModelName,
   hubRepoId,
   hubSortValue,
@@ -24,6 +25,14 @@ const gguf = (
     quants: [{ model_id: `${name}-Q4_K_M`, path: 'q4.gguf', file_size: size }],
     ...extra,
   }) as CatalogModel
+
+it('uses declared tool support without guessing from a repository or a README', () => {
+  const model = gguf('vendor/tools', '12 GB', { description: 'No tool use' })
+  expect(hubSupportsTools({ model })).toBe(false)
+  expect(hubSupportsTools({ model, pick: { categories: ['tools'] } })).toBe(true)
+  expect(hubSupportsTools({ model: { ...model, tools: true } })).toBe(true)
+  expect(hubSupportsTools({ model: { ...model, tools: true }, pick: { categories: ['general'] } })).toBe(false)
+})
 
 const managed = (parameters: Record<string, number>, curatedBy?: string) =>
   ({

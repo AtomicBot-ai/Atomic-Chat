@@ -1,4 +1,4 @@
-import { IconFolderPlus } from '@tabler/icons-react'
+import { IconFolderPlus } from '@/components/icons/tabler'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { useTranslation } from '@/i18n/react-i18next-compat'

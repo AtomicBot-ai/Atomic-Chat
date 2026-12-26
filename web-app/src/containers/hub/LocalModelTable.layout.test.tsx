@@ -336,6 +336,7 @@ describe('LocalModelTable layout', () => {
     setTheme(theme)
     render(withTranslations(<Table />))
     const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Show technical details' }))
     const quant = screen.getByRole('button', { name: /^Quantization/ })
     await user.click(quant)
     const menu = await screen.findByRole('menu')
@@ -485,6 +486,10 @@ describe('LocalModelTable layout', () => {
       renderTable(width)
       await settle()
 
+      expect(visibleColumns()).toHaveLength(3)
+      expectNoHorizontalOverflow(screen.getByTestId('list'))
+      fireEvent.click(screen.getByRole('button', { name: 'Show technical details' }))
+      await settle()
       expect(visibleColumns()).toHaveLength(columns)
       expectNoHorizontalOverflow(screen.getByTestId('list'))
     })

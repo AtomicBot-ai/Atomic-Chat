@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { IconRestore } from '@tabler/icons-react'
+import { IconRestore } from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -37,10 +37,11 @@ export const MediaSettingsHeading = memo(function MediaSettingsHeading({
 }: MediaSettingsHeadingProps) {
   return (
     <div
-      className="flex min-h-6 items-center justify-between gap-3 border-t border-border/60 pt-3 pl-2"
+      className="flex min-h-6 items-center justify-between gap-3 pt-1"
+      data-media-settings-heading
       data-testid={`${testIdPrefix}-settings-heading`}
     >
-      <h3 className="min-w-0 truncate text-xs font-medium">{label}</h3>
+      <h3 className="min-w-0 truncate text-sm font-semibold leading-snug">{label}</h3>
       {onReset && (
         <Tooltip>
           <TooltipTrigger asChild>

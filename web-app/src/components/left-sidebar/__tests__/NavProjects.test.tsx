@@ -4,6 +4,7 @@ import { useParams } from '@tanstack/react-router'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import type { ThreadFolder } from '@/services/projects/types'
 import { useChatMode } from '@/lib/pi/navigation'
+import { useLeftPanel } from '@/hooks/useLeftPanel'
 import { NavProjects } from '../NavProjects'
 
 const navigate = vi.hoisted(() => vi.fn())
@@ -56,11 +57,6 @@ vi.mock('@/hooks/useThreads', () => ({
     selector({ threads, currentThreadId: undefined }),
 }))
 
-vi.mock('@/hooks/useLeftPanel', () => ({
-  useLeftPanel: (selector: (state: unknown) => unknown) =>
-    selector({ projectExpanded: {}, setProjectExpanded: vi.fn() }),
-}))
-
 vi.mock('@/hooks/useSidebarLists', () => ({
   useSidebarLists: (selector: (state: unknown) => unknown) =>
     selector({ collapsed: { projects: false }, toggleGroup: vi.fn() }),
@@ -73,10 +69,6 @@ vi.mock('@/containers/dialogs/AddProjectDialog', () => ({
 vi.mock('@/containers/dialogs/DeleteProjectDialog', () => ({
   DeleteProjectDialog: () => null,
 }))
-vi.mock('@/components/animated-icon/folders', () => ({
-  FoldersIcon: () => <svg aria-hidden />,
-}))
-
 const openPage = (params: Record<string, string>) =>
   vi.mocked(useParams).mockReturnValue(params as never)
 
@@ -93,6 +85,7 @@ describe('NavProjects', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     useChatMode.getState().select('chat')
+    useLeftPanel.setState({ projectExpanded: {} })
     openPage({})
     folders = PROJECTS
     threads = {}
@@ -104,7 +97,7 @@ describe('NavProjects', () => {
       useChatMode.getState().select(mode)
       renderProjects()
       const row = within(screen.getByText('Research').closest('li')!)
-      fireEvent.click(row.getByRole('button', { name: 'common:newChat' }))
+      fireEvent.click(row.getByRole('button', { name: mode === 'agent' ? 'chat:pi.new' : 'common:newChat' }))
       expect(screen.queryByRole('menu')).toBeNull()
       expect(navigate).toHaveBeenCalledWith({
         to: '/project/$projectId',
@@ -160,21 +153,30 @@ describe('NavProjects', () => {
     ).toBeInTheDocument()
   })
 
-  it('folds the group, and unfolds only the projects that have chats', () => {
-    threads = {
-      't-1': { id: 't-1', updated: 3, metadata: { project: { id: 'p-2' } } },
-    }
-    renderProjects()
+  it.each(['chat', 'agent'] as const)(
+    'toggles a %s folder by name or icon without navigating',
+    (mode) => {
+      useChatMode.getState().select(mode)
+      threads = {
+        't-1': {
+          id: 't-1',
+          updated: 3,
+          metadata: { kind: mode, project: { id: 'p-2' } },
+        },
+      }
+      renderProjects()
 
-    expect(
-      screen.getByRole('button', { name: 'common:projects.title' })
-    ).toHaveAttribute('aria-expanded', 'true')
-    const expanders = screen.getAllByRole('button', {
-      name: 'common:projects.expandProject',
-    })
-    expect(expanders).toHaveLength(1)
-    expect(expanders[0].closest('li')?.textContent?.includes('Research')).toBe(
-      true
-    )
-  })
+      expect(
+        screen.getByRole('button', { name: 'common:projects.title' })
+      ).toHaveAttribute('aria-expanded', 'true')
+      expect(projectRow('QA Project')).toHaveAttribute('href', '/project/p-1')
+      const folder = screen.getByRole('button', { name: 'Research' })
+      expect(folder).toHaveAttribute('aria-expanded', 'false')
+      fireEvent.click(screen.getByText('Research'))
+      expect(folder).toHaveAttribute('aria-expanded', 'true')
+      fireEvent.click(folder.querySelector('svg')!)
+      expect(folder).toHaveAttribute('aria-expanded', 'false')
+      expect(navigate).not.toHaveBeenCalled()
+    }
+  )
 })

@@ -1,3 +1,4 @@
+import MiniSearch from 'minisearch'
 import { describe, expect, it, beforeEach, vi } from 'vitest'
 
 // Build-time globals must be set BEFORE the module under test loads
@@ -12,6 +13,7 @@ vi.hoisted(() => {
 
 import {
   ModelSearchService,
+  SEARCH_INDEX_FIELDS,
   __resetModelSearchService,
 } from '@/services/model-search'
 import type { CatalogModel } from '@/services/models/types'
@@ -206,5 +208,65 @@ describe('ModelSearchService', () => {
   it('clears the cached singleton when reset', () => {
     __resetModelSearchService()
     expect(svc.stats().total).toBe(corpus.length)
+  })
+
+  it('does not build a search index for browsing or when returning to the same catalog', () => {
+    const search = new ModelSearchService()
+    const rebuildSpy = vi.spyOn(search, 'rebuild')
+    const load = vi.spyOn(search, 'loadSnapshot')
+    search.configure(corpus, null)
+    expect(search.isReady()).toBe(false)
+    expect(search.search('')).toHaveLength(corpus.length)
+    search.configure(corpus, null)
+    expect(rebuildSpy).not.toHaveBeenCalled()
+    expect(load).not.toHaveBeenCalled()
+    expect(search.search('Qwen')).toHaveLength(3)
+    expect(rebuildSpy).toHaveBeenCalledOnce()
+    search.configure(corpus, null)
+    expect(search.search('Qwen')).toHaveLength(3)
+    expect(rebuildSpy).toHaveBeenCalledOnce()
+  })
+
+  it('invalidates the old index when catalog contents change', () => {
+    const search = new ModelSearchService()
+    search.configure(corpus, null)
+    expect(search.search('Qwen')).toHaveLength(3)
+    const next = [make({ model_name: 'org/new-model', downloads: 1000 })]
+    search.configure(next, null)
+    expect(search.isReady()).toBe(false)
+    expect(search.search('Qwen')).toEqual([])
+    expect(search.search('new-model')[0].model_name).toBe('org/new-model')
+  })
+
+  it('hydrates a valid snapshot once on the first non-empty search', () => {
+    const index = new MiniSearch({ fields: [...SEARCH_INDEX_FIELDS] })
+    index.add({ id: corpus[0].model_name, description: 'snapshotonly' })
+    const snapshot = { minisearch: index.toJSON(), index_version: 1 }
+    const search = new ModelSearchService()
+    const load = vi.spyOn(search, 'loadSnapshot')
+    search.configure(corpus, snapshot)
+    expect(search.search('  ')).toHaveLength(corpus.length)
+    expect(load).not.toHaveBeenCalled()
+    expect(search.search('snapshotonly')[0].model_name).toBe(corpus[0].model_name)
+    expect(search.stats().builtFromSnapshot).toBe(true)
+    search.configure(corpus, snapshot)
+    expect(search.search('snapshotonly')).toHaveLength(1)
+    expect(load).toHaveBeenCalledOnce()
+  })
+
+  it('loads a new snapshot lazily and retains malformed-snapshot fallback', () => {
+    const search = new ModelSearchService()
+    search.configure(corpus, null)
+    search.search('Qwen')
+    const load = vi.spyOn(search, 'loadSnapshot')
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const malformed = { minisearch: {}, index_version: 1 }
+    search.configure(corpus, malformed)
+    expect(load).not.toHaveBeenCalled()
+    expect(search.isReady()).toBe(false)
+    expect(search.search('Qwen')).toHaveLength(3)
+    expect(load).toHaveBeenCalledWith(malformed)
+    expect(search.isReady()).toBe(true)
+    warning.mockRestore()
   })
 })

@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { Check, Code2, Copy, Download, Eye, Printer, X } from 'lucide-react'
+import { Check, Code2, Copy, Download, Eye, Printer, X } from '@/components/icons/lucide'
 import { fs } from '@janhq/core'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'

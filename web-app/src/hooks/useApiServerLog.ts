@@ -99,29 +99,23 @@ export const useApiServerLog = create<ApiServerLogState>()((set) => ({
 
       return {
         entries: next,
-        // One-shot auto-select so the inspector isn't empty on first traffic.
-        // After that the selection never follows the head — under load it
-        // would flicker through every arriving request.
-        selectedId:
-          state.selectedId === null
-            ? (next[0]?.id ?? null)
-            : selectionSurvives
-              ? state.selectedId
-              : null,
+        selectedId: selectionSurvives ? state.selectedId : null,
       }
     }),
 
   hydrate: (entries, droppedEvents = 0) =>
-    set((state) => ({
-      entries: entries.slice(0, MAX_LOG_ENTRIES),
-      hydrated: true,
-      feedUnavailable: false,
-      droppedEvents,
-      selectedId:
-        state.selectedId && entries.some((e) => e.id === state.selectedId)
+    set((state) => {
+      const retained = entries.slice(0, MAX_LOG_ENTRIES)
+      return {
+        entries: retained,
+        hydrated: true,
+        feedUnavailable: false,
+        droppedEvents,
+        selectedId: retained.some((entry) => entry.id === state.selectedId)
           ? state.selectedId
-          : (entries[0]?.id ?? null),
-    })),
+          : null,
+      }
+    }),
 
   setFeedUnavailable: (value) =>
     set({ feedUnavailable: value, hydrated: true }),

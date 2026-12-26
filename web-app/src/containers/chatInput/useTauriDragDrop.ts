@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import { TauriEvent, type EventCallback } from '@tauri-apps/api/event'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 
@@ -7,9 +7,22 @@ import { createSafeUnlisten } from '@/lib/tauriEvent'
 
 type Options = {
   enabled: boolean
+  target?: RefObject<HTMLElement | null>
   onDragOver: () => void
   onDragLeave: () => void
   onDrop: (paths: string[]) => void
+}
+
+type DragPosition = { position?: { x: number; y: number } }
+
+function dropTarget({ position }: DragPosition) {
+  if (!position) return null
+  const scale = window.devicePixelRatio || 1
+  return (
+    document
+      .elementFromPoint(position.x / scale, position.y / scale)
+      ?.closest('[data-native-drop-target]') ?? null
+  )
 }
 
 /**
@@ -20,13 +33,12 @@ type Options = {
  * platforms this hook is a no-op and the browser's HTML5 handlers continue
  * to work.
  *
- * The position payload from Tauri is intentionally ignored: any drop into
- * the application window is forwarded to the chat input. Hit-testing CSS
- * rectangles against physical-pixel positions across DPR-scaled displays
- * and frameless windows is brittle, and users expect "drop anywhere" UX.
+ * The window-wide handler gets drops outside dedicated targets. Tauri
+ * supplies physical client pixels, while elementFromPoint uses CSS pixels.
  */
 export const useTauriDragDrop = ({
   enabled,
+  target,
   onDragOver,
   onDragLeave,
   onDrop,
@@ -63,8 +75,14 @@ export const useTauriDragDrop = ({
         if (closed) await detach()
         else detachments.push(detach)
       }
-      const over = () => {
-        if (!closed) onDragOverRef.current()
+      const accepts = (payload: DragPosition) => {
+        const zone = dropTarget(payload)
+        return target ? !!zone && target.current === zone : !zone
+      }
+      const over: EventCallback<DragPosition> = ({ payload }) => {
+        if (closed) return
+        if (accepts(payload)) onDragOverRef.current()
+        else onDragLeaveRef.current()
       }
       await Promise.all([
         register(TauriEvent.DRAG_ENTER, over),
@@ -72,11 +90,16 @@ export const useTauriDragDrop = ({
         register(TauriEvent.DRAG_LEAVE, () => {
           if (!closed) onDragLeaveRef.current()
         }),
-        register<{ paths: string[] }>(TauriEvent.DRAG_DROP, ({ payload }) => {
-          if (closed) return
-          onDragLeaveRef.current()
-          if (payload.paths.length) onDropRef.current([...payload.paths])
-        }),
+        register<DragPosition & { paths: string[] }>(
+          TauriEvent.DRAG_DROP,
+          ({ payload }) => {
+            if (closed) return
+            const accepted = accepts(payload)
+            onDragLeaveRef.current()
+            if (accepted && payload.paths.length)
+              onDropRef.current([...payload.paths])
+          }
+        ),
       ])
     }
     void setup().catch((error) => {
@@ -85,5 +108,5 @@ export const useTauriDragDrop = ({
     })
 
     return cleanup
-  }, [enabled])
+  }, [enabled, target])
 }

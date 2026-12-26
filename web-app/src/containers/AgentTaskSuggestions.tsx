@@ -3,7 +3,7 @@ import {
   HardDrive,
   Newspaper,
   type LucideIcon,
-} from 'lucide-react'
+} from '@/components/icons/lucide'
 import { AGENT_TASK_SUGGESTIONS } from '@/constants/agent-task-suggestions'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 

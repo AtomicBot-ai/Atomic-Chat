@@ -1,8 +1,6 @@
-use flate2::read::GzDecoder;
 use std::{
-    fs::{self, File},
+    fs,
     io::Read,
-    path::PathBuf,
     sync::Arc,
 };
 use tar::Archive;
@@ -37,122 +35,15 @@ pub fn install_extensions<R: Runtime>(app: tauri::AppHandle<R>, force: bool) -> 
     let pre_install_path = app
         .path()
         .resource_dir()
-        .unwrap()
+        .map_err(|error| error.to_string())?
         .join("resources")
         .join("pre-install");
-
-    let mut clean_up = force;
-
-    // Check IS_CLEAN environment variable to optionally skip extension install
-    if std::env::var("IS_CLEAN").is_ok() {
-        clean_up = true;
-    }
-    log::info!("Installing extensions. Clean up: {clean_up}");
-    if !clean_up && extensions_path.exists() {
-        return Ok(());
-    }
-
-    // Attempt to remove extensions folder
-    if extensions_path.exists() {
-        fs::remove_dir_all(&extensions_path).unwrap_or_else(|_| {
-            log::info!("Failed to remove existing extensions folder, it may not exist.");
-        });
-    }
-
-    // Attempt to create it again
-    if !extensions_path.exists() {
-        fs::create_dir_all(&extensions_path).map_err(|e| e.to_string())?;
-    }
-
-    let extensions_json_path = extensions_path.join("extensions.json");
-    let mut extensions_list = if extensions_json_path.exists() {
-        let existing_data =
-            fs::read_to_string(&extensions_json_path).unwrap_or_else(|_| "[]".to_string());
-        serde_json::from_str::<Vec<serde_json::Value>>(&existing_data).unwrap_or_else(|_| vec![])
-    } else {
-        vec![]
-    };
-
-    for entry in fs::read_dir(&pre_install_path).map_err(|e| e.to_string())? {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let path = entry.path();
-
-        if path.extension().is_some_and(|ext| ext == "tgz") {
-            let tar_gz = File::open(&path).map_err(|e| e.to_string())?;
-            let gz_decoder = GzDecoder::new(tar_gz);
-            let mut archive = Archive::new(gz_decoder);
-
-            let mut extension_name = None;
-            let mut extension_manifest = None;
-            extract_extension_manifest(&mut archive)
-                .map_err(|e| e.to_string())
-                .and_then(|manifest| match manifest {
-                    Some(manifest) => {
-                        extension_name = manifest["name"].as_str().map(|s| s.to_string());
-                        extension_manifest = Some(manifest);
-                        Ok(())
-                    }
-                    None => Err("Manifest is None".to_string()),
-                })?;
-
-            let extension_name = extension_name.ok_or("package.json not found in archive")?;
-            let extension_dir = extensions_path.join(extension_name.clone());
-            fs::create_dir_all(&extension_dir).map_err(|e| e.to_string())?;
-
-            let tar_gz = File::open(&path).map_err(|e| e.to_string())?;
-            let gz_decoder = GzDecoder::new(tar_gz);
-            let mut archive = Archive::new(gz_decoder);
-            for entry in archive.entries().map_err(|e| e.to_string())? {
-                let mut entry = entry.map_err(|e| e.to_string())?;
-                let file_path = entry.path().map_err(|e| e.to_string())?;
-                let components: Vec<_> = file_path.components().collect();
-                if components.len() > 1 {
-                    let relative_path: PathBuf = components[1..].iter().collect();
-                    let target_path = extension_dir.join(relative_path);
-                    if let Some(parent) = target_path.parent() {
-                        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-                    }
-                    let _result = entry.unpack(&target_path).map_err(|e| e.to_string())?;
-                }
-            }
-
-            let main_entry = extension_manifest
-                .as_ref()
-                .and_then(|manifest| manifest["main"].as_str())
-                .unwrap_or("index.js");
-            let url = extension_dir.join(main_entry).to_string_lossy().to_string();
-
-            let new_extension = serde_json::json!({
-                "url": url,
-                "name": extension_name.clone(),
-                "origin": extension_dir.to_string_lossy(),
-                "active": true,
-                "description": extension_manifest
-                    .as_ref()
-                    .and_then(|manifest| manifest["description"].as_str())
-                    .unwrap_or(""),
-                "version": extension_manifest
-                    .as_ref()
-                    .and_then(|manifest| manifest["version"].as_str())
-                    .unwrap_or(""),
-                "productName": extension_manifest
-                    .as_ref()
-                    .and_then(|manifest| manifest["productName"].as_str())
-                    .unwrap_or(""),
-            });
-
-            extensions_list.push(new_extension);
-
-            log::info!("Installed extension to {extension_dir:?}");
-        }
-    }
-    fs::write(
-        &extensions_json_path,
-        serde_json::to_string_pretty(&extensions_list).map_err(|e| e.to_string())?,
+    super::extensions::install::install(
+        &extensions_path,
+        &pre_install_path,
+        force || std::env::var("IS_CLEAN").is_ok(),
     )
-    .map_err(|e| e.to_string())?;
-
-    Ok(())
+    .map_err(|error| error.to_string())
 }
 
 // Migrate MCP servers configuration
@@ -221,7 +112,7 @@ pub fn migrate_mcp_servers(
         }
     }
     store.set("mcp_version", MCP_CONFIG_VERSION);
-    store.save().expect("Failed to save store");
+    store.save().map_err(|error| format!("Could not save MCP migration: {error}"))?;
     Ok(())
 }
 
@@ -772,10 +663,14 @@ pub(crate) fn close_to_tray_notice_body(
 /// running, since a hidden window is one click from coming back and a quit would lose it.
 #[cfg(target_os = "windows")]
 fn active_download_count<R: Runtime>(app: &tauri::AppHandle<R>) -> usize {
-    match app.state::<AppState>().download_manager.try_lock() {
+    let installs = app
+        .try_state::<crate::core::atomic_core::commands::AtomicCoreClient>()
+        .map_or(0, |client| client.active_installs());
+    let downloads = match app.state::<AppState>().download_manager.try_lock() {
         Ok(manager) => manager.cancel_tokens.len(),
         Err(_) => 1,
-    }
+    };
+    downloads + installs
 }
 
 fn setup_window_theme_listener<R: Runtime>(
@@ -813,6 +708,7 @@ fn setup_window_theme_listener<R: Runtime>(
         #[cfg(target_os = "macos")]
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
+            let _ = window_for_close.emit("atomic-window-hidden", ());
             if window_for_close.is_fullscreen().unwrap_or(false) {
                 // macOS can't hide a window while it's in a native-fullscreen Space.
                 // Leave fullscreen first (a brief, unavoidable exit animation), then
@@ -864,6 +760,7 @@ fn setup_window_theme_listener<R: Runtime>(
                     }
                     match host {
                         Ok(Ok(true)) => {
+                            let _ = win.emit("atomic-window-hidden", ());
                             let _ = win.hide();
                         }
                         Ok(Ok(false)) => {
@@ -880,6 +777,10 @@ fn setup_window_theme_listener<R: Runtime>(
                         }
                     }
                 });
+            } else {
+                // Keep the main webview available for a pending quit question.
+                api.prevent_close();
+                app_handle_clone.exit(0);
             }
         }
         // On Windows closing the window used to quit outright, killing a reply that was still
@@ -890,23 +791,29 @@ fn setup_window_theme_listener<R: Runtime>(
         // window, so the webview stays alive for the exit grace before teardown.
         #[cfg(target_os = "windows")]
         WindowEvent::CloseRequested { api, .. } => {
-            let streams = crate::core::http::streams_in_flight();
+            let agent_busy = app_handle_clone
+                .state::<crate::core::pi_agent::PiAgentState>()
+                .has_active_turn();
+            let streams = crate::core::http::streams_in_flight() + usize::from(agent_busy);
             let downloads = active_download_count(&app_handle_clone);
             let tray_present = app_handle_clone.tray_by_id("tray").is_some();
             api.prevent_close();
-            let _ = window_for_close.hide();
             let scheduled = app_handle_clone
                 .state::<crate::core::scheduled_tasks::Scheduler>()
                 .keep_alive
                 .load(std::sync::atomic::Ordering::Acquire);
             match windows_close_action(tray_present, streams, downloads, scheduled) {
                 WindowsClose::HideToTray => {
+                    let _ = window_for_close.emit("atomic-window-hidden", ());
+                    let _ = window_for_close.hide();
                     log::info!(
                         "Close hides to the tray: {streams} stream(s) and {downloads} download(s) running"
                     );
                     crate::core::notifications::show_close_to_tray_notice_once(
                         &app_handle_clone,
-                        if scheduled {
+                        if agent_busy {
+                            "Atomic Chat keeps your Agent task open in the tray. Choose Quit in the tray menu to exit."
+                        } else if scheduled {
                             "Atomic Chat keeps running scheduled tasks in the tray. Choose Quit in the tray menu to exit."
                         } else {
                             close_to_tray_notice_body(streams, downloads)

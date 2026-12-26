@@ -49,11 +49,12 @@ async function counterSpec(text: string) {
 }
 
 type Execution = {
-  draft: Pick<Task['draft'], 'prompt' | 'newChat'>
+  draft: Pick<Task['draft'], 'prompt' | 'newChat' | 'approvedPlan'>
   lastResult?: Task['lastResult']
 }
 
 export async function counterStep(task: Execution) {
+  if (task.draft.approvedPlan) return
   const spec = await counterSpec(task.draft.prompt)
   if (!spec) return
   const previous =
@@ -74,6 +75,7 @@ export function executionPrompt({ draft, lastResult }: Execution) {
     'Perform one scheduled run now. Atomic Chat handles the timing.',
     previous,
     draft.prompt,
+    draft.approvedPlan && 'Approved plan for this run\n' + draft.approvedPlan,
     'Return the result for this run only. Do not set up recurrence.',
   ]
     .filter(Boolean)

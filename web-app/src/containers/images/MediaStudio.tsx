@@ -1,10 +1,11 @@
 import { forwardRef, type ComponentProps, type ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
+import './MediaStudio.css'
 
 /**
- * The geometry the Images, Videos and Audios studios share: the form column
- * on the left, the media pane on the right, the whole window tall.
+ * Images, Videos and Audios share a full-height workspace. The controls
+ * stack above the results when the sidebar leaves too little room.
  */
 export function MediaStudioFrame({
   children,
@@ -14,11 +15,10 @@ export function MediaStudioFrame({
   testId: string
 }) {
   return (
-    <div
-      className="grid h-svh w-full grid-cols-[minmax(340px,400px)_1fr] grid-rows-[minmax(0,1fr)] overflow-hidden"
-      data-testid={testId}
-    >
-      {children}
+    <div className="media-studio">
+      <div className="media-studio-layout" data-testid={testId}>
+        {children}
+      </div>
     </div>
   )
 }
@@ -33,7 +33,8 @@ export function MediaPromptCard({
 }) {
   return (
     <div
-      className="space-y-2.5 rounded-2xl border bg-secondary/20 p-2.5"
+      className="min-w-0 space-y-2.5"
+      data-media-prompt-card
       data-testid={testId}
     >
       {children}
@@ -50,8 +51,9 @@ export const MediaModelPickerButton = forwardRef<
     <button
       ref={ref}
       type="button"
+      data-media-field-control
       className={cn(
-        'inline-flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl border bg-background px-2.5 text-sm transition-colors duration-150 ease-out hover:bg-secondary/50 active:scale-[0.99]',
+        'inline-flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl px-2.5 text-sm transition-colors duration-150 ease-out active:scale-[0.99]',
         className
       )}
       {...props}

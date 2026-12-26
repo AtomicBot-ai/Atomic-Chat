@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createFileRoute, Navigate, useSearch } from '@tanstack/react-router'
+import { currentDesktopPlatform } from '@/constants/integrations'
 import ChatInput from '@/containers/ChatInput'
 import { ConversationHome } from '@/components/ConversationHome'
 import { useTools } from '@/hooks/useTools'
@@ -98,8 +99,10 @@ function Index() {
   return (
     <ConversationHome workspaceKey={TEMPORARY_CHAT_ID}>
       <ChatInput
+        startView={currentDesktopPlatform() ? 'new' : undefined}
         showSpeedToken={false}
         model={threadModel}
+        standardLayout
         initialMessage
         preselectedAgentSkillName={agentSkill}
       />

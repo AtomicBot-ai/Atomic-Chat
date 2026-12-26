@@ -270,6 +270,11 @@ export function convertThreadMessageToUIMessage(
         parts.push({ type: 'text', text: content.text.value })
         continue
       }
+      // A quoted code sample may itself contain literal reasoning tags.
+      if (threadMessage.role === 'user' && threadMessage.metadata?.quoted_reply) {
+        parts.push({ type: 'text', text: content.text.value })
+        continue
+      }
       // Text content - check if it contains old-format reasoning in <think> tags
       const { reasoningSegment, textSegment } = parseReasoning(
         content.text.value

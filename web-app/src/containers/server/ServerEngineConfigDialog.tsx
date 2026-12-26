@@ -46,7 +46,7 @@ export function ServerEngineConfigDialog({
         <div className="-mr-2 min-h-0 overflow-y-auto pr-2">
           <EngineDetail providerName={provider} embedded engineSwitch={false} />
         </div>
-        <DialogFooter className="shrink-0 border-t pt-4">
+        <DialogFooter className="shrink-0 pt-4">
           <Button onClick={onClose}>{t('api:model.engineConfigDone')}</Button>
         </DialogFooter>
       </DialogContent>

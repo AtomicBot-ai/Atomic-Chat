@@ -22,7 +22,7 @@ vi.mock('@janhq/core', () => {
       onBackendDownloadStarted: 'onBackendDownloadStarted',
       onBackendDownloadFinished: 'onBackendDownloadFinished',
     },
-    DownloadEvent: {},
+    DownloadEvent: { onFileDownloadError: 'onFileDownloadError' },
   }
 })
 
@@ -99,10 +99,65 @@ describe('engine updates through the core', () => {
   })
   afterEach(() => recorder.stop())
 
+  it('shares one update and its progress, then allows a new attempt', async () => {
+    core.updateEngine.mockImplementation(downloadsThen(UPDATED))
+    const first = vi.fn()
+    const second = vi.fn()
+    const update = (onProgress: typeof first) =>
+      switchBackendThroughCore('llamacpp-upstream', 'b11500/macos-arm64', { onProgress })
+    const results = await Promise.all([update(first), update(second)])
+    expect(results).toEqual([UPDATED, UPDATED])
+    expect(core.updateEngine).toHaveBeenCalledTimes(1)
+    expect(first).toHaveBeenCalledWith({ transferred: 5, total: 10 })
+    expect(second).toHaveBeenCalledWith({ transferred: 5, total: 10 })
+    expect(recorder.heard).toHaveLength(3)
+    await update(first)
+    expect(core.updateEngine).toHaveBeenCalledTimes(2)
+  })
+
+  it('refuses a different variant with the same task id without disturbing the owner', async () => {
+    core.updateEngine.mockResolvedValue(UPDATED)
+    const first = switchBackendThroughCore('llamacpp-upstream', 'b11500/macos-arm64')
+    await expect(
+      switchBackendThroughCore('llamacpp-upstream', 'b11500/win-cpu-x64')
+    ).rejects.toMatchObject({ code: 'ENGINE_INSTALL_IN_PROGRESS' })
+    await expect(first).resolves.toEqual(UPDATED)
+    expect(core.updateEngine).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves the transfer alone when another client owns the update and releases the slot', async () => {
+    const failed = vi.fn()
+    events.on('onFileDownloadError', failed)
+    try {
+      const busy = { code: 'ENGINE_INSTALL_IN_PROGRESS', message: 'busy' }
+      core.updateEngine.mockRejectedValueOnce(busy).mockResolvedValueOnce(UPDATED)
+      const update = () => updateEngineWithProgress('llamacpp-upstream', { taskId: 't' })
+      await expect(update()).rejects.toBe(busy)
+      expect(failed).not.toHaveBeenCalled()
+      expect(recorder.heard).toEqual([])
+      await expect(update()).resolves.toEqual(UPDATED)
+    } finally {
+      events.off('onFileDownloadError', failed)
+    }
+  })
+
   it('names the task after the engine and the version, in Tauri’s event alphabet', () => {
     expect(engineUpdateTaskId('llamacpp', 'b9100-1.7.0')).toBe(
       'engine-update-llamacpp-b9100-1_7_0'
     )
+  })
+
+  it('keeps the download indeterminate when the core has no content length', async () => {
+    core.updateEngine.mockImplementation(async () => {
+      relayed.get('download-t')?.({ payload: { transferred: 4096, total: 0 } })
+      return UPDATED
+    })
+    const frames: Array<{ transferred: number; total: number }> = []
+    await updateEngineWithProgress('llamacpp-upstream', {
+      taskId: 't',
+      onProgress: (progress) => frames.push(progress),
+    })
+    expect(frames).toEqual([{ transferred: 4096, total: 0 }])
   })
 
   it('tells the backend dialog a llama.cpp download started, finished, then that the provider switched', async () => {

@@ -59,6 +59,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
   useLocation: () => ({ pathname: '/', search: {} }),
+  useRouterState: () => ({ pathname: '/', search: {} }),
   useNavigate: () => vi.fn(),
   useParams: () => ({}),
 }))
@@ -253,9 +254,15 @@ describe.each(['light', 'dark'] as const)(
           const [menu, compose] = project.parentElement!.querySelectorAll(
             '[data-sidebar="menu-action"]'
           )
+          await act(async () => project.focus())
+          await settle()
+          const grip = project.parentElement!.querySelector('button')!
           expect(
             contextOf(project)!.getBoundingClientRect().right
-          ).toBeLessThanOrEqual(menu.getBoundingClientRect().left)
+          ).toBeLessThanOrEqual(grip.getBoundingClientRect().left)
+          expect(grip.getBoundingClientRect().right).toBeLessThanOrEqual(
+            menu.getBoundingClientRect().left
+          )
           expect(menu.getBoundingClientRect().right).toBeLessThanOrEqual(
             compose.getBoundingClientRect().left
           )
@@ -370,13 +377,15 @@ it('uses the action space for a pending badge until the row is hovered or focuse
   try {
     render(<Shell />)
     const row = rowFor(task.title)
+    // The pin and menu animate alongside the link, outside its subtree.
+    const item = row.parentElement!
     const badge = screen.getByText('Needs input')
-    await settle(row)
+    await settle(item)
     expect(row.contains(badge)).toBe(true)
     expectOneLine(badge)
     const bounds = row.getBoundingClientRect()
     const title = row.querySelector('[data-row-name]')!
-    const pin = row.parentElement!.querySelector<HTMLElement>(
+    const pin = item.querySelector<HTMLElement>(
       '[data-sidebar="menu-action"]'
     )!
     const inset = parseFloat(getComputedStyle(row).paddingLeft)
@@ -394,13 +403,13 @@ it('uses the action space for a pending badge until the row is hovered or focuse
       expect(row.getBoundingClientRect().height).toBe(bounds.height)
     }
     await userEvent.hover(row)
-    await settle(row)
+    await settle(item)
     expectActions()
     await userEvent.unhover(row)
-    await settle(row)
+    await settle(item)
     expect(badge.getBoundingClientRect().width).toBeGreaterThan(1)
     await act(async () => pin.focus())
-    await settle(row)
+    await settle(item)
     expectActions()
   } finally {
     act(() => {
@@ -449,3 +458,55 @@ it('keeps Clone task and Rename in place from the first frame of the task menu',
     act(() => useChatMode.setState({ mode: 'chat' }))
   }
 })
+
+it('opens project chats by name and closes them by icon', async () => {
+  await page.viewport(1024, 800)
+  useThreads
+    .getState()
+    .setThreads([{ ...THREADS[0], metadata: { project: PROJECTS[2] } }])
+  render(<Shell />)
+  const folder = await screen.findByRole('button', { name: 'Misc' })
+  await settle()
+  fireEvent.click(screen.getByRole('button', { name: 'Toggle sidebar' }))
+  await settle()
+  const label = folder.querySelector<HTMLElement>('[data-row-name]')!
+  const icon = folder.querySelector<HTMLElement>('.sidebar-project-icon')!
+  expect(icon.getBoundingClientRect().right).toBeLessThanOrEqual(
+    label.getBoundingClientRect().left
+  )
+  await userEvent.click(label)
+  await screen.findByText(THREADS[0].title)
+  expect(folder).toHaveAttribute('aria-expanded', 'true')
+  await userEvent.click(icon)
+  expect(folder).toHaveAttribute('aria-expanded', 'false')
+  const list = document.getElementById(folder.getAttribute('aria-controls')!)!
+  expect(list.inert).toBe(true)
+  await settle()
+  expect(list.getBoundingClientRect().height).toBe(0)
+})
+
+it.each(['Projects', 'Recents'])(
+  'folds %s without leaving hidden links focusable',
+  async (name) => {
+    await page.viewport(1280, 800)
+    render(<Shell />)
+    await settle()
+    const trigger = screen.getByRole('button', { name })
+    const list = document.getElementById(
+      trigger.getAttribute('aria-controls')!
+    )!
+    const height = list.getBoundingClientRect().height
+    expect(height).toBeGreaterThan(0)
+    trigger.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(list.inert).toBe(true)
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(list.getAnimations().length).toBeGreaterThan(0)
+    await settle()
+    expect(list.getBoundingClientRect().height).toBe(0)
+    fireEvent.click(trigger)
+    await settle()
+    expect(list.inert).toBe(false)
+    expect(list.getBoundingClientRect().height).toBe(height)
+  }
+)

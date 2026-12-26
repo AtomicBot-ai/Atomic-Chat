@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { IconLoader2 } from '@tabler/icons-react'
+import { IconLoader2 } from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import {

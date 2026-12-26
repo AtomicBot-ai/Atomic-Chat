@@ -112,24 +112,24 @@ describe('Server pages on a wide window', () => {
   )
 
   it.each([1280, 1920, 2560])(
-    'Activity fills the page as well (%i px)',
+    'centers the compact Activity column (%i px)',
     async (width) => {
       const { column, inner } = await renderInColumn(
         width,
-        <ServerPage layout="dashboard" title="Activity">
+        <ServerPage layout="dashboard" compact title="Activity">
           <div data-testid="dashboard" className="h-20 w-full" />
         </ServerPage>
       )
 
       const box = screen.getByTestId('dashboard').getBoundingClientRect()
-      expect(box.left).toBeCloseTo(inner.left, 0)
-      expect(box.right).toBeCloseTo(inner.right, 0)
+      expect(box.width).toBeCloseTo(640, 0)
+      expect(box.left - inner.left).toBeCloseTo(inner.right - box.right, 0)
       expectNoHorizontalOverflow(column)
     }
   )
 
   it.each([1024, 1280, 1920, 2560])(
-    'a form page takes the whole page too, its title where Overview and Activity start (%i px)',
+    'a form page takes the whole page too, its title where Overview starts (%i px)',
     async (width) => {
       const { column, inner } = await renderInColumn(
         width,

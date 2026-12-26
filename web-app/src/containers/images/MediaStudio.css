@@ -1,0 +1,216 @@
+/* Inherit the selected typeface, including the Swiss alternatives. */
+.media-studio,
+.media-model-menu,
+[data-media-field-menu] {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+:root:not(.dark) .media-studio {
+  background: #fff;
+}
+
+.media-studio .font-studio {
+  font-family: inherit;
+}
+
+.media-studio {
+  height: var(--app-content-height, 100svh);
+  min-height: 0;
+  min-width: 0;
+  container: media-studio / inline-size;
+}
+
+/* The shell fixes button heights. Setup labels can wrap in a narrow pane. */
+.media-studio [data-media-setup] button[data-size] {
+  height: auto;
+  overflow-wrap: anywhere;
+}
+
+.media-notice-actions > button[data-size] {
+  height: auto;
+  min-height: 32px;
+  max-width: 100%;
+  padding-block: 5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.media-studio-layout {
+  display: grid;
+  grid-template-columns: clamp(320px, 39%, 380px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+
+.media-studio-controls,
+.media-studio-results {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.media-studio-results {
+  position: relative;
+  overflow: hidden;
+}
+
+.media-studio [data-media-prompt-card] select {
+  appearance: none;
+  padding-inline: 12px 32px;
+  min-height: 36px;
+  border-radius: 12px;
+}
+
+.media-studio [data-media-form-scroller] {
+  overscroll-behavior: contain;
+}
+
+.media-studio
+  :is(
+    [data-media-field-control],
+    [data-media-prompt-card] select,
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-media-form-scroller]
+      button:is([data-variant='outline'], [data-variant='secondary']),
+    [data-media-generate]:disabled
+  ) {
+  border: 0;
+  background: var(--chat-input-fill);
+  box-shadow: none;
+}
+
+.media-studio
+  :is(
+    [data-media-field-control],
+    input[data-slot='input'],
+    button[data-media-generate]
+  ) {
+  min-height: var(--control-height-large);
+}
+
+/* Reserve exactly the same row for the running preview and the finished
+   image. The library's default small button is taller outside the shell. */
+.media-studio [data-media-preview-toolbar] > button[data-size] {
+  height: var(--media-preview-toolbar-height, var(--control-height));
+  min-height: var(--media-preview-toolbar-height, var(--control-height));
+  padding-block: 0;
+}
+
+.media-studio
+  [data-media-field-control]:is(:hover:not(:disabled), [data-state='open']),
+.media-studio [data-media-prompt-card] select:enabled:hover,
+.media-studio
+  [data-media-form-scroller]
+  button:is(
+    [data-variant='outline'],
+    [data-variant='secondary']
+  ):hover:enabled {
+  background: var(--chat-input-hover-fill);
+}
+
+.media-studio button[data-media-field-control]:active:enabled,
+.media-studio
+  [data-media-form-scroller]
+  button:is(
+    [data-variant='outline'],
+    [data-variant='secondary']
+  ):active:enabled {
+  background: var(--chat-input-pressed-fill);
+}
+
+.media-studio
+  :is([data-media-field-control], input, select, textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+.media-studio div[data-media-field-control]:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.media-studio [data-media-field-control] input:focus-visible {
+  outline: none;
+}
+
+.media-studio [data-media-dropzone] {
+  border: 0;
+}
+.media-studio button[data-media-dropzone] {
+  background: var(--chat-input-fill);
+}
+.media-studio button[data-media-dropzone]:hover:enabled {
+  background: var(--chat-input-hover-fill);
+}
+
+.media-studio [data-media-empty-state] {
+  padding-inline: 24px;
+  overflow: auto;
+  justify-content: safe center;
+}
+
+:is([data-media-field-menu], .media-model-menu) {
+  background: #fafafa;
+  border-radius: 18px;
+  border: 0;
+  box-shadow: 0 7px 26px rgb(0 0 0 / 16%);
+}
+
+.dark :is([data-media-field-menu], .media-model-menu) {
+  background: #29292d;
+  box-shadow: 0 7px 26px rgb(0 0 0 / 39%);
+}
+
+[data-media-field-menu] [data-slot='dropdown-menu-item'] {
+  border-radius: 12px;
+}
+
+:is(.media-model-menu, [data-media-field-menu]) [data-selected='true'] {
+  background: var(--secondary);
+  color: var(--menu-selected-foreground, var(--color-blue-600));
+}
+
+.dark :is(.media-model-menu, [data-media-field-menu]) [data-selected='true'] {
+  color: var(--menu-selected-foreground, var(--color-blue-300));
+}
+
+.media-model-menu :is(.border, .border-t) {
+  border: 0;
+}
+
+@container media-studio (max-width: 680px) {
+  .media-studio-layout {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .media-studio-controls,
+  .media-studio-results {
+    flex: none;
+  }
+
+  .media-studio-controls {
+    display: block;
+  }
+
+  .media-studio [data-media-form-scroller] {
+    flex: none;
+    overflow: visible;
+  }
+
+  .media-studio-results {
+    min-height: 360px;
+  }
+
+  .media-studio-results:has([data-media-results-content]) {
+    height: clamp(440px, 75svh, 660px);
+  }
+}

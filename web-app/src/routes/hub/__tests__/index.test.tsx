@@ -433,9 +433,7 @@ vi.mock('@/hooks/useServiceHub', () => ({
 
 vi.mock('@/services/model-search', () => ({
   getModelSearchService: () => ({
-    setCatalog: vi.fn(),
-    loadSnapshot: () => true,
-    rebuild: vi.fn(),
+    configure: vi.fn(),
     search: mocks.search_,
   }),
 }))
@@ -445,7 +443,7 @@ vi.mock('@/stores/model-catalog-store', () => ({
     selector({ catalog: [], index: null }),
 }))
 
-import { Route } from '../index'
+import { EmbeddedHub, Route } from '../index'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useModelCompatibilityStore } from '@/stores/model-compatibility-store'
 import { HUB_FILTERS_STORAGE_KEY, serializeHubFilters } from '@/lib/hub-filters'
@@ -1139,6 +1137,19 @@ describe('/hub route', () => {
     render(<HubPage />)
 
     expect(screen.getByText('Bonsai 8B')).toBeInTheDocument()
+  })
+
+  it('keeps only declared tool models even when the selected row lacks tools and RAM is unknown', () => {
+    mocks.memoryMiB = 0
+    mocks.staffPicks[0].pick.categories = ['tools']
+    mocks.search = { model: mocks.staffPicks[1].pick.model_name }
+    localStorage.setItem(HUB_FILTERS_STORAGE_KEY, serializeHubFilters({
+      formats: ['gguf'], sort: 'recommended', onlyFitting: true, uncensored: false, toolsOnly: true,
+    }))
+    render(<HubPage />)
+    expect(screen.getByText('Qwen3.5 4B')).toBeInTheDocument()
+    expect(screen.queryByText('Gemma 4 12B')).toBeNull()
+    expect(screen.queryByTestId('detail-panel')).toBeNull()
   })
 
   it('asks for GGUF picks by default', () => {
@@ -1983,6 +1994,16 @@ describe('/hub route', () => {
         screen.getByTestId(`hub-category-workflow-option-${category}`)
       )
     }
+
+    it('keeps category navigation inside the embedded first-run Hub', async () => {
+      mocks.mediaSupported = true
+      mocks.search = { category: 'video' }
+      render(<EmbeddedHub />)
+      expect(picker()).toHaveAttribute('data-mode', 'chat')
+      await pick('image')
+      expect(screen.getByTestId('media-hub')).toBeInTheDocument()
+      expect(mocks.navigate).not.toHaveBeenCalled()
+    })
 
     it('stays the chat catalog without the media engine, when the URL asks for images', () => {
       mocks.search = { category: 'image' }

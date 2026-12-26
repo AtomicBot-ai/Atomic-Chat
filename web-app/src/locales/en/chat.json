@@ -1,5 +1,45 @@
 {
+  "quote": {
+    "ask": "Ask about this",
+    "remove": "Remove quoted text"
+  },
+  "find": {
+    "title": "Find in conversation",
+    "placeholder": "Find in conversation",
+    "previous": "Previous match",
+    "next": "Next match",
+    "close": "Close search"
+  },
+  "tabs": {
+    "label": "Open chats",
+    "moveEarlier": "Move tab earlier",
+    "moveLater": "Move tab later",
+    "closeSingle": "Close tab",
+    "close": "Close tab for {{title}}",
+    "closePane": "Close pane",
+    "dropLeft": "Open on the left",
+    "dropRight": "Open on the right",
+    "historyUnavailable": "Could not load this conversation."
+  },
   "scheduled": {
+    "reviewSchedule": "Review schedule",
+    "confirmSchedule": "Confirm schedule",
+    "createSchedule": "Create schedule",
+    "backToEdit": "Back to edit",
+    "approvedPlan": "Approved plan",
+    "planRemoved": "You changed the instructions. The previous plan will no longer apply.",
+    "manualAccess": "In Manual mode, the agent may wait for your approval before using tools.",
+    "originalReport": "Original report",
+    "previousRun": "Last run",
+    "report": "Report",
+    "viewReport": "View report",
+    "loadingReport": "Loading report…",
+    "reportUnavailable": "Couldn’t open this report.",
+    "backToHistory": "Back to history",
+    "lostFolder": "Working folder unavailable",
+    "chooseToRetry": "Choose a working folder to retry this run.",
+    "chooseFolder": "Choose folder",
+    "retryFolder": "Save and retry",
     "title": "Scheduled",
     "task": "Task",
     "name": "Task name",
@@ -109,6 +149,21 @@
     "cloneTitle": "Copy — {{title}}",
     "cloneWait": "Wait for the turn to finish.",
     "composerActions": "Composer actions",
+    "attached": "Attached",
+    "created": "Created",
+    "updated": "Updated",
+    "saved": "Saved",
+    "editPlan": "Edit plan",
+    "continueEditing": "Continue editing plan",
+    "saveChanges": "Save changes",
+    "planSkipped": "Plan skipped.",
+    "reviewAgain": "Review again",
+    "existingFiles": "Already on disk — {{names}}. Writing to these files will replace their contents.",
+    "overwriteWarning": "This will overwrite an existing file.",
+    "fileChanged": "This file has changed on disk.",
+    "fileUnavailable": "This file was moved, deleted, or is no longer accessible.",
+    "reloadFile": "Reload file",
+    "textAttachmentError": "Attach UTF-8 text files totalling up to 512 KB. Check that the files are readable.",
     "openPlan": "Open plan in side panel",
     "returnPlan": "Return plan to chat",
     "downloadPlan": "Download Markdown",
@@ -142,7 +197,17 @@
     "projectHistory": "Chats and tasks",
     "projectEmpty": "No chats or tasks yet",
     "folder": "Choose workspace",
-    "imageOnly": "This agent accepts image attachments.",
+    "taskPlaceholder": "Give the agent a task…",
+    "examples": "Examples",
+    "summarizeFolder": "Summarize a folder",
+    "summaryPrompt": "Summarize this folder and highlight key files.",
+    "reviewWeek": "Review this week’s changes",
+    "weeklyPrompt": "Review this week’s changes and save a summary as weekly-review.md.",
+    "research": "Research a topic",
+    "researchTopic": "how a four-day workweek affects productivity",
+    "researchPrompt": "Search the web for three recent studies on {{topic}}. Compare their findings and link to each study.",
+    "unsupportedDraftFiles": "Agent accepts images and text files. Remove unsupported attachments or switch to Chat.",
+    "imageOnly": "Agent accepts images and text files (TXT, Markdown, CSV, TSV, JSON).",
     "strataContext": "Set the Strata model’s context length to at least {{minimum}} tokens, reload it, and try again.",
     "atomicEngineContext": "Set the Atomic Engine model’s context length to at least {{minimum}} tokens, reload it, and try again.",
     "splashContext": "Set the Splash model’s context length to at least {{minimum}} tokens, reload it, and try again.",
@@ -175,7 +240,57 @@
     "retry": "Try again"
   },
   "welcome": "Hi, how are you?",
-  "description": "How can I help you today?",
+  "moreMessageActions": "More message actions",
+  "confirmMessageDeletion": "Delete this message? This action cannot be undone.",
+  "agentHeadings": {
+    "delegate": "Give the <agent>agent</agent> a task",
+    "start": "Where should the <agent>agent</agent> start?",
+    "check": "What should the <agent>agent</agent> check?",
+    "prepare": "What should the <agent>agent</agent> prepare?",
+    "plan": "What should the <agent>agent</agent> plan?",
+    "project": "<agent>Agent</agent> task · {{name}}"
+  },
+  "homeHeadings": {
+    "local": "Chat locally?",
+    "privacy": "Your chat, your rules",
+    "offline": "Chat off the grid?",
+    "extra": {
+      "thinkLocal": "Think local",
+      "localTime": "Local time?",
+      "cloudsCanWait": "Clouds can wait",
+      "roomToThink": "Room for a thought?",
+      "smallTalk": "Small talk, local model",
+      "momentOffline": "A moment offline?",
+      "yourSpace": "Your space to think",
+      "localIdeas": "Local ideas welcome",
+      "noCloud": "No cloud? No problem",
+      "keepItLocal": "Let’s keep it local"
+    },
+    "mind": "What's on your mind?",
+    "explore": "What would you like to explore?",
+    "morning": {
+      "welcome": "Good morning",
+      "start": "What’s on your mind this morning?",
+      "ideas": "Where do we start this morning?"
+    },
+    "afternoon": {
+      "welcome": "Good afternoon",
+      "start": "What’s on your mind this afternoon?",
+      "ideas": "What are we working on this afternoon?"
+    },
+    "evening": {
+      "welcome": "Good evening",
+      "start": "What’s on your mind this evening?",
+      "ideas": "What are we exploring this evening?"
+    },
+    "night": {
+      "welcome": "Up late?",
+      "start": "What’s on your mind tonight?",
+      "ideas": "What are we working on tonight?"
+    }
+  },
+  "homeHeading": "What can we solve together?",
+  "description": "What are we working on?",
   "temporaryChat": "Temporary Chat",
   "temporaryChatDescription": "Start a temporary conversation that won't be saved to your chat history.",
   "status": {
@@ -376,6 +491,7 @@
     }
   },
   "workspacePreview": {
+    "code": "Code",
     "generating": "Preview will be available after generation finishes."
   },
   "agentMode": {
@@ -434,6 +550,16 @@
     "resolveFailed": "Failed to send the folder access decision."
   },
   "agentWorkspace": {
+    "unavailable": "Folder unavailable",
+    "hidePreview": "Hide preview",
+    "readWrite": "Agent · Read and write",
+    "readOnly": "Agent · Read only",
+    "private": "Only visible to you",
+    "chooseLocalFolder": "Choose local folder",
+    "changeLocalFolder": "Change folder",
+    "folderUnavailable": "Could not open this folder. Choose it again or try a different folder.",
+    "emptyFolder": "Empty folder",
+    "browseLocalFiles": "Browse local files here. They are not added to the project’s documents or shared with the agent.",
     "workingDirectory": "Working directory",
     "clearSelection": "Clear folder selection",
     "choose": "Choose a folder",
@@ -448,13 +574,19 @@
     "folderOptions": "Folder options",
     "allowEditing": "Can edit",
     "makeViewOnly": "View only",
-    "removeFolder": "Remove from Agent"
+    "removeFolder": "Remove from Agent",
+    "openFiles": "Open files sidebar",
+    "closeFiles": "Hide files",
+    "expandFolder": "Expand {{name}}",
+    "collapseFolder": "Collapse {{name}}",
+    "directoryUnavailable": "Could not load this directory. Refresh and try again."
   },
   "runSettings": {
+    "openInModels": "Open in Models",
     "temperature": "Temperature",
-    "title": "Run settings",
-    "open": "Open run settings",
-    "close": "Close run settings",
+    "title": "Assistant settings",
+    "open": "Open assistant settings",
+    "close": "Close assistant settings",
     "model": "Model",
     "advancedSettings": "Advanced settings",
     "advancedSettingsHint": "Load-time options. Changing them restarts a running model.",
@@ -462,7 +594,10 @@
     "resetSampling": "Reset to defaults",
     "resetSuccess": "Model settings reset",
     "resetSuccessDescription": "Sampling settings were restored to their defaults.",
-    "resetModel": "Reset model settings to defaults"
+    "resetModel": "Reset model settings to defaults",
+    "assistant": "Assistant",
+    "assistantScope": "Instructions and sampling settings are saved for this assistant.",
+    "modelScope": "Applies to the selected local model."
   },
   "agentErrors": {
     "audioUnsupported": "Agent mode does not support audio attachments.",
@@ -498,9 +633,32 @@
     "agent": "Agent thread"
   },
   "composer": {
+    "add": "Add",
+    "file": "File",
+    "webSearch": "Search the web",
+    "disableWebSearch": "Turn off web search",
+    "disableReasoning": "Turn off reasoning",
+    "reasoningRequired": "This model always uses reasoning",
+    "searchNotConfigured": "Connect a search provider in Settings",
+    "searchUnsupported": "Select a model with tool support",
     "attachFiles": "Attach files",
     "supportedFiles": "Supported files",
     "attachFailed": "Failed to attach files"
+  },
+  "results": {
+    "title": "Results",
+    "open": "Open results",
+    "close": "Close results",
+    "outputs": "Created in this chat",
+    "inputs": "Used in this chat",
+    "code": "Code snippet",
+    "file": "File",
+    "image": "Image",
+    "download": "Download",
+    "expand": "Open preview",
+    "downloadFailed": "Could not download the file",
+    "openLink": "Open link",
+    "linkFailed": "Could not open the link"
   },
   "attachmentPreview": {
     "open": "Open",
@@ -512,6 +670,7 @@
     "missing": "This file is no longer at {{path}}.",
     "unplayable": "This media format cannot be played here.",
     "truncated": "Showing the first {{size}} of the file.",
+    "simplified": "Simplified preview. Open the file to see its original layout.",
     "extracted": "Text extracted from the document. Open the file to see its original layout.",
     "noText": "No text could be extracted from this document.",
     "videoModelNote": "The model can't watch videos: it only sees the file name."

@@ -13,7 +13,8 @@ import type { CSSProperties } from 'react'
  * wrap around the viewer and the gallery. A viewer rendered on its own has
  * none, and `cqh` is then the viewport's height.
  */
-const PREVIEW_MAX_HEIGHT = '(60cqh - 2rem - var(--control-height, 2.25rem))'
+const PREVIEW_MAX_HEIGHT =
+  '(60cqh - 2rem - var(--media-preview-toolbar-height, var(--control-height, 2.25rem)))'
 
 /**
  * The preview frame's size: the media's aspect at the largest box that fits

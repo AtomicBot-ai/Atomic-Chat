@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
-import { IconFolderPlus, IconX, IconRefresh } from '@tabler/icons-react'
+import { IconFolderPlus, IconX, IconRefresh } from '@/components/icons/tabler'
 import { Card, CardItem } from '@/containers/Card'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'

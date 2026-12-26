@@ -1,4 +1,5 @@
 import { Components } from 'react-markdown'
+import type { agentFileLinks } from '@/lib/pi/file-links'
 import {
   isValidElement,
   memo,
@@ -26,6 +27,12 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import 'katex/dist/katex.min.css'
+import {
+  annotateChatTasks,
+  ChatTaskScope,
+  type TaskScope,
+} from '@/lib/chat-tasks'
+import { ChatTaskInput, ChatTaskMarkdownBlock } from './ChatTaskCheckbox'
 import { MermaidError } from '@/components/MermaidError'
 import { ArtifactStreamingProvider, ArtifactTrigger } from './ArtifactPanel'
 
@@ -39,6 +46,8 @@ interface MarkdownProps {
   isAnimating?: boolean
   enableHtmlPreview?: boolean
   allowRawHtml?: boolean
+  taskScope?: TaskScope
+  fileLinks?: ReturnType<typeof agentFileLinks>
 }
 
 const HTML_LANGUAGES = new Set(['html', 'htm'])
@@ -47,6 +56,7 @@ const HTML_LANGUAGES = new Set(['html', 'htm'])
 // renderer used to delegate non-HTML code blocks back to streamdown.
 const REMARK_PLUGINS = [remarkGfm, remarkMath, disableIndentedCodeBlockPlugin]
 const REHYPE_PLUGINS = [rehypeKatex, defaultRehypePlugins.harden]
+const REHYPE_PLUGINS_WITH_TASKS = [...REHYPE_PLUGINS, annotateChatTasks]
 const REHYPE_PLUGINS_WITH_RAW_HTML = [
   defaultRehypePlugins.raw,
   defaultRehypePlugins.sanitize,
@@ -294,10 +304,19 @@ function RenderMarkdownComponent({
   isStreaming,
   enableHtmlPreview,
   allowRawHtml,
+  taskScope,
+  fileLinks,
 }: MarkdownProps) {
+  const remarkPlugins = useMemo(
+    () => (fileLinks ? [...REMARK_PLUGINS, fileLinks] : REMARK_PLUGINS),
+    [fileLinks]
+  )
+  const tasks = !!taskScope && !allowRawHtml
   const rehypePlugins = allowRawHtml
     ? REHYPE_PLUGINS_WITH_RAW_HTML
-    : REHYPE_PLUGINS
+    : tasks
+      ? REHYPE_PLUGINS_WITH_TASKS
+      : REHYPE_PLUGINS
 
   const normalizedContent = useMemo(() => {
     const prepared = enableHtmlPreview ? wrapBareHtmlDocument(content) : content
@@ -436,6 +455,12 @@ function RenderMarkdownComponent({
     return { a: LinkRenderer, code: CodeRenderer, ...(components ?? {}) }
   }, [enableHtmlPreview, components, delegateProps])
 
+  const renderers = useMemo(
+    () =>
+      tasks ? { input: ChatTaskInput, ...mergedComponents } : mergedComponents,
+    [tasks, mergedComponents]
+  )
+
   if (
     content.length > 0 &&
     content.length < 32 &&
@@ -466,45 +491,51 @@ function RenderMarkdownComponent({
         className
       )}
     >
-      <ArtifactStreamingProvider value={!!isStreaming}>
-        <Streamdown
-          // Streamdown's entrance animation restarts as fenced code blocks
-          // grow token-by-token. That repeatedly translates the whole block
-          // and fights the chat's stick-to-bottom scroll, producing a visible
-          // jump. The stream itself is already the motion cue; animate only a
-          // completed, static message.
-          // Never replay the entrance animation when a live response flips to
-          // ready. Re-animating the already painted tree fades the entire
-          // answer toward white for a frame and looks like a page reload.
-          animate={
-            !isStreaming &&
-            !streamedThisMountRef.current &&
-            (isAnimating ?? true)
-          }
-          animationDuration={180}
-          linkSafety={{
-            enabled: false,
-          }}
-          className={cn(
-            'size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
-            className
-          )}
-          remarkPlugins={REMARK_PLUGINS}
-          rehypePlugins={rehypePlugins}
-          components={mergedComponents}
-          plugins={STREAMDOWN_PLUGINS}
-          controls={STREAMDOWN_CONTROLS}
-          mermaid={mermaidConfig}
-        >
-          {normalizedContent}
-        </Streamdown>
-      </ArtifactStreamingProvider>
+      <ChatTaskScope.Provider value={tasks ? taskScope : undefined}>
+        <ArtifactStreamingProvider value={!!isStreaming}>
+          <Streamdown
+            // Streamdown's entrance animation restarts as fenced code blocks
+            // grow token-by-token. That repeatedly translates the whole block
+            // and fights the chat's stick-to-bottom scroll, producing a visible
+            // jump. The stream itself is already the motion cue; animate only a
+            // completed, static message.
+            // Never replay the entrance animation when a live response flips to
+            // ready. Re-animating the already painted tree fades the entire
+            // answer toward white for a frame and looks like a page reload.
+            animate={
+              !isStreaming &&
+              !streamedThisMountRef.current &&
+              (isAnimating ?? true)
+            }
+            animationDuration={180}
+            linkSafety={{
+              enabled: false,
+            }}
+            className={cn(
+              'size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
+              className
+            )}
+            remarkPlugins={remarkPlugins}
+            rehypePlugins={rehypePlugins}
+            components={renderers}
+            BlockComponent={tasks ? ChatTaskMarkdownBlock : undefined}
+            plugins={STREAMDOWN_PLUGINS}
+            controls={STREAMDOWN_CONTROLS}
+            mermaid={mermaidConfig}
+          >
+            {normalizedContent}
+          </Streamdown>
+        </ArtifactStreamingProvider>
+      </ChatTaskScope.Provider>
     </div>
   )
 }
 export const RenderMarkdown = memo(
   RenderMarkdownComponent,
   (prevProps, nextProps) =>
+    prevProps.taskScope?.threadId === nextProps.taskScope?.threadId &&
+    prevProps.taskScope?.part === nextProps.taskScope?.part &&
+    prevProps.fileLinks === nextProps.fileLinks &&
     prevProps.content === nextProps.content &&
     prevProps.components === nextProps.components &&
     prevProps.enableHtmlPreview === nextProps.enableHtmlPreview &&

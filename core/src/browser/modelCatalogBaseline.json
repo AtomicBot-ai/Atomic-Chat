@@ -1,7 +1,7 @@
 {
   "$schema": "./schema.catalog.json",
   "schema_version": 1,
-  "updated_at": "2026-12-16T10:32:12.008Z",
+  "updated_at": "2026-12-24T18:37:56.946Z",
   "models": {
     "chat:AtomicChat/Qwen4-35B-A3B-GGUF:llamacpp": {
       "kind": "chat",
@@ -40594,6 +40594,399 @@
           "sha256": "0035614a946f6a2a3030f54d1745552a787acec3ece6f54739d87124008490ed"
         }
       ]
+    },
+    "chat:AtomicChat/Muse-Glimmer-1.5-30B-GGUF": {
+      "kind": "chat",
+      "definition": {
+        "model_name": "AtomicChat/Muse-Glimmer-1.5-30B-GGUF",
+        "title": "Muse Glimmer 1.5 30B",
+        "summary": "Meta’s 30B model for text chat, coding and tool use with adjustable reasoning depth.",
+        "icon": "meta",
+        "format": "gguf",
+        "categories": [
+          "general",
+          "reasoning",
+          "coding",
+          "tools"
+        ],
+        "order": -21,
+        "revision": "619390072127e77440c743b493326064e7d00146"
+      },
+      "omit_revisions": [
+        "revision"
+      ],
+      "format": "gguf",
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        },
+        "IQ4_XS": {
+          "quant": "IQ4_XS"
+        },
+        "IQ2_S": {
+          "quant": "IQ2_S"
+        },
+        "IQ2_M": {
+          "quant": "IQ2_M"
+        },
+        "IQ3_S": {
+          "quant": "IQ3_S"
+        },
+        "Q5_K_M": {
+          "quant": "Q5_K_M"
+        },
+        "Q6_K": {
+          "quant": "Q6_K"
+        },
+        "Q8_0": {
+          "quant": "Q8_0"
+        }
+      },
+      "metadata": {
+        "author": "AtomicChat",
+        "downloads": 0,
+        "likes": 5,
+        "tags": [
+          "gguf",
+          "imatrix",
+          "llama.cpp",
+          "muse",
+          "muse-glimmer",
+          "meta-models",
+          "quantized",
+          "conversational",
+          "atomic-chat",
+          "image-text-to-text",
+          "base_model:meta-models/Muse-Glimmer-1.5-30B",
+          "base_model:quantized:meta-models/Muse-Glimmer-1.5-30B",
+          "license:apache-2.0",
+          "endpoints_compatible",
+          "region:us"
+        ],
+        "pipeline_tag": "image-text-to-text",
+        "createdAt": "2026-12-18T22:33:28.000Z",
+        "lastModified": "2026-12-21T13:51:11.000Z"
+      },
+      "files": [
+        {
+          "path": "Muse-Glimmer-1.5-30B-IQ2_XXS.gguf",
+          "size": 7955190560,
+          "sha256": "06c1d5130daeb8a1a965509b9ee0808d35d7205c9d2a02c5d8755850bcede415",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-IQ2_XXS"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-IQ2_XS.gguf",
+          "size": 8713868064,
+          "sha256": "f062439ec2f0f8e18610e9c56679248ec0d06b69db8d2c0beb8d7f4cf1b52d4f",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-IQ2_XS"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-IQ2_S.gguf",
+          "size": 9130803232,
+          "sha256": "37e2df2596107a0ab58f8897d0139145956c40e6d05e5a20b57a6db3fe6a7709",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-IQ2_S"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-IQ2_M.gguf",
+          "size": 9845178400,
+          "sha256": "0a4e8c12c14e05690ef910e1a6d01116623efeddc4fb8a1e954c69ba2eb2bd66",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-IQ2_M"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Q2_K.gguf",
+          "size": 10686723104,
+          "sha256": "d269210070f6159faf919228bc498028fd136dceab38e68428c3488f8436a1cd",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-Q2_K"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-IQ3_XXS.gguf",
+          "size": 11142406176,
+          "sha256": "53393fa7715f5e9b02cc9a0e6fddbb0d2ee751bfe32563ebb28d2c0796e1f7ff",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-IQ3_XXS"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-IQ3_S.gguf",
+          "size": 12524101920,
+          "sha256": "5431a57d341ec16fa2a53b8388a45ff741292be770d4913e3ddbbf3b93b227e3",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-IQ3_S"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Q3_K_M.gguf",
+          "size": 13680541760,
+          "sha256": "6c9fca0e7d1432c14a726cc0752ec0e15681d2397f6a993717c8f55ac8c9a6cf",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-Q3_K_M"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-IQ4_XS.gguf",
+          "size": 15218454048,
+          "sha256": "a9694bc8c0644247357c9c1cdb41e3b30828b8195f453dd87dd2140a618246f7",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-IQ4_XS"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Q4_K_M.gguf",
+          "size": 16935315776,
+          "sha256": "0e9c64737b4d660a0e7399714792e7a2f55d75fef205e7354e6deec5136feb5e",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-Q4_K_M"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Q5_K_M.gguf",
+          "size": 19811400000,
+          "sha256": "b54f5871df1e2894250e2576a8f308789cec289d474d639b058d5cc7b2b29f2b",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-Q5_K_M"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Q6_K.gguf",
+          "size": 22867239488,
+          "sha256": "2bf45953aa3956a3e25569f299122a70c3c17818f5352797f474caebc6b3df67",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-Q6_K"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Q8_0.gguf",
+          "size": 29612982336,
+          "sha256": "96a42f913739867535d7d8ee2037ac74f7d2d8d858f08da9afb511af79459af5",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-Q8_0"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-AD-IQ2_V2.gguf",
+          "size": 7205245728,
+          "sha256": "c443442e40b8c3d7bd5fc5afb8c6e578b8760aa957761dd168e900849452782c"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-AD-IQ2_XXXXS.gguf",
+          "size": 7268730656,
+          "sha256": "8f9f2333bf0e90c8e47449688ecfea6d4ce9f5858b654fcc0937389c42d74ef5"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-GSQ-RCO-7460M-IQ2_XXS_XS.gguf",
+          "size": 7459970848,
+          "sha256": "73128cf07789c8706d76da7e21aed62902595e654564fb075b0b94702f28b50d"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-GSQ-RCO-7950M-IQ2_XXS_S.gguf",
+          "size": 7949829152,
+          "sha256": "209b4f7b68cc3ea699d01294d818e330c82cf2d59d481f6cf27e93080df2e7a6"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-RCO-10650M-IQ3_S_RCO.gguf",
+          "size": 10649952032,
+          "sha256": "cbbe93b3786431b139775a5faebeebab91721d1e3182f209920a49a235b73d98"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-RCO-8700M-IQ2_XXS_RM.gguf",
+          "size": 8699840544,
+          "sha256": "ca4cf672625f25ad17dc77b3d979428693b36fdcce75be8f4b96735869cddfed"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-RCO-9800M-IQ2_XXS_RL.gguf",
+          "size": 9799984160,
+          "sha256": "74dc5686d4e6c6ef60c3afc60bde8ec8483558899d0ac9bbc3d8fdc58e55a1c8"
+        },
+        {
+          "path": "comparison/Muse-Glimmer-1.5-30B-GSQ-RCO-10650M-IQ3_S_GSQ.gguf",
+          "size": 10649952032,
+          "sha256": "9ac2e7147902ca16dee2e13128029654cbe21a0bf28bb6ac40d8f4ece21bad1a"
+        },
+        {
+          "path": "comparison/Muse-Glimmer-1.5-30B-GSQ-RCO-8700M-IQ2_XXS_M.gguf",
+          "size": 8699840544,
+          "sha256": "3905924da0bca53a1972878022bfe4cf797a1d759f30f76a6ac607bc6bf356ad"
+        },
+        {
+          "path": "comparison/Muse-Glimmer-1.5-30B-GSQ-RCO-9800M-IQ2_XXS_L.gguf",
+          "size": 9799984160,
+          "sha256": "24ece1680359c8ec50afb8551ae1c4dcb0f17901a0c11b1ff8a2013b44e44cd7"
+        },
+        {
+          "path": "comparison/Muse-Glimmer-1.5-30B-RCO-7460M-IQ2_XXS_RXS.gguf",
+          "size": 7459970848,
+          "sha256": "70c1c5b57400061b76179c4eb3147990ef6964669b17d5c0aa42cdba9baeb8f6"
+        }
+      ]
+    },
+    "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF": {
+      "kind": "chat",
+      "definition": {
+        "model_name": "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+        "title": "Muse Glimmer 1.5 30B Uncensored",
+        "summary": "Experimental Muse Glimmer 1.5 with edited weights to reduce refusals.",
+        "icon": "meta",
+        "format": "gguf",
+        "categories": [
+          "general",
+          "reasoning",
+          "coding",
+          "tools"
+        ],
+        "order": -20.5,
+        "revision": "f20fac75066605b274f66f86defa22bc4533fe5f"
+      },
+      "omit_revisions": [
+        "revision"
+      ],
+      "format": "gguf",
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        },
+        "IQ4_XS": {
+          "quant": "IQ4_XS"
+        },
+        "IQ2_S": {
+          "quant": "IQ2_S"
+        },
+        "IQ2_M": {
+          "quant": "IQ2_M"
+        },
+        "IQ3_S": {
+          "quant": "IQ3_S"
+        },
+        "Q5_K_M": {
+          "quant": "Q5_K_M"
+        },
+        "Q6_K": {
+          "quant": "Q6_K"
+        },
+        "Q8_0": {
+          "quant": "Q8_0"
+        }
+      },
+      "metadata": {
+        "author": "AtomicChat",
+        "downloads": 0,
+        "likes": 18,
+        "tags": [
+          "gguf",
+          "llama.cpp",
+          "muse",
+          "muse-glimmer",
+          "meta-models",
+          "quantized",
+          "conversational",
+          "atomic-chat",
+          "uncensored",
+          "abliteration",
+          "image-text-to-text",
+          "base_model:meta-models/Muse-Glimmer-1.5-30B",
+          "base_model:quantized:meta-models/Muse-Glimmer-1.5-30B",
+          "license:apache-2.0",
+          "region:us"
+        ],
+        "pipeline_tag": "image-text-to-text",
+        "createdAt": "2026-12-18T22:33:28.000Z",
+        "lastModified": "2026-12-21T13:56:50.000Z"
+      },
+      "files": [
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-Q2_K.gguf",
+          "size": 10686723520,
+          "sha256": "0b4dd0dbfdd5fdc981aaeb5e4248f427b94a9496b17a3e266b0e3fa7399ba6e9",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-Q2_K"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-Q3_K_M.gguf",
+          "size": 13680542176,
+          "sha256": "f0683380ee9dc1b22fcf3d70b9a684ca9561c5fb3e3440a64996e3e09ac20ef3",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-Q3_K_M"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-Q4_K_M.gguf",
+          "size": 16935316192,
+          "sha256": "8550cacbb313e343263de526873a3b2300da712b92e7600be4e3b1301c7381a3",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-Q4_K_M"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-Q5_K_M.gguf",
+          "size": 19811400416,
+          "sha256": "5a2784cd68d257d42f2507a78ca6da02e13106ccd9dd054e3f64fc8d730878a1",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-Q5_K_M"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-Q6_K.gguf",
+          "size": 22867239904,
+          "sha256": "090ef24490baf0a13ce916e9e9f0144fe0bd451981b9f0e3cb3a27e76b498ef4",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-Q6_K"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-Q8_0.gguf",
+          "size": 29612982752,
+          "sha256": "804a11de4dda3d941ff43a3e3fb279288d0d5cf27a92a1e0624ec807b3dd20d7",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-Q8_0"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-IQ2_M.gguf",
+          "size": 9845178816,
+          "sha256": "f1dd056f021fe6d74ecbfc1b24e27e4bc7d48213cb9dc6bbc40565bc11d188c6",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-IQ2_M"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-IQ2_S.gguf",
+          "size": 9130803648,
+          "sha256": "2c16b7343b44afd42c0c2d32d628ad08f352c83e6dc27dda60decccb6ba3a737",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-IQ2_S"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-IQ2_XS.gguf",
+          "size": 8713868480,
+          "sha256": "205230d283b27562125ea803718f3a6ecc609b5d12573546ca17a1153f750717"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-IQ2_XXS.gguf",
+          "size": 7955190976,
+          "sha256": "e276c981177ad76c800ffddeb91430a5aee8c89acc20f1d4f6dbbc203316d9d6"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-IQ3_S.gguf",
+          "size": 12524102336,
+          "sha256": "941fd0ab6ac8eb3ba01f5be1a962608163010f981213f29bc9c7e9c0c834f388",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-IQ3_S"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS.gguf",
+          "size": 11142406592,
+          "sha256": "ea4ebcef8c4090f1680733495f98aff51dd2eb3728f2d6b9b34c7a1b1d3e81d9"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-IQ4_XS.gguf",
+          "size": 15218454464,
+          "sha256": "be1dfc821e7e89b16e372dff19dd22302385d3dde77ecf9c0e4290695734f9c7",
+          "model_id": "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-IQ4_XS"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-AD-IQ2_V2.gguf",
+          "size": 7205246144,
+          "sha256": "bce1fdcf253b047d99479e6faf8b8d237fc6f003f8414916206ac711e981799b"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-AD-IQ2_XXXXS.gguf",
+          "size": 7268731072,
+          "sha256": "6681b331657af4120fb1fdd0451c31b2a473629d8df123470d3dda44647dd61f"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-GSQ-RCO-7950M-IQ2_XXS_S.gguf",
+          "size": 7949829568,
+          "sha256": "0caea143a0a77ed5ddce4221e2de6d09802fe788ec6647052108eae297cc15e6"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-RCO-10650M-IQ3_S_RCO.gguf",
+          "size": 10649952448,
+          "sha256": "4f6695bf45e374ca2115ba8c8c2989314474f6d72f16bd2af273a53f2ddf69f8"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-RCO-7460M-IQ2_XXS_RXS.gguf",
+          "size": 7459971264,
+          "sha256": "2275fae5cdac851d5c3420b20be505d5be8760ab7004cad2e08a12fdd81136d5"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-RCO-8700M-IQ2_XXS_RM.gguf",
+          "size": 8699840960,
+          "sha256": "851d622f3d1d3571a660aa7f5afbc9f49846fa2ca2319f65d66f9e3f9563ea12"
+        },
+        {
+          "path": "Muse-Glimmer-1.5-30B-Uncensored-RCO-9800M-IQ2_XXS_RL.gguf",
+          "size": 9799984576,
+          "sha256": "3a54d089720938448777a44ae8a9dd546b64bc7d2b90558e26facf34ca613b86"
+        }
+      ]
     }
   },
   "collections": {
@@ -41293,7 +41686,7 @@
       "header": {
         "$schema": "./schema.json",
         "schema_version": 1,
-        "updated_at": "2026-12-07T15:03:57Z"
+        "updated_at": "2026-12-24T17:34:02.005Z"
       },
       "recommendations": [
         {
@@ -41308,10 +41701,9 @@
           "projector_variant": "F16"
         },
         {
-          "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-          "description_key": "hub:recVisionKnowledge",
-          "variant": "IQ4_XS",
-          "projector_variant": "F16"
+          "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+          "description_key": "hub:recMathReasoning",
+          "variant": "IQ4_XS"
         },
         {
           "model": "chat:AtomicChat/LFM2.5-24B-A2B-GGUF",
@@ -41422,10 +41814,9 @@
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ2_S",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "IQ3_S"
           }
         ],
         "vram_12": [
@@ -41436,10 +41827,9 @@
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ2_M",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "IQ2_M"
           },
           {
             "model": "chat:AtomicChat/LFM3-1.7B-Uncensored-GGUF",
@@ -41449,10 +41839,9 @@
         ],
         "vram_16": [
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ2_S",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "IQ2_S"
           },
           {
             "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:llamacpp",
@@ -41468,10 +41857,9 @@
         ],
         "vram_24": [
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ3_S",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "IQ3_S"
           },
           {
             "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:llamacpp",
@@ -41493,10 +41881,9 @@
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ4_XS",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "IQ4_XS"
           },
           {
             "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
@@ -41512,10 +41899,9 @@
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "Q5_K",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "Q5_K_M"
           },
           {
             "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
@@ -41531,10 +41917,9 @@
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "Q6_K",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "Q6_K"
           },
           {
             "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
@@ -41550,10 +41935,9 @@
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "Q8_0",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "Q8_0"
           },
           {
             "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
@@ -41580,10 +41964,9 @@
         ],
         "unified_16": [
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ2_S",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "IQ2_S"
           },
           {
             "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:llamacpp",
@@ -41599,10 +41982,9 @@
         ],
         "unified_24": [
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ3_S",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "IQ3_S"
           },
           {
             "model": "chat:AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:llamacpp",
@@ -41624,10 +42006,9 @@
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "IQ4_XS",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "IQ4_XS"
           },
           {
             "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
@@ -41643,10 +42024,9 @@
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "Q5_K",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "Q5_K_M"
           },
           {
             "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
@@ -41662,10 +42042,9 @@
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "Q6_K",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "Q6_K"
           },
           {
             "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
@@ -41681,10 +42060,9 @@
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "Q8_0",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "Q8_0"
           },
           {
             "model": "chat:AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF",
@@ -41705,10 +42083,9 @@
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "Q8_0",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "Q8_0"
           }
         ],
         "vram_128_plus": [
@@ -41724,10 +42101,9 @@
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "Q8_0",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "Q8_0"
           }
         ],
         "unified_128": [
@@ -41743,10 +42119,9 @@
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "Q8_0",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "Q8_0"
           }
         ],
         "unified_128_plus": [
@@ -41762,12 +42137,151 @@
             "projector_variant": "F16"
           },
           {
-            "model": "chat:AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
-            "description_key": "hub:recVisionKnowledge",
-            "variant": "Q8_0",
-            "projector_variant": "F16"
+            "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
+            "description_key": "hub:recMathReasoning",
+            "variant": "Q8_0"
           }
         ]
+      },
+      "onboarding_cards": {
+        "atomicchat/qwen4-35b-a3b-gguf": {
+          "en": {
+            "label": "Everyday & agents",
+            "description": "Chat, work with images and let an agent handle multi-step tasks."
+          }
+        },
+        "atomicchat/muse-glimmer-1.5-30b-gguf": {
+          "en": {
+            "label": "Reasoning",
+            "description": "Compare options, check assumptions and work through complex problems step by step."
+          }
+        },
+        "strata:qwen38": {
+          "en": {
+            "label": "Coding",
+            "description": "Write, review and debug code with a 100B+ model running on your PC."
+          }
+        },
+        "atomicchat/lfm2.5-24b-a2b-gguf": {
+          "en": {
+            "label": "Fast replies",
+            "description": "Draft messages, rewrite text and get quick answers as you work."
+          }
+        },
+        "atomicchat/lfm3-1.7b-gguf": {
+          "en": {
+            "label": "Lightweight",
+            "description": "Ask quick questions and draft short replies with little memory."
+          }
+        },
+        "liquidai/lfm2.5-1.2b-instruct-gguf": {
+          "en": {
+            "label": "Short tasks",
+            "description": "Rephrase a sentence, correct a typo or get a quick definition."
+          }
+        },
+        "liquidai/lfm2.5-2.6b-gguf": {
+          "en": {
+            "label": "Writing",
+            "description": "Polish a draft, summarize notes and adjust the tone of a message."
+          }
+        },
+        "liquidai/lfm2.5-vl-450m-gguf": {
+          "en": {
+            "label": "Images",
+            "description": "Describe a photo or ask about details in a screenshot."
+          }
+        },
+        "atomicchat/qwen3.5-4b-gguf": {
+          "en": {
+            "label": "Everyday chat",
+            "description": "Get help with daily questions, emails and short summaries."
+          }
+        },
+        "atomicchat/ling-3.0-flash-gguf": {
+          "en": {
+            "label": "Analysis",
+            "description": "Break down a problem, weigh trade-offs and plan the next steps."
+          }
+        },
+        "unsloth/nvidia-nemotron-3-super-120b-a12b-gguf": {
+          "en": {
+            "label": "Agent workflows",
+            "description": "Plan complex tasks and use tools to carry them out in stages."
+          }
+        },
+        "atomicchat/qwen3.8-27b-gguf": {
+          "en": {
+            "label": "Chat & images",
+            "description": "Ask about a screenshot, summarize a document or draft a reply."
+          }
+        },
+        "atomicchat/qwen3.8-flash-next-gguf": {
+          "en": {
+            "label": "Coding",
+            "description": "Trace a bug, review a change or write tests for your code."
+          }
+        },
+        "atomicchat/nvidia-nemotron-3.5-bolt-e4b-gguf": {
+          "en": {
+            "label": "Fast replies",
+            "description": "Get a quick answer, shorten a message or turn notes into a checklist."
+          }
+        },
+        "unsloth/gemma-4-12b-it-qat-gguf": {
+          "en": {
+            "label": "Documents & images",
+            "description": "Read charts, extract details from a screenshot and summarize reports."
+          }
+        },
+        "atomicchat/qwen3.6-27b-gguf": {
+          "en": {
+            "label": "Reasoning",
+            "description": "Break a problem into steps and check the logic behind each one."
+          }
+        },
+        "atomicchat/qwen3.6-35b-a3b-gguf": {
+          "en": {
+            "label": "Everyday & agents",
+            "description": "Plan a project, organize notes and delegate tasks to an agent."
+          }
+        },
+        "unsloth/gpt-oss-120b-gguf": {
+          "en": {
+            "label": "Complex reasoning",
+            "description": "Compare solutions, work through math problems and explain the result."
+          }
+        },
+        "atomicchat/gemma-4-e4b-it-gguf": {
+          "en": {
+            "label": "Chat & images",
+            "description": "Ask about a photo or get help drafting a short message."
+          }
+        },
+        "atomicchat/qwen3.5-9b-gguf": {
+          "en": {
+            "label": "Everyday chat",
+            "description": "Brainstorm ideas, translate a paragraph or summarize a conversation."
+          }
+        },
+        "mlx-community/qwen3.5-9b-mlx-4bit": {
+          "en": {
+            "label": "Everyday chat",
+            "description": "Brainstorm ideas, translate a paragraph or summarize a conversation."
+          }
+        },
+        "atomicchat/qwen3-coder-30b-a3b-gguf": {
+          "en": {
+            "label": "Coding",
+            "description": "Explain unfamiliar code, implement a function or fix a failing test."
+          }
+        },
+        "atomicchat/inkling-2-mini-gguf": {
+          "en": {
+            "label": "Reasoning",
+            "description": "Work through a tricky question and check each step of the solution."
+          }
+        }
       }
     },
     "atomic-prism-models": {

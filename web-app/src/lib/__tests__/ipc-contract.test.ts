@@ -14,6 +14,12 @@ const TAURI_ROOT = join(REPO_ROOT, 'src-tauri')
 const PLUGINS_ROOT = join(TAURI_ROOT, 'plugins')
 
 const EXPECTED_DESKTOP_ONLY = new Set([
+  'set_quit_confirmation',
+  'answer_quit_confirmation',
+  'preview_package',
+  // Local Codex and Claude Code transcripts live on desktop.
+  'list_agent_chats',
+  'import_agent_chats',
   // Agent threads own a desktop-only standalone pi process.
   'pi_agent_attach',
   'pi_agent_call',
@@ -23,6 +29,7 @@ const EXPECTED_DESKTOP_ONLY = new Set([
   'pi_agent_status',
   'scheduled_preview',
   'scheduled_tasks',
+  'scheduled_report',
   'pi_agent_stop',
   'pi_agent_ui_respond',
   'pi_packages_import_folder',
@@ -118,6 +125,7 @@ const EXPECTED_DESKTOP_ONLY = new Set([
   // The session resolver answers from the app's mirror of atomic-chat-core's session table, and
   // no core runs on the mobile targets.
   'list_local_sessions',
+  'model_process_memory',
   'resolve_local_session',
   'is_update_available',
   // `lib/package-managed.ts` reads a rejection as "not package-managed" for

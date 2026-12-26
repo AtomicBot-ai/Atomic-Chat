@@ -115,7 +115,8 @@ export function hfRepoToCatalogModel(
   // Extract safetensors files (MLX models)
   const safetensorsFiles =
     repo.siblings?.filter((file) =>
-      file.rfilename.toLowerCase().endsWith('.safetensors')
+      file.rfilename.toLowerCase().endsWith('.safetensors') &&
+      !/^dflash2\//i.test(file.rfilename)
     ) || []
 
   // Check if this repository has MLX model files (safetensors + associated files)
@@ -230,11 +231,14 @@ export function atomicEngineCards(catalog = atomicModelCatalogSnapshot()) {
     const legacy = ref.variant === 'default'
     const entry = (legacy ? baseline() : source).models[ref.model]
     const variant = entry?.variants[legacy ? 'atomic-engine' : ref.variant]
+    // The Metal worker does not support Nano. Keep the GGUF available to other engines.
+    if (IS_MACOS && variant?.runtime === 'nemochonk') continue
     const paths = variant?.files
     if (!Array.isArray(paths)) continue
     const files = paths.flatMap((path) => entry.files?.filter((file) => file.path === path) ?? [])
     if (!files.length) continue
     const model = managedChatModel({ ...entry, files })
+    if (typeof entry.definition.title === 'string') model.displayName = entry.definition.title
     const summary = variant.summary ?? entry.definition.summary
     if (typeof summary === 'string') model.description = summary
     if (variant.runtime === 'maya-ds4') model.atomicRuntime = variant.runtime
@@ -256,6 +260,8 @@ export function atomicEngineDiscoveryCards(catalog = atomicModelCatalogSnapshot(
     const entry = catalog.models[model]
     if (entry?.kind !== 'chat' || entry.format !== 'gguf') continue
     if (variant !== 'default' && variant !== 'atomic-engine-discovery') continue
+    // A discovery reference must not restore a hidden native card.
+    if (IS_MACOS && entry.variants['atomic-engine']?.runtime === 'nemochonk') continue
     const repo = String(entry.definition.model_name).toLowerCase()
     if (cards.has(repo)) continue
     const selection = entry.variants[variant]

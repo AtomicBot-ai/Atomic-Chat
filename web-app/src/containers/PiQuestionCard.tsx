@@ -7,7 +7,7 @@ import {
   Square,
   X,
   ArrowUp,
-} from 'lucide-react'
+} from '@/components/icons/lucide'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { useTranslation } from '@/i18n/react-i18next-compat'

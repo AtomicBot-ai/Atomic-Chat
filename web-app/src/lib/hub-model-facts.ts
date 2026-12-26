@@ -92,6 +92,19 @@ const geniexCategories = (model: NonNullable<ReturnType<typeof geniexOf>>): Staf
   ...(model.reasoning ? (['reasoning'] as const) : []),
 ]
 
+/** Use declared capabilities. A repository name mentioning tools is not a declaration. */
+export function hubSupportsTools({ model, pick }: {
+  model: CatalogModel
+  pick?: Pick<StaffPick, 'categories'>
+}): boolean {
+  return model.strata?.capabilities.tools ??
+    model.fastflowlm?.capabilities.tools ??
+    liteRtLmOf(model)?.tools ??
+    geniexOf(model)?.tools ??
+    pick?.categories?.includes('tools') ??
+    model.tools === true
+}
+
 export function hubModelFacts(
   model: CatalogModel,
   options: {

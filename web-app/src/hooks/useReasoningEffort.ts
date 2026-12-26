@@ -7,9 +7,8 @@ import { modelReasoningEffort } from '@/lib/reasoning-effort'
  * The reasoning effort as the composer shows it: the scale the selected model
  * can express and the level the stored preference lands on within it.
  *
- * Shared by the model pill (which carries the level as its subtitle) and the
- * effort slider inside the pill's panel, so the two agree on when there is a
- * level to show at all.
+ * The Add menu, chip and effort panel all use the effective model level.
+ * A model that requires thinking can have a level even with the preference off.
  */
 export const useReasoningEffort = () => {
   const { t } = useTranslation()
@@ -29,7 +28,21 @@ export const useReasoningEffort = () => {
     ? t(`common:reasoningEffort.${shownLevel}`)
     : undefined
 
+  const canToggle = canDisable && levels.length > 0
+  const setReasoningEnabled = (on: boolean) => {
+    if (!canToggle) return
+    // Keep the last effort across toggles. Older profiles may store Off as
+    // the budget itself, in which case there is no previous level to restore.
+    useGeneralSetting.setState(({ reasoningBudget }) => ({
+      disableReasoning: !on,
+      reasoningBudget:
+        on && reasoningBudget === 'off' ? 'medium' : reasoningBudget,
+    }))
+  }
+
   return {
+    canToggle,
+    setReasoningEnabled,
     enabled,
     canDisable,
     preferenceDisabled: disableReasoning,

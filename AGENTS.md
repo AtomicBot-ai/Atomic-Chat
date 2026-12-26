@@ -10,7 +10,7 @@ lives behind a link — follow the link when the task needs it.
 | UI layout and real-browser checks       | [`docs/ui-layout-rules.md`](docs/ui-layout-rules.md) |
 | Dev loop, data folders, troubleshooting | [`DEVELOP.md`](DEVELOP.md)                           |
 | Product overview, install, API examples | [`README.md`](README.md)                             |
-| Contribution conventions                | [`CONTRIBUTING.md`](CONTRIBUTING.md)                 |
+| Contribution conventions and provenance | [`CONTRIBUTING.md`](CONTRIBUTING.md#source-provenance)                 |
 
 ---
 

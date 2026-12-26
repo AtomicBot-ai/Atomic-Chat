@@ -1,5 +1,5 @@
 import '@/test/telemetry-ready'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { page } from '@vitest/browser/context'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Onboarding } from '@/containers/onboarding/Onboarding'
 import { UpdateBanner } from '@/containers/UpdateBanner'
 import { useOnboardingStore } from '@/stores/onboarding-store'
-import { settle, withTranslations } from '@/test/layout'
+import { setTheme, settle, withTranslations } from '@/test/layout'
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
@@ -20,17 +20,85 @@ vi.mock('posthog-js', () => ({
 }))
 
 vi.mock('@/containers/onboarding/steps/ModelStep', () => ({
-  ModelStep: () => <button>Choose model</button>,
+  ModelStep: ({ onAdvanced }: { onAdvanced: () => void }) => (
+    <button onClick={onAdvanced}>Choose model</button>
+  ),
+}))
+
+const hub = vi.hoisted(() => ({ delay: null as Promise<void> | null }))
+vi.mock('@/routes/hub/index', () => ({
+  EmbeddedHub: () => {
+    if (hub.delay) throw hub.delay
+    return <div data-testid="hub-grid" className="grid h-svh" />
+  },
 }))
 
 vi.mock('@/containers/onboarding/DownloadStrip', () => ({
   DownloadStrip: () => null,
 }))
 
-describe('onboarding notification stacking', () => {
+describe('onboarding layout', () => {
   beforeEach(() => {
     localStorage.clear()
     useOnboardingStore.getState().reset()
+  })
+
+  it('keeps Simple painted until the Hub can replace it in dark mode', async () => {
+    await page.viewport(1280, 800)
+    setTheme('dark')
+    let release!: () => void
+    hub.delay = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    try {
+      render(withTranslations(<Onboarding />))
+      const simple = await screen.findByText('Choose model')
+      await settle(document.body)
+      const shell = screen.getByTestId('onboarding')
+      fireEvent.click(simple)
+      await settle(document.body)
+      expect(simple.getBoundingClientRect().height).toBeGreaterThan(0)
+      expect(screen.queryByRole('status')).toBeNull()
+      hub.delay = null
+      release()
+      const grid = await screen.findByTestId('hub-grid')
+      expect(grid.getBoundingClientRect().height).toBeGreaterThan(0)
+      expect(getComputedStyle(grid.closest('.ob-hub')!).backgroundColor).toBe(
+        getComputedStyle(shell).backgroundColor
+      )
+      fireEvent.click(screen.getByText('Back to simple setup'))
+      const panel = simple.closest('.ob-simple')!
+      expect(getComputedStyle(panel).animationName).toBe('none')
+      fireEvent.click(simple)
+      expect(await screen.findByTestId('hub-grid')).toBe(grid)
+      expect(grid.getBoundingClientRect().height).toBeGreaterThan(0)
+    } finally {
+      hub.delay = null
+      release()
+      setTheme('light')
+    }
+  })
+
+  it('places Advanced directly below a single navigation row and fits the Hub in the remaining height', async () => {
+    await page.viewport(1280, 800)
+    render(
+      withTranslations(
+        <div
+          className="app-shell [--window-titlebar-height:48px]"
+          data-onboarding="true"
+        >
+          <Onboarding />
+        </div>
+      )
+    )
+    fireEvent.click(await screen.findByText('Choose model'))
+    const grid = await screen.findByTestId('hub-grid')
+    await settle(document.body)
+    const nav = screen.getByTestId('onboarding-skip').closest('header')!
+    expect(nav.getBoundingClientRect().top).toBe(0)
+    expect(nav.getBoundingClientRect().height).toBe(48)
+    expect(grid.getBoundingClientRect().top).toBe(48)
+    expect(grid.getBoundingClientRect().bottom).toBe(window.innerHeight)
   })
 
   it('paints the update banner above the setup actions and below dialogs', async () => {
@@ -64,7 +132,7 @@ describe('onboarding notification stacking', () => {
     const { rerender } = render(app(false))
     const shell = await screen.findByTestId('onboarding')
     const banner = await screen.findByTestId('app-update-banner')
-    const skip = screen.getByRole('button', { name: /Skip model selection/ })
+    const skip = screen.getByRole('button', { name: /Skip setup/ })
     const primary = screen.getByRole('button', { name: /Choose model/ })
     await settle(document.body)
 

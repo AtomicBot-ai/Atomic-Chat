@@ -10,7 +10,7 @@
 //! (PLAN.md §4, stage 6): the client starts with the app and stops only on full
 //! exit or a factory reset. There is no switch back to an in-app engine.
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Value};
@@ -39,7 +39,18 @@ pub struct AtomicCoreClient {
     /// takes the write permit, so it drains in-flight calls before cancelling
     /// the lifecycle and forbids new ones from relaunching the core.
     operations: tokio::sync::RwLock<()>,
+    installs: AtomicUsize,
     background: Mutex<Option<BackgroundTask>>,
+}
+
+// An engine install downloads inside the control request. It has no entry
+// in DownloadManager, and an aborted request must release its count too.
+struct InstallGuard<'a>(&'a AtomicUsize);
+
+impl Drop for InstallGuard<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
 }
 
 struct BackgroundTask {
@@ -57,6 +68,7 @@ impl AtomicCoreClient {
             last_server_recovery: AtomicU64::new(0),
             transition: tokio::sync::Mutex::new(()),
             operations: tokio::sync::RwLock::new(()),
+            installs: AtomicUsize::new(0),
             background: Mutex::new(None),
         }
     }
@@ -120,8 +132,7 @@ impl AtomicCoreClient {
     /// Start the one background lifecycle task. It owns both heartbeat and SSE
     /// so an expired registration or a dead stream cannot leave the other half
     /// believing the old generation is still current.
-    async fn start<R: Runtime>(&self, app: &AppHandle<R>) {
-        self.enabled.store(true, Ordering::SeqCst);
+    fn start_background<R: Runtime>(&self, app: &AppHandle<R>) {
         let mut background = self.background.lock().unwrap();
         if background
             .as_ref()
@@ -137,7 +148,9 @@ impl AtomicCoreClient {
             app: app.clone(),
             sessions: Arc::clone(&self.sessions),
         });
-        let handle = tokio::spawn(relay::run(Arc::clone(&self.supervisor), sink, cancel_rx));
+        let handle = tauri::async_runtime::handle()
+            .inner()
+            .spawn(relay::run(Arc::clone(&self.supervisor), sink, cancel_rx));
         *background = Some(BackgroundTask {
             cancel: cancel_tx,
             handle,
@@ -225,6 +238,19 @@ impl AtomicCoreClient {
         )
     }
 
+    #[cfg(any(windows, test))]
+    pub(crate) fn active_installs(&self) -> usize {
+        self.installs.load(Ordering::SeqCst)
+    }
+
+    fn track_install(&self, method: &str, path: &str) -> Option<InstallGuard<'_>> {
+        if method != "POST" || !super::client::is_install_path(path) {
+            return None;
+        }
+        self.installs.fetch_add(1, Ordering::SeqCst);
+        Some(InstallGuard(&self.installs))
+    }
+
     pub(crate) async fn call(
         &self,
         method: &str,
@@ -235,6 +261,7 @@ impl AtomicCoreClient {
         if !self.enabled.load(Ordering::SeqCst) {
             return Err(Self::stopped_error());
         }
+        let _install = self.track_install(method, path);
         self.supervisor.call(method, path, body, true).await
     }
 
@@ -359,6 +386,9 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) {
     ));
     let client = AtomicCoreClient::new(supervisor);
     let sessions = client.sessions();
+    // Open the gate before exposing the client to the webview. A deferred
+    // start could race the first session poll or reopen the gate after exit.
+    client.enabled.store(true, Ordering::SeqCst);
     app.manage(client);
     // One resolver for the proxy, the agent and the webview, over the only source of sessions.
     // The slot is a `OnceLock`: a second `setup` keeps the first resolver.
@@ -371,12 +401,7 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) {
             log::debug!("[atomic-core] session resolver was already installed");
         }
     }
-    let handle = app.clone();
-    tauri::async_runtime::spawn(async move {
-        if let Some(client) = handle.try_state::<AtomicCoreClient>() {
-            client.start(&handle).await;
-        }
-    });
+    app.state::<AtomicCoreClient>().start_background(app);
 }
 
 /// The moment exit is decided, before `shutdown` runs: the webview lives on for the exit grace
@@ -418,7 +443,8 @@ pub async fn refresh_sessions<R: Runtime>(app: &AppHandle<R>) {
 pub async fn resume<R: Runtime>(app: &AppHandle<R>) {
     if let Some(client) = app.try_state::<AtomicCoreClient>() {
         let _gate = client.transition.lock().await;
-        client.start(app).await;
+        client.enabled.store(true, Ordering::SeqCst);
+        client.start_background(app);
     }
 }
 
@@ -833,6 +859,21 @@ mod tests {
             data_folder.join("resources"),
             None,
         )))
+    }
+
+    #[test]
+    fn only_outstanding_install_requests_keep_the_window_alive() {
+        let dir = tempfile::tempdir().unwrap();
+        let client = stopped_client(dir.path());
+        assert!(client.track_install("POST", "/engines/versions").is_none());
+        assert!(client.track_install("GET", "/engines/sd-cpp/update").is_none());
+        let engine = client.track_install("POST", "/engines/llamacpp-upstream/update");
+        let build = client.track_install("POST", "/engine-builds/llamacpp/install");
+        assert_eq!(client.active_installs(), 2);
+        drop(engine);
+        assert_eq!(client.active_installs(), 1);
+        drop(build);
+        assert_eq!(client.active_installs(), 0);
     }
 
     /// `build.rs` stamps the version from `package.json`; the supervisor refuses

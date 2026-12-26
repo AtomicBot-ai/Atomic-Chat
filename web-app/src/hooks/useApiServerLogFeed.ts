@@ -49,6 +49,8 @@ let queue: BatchOp[] = []
 let frameScheduled = false
 /** Snapshots being read; while any is, events wait in `held`. */
 let snapshotsInFlight = 0
+/** Snapshots from before a successful clear cannot restore rows or hold new events. */
+let clearRevision = 0
 let held: BatchOp[] = []
 
 function flushQueue() {
@@ -181,33 +183,37 @@ export function useApiServerLogFeed() {
 
   const hydrate = useCallback(async () => {
     const store = useApiServerLog.getState()
+    const revision = clearRevision
     snapshotsInFlight += 1
     try {
       const snapshot = await serviceHub
         .core()
         .invoke<unknown>(API_SERVER_LOG_SNAPSHOT_COMMAND)
+      if (revision !== clearRevision) return
       const { entries, droppedEvents } = normalizeSnapshot(snapshot)
       store.hydrate(entries, droppedEvents)
     } catch (error) {
+      if (revision !== clearRevision) return
       // Older backend, or the web build: the screen still works, it just has
       // no live telemetry to show.
       console.warn('API request log unavailable:', error)
       store.setFeedUnavailable(true)
     } finally {
-      snapshotsInFlight -= 1
-      releaseHeld()
+      if (revision === clearRevision) {
+        snapshotsInFlight -= 1
+        releaseHeld()
+      }
     }
   }, [serviceHub])
 
   const clear = useCallback(async () => {
+    await serviceHub.core().invoke(API_SERVER_LOG_CLEAR_COMMAND)
+    clearRevision++
+    snapshotsInFlight = 0
     resetFeedBuffers()
     useApiServerLog.getState().clear()
-    try {
-      await serviceHub.core().invoke(API_SERVER_LOG_CLEAR_COMMAND)
-    } catch (error) {
-      console.warn('Failed to clear the API request log:', error)
-    }
-  }, [serviceHub])
+    await hydrate()
+  }, [hydrate, serviceHub])
 
   useEffect(() => {
     let cancelled = false

@@ -1,10 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { type ThreadMessage } from '@janhq/core'
-import {
-  IconArrowDown,
-  IconArrowUp,
-  IconArrowsMinimize,
-} from '@tabler/icons-react'
+import { IconArrowDown, IconArrowUp, IconArrowsMinimize } from '@/components/icons/tabler'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -197,9 +193,11 @@ function CompactHistoryRow({ messages }: { messages: ThreadMessage[] }) {
 
 function CompactContextRow({
   disabled,
+  hint,
   onCompact,
 }: {
   disabled: boolean
+  hint?: string
   onCompact: () => void
 }) {
   const { t } = useTranslation()
@@ -209,7 +207,7 @@ function CompactContextRow({
       data-testid="context-compact-row"
     >
       <p className="min-w-0 text-sm leading-snug text-muted-foreground">
-        {t('chat:contextCompaction.compactHint')}
+        {hint ?? t('chat:contextCompaction.compactHint')}
       </p>
       <Button
         type="button"
@@ -280,7 +278,12 @@ export function ContextSizeControl({
     fitEnabled,
     setFit,
   } = useModelContextLength()
-  const engine = engineContext(provider, selectedModel, strataMax, recommendedContext)
+  const engine = engineContext(
+    provider,
+    selectedModel,
+    strataMax,
+    recommendedContext
+  )
   // The window the core measured the session at comes first: it is the one
   // the engine serves, also where the setting says Auto.
   const capacity =
@@ -449,79 +452,77 @@ function ContextUsagePopover({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button
+        <button
           type="button"
-          variant="outline"
-          size="sm"
-          className="h-7 gap-2 px-2 font-mono text-xs"
+          className="composer-setting-control"
+          title={`Context usage: ${percentageLabel}`}
           aria-label={`Context usage: ${percentageLabel}`}
         >
-          <span className={cn(isOverLimit && 'text-destructive')}>
-            {percentageLabel}
-          </span>
-          {showGauge && (
-            <span className="relative size-4 shrink-0">
-              <svg className="size-4 -rotate-90" viewBox="0 0 16 16">
-                <circle
-                  cx="8"
-                  cy="8"
-                  r="6"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  fill="none"
-                  className="text-muted-foreground"
-                />
-                <circle
-                  cx="8"
-                  cy="8"
-                  r="6"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  fill="none"
-                  strokeDasharray={`${2 * Math.PI * 6}`}
-                  strokeDashoffset={`${2 * Math.PI * 6 * (1 - Math.min(percentage, 100) / 100)}`}
-                  className={cn(
-                    'transition-all duration-500 ease-out',
-                    isOverLimit ? 'stroke-destructive' : 'stroke-primary'
-                  )}
-                  style={{ transformOrigin: 'center' }}
-                />
-              </svg>
-            </span>
-          )}
-        </Button>
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <circle
+              cx="8"
+              cy="8"
+              r="6"
+              fill="none"
+              stroke="currentColor"
+              strokeOpacity=".22"
+              strokeWidth="2"
+            />
+            {showGauge && percentage > 0 && (
+              <circle
+                cx="8"
+                cy="8"
+                r="6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                pathLength="100"
+                strokeDasharray="100"
+                strokeDashoffset={100 - Math.min(percentage, 100)}
+                transform="rotate(-90 8 8)"
+                className={cn(isOverLimit && 'text-destructive')}
+              />
+            )}
+          </svg>
+        </button>
       </PopoverTrigger>
       <PopoverContent
-        align="end"
+        callout
+        side="top"
+        align="center"
         collisionPadding={16}
-        className="w-96 max-w-[calc(100vw-2rem)] space-y-4 p-4"
+        aria-label="Context usage"
+        className="composer-menu w-96 max-w-[calc(100vw-2rem)] p-0"
         data-testid="context-size-popover"
       >
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <span
-              className={cn(
-                'text-xl font-semibold tabular-nums',
-                isOverLimit ? 'text-destructive' : 'text-primary'
-              )}
-            >
-              {percentageLabel}
-            </span>
-            <span className="font-mono text-sm text-muted-foreground">
-              {totalTokens === null ? '—' : formatTokenCount(totalTokens)} /{' '}
-              {capacityLabel}
-            </span>
+        <div className="max-h-(--radix-popover-content-available-height) space-y-4 overflow-y-auto p-3">
+          <div className="rounded-xl bg-muted/40 p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <span
+                className={cn(
+                  'text-xl font-semibold tabular-nums',
+                  isOverLimit ? 'text-destructive' : 'text-primary'
+                )}
+              >
+                {percentageLabel}
+              </span>
+              <span className="font-mono text-sm text-muted-foreground">
+                {totalTokens === null ? '—' : formatTokenCount(totalTokens)} /{' '}
+                {capacityLabel}
+              </span>
+            </div>
+            {showGauge && (
+              <Progress
+                aria-label="Context usage"
+                value={Math.min(percentage, 100)}
+                className="h-1.5 bg-muted"
+                indicatorClassName={progressTone}
+              />
+            )}
           </div>
-          {showGauge && (
-            <Progress
-              aria-label="Context usage"
-              value={Math.min(percentage, 100)}
-              className="h-1.5 bg-muted"
-              indicatorClassName={progressTone}
-            />
-          )}
+          {children}
         </div>
-        {children}
       </PopoverContent>
     </Popover>
   )
@@ -531,16 +532,26 @@ export function AgentContextSizeControl({
   tokens,
   capacity,
   busy,
+  compacting = false,
   onCompact,
 }: {
   tokens: number | null
   capacity: number
   busy: boolean
+  compacting?: boolean
   onCompact: () => void
 }) {
   const { t } = useTranslation()
   const percentage = (100 * (tokens ?? 0)) / capacity
-  // The pinned pi profile retains the latest 20,000 tokens when compacting (pi 1.6).
+  const hint = compacting
+    ? t('chat:pi.compaction_start')
+    : busy
+      ? t('chat:pi.cloneWait')
+      : tokens === null
+        ? t('chat:pi.usagePending')
+        : tokens === 0
+          ? t('chat:contextCompaction.nothing')
+          : undefined
   return (
     <ContextUsagePopover
       percentage={percentage}
@@ -549,13 +560,9 @@ export function AgentContextSizeControl({
       capacityLabel={formatTokenCount(capacity)}
       showGauge={tokens !== null}
     >
-      {tokens === null && (
-        <p className="text-sm text-muted-foreground">
-          {t('chat:pi.usagePending')}
-        </p>
-      )}
       <CompactContextRow
-        disabled={busy || tokens === null || tokens <= 20_000}
+        disabled={busy || compacting || tokens === null || tokens <= 0}
+        hint={hint}
         onCompact={onCompact}
       />
     </ContextUsagePopover>

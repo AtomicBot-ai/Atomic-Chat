@@ -1,4 +1,4 @@
-import { Globe } from 'lucide-react'
+import { Globe } from '@/components/icons/lucide'
 import { useMemo, useState } from 'react'
 
 type WebsiteIconProps = {

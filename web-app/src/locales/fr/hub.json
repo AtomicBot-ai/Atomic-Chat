@@ -1,4 +1,28 @@
 {
+  "supportsTools": "Prend en charge les outils",
+  "showTechnical": "Afficher les détails techniques",
+  "hideTechnical": "Masquer les détails techniques",
+  "options": "Options",
+  "optionsFor": "Options de {{name}}",
+  "codePurpose": "Écriture et revue de code",
+  "visionPurpose": "Traitement des images",
+  "toolsPurpose": "Fichiers et outils",
+  "agent": {
+    "title": "Choisir un modèle pour l’agent",
+    "unsupported": "{{name}} ne prend pas en charge les outils.",
+    "draft": "Votre brouillon, vos fichiers et votre dossier sont conservés.",
+    "ready": "Modèles disponibles",
+    "use": "Utiliser avec l’agent",
+    "remote": "À distance",
+    "local": "Sur cet appareil",
+    "download": "Télécharger un modèle local",
+    "browse": "Modèles prenant en charge les outils",
+    "cloud": "Connecter un modèle cloud",
+    "privacy": "Le fournisseur reçoit votre requête, les pièces jointes et les extraits de fichiers utilisés par les outils.",
+    "connect": "Connecter",
+    "chat": "Continuer dans le chat",
+    "unavailable": "Ce modèle est indisponible pour l’agent. Vérifiez la connexion ou choisissez un autre modèle."
+  },
   "modelscopeFallback": "Poursuite du téléchargement depuis ModelScope",
   "modelscopeUnavailable": "Hugging Face est indisponible et ModelScope n’a pas pu fournir un fichier identique. Réessayez plus tard.",
   "splash": {

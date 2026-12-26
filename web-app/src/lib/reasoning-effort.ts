@@ -301,12 +301,25 @@ const usesNativeEffort = (
   Array.isArray(controls.effortValues) &&
   controls.effortValues.length > 0
 
+// A template can open <think> unconditionally (e.g. LFM2.5). For models
+// already using llama.cpp's budget sampler, zero closes that block immediately.
+const canStopWithSampler = (
+  provider: string | undefined,
+  controls?: ReasoningControls
+) =>
+  (provider === 'llamacpp' || provider === 'llamacpp-upstream') &&
+  controls?.supportsThinking === true &&
+  controls.canDisable === false &&
+  !controls.effortKwarg &&
+  !controls.offValue
+
 /** Some native APIs expose effort levels but no way to disable reasoning. */
 export const canDisableReasoning = (
   provider: string | undefined,
   modelControls?: ReasoningControls
 ): boolean => {
   const controls = withCloudModelControls(provider, modelControls)
+  if (canStopWithSampler(provider, controls)) return true
   if (controls?.canDisable !== undefined) return controls.canDisable
   if (controls?.offValue) return true
   // These APIs expose a real zero/disabled state. Other cloud APIs only
@@ -544,6 +557,10 @@ export function disabledReasoningRequestFields(
   modelId: string,
   reasoningControls?: ReasoningControls
 ): Record<string, unknown> {
+  if (canStopWithSampler(provider, reasoningControls)) {
+    // Suppress the server's usual budget-exhausted message for intentional Off.
+    return { reasoning_budget_tokens: 0, reasoning_budget_message: '' }
+  }
   const reasoningOverride: Record<string, unknown> = {}
   switch (provider) {
     case 'llamacpp':

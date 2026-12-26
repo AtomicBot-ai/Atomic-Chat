@@ -1,8 +1,6 @@
-import { useState, useRef } from 'react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import {
   Dialog,
-  DialogTrigger,
   DialogContent,
   DialogTitle,
   DialogDescription,
@@ -11,81 +9,53 @@ import {
   DialogHeader,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { IconTrash } from '@tabler/icons-react'
 
 interface DeleteMessageDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
   onDelete: () => void
+  onClose: () => void
 }
 
-export function DeleteMessageDialog({ onDelete }: DeleteMessageDialogProps) {
+export function DeleteMessageDialog({
+  open,
+  onOpenChange,
+  onDelete,
+  onClose,
+}: DeleteMessageDialogProps) {
   const { t } = useTranslation()
-  const [isOpen, setIsOpen] = useState(false)
-  const deleteButtonRef = useRef<HTMLButtonElement>(null)
-
-  const handleDelete = () => {
-    onDelete()
-    setIsOpen(false)
-  }
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      handleDelete()
-    }
-  }
-
-  const trigger = (
-    <Button
-      variant="ghost"
-      size="icon-xs"
-      role="button"
-      tabIndex={0}
-      title={t('common:deleteMessage')}
-      aria-label={t('common:deleteMessage')}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          setIsOpen(true)
-        }
-      }}
-    >
-      <IconTrash size={16} />
-    </Button>
-  )
-
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        onOpenAutoFocus={(e) => {
-          e.preventDefault()
-          deleteButtonRef.current?.focus()
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          onClose()
         }}
       >
         <DialogHeader>
           <DialogTitle>{t('common:deleteMessage')}</DialogTitle>
           <DialogDescription>
-            Are you sure you want to delete this message? This action cannot be
-            undone.
+            {t('chat:confirmMessageDeletion')}
           </DialogDescription>
-          <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-            <DialogClose asChild>
-              <Button variant="ghost" size="sm" className="w-full sm:w-auto">
-                {t('common:cancel')}
-              </Button>
-            </DialogClose>
-            <Button
-              ref={deleteButtonRef}
-              variant="destructive"
-              onClick={handleDelete}
-              onKeyDown={handleKeyDown}
-              size="sm"
-              className="w-full sm:w-auto"
-              aria-label={t('common:deleteMessage')}
-            >
-              {t('common:delete')}
-            </Button>
-          </DialogFooter>
         </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="ghost" size="sm">
+              {t('common:cancel')}
+            </Button>
+          </DialogClose>
+          <Button
+            variant="destructive"
+            size="sm"
+            aria-label={t('common:deleteMessage')}
+            onClick={() => {
+              onOpenChange(false)
+              onDelete()
+            }}
+          >
+            {t('common:delete')}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

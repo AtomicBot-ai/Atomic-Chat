@@ -1,4 +1,4 @@
-import { IconLoader2 } from '@tabler/icons-react'
+import { IconLoader2 } from '@/components/icons/tabler'
 import type { ReactNode } from 'react'
 
 import {
@@ -78,7 +78,7 @@ export function AccessCardHeader({
           <StatusDot tone={tone} />
           {stateLabel}
         </output>
-        <ServerButton disabled={disabled} onClick={onAction}>
+        <ServerButton className="h-(--control-height-compact)! min-h-(--control-height-compact)!" disabled={disabled} onClick={onAction}>
           {busy !== null && <IconLoader2 size={14} className="animate-spin" />}
           {actionLabel}
         </ServerButton>

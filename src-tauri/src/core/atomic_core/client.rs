@@ -403,13 +403,9 @@ fn control_call_timeout(method: &reqwest::Method, path: &str) -> Option<Duration
         || (method == reqwest::Method::GET
             && (path.starts_with("/drafters/search?") || path.starts_with("/loras/search?")))
         || method == reqwest::Method::POST
-            && (((path.starts_with("/drafters/") || path.starts_with("/loras/"))
-                && path.ends_with("/install"))
+            && (is_install_path(path)
                 || (path.starts_with("/models/")
                     && (path.ends_with("/load") || path.ends_with("/embed")))
-                || ((path.starts_with("/backends/") || path.starts_with("/engine-builds/"))
-                    && path.ends_with("/install"))
-                || (path.starts_with("/engines/") && path.ends_with("/update"))
                 || (path.starts_with("/models/splash/maintenance/")
                     && (path.ends_with("/stage") || path.ends_with("/confirm")
                         || path.ends_with("/decide") || path.ends_with("/finish")))
@@ -422,6 +418,14 @@ fn control_call_timeout(method: &reqwest::Method, path: &str) -> Option<Duration
     } else {
         Some(CALL_TIMEOUT)
     }
+}
+
+pub(super) fn is_install_path(path: &str) -> bool {
+    (path.starts_with("/engines/") && path.ends_with("/update"))
+        || (path.ends_with("/install")
+            && ["/drafters/", "/loras/", "/backends/", "/engine-builds/"]
+                .iter()
+                .any(|prefix| path.starts_with(prefix)))
 }
 
 /// Turn a non-2xx body into a `CoreError`, keeping the core's own code when it

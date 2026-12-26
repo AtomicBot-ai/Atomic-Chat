@@ -1,7 +1,6 @@
 import { memo, useEffect, useState } from 'react'
-import { IconAlertTriangle } from '@tabler/icons-react'
-
 import { Button } from '@/components/ui/button'
+import { MediaNotice } from '@/containers/images/MediaNotice'
 import { ImageGenerationPlaceholder } from '@/containers/images/ImageGenerationPlaceholder'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { durationUnits, remainingSeconds } from '@/lib/video/estimate'
@@ -77,34 +76,24 @@ export function VideoSlowdownWarning({
 }: VideoSlowdownWarningProps) {
   const { t } = useTranslation()
   return (
-    <div
-      role="alert"
-      className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3"
+    <MediaNotice
+      tone="warning"
       data-testid="video-slowdown"
-    >
-      <IconAlertTriangle
-        size={16}
-        className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"
-      />
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="text-sm font-medium">
-          {t('videos:progress.slowdown.title')}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {t('videos:progress.slowdown.body')}
-        </p>
-      </div>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className="shrink-0"
-        disabled={stopping}
-        onClick={onStop}
-      >
-        {t('videos:progress.slowdown.stop')}
-      </Button>
-    </div>
+      title={t('videos:progress.slowdown.title')}
+      description={t('videos:progress.slowdown.body')}
+      inlineActions
+      actions={
+        <Button
+          type="button"
+          size="xs"
+          variant="secondary"
+          disabled={stopping}
+          onClick={onStop}
+        >
+          {t('videos:progress.slowdown.stop')}
+        </Button>
+      }
+    />
   )
 }
 

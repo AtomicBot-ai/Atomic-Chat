@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconExternalLink } from '@tabler/icons-react'
+import { IconAlertTriangle, IconExternalLink } from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import type { GPU } from '@/hooks/useHardware'

@@ -45,7 +45,7 @@ import {
   IconLoader2,
   IconPlayerPlay,
   IconX,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -536,6 +536,10 @@ export const ModelDownloadAction = ({
         <span className="relative z-1 tabular-nums">{percent}%</span>
       </Button>
     )
+  }
+
+  if (isDownloading && downloads[rowModelId]?.stage?.kind === 'installing') {
+    return <span role="status" className="text-xs">{t('downloads:queue.installing')}</span>
   }
 
   if (isDownloading) {

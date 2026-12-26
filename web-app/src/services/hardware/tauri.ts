@@ -8,9 +8,14 @@
  */
 
 import { invoke } from '@tauri-apps/api/core'
-import type { HardwareData, SystemUsage, DeviceList } from './types'
+import type {
+  HardwareData,
+  SystemUsage,
+  DeviceList,
+  ModelProcessMemory,
+} from './types'
 import { DefaultHardwareService } from './default'
-import { LOCAL_LLAMACPP_EXTENSION_NAME } from '@/lib/utils'
+import { LOCAL_LLAMACPP_EXTENSION_NAME, withTimeout } from '@/lib/utils'
 import { PlatformFeatures } from '@/lib/platform/const'
 import { PlatformFeature } from '@/lib/platform/types'
 
@@ -20,6 +25,19 @@ interface CoreHardwareInfo {
   source: 'probe' | 'override'
   probed_at: number
   warnings: string[]
+}
+
+// The tray, Settings and sidebar can request the same blocking CPU sample.
+let pendingUsage: Promise<SystemUsage> | undefined
+
+export function readSystemUsage(): Promise<SystemUsage> {
+  return (pendingUsage ??= withTimeout(
+    invoke<SystemUsage>('plugin:hardware|get_system_usage'),
+    4000,
+    'System usage timed out'
+  ).finally(() => {
+    pendingUsage = undefined
+  }))
 }
 
 export class TauriHardwareService extends DefaultHardwareService {
@@ -33,8 +51,12 @@ export class TauriHardwareService extends DefaultHardwareService {
     return { ...info, source, probed_at }
   }
 
-  async getSystemUsage(): Promise<SystemUsage | null> {
-    return invoke('plugin:hardware|get_system_usage') as Promise<SystemUsage>
+  getSystemUsage(): Promise<SystemUsage> {
+    return readSystemUsage()
+  }
+
+  getModelProcessMemory(): Promise<ModelProcessMemory[]> {
+    return invoke('model_process_memory')
   }
 
   async getLlamacppDevices(): Promise<DeviceList[]> {

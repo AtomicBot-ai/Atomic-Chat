@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HubEngineId } from '@/lib/hub-model-engines'
@@ -125,7 +125,7 @@ class Observers {
   }
 }
 
-function renderTable(props: Partial<LocalModelTableProps> = {}) {
+function renderTable(props: Partial<LocalModelTableProps> = {}, technical = true) {
   const items: LocalModelTableItem[] = props.items ?? [
     {
       model: gguf('Qwen/Qwen3.5-4B-GGUF', '2.50 GB'),
@@ -154,6 +154,7 @@ function renderTable(props: Partial<LocalModelTableProps> = {}) {
       items={items}
     />
   )
+  if (technical) fireEvent.click(screen.getByText('hub:showTechnical'))
   return { ...view, onSelect, items }
 }
 
@@ -181,6 +182,16 @@ describe('LocalModelTable', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it('opens the exact model from Options and reveals technical columns on request', () => {
+    const model = gguf('AtomicChat/Example', '2 GB', { tools: true })
+    const { onSelect } = renderTable({ items: [{ model }] }, false)
+    expect(screen.getByText('hub:supportsTools')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: /hub:optionsFor/ }))
+    expect(onSelect).toHaveBeenCalledWith(model.model_name)
+    fireEvent.click(screen.getByText('hub:showTechnical'))
+    expect(screen.getByText('hub:hideTechnical')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('heads each section with a row of its own and counts the models', () => {
@@ -446,7 +457,7 @@ describe('LocalModelTable', () => {
     act(() =>
       observer.show(['bartowski/Llama-4-8B-GGUF', 'Qwen/Qwen3.5-4B-GGUF'])
     )
-    // Fewer rows than the prefetch margin: the first row is the end's mark.
+    // Fewer rows than the prefetch margin: any visible row is near the end.
     expect(onEndVisibleChange).toHaveBeenLastCalledWith(true)
     act(() => vi.advanceTimersToNextFrame())
     expect(onVisibleRowsChange).toHaveBeenLastCalledWith([
@@ -456,10 +467,14 @@ describe('LocalModelTable', () => {
 
     act(() => observer.show(['Qwen/Qwen3.5-4B-GGUF'], false))
     act(() => vi.advanceTimersToNextFrame())
-    expect(onEndVisibleChange).toHaveBeenLastCalledWith(false)
+    // Another row in the final page remains visible, so paging stays enabled.
+    expect(onEndVisibleChange).toHaveBeenLastCalledWith(true)
     expect(onVisibleRowsChange).toHaveBeenLastCalledWith([
       'bartowski/Llama-4-8B-GGUF',
     ])
+    act(() => observer.show(['bartowski/Llama-4-8B-GGUF'], false))
+    act(() => vi.advanceTimersToNextFrame())
+    expect(onEndVisibleChange).toHaveBeenLastCalledWith(false)
     vi.useRealTimers()
   })
 

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { page } from '@vitest/browser/context'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -105,12 +105,12 @@ for (const width of [1024, 1280]) {
           await settle(container)
           const tiles = screen.getAllByTestId('assistant-avatar-tile')
           expect(tiles).toHaveLength(ASSISTANTS.length)
-          // The missing image's 404 arrives asynchronously.
-          await vi.waitFor(() =>
-            expect(
-              tiles[3].querySelector('[data-slot="avatar-fallback"]')
-            ).not.toBeNull()
-          )
+          // Verify the fallback on a failed image even if the server is slow.
+          const brokenImage = within(tiles[3]).queryByRole('img')
+          if (brokenImage) fireEvent.error(brokenImage)
+          expect(
+            tiles[3].querySelector('[data-slot="avatar-fallback"]')
+          ).not.toBeNull()
           expectNoHorizontalOverflow(screen.getByTestId('column'))
 
           tiles.forEach((tile, index) => {

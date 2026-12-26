@@ -26,9 +26,13 @@ pub struct StartRequest {
     #[serde(default)]
     pub plan_mode: bool,
     #[serde(default)]
+    pub manual_compaction: bool,
+    #[serde(default)]
     pub scheduled: bool,
     #[serde(default)]
     pub disable_skills: bool,
+    #[serde(default)]
+    pub muted_skills: Vec<String>,
     #[serde(default)]
     pub reasoning: bool,
     #[serde(default)]
@@ -207,6 +211,11 @@ pub fn prepare(dir: &Path, request: &StartRequest, shell: &str) -> Result<Option
     );
     let mut settings = json!({"defaultProvider":PROVIDER_ID,"defaultModel":request.model,
         "defaultTools":tools,"defaultProjectTrust":"never"});
+    if request.manual_compaction {
+        // Pi cuts at message boundaries. Keep the latest reply intact even
+        // for short tasks. The next normal start restores automatic defaults.
+        settings["compaction"] = json!({"keepRecentTokens": 1});
+    }
     if cfg!(unix) && !request.secure_project {
         write_file(
             &dir.join("shell-guard.sh"),
@@ -336,6 +345,22 @@ mod tests {
         assert_eq!(prepare(&dir, &request, "bash").unwrap(), None);
         request.session_file = Some(scratch.path().join("unflushed.jsonl"));
         assert!(prepare(&dir, &request, "bash").is_err());
+    }
+
+    #[test]
+    fn manual_compaction_does_not_change_automatic_retention() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut manual = request();
+        manual.manual_compaction = true;
+        assert!(manual != request());
+        let settings = || -> Value {
+            serde_json::from_slice(&std::fs::read(dir.path().join("settings.json")).unwrap())
+                .unwrap()
+        };
+        prepare(dir.path(), &manual, "bash").unwrap();
+        assert_eq!(settings()["compaction"], json!({"keepRecentTokens": 1}));
+        prepare(dir.path(), &request(), "bash").unwrap();
+        assert!(settings().get("compaction").is_none());
     }
 
     #[test]

@@ -25,8 +25,6 @@
   --server-accent-soft: #28786c14;
   --server-step: #28786c;
   --server-progress: #28786c;
-  /* Every Server page takes the whole page, its title at the same offset
-   * from the sidebar as Overview's and Activity's. */
   width: 100%;
   color: var(--foreground);
   font-family: var(--font-sans);
@@ -34,6 +32,12 @@
   letter-spacing: -0.1px;
   container-type: inline-size;
 }
+
+.server-page-scroll-compact > div {
+  max-width: 640px;
+  margin-inline: auto;
+}
+
 .dark .server-page {
   --server-surface: #222a25;
   --server-surface-line: #46584c;
@@ -95,7 +99,7 @@
     height: var(--control-height);
     min-width: 0;
     padding: 0 11px;
-    border: 1px solid var(--border);
+    border: 0;
     border-radius: 7px;
     background-color: var(--secondary);
     color: var(--foreground);
@@ -115,6 +119,11 @@
   }
   /* The dropdown's chevron sits inset, with room before the label. */
   .server-page .sp-select {
+    height: 35px;
+    min-height: 35px;
+    padding-inline: 11.5px;
+    border-radius: 999px;
+    font-size: 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -148,14 +157,15 @@
     align-items: center;
     justify-content: center;
     gap: 7px;
-    height: var(--control-height);
-    min-height: var(--control-height);
-    padding: 0 16px;
-    border: 1px solid var(--border);
-    border-radius: 20px;
+    height: 35px;
+    min-height: 35px;
+    padding: 0 11.5px;
+    border: 0;
+    border-radius: 999px;
     background: var(--secondary);
     color: var(--foreground);
-    font-size: calc(var(--font-size-base) * 0.75);
+    font-size: 14px;
+    line-height: 1;
     white-space: nowrap;
     cursor: pointer;
     transition: background 0.15s;
@@ -164,7 +174,6 @@
     background: color-mix(in oklab, var(--secondary) 88%, var(--foreground));
   }
   .sp-button.sp-primary {
-    border-color: var(--primary);
     background: var(--primary);
     color: var(--primary-foreground);
   }
@@ -209,7 +218,7 @@
     min-width: 0;
     margin-bottom: 16px;
     padding: 20px;
-    border: 1px solid var(--border);
+    border: 0;
     border-radius: 12px;
     background: var(--card);
   }
@@ -239,7 +248,7 @@
     gap: 12px;
     margin: 16px 0;
     padding: 12px;
-    border: 1px solid var(--server-code-line);
+    border: 0;
     border-radius: 8px;
     background: var(--server-code);
   }
@@ -276,12 +285,13 @@
     grid-column: 1 / -1;
   }
   .sp-note {
+    overflow-wrap: anywhere;
     display: flex;
     align-items: center;
     gap: 10px;
     margin: 16px 0 0;
     padding: 13px;
-    border: 1px solid var(--server-note-line);
+    border: 0;
     border-radius: 8px;
     background: var(--server-note);
     color: var(--server-note-text);
@@ -292,7 +302,6 @@
     flex-shrink: 0;
   }
   .sp-note.sp-negative {
-    border-color: color-mix(in oklab, var(--server-error) 35%, transparent);
     background: color-mix(in oklab, var(--server-error) 8%, var(--card));
     color: var(--server-error);
   }
@@ -311,16 +320,20 @@
     align-items: center;
     gap: 14px;
     padding: 14px 16px;
-    border: 1px solid var(--border);
+    border: 0;
     border-radius: 12px;
     background: var(--secondary);
     color: var(--foreground);
     text-align: left;
     cursor: pointer;
-    transition: border-color 0.15s;
+    transition: background-color 0.15s;
   }
   .sp-detail-picker:hover:not(:disabled) {
-    border-color: var(--muted-foreground);
+    background-color: color-mix(
+      in srgb,
+      var(--foreground) 7%,
+      var(--background)
+    );
   }
   .sp-detail-picker > svg {
     flex-shrink: 0;
@@ -328,7 +341,8 @@
     transition: transform 150ms ease;
   }
   .sp-detail-picker[data-state='open'] > svg,
-  .sp-picker-with-configure:has(> .sp-picker-hit-area[data-state='open']) > svg {
+  .sp-picker-with-configure:has(> .sp-picker-hit-area[data-state='open'])
+    > svg {
     transform: rotate(180deg);
   }
   /* The field with a gear (`ServerDetailPicker`'s `configure`): the trigger
@@ -417,6 +431,9 @@
     font-size: calc(var(--font-size-base) * 0.6875);
     line-height: 1.4;
   }
+  .sp-picker-option[aria-checked='true'] .sp-picker-copy > * {
+    color: inherit;
+  }
   .sp-empty {
     padding: 35px 20px;
     text-align: center;
@@ -430,31 +447,73 @@
   .sp-empty > .sp-button {
     margin-top: 20px;
   }
-  .sp-ready-strip {
+  .sp-overview-status {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 24px;
+    padding: 16px;
+    border-radius: 14px;
+    background: color-mix(in oklab, var(--foreground) 4%, var(--card));
+  }
+  .sp-overview-status-heading,
+  .sp-overview-endpoint {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 15px;
-    margin-bottom: 26px;
-    padding: 20px;
-    border: 1px solid var(--server-surface-line);
-    border-radius: 10px;
-    background: var(--server-surface);
+    gap: 10px 12px;
   }
-  .sp-ready-strip > div {
-    min-width: 0;
-    flex: 1 1 260px;
-  }
-  .sp-ready-strip strong {
-    font-family: var(--font-studio), var(--font-sans);
-    font-size: calc(var(--font-size-base) * 1.125);
-    font-weight: 500;
-  }
-  .server-page .sp-ready-strip p {
-    margin-top: 7px;
+  .sp-overview-status-heading .sp-status {
     font-size: calc(var(--font-size-base) * 0.75);
   }
+  .sp-overview-endpoint {
+    justify-content: space-between;
+    margin-block-start: 12px;
+  }
+  .sp-overview-endpoint code {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono);
+    font-size: calc(var(--font-size-base) * 0.8125);
+  }
+  .sp-overview-status .sp-button,
+  .sp-button.sp-overview-action {
+    border: 0;
+    box-shadow: none;
+  }
+  .sp-overview-status .sp-note {
+    margin: 12px 0 0;
+    border: 0;
+  }
+  .sp-overview-hint {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    opacity: 0;
+  }
+  .sp-overview-hint[data-open='true'] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    opacity: 1;
+  }
+  .sp-overview-hint-clip {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .sp-overview-hint p {
+    padding-block-start: 12px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-reduce-motion]) .sp-overview-hint {
+      transition:
+        grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 160ms ease,
+        visibility 0s linear 240ms;
+    }
+    html:not([data-reduce-motion]) .sp-overview-hint[data-open='true'] {
+      transition-delay: 0s;
+    }
+  }
+
   .sp-activity {
     font-size: calc(var(--font-size-base) * 0.75);
   }
@@ -468,7 +527,7 @@
     align-items: center;
     gap: 9px;
     padding: 11px 0;
-    border-top: 1px solid var(--border);
+    border: 0;
   }
   .sp-activity li > span:not(.sp-log-dot) {
     min-width: 0;
@@ -506,21 +565,22 @@
     margin: 0 0 17px;
   }
   .sp-section-heading h2 {
-    margin-bottom: 5px;
     font-size: calc(var(--font-size-base) * 1.1875);
-  }
-  .server-page .sp-section-heading p {
-    font-size: calc(var(--font-size-base) * 0.75);
   }
   .sp-search {
     display: flex;
     align-items: center;
     gap: 7px;
-    width: 185px;
+    width: min(185px, 100%);
     padding: 0 12px;
-    border: 1px solid var(--border);
-    border-radius: 20px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--management-field);
     color: var(--muted-foreground);
+  }
+  .sp-search:focus-within {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   .server-page .sp-search input {
     height: 34px;
@@ -532,22 +592,17 @@
   /* One card rhythm; a set-up agent shows its state on its action. */
   .sp-tools-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
     gap: 16px;
   }
   .sp-tool {
     display: flex;
     min-width: 0;
     flex-direction: column;
-    gap: 12px;
-    padding: 20px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--card);
-  }
-  .sp-tool.is-connected {
-    border-color: color-mix(in srgb, #64bda5 40%, var(--border));
-    background: color-mix(in srgb, #64bda5 12%, var(--card));
+    gap: 10px;
+    padding: 16px;
+    border-radius: 14px;
+    background: var(--management-panel, var(--card));
   }
   .sp-tool-heading {
     display: flex;
@@ -569,10 +624,11 @@
     line-height: 1.5;
   }
   .sp-tool .sp-button {
-    width: 100%;
-    justify-content: space-between;
-    padding-inline: 14px;
-    font-size: calc(var(--font-size-base) * 0.75);
+    align-self: flex-start;
+    max-width: 100%;
+    white-space: normal;
+    height: auto;
+    line-height: 1.25;
   }
   .sp-tool .sp-button .sp-status {
     font-size: inherit;
@@ -598,7 +654,7 @@
     width: 100%;
     margin: 4px 0 20px;
     padding: 18px 0;
-    border-bottom: 1px solid var(--border);
+    border: 0;
     text-align: left;
     cursor: pointer;
   }
@@ -628,68 +684,56 @@
     align-items: center;
     gap: 12px;
     padding: 15px 0;
-    border-top: 1px solid var(--border);
+    border: 0;
   }
   .sp-connection > strong {
     min-width: 0;
-    flex: 1;
+    overflow-wrap: anywhere;
+    flex: 1 1 7em;
   }
   .sp-connection-actions {
     display: flex;
-    flex-shrink: 0;
+    flex-wrap: wrap;
+    max-width: 100%;
     gap: 8px;
   }
 
-  /* Overview: the setup guide. */
+  /* The setup guide shared by Overview and Connections. */
   .sp-guide {
-    margin-bottom: 27px;
-    padding: 20px 23px;
-    border: 1px solid var(--server-guide-line);
+    position: relative;
+    margin-bottom: 16px;
+    padding: 16px;
+    border: 0;
     border-radius: 13px;
     background: var(--server-guide);
   }
-  .sp-guide-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 17px;
+  .sp-panel > .sp-guide {
+    margin: 16px 0 0;
+    border: 0;
   }
-  .sp-guide-top > span {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--muted-foreground);
-    font-size: calc(var(--font-size-base) * 0.6875);
-  }
-  .sp-guide-top .sp-button {
+  .sp-guide .sp-guide-close {
+    position: absolute;
+    top: 10px;
+    right: 12px;
     width: 28px;
     height: 28px;
-    min-height: 28px;
     padding: 0;
-    border: 0;
-    background: transparent;
     color: var(--muted-foreground);
   }
   .sp-guide h2 {
-    margin-bottom: 8px;
-    font-size: calc(var(--font-size-base) * 1.5625);
-    line-height: 1.3;
+    margin: 0 36px 8px 0;
+    font-size: var(--text-base);
+    line-height: 1.4;
   }
   .server-page .sp-guide > p {
     max-width: 680px;
     font-size: calc(var(--font-size-base) * 0.75);
   }
-  .sp-step {
-    margin-bottom: 10px;
-    color: var(--server-step);
-    font-size: calc(var(--font-size-base) * 0.625);
-    letter-spacing: 1.5px;
-  }
   .sp-choice-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
-    margin: 20px 0 14px;
+    margin: 12px 0;
   }
   .sp-choice,
   .sp-agent-choice {
@@ -697,39 +741,42 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    border: 1px solid var(--border);
+    border: 0;
     background: transparent;
     text-align: left;
     cursor: pointer;
   }
   .sp-choice {
-    gap: 9px;
-    min-height: 133px;
-    padding: 18px;
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) 16px;
+    align-content: center;
+    gap: 2px 10px;
+    padding: 12px;
     border-radius: 9px;
   }
   .sp-choice:hover,
   .sp-agent-choice:hover {
-    border-color: #91bdab;
     background: var(--server-accent-soft);
   }
   .sp-choice > svg:first-child {
-    margin-bottom: 4px;
+    align-self: center;
+    width: 18px;
+    height: 18px;
     color: var(--server-step);
   }
   .sp-choice strong {
     font-size: calc(var(--font-size-base) * 0.875);
   }
   .sp-choice > span {
-    max-width: 90%;
+    grid-column: 2 / -1;
     color: var(--muted-foreground);
     font-size: calc(var(--font-size-base) * 0.75);
     line-height: 1.6;
   }
   .sp-choice-arrow {
-    position: absolute;
-    top: 20px;
-    right: 18px;
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
     color: var(--muted-foreground);
   }
   .sp-link {
@@ -787,6 +834,7 @@
   }
   .sp-guide-footer {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 12px;
     margin-top: 20px;
@@ -800,11 +848,12 @@
   .sp-review-summary {
     min-width: 0;
     padding: 16px;
-    border: 1px solid var(--border);
+    border: 0;
     border-radius: 8px;
     font-size: calc(var(--font-size-base) * 0.75);
   }
   .sp-review-summary ol {
+    overflow-wrap: anywhere;
     margin: 0;
     padding: 10px 0 12px 20px;
     color: var(--muted-foreground);
@@ -820,17 +869,7 @@
     margin-top: 7px;
   }
   .sp-progress {
-    height: 5px;
     margin: 24px 0 12px;
-    overflow: hidden;
-    border-radius: 6px;
-    background: var(--secondary);
-  }
-  .sp-progress i {
-    display: block;
-    height: 100%;
-    background: var(--server-progress);
-    transition: width 0.25s ease;
   }
   .sp-checklist {
     display: grid;
@@ -868,11 +907,9 @@
     overflow-wrap: anywhere;
   }
   .sp-guide-help {
-    margin-top: 20px;
-    padding-top: 13px;
-    border-top: 1px solid var(--border);
+    margin-top: 12px;
     color: var(--muted-foreground);
-    font-size: calc(var(--font-size-base) * 0.6875);
+    font-size: var(--text-xs);
   }
   .sp-guide-help summary {
     cursor: pointer;
@@ -972,7 +1009,7 @@
     justify-content: space-between;
     gap: 20px;
     padding: 16px 0;
-    border-top: 1px solid var(--border);
+    border: 0;
   }
   .sp-setting-row strong {
     font-size: calc(var(--font-size-base) * 0.75);
@@ -1021,7 +1058,7 @@
     gap: 8px;
     margin-top: 22px;
     padding: 12px;
-    border: 1px solid var(--server-surface-line);
+    border: 0;
     border-radius: 10px;
     background: var(--server-surface);
   }
@@ -1044,6 +1081,43 @@
   .sp-help-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.sp-activity-traffic {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--management-panel);
+  font-size: calc(var(--font-size-base) * 0.8125);
+}
+.sp-activity-traffic figcaption,
+.sp-activity-traffic-axis {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.sp-activity-traffic small,
+.sp-activity-traffic-axis {
+  color: var(--muted-foreground);
+}
+.sp-activity-traffic-bars {
+  display: grid;
+  align-items: end;
+  gap: 4px;
+  height: 70px;
+  background-image: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--foreground) 9%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 100% 25%;
+}
+.sp-activity-traffic-bars span {
+  border-radius: 3px 3px 0 0;
+  background: var(--management-blue);
 }
 @container (max-width: 480px) {
   .sp-fields,
@@ -1069,4 +1143,178 @@
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* Neutral surfaces on Overview, Connections and Activity. */
+.management-page {
+  --server-running-dot: var(--color-green-600);
+}
+.dark .management-page {
+  --server-running-dot: var(--color-green-400);
+}
+
+.management-page > .server-page-scroll {
+  padding-block-start: 8px;
+}
+.management-page .server-page {
+  --server-surface: var(--management-panel);
+  --server-surface-line: transparent;
+  --server-surface-text: var(--muted-foreground);
+  --server-code: var(--management-panel);
+  --server-code-line: transparent;
+  --server-code-text: var(--foreground);
+  --server-note: var(--management-panel);
+  --server-note-line: transparent;
+  --server-note-text: var(--foreground);
+  --server-dot: var(--management-blue);
+  --server-guide: var(--management-panel);
+  --server-guide-line: transparent;
+  --server-accent-soft: var(--management-hover);
+  --server-step: var(--foreground);
+  --server-progress: var(--management-blue);
+}
+.management-page .sp-section-title {
+  min-height: var(--control-height);
+  align-items: center;
+  margin: 0 0 16px;
+}
+.management-page .sp-section-title h1 {
+  font-size: calc(var(--font-size-base) * 1.125);
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+.management-page .sp-section-heading h2 {
+  letter-spacing: -0.02em;
+}
+.management-page :is(.sp-overview-status, .sp-panel, .sp-tool, .sp-guide) {
+  border: 0;
+  border-radius: 14px;
+  background: var(--management-panel);
+  box-shadow: none;
+}
+.management-page .sp-setting-row {
+  margin-top: 6px;
+  padding-block-end: 4px;
+}
+.management-page .sp-tool-heading h3 {
+  font-size: calc(var(--font-size-base) * 0.9375);
+}
+.management-page
+  :is(.sp-activity li, .sp-review-summary, .sp-copy-row, .sp-note) {
+  border: 0;
+}
+.management-page
+  :is(
+    .sp-search,
+    .sp-button,
+    .sp-select,
+    .sp-panel input:not([type='checkbox']),
+    .sp-panel select
+  ) {
+  border: 0;
+  box-shadow: none;
+}
+.management-page :is(.sp-search, .sp-button) {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+.management-page :is(.sp-search:focus-within, .sp-button:hover:not(:disabled)) {
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+}
+.management-page .sp-button.sp-primary {
+  background: var(--foreground);
+  color: var(--background);
+}
+.management-page .sp-button.sp-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--foreground) 86%, var(--background));
+}
+.management-page
+  :is(.sp-panel input:not([type='checkbox']), .sp-panel select, .sp-select) {
+  border-radius: 9px;
+  background-color: var(--background);
+}
+.management-page .sp-select {
+  justify-content: space-between;
+}
+.management-page .sp-select > svg {
+  color: var(--muted-foreground);
+}
+.management-page [data-status-tone='ready'] {
+  background: var(--management-blue);
+}
+.management-page .server-status-dot[data-status-tone='ready'] {
+  background: var(--server-running-dot);
+}
+.api-request-inspector-enter {
+  animation: api-request-inspector-fade 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes api-request-inspector-fade {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .api-request-inspector-enter {
+    animation: none;
+  }
+}
+.management-page :is(.sp-choice, .sp-agent-choice) {
+  border: 0;
+  background: var(--background);
+}
+.management-page :is(.sp-choice, .sp-agent-choice):hover {
+  background: var(--management-hover);
+}
+
+.management-page.server-screen-compact {
+  --background: #fff;
+  --management-canvas: var(--background);
+  background: var(--background);
+}
+.dark .management-page.server-screen-compact {
+  --background: #1c1c1e;
+}
+.settings-category-body .management-page.server-screen-compact {
+  --background: var(--settings-canvas);
+  --management-panel: var(--settings-group);
+}
+.management-page .sp-key-field > label {
+  font-size: calc(var(--font-size-base) * 0.75);
+  font-weight: 500;
+}
+
+/* Keep form actions aligned with their corresponding fields. */
+.server-screen-compact .sp-button {
+  height: var(--control-height);
+  min-height: var(--control-height);
+}
+.server-page:not(.server-screen-compact .server-page) :is(.sp-key-controls, .sp-save) .sp-button {
+  height: var(--control-height-compact);
+  min-height: var(--control-height-compact);
+}
+
+/* Size the tool search by its actual width, not the input's default columns. */
+.server-page .sp-agents .sp-section-heading .sp-actions {
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: 100%;
+}
+.server-page .sp-agents .sp-search {
+  flex: 1 1 185px;
+  min-width: min(185px, 100%);
+}
+.server-page .sp-agents .sp-search input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: var(--control-height);
+  font-size: var(--text-sm);
+  outline: none;
+  box-shadow: none;
+}
+.server-page .sp-agents .sp-search:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }

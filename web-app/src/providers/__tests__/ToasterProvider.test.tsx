@@ -44,20 +44,8 @@ describe('ToasterProvider', () => {
     onPlatform()
   })
 
-  it.each(['IS_MACOS', 'IS_WINDOWS', 'IS_LINUX'] as const)(
-    'starts toasts below the window title bar row on %s',
-    async (flag) => {
-      onPlatform(flag)
-      const list = await showToast()
-
-      // 42px title bar row + the 8px gap.
-      expect(list.style.getPropertyValue('--offset-top')).toBe('50px')
-      expect(list.style.getPropertyValue('--offset-right')).toBe('8px')
-    }
-  )
-
-  it.each([undefined, 'IS_IOS', 'IS_ANDROID'] as const)(
-    'keeps toasts at the top edge on %s (web and mobile)',
+  it.each([undefined, ...FLAGS])(
+    'keeps equal top and right insets on %s',
     async (flag) => {
       onPlatform(flag)
       const list = await showToast()

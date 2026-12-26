@@ -161,7 +161,9 @@ describe('leaving the first-run flow', () => {
     expect(mocks.navigate.mock.calls).toEqual([])
 
     fireEvent.click(skip)
-    fireEvent.click(screen.getByTestId('onboarding-use-bundled'))
+    expect(
+      screen.queryByTestId('onboarding-use-bundled')
+    ).not.toBeInTheDocument()
 
     // The composer's widget takes over from here, which is what makes
     // leaving empty-handed a defensible thing to offer at all.

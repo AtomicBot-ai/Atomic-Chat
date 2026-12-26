@@ -49,6 +49,11 @@ export type EngineBuildInstallOptions = {
   ) => Promise<EngineBuildInstallResult>
 }
 
+// A competing request never owned the transfer. Closing its row would also
+// mark the real download with the same task id as failed.
+export const isEngineBusy = (error: unknown): boolean =>
+  (error as { code?: unknown } | null)?.code === 'ENGINE_INSTALL_IN_PROGRESS'
+
 const isCancelled = (error: unknown): boolean =>
   (error as { code?: unknown } | null | undefined)?.code === 'CANCELLED'
 
@@ -78,7 +83,8 @@ export async function followCoreDownload<T>(
   const report = (bytes: number, size: number) => {
     reported = true
     transferred = Math.max(transferred, bytes)
-    total = Math.max(total, size, transferred)
+    // An unknown content length must not look like a completed transfer.
+    total = size || total ? Math.max(total, size, transferred) : 0
     onProgress?.({ transferred, total })
     emitTransferProgress(taskId, 'Backend', transferred, total)
   }
@@ -104,9 +110,10 @@ export async function followCoreDownload<T>(
   try {
     const result = await call()
     // Nothing was downloaded, and no row was opened.
-    if (reported) emitTransferSuccess(taskId, 'Backend', total)
+    if (reported) emitTransferSuccess(taskId, 'Backend', total || transferred)
     return result
   } catch (error) {
+    if (isEngineBusy(error)) throw error
     if (isCancelled(error)) {
       events.emit(DownloadEvent.onFileDownloadStopped, {
         modelId: taskId,

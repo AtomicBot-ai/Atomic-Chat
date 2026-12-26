@@ -18,7 +18,7 @@ import {
   IconCodeDots,
   IconPlus,
   IconTrash,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { MCPServerConfig, useMCPServers } from '@/hooks/useMCPServers'
 import {
   isEnvAssignment,

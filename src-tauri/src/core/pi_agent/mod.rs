@@ -2,6 +2,7 @@ mod bridge;
 mod child_tree;
 mod clone_task;
 mod context;
+pub(crate) mod imported_session;
 #[cfg(test)]
 mod integration_tests;
 mod journal;
@@ -27,6 +28,27 @@ use tokio::sync::Mutex;
 #[derive(Default, Clone)]
 pub struct PiAgentState(Arc<Mutex<HashMap<String, Arc<Session>>>>);
 const IDLE: Duration = Duration::from_secs(15 * 60);
+
+#[cfg(any(windows, test))]
+impl PiAgentState {
+    /// Session startup and replacement hold the lock. A close during either
+    /// must keep the app alive without blocking the window event loop.
+    pub(crate) fn has_active_turn(&self) -> bool {
+        self.0.try_lock().map_or(true, |sessions| {
+            sessions.values().any(|s| !s.exited() && s.turn_active())
+        })
+    }
+}
+
+#[test]
+fn closing_during_session_startup_is_busy_until_the_registry_is_available() {
+    let state = PiAgentState::default();
+    assert!(!state.has_active_turn());
+    let starting = state.0.try_lock().unwrap();
+    assert!(state.has_active_turn());
+    drop(starting);
+    assert!(!state.has_active_turn());
+}
 
 fn binary<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
     let executable = if cfg!(windows) { "pi.exe" } else { "pi" };
@@ -88,7 +110,7 @@ pub async fn pi_agent_start<R: Runtime>(
             crate::core::chat_exec::workdir::ensure_chat_workdir(&data, &request.thread_id)?.root;
     }
     if !request.disable_skills {
-        request.skills = bridge::enabled_skills(&data, &request.connectors)?;
+        request.skills = bridge::enabled_skills(&data, &request.connectors, &request.muted_skills)?;
         if request.scheduled || request.plan_mode {
             request.skills.retain(|skill| skill.guidance.is_none());
         }

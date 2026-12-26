@@ -7,6 +7,8 @@
 //! agent on every target the app builds for, while `atomic_core` needs process inspection that only
 //! the desktop targets have. On mobile the resolver answers over an empty mirror.
 
+#[cfg(desktop)]
+pub mod memory;
 pub mod mirror;
 pub mod resolver;
 

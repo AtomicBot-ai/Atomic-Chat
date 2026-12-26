@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Laptop, Loader2, Server, Smartphone } from 'lucide-react'
+import { Laptop, Loader2, Server, Smartphone } from '@/components/icons/lucide'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
-import { Card } from '@/containers/Card'
+import { Card, CardItem } from '@/containers/Card'
 import { useLocalApiServerControl } from '@/hooks/useLocalApiServerControl'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useTranslation } from '@/i18n/react-i18next-compat'
@@ -40,7 +40,7 @@ export function DeviceIcon({
         ? Smartphone
         : Laptop
   return (
-    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground/8 text-foreground">
+    <span className="account-device-icon">
       <Icon size={16} />
     </span>
   )
@@ -81,7 +81,7 @@ function ReachLine({ status }: { status: RemoteStatus }) {
   return (
     <div className="flex min-w-0 items-center gap-2" data-testid="share-reach">
       <span className={`size-2 shrink-0 rounded-full ${TONE_DOT[tone]}`} />
-      <span className="min-w-0 truncate">{t(key)}</span>
+      <span className="min-w-0 wrap-anywhere">{t(key)}</span>
     </div>
   )
 }
@@ -131,25 +131,25 @@ export function ShareThisComputer() {
         : null
 
   return (
-    <Card title={t('account:remote.share.title')}>
-      <div className="flex min-w-0 items-start justify-between gap-5">
-        <p className="min-w-0 -mt-1.5">
-          {t('account:remote.share.description')}
-        </p>
-        <Switch
-          checked={status.sharing}
-          loading={sharing.working}
-          disabled={sharing.working}
-          aria-label={t('account:remote.share.toggle')}
-          data-testid="share-switch"
-          onCheckedChange={(next) => {
-            if (next) sharing.enable()
-            // Off ends every device's access: ask first when any has it.
-            else if (status.devices.length > 0) setConfirmStop(true)
-            else void sharing.disable()
-          }}
-        />
-      </div>
+    <Card grouped title={t('account:remote.share.title')}>
+      <CardItem
+        description={t('account:remote.share.description')}
+        actions={
+          <Switch
+            checked={status.sharing}
+            loading={sharing.working}
+            disabled={sharing.working}
+            aria-label={t('account:remote.share.toggle')}
+            data-testid="share-switch"
+            onCheckedChange={(next) => {
+              if (next) sharing.enable()
+              // Off ends every device's access: ask first when any has it.
+              else if (status.devices.length > 0) setConfirmStop(true)
+              else void sharing.disable()
+            }}
+          />
+        }
+      />
 
       {sharingError && (
         <p role="alert" className="mt-2 text-destructive">
@@ -158,8 +158,8 @@ export function ShareThisComputer() {
       )}
 
       {status.sharing && (
-        <div className="mt-3 flex flex-col gap-3 border-t border-border/40 pt-3">
-          <div className="flex min-w-0 items-center justify-between gap-3">
+        <div className="account-shared-details">
+          <div className="account-device-row justify-between">
             <ReachLine status={status} />
             <Button
               size="sm"
@@ -187,14 +187,14 @@ export function ShareThisComputer() {
 
           {status.requests.length > 0 && (
             <section aria-label={t('account:remote.share.requestsTitle')}>
-              <h2 className="mb-1.5 font-medium text-foreground">
+              <h2 className="account-device-list-title">
                 {t('account:remote.share.requestsTitle')}
               </h2>
               <ul className="flex flex-col">
                 {status.requests.map((request) => (
                   <li
                     key={request.grantId}
-                    className="flex min-w-0 items-center gap-3 border-b border-border/40 py-2.5 first:pt-0 last:border-none last:pb-0"
+                    className="account-device-row"
                     data-testid="remote-request"
                   >
                     <DeviceIcon
@@ -202,16 +202,16 @@ export function ShareThisComputer() {
                       platform={request.platform}
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium text-foreground">
+                      <div className="account-device-label font-medium text-foreground">
                         {deviceName(request.deviceName, request.platform)}
                       </div>
-                      <div className="truncate">
+                      <div className="account-device-detail">
                         {t('account:remote.share.checkCode', {
                           code: request.checkCode,
                         })}
                       </div>
                     </div>
-                    <div className="flex shrink-0 gap-2">
+                    <div className="account-device-actions flex shrink-0 gap-2">
                       <Button
                         variant="secondary"
                         size="sm"
@@ -246,7 +246,7 @@ export function ShareThisComputer() {
           )}
 
           <section aria-label={t('account:remote.share.devicesTitle')}>
-            <h2 className="mb-1.5 font-medium text-foreground">
+            <h2 className="account-device-list-title">
               {t('account:remote.share.devicesTitle')}
             </h2>
             {status.devices.length === 0 ? (
@@ -256,15 +256,15 @@ export function ShareThisComputer() {
                 {status.devices.map((device) => (
                   <li
                     key={device.grantId}
-                    className="flex min-w-0 items-center gap-3 border-b border-border/40 py-2.5 first:pt-0 last:border-none last:pb-0"
+                    className="account-device-row"
                     data-testid="remote-device"
                   >
                     <DeviceIcon platform={device.platform} />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium text-foreground">
+                      <div className="account-device-label font-medium text-foreground">
                         {deviceName(device.deviceName, device.platform)}
                       </div>
-                      <div className="truncate">
+                      <div className="account-device-detail">
                         {[
                           platformLabel(device.platform),
                           t('account:remote.share.since', {
@@ -279,7 +279,7 @@ export function ShareThisComputer() {
                           .join(' · ')}
                       </div>
                     </div>
-                    <div className="flex w-24 shrink-0 justify-end">
+                    <div className="account-device-actions flex w-24 shrink-0 justify-end">
                       <Button
                         variant="secondary"
                         size="sm"
@@ -318,7 +318,7 @@ export function ShareThisComputer() {
 
       <Dialog open={confirmStop} onOpenChange={setConfirmStop}>
         <DialogContent
-          className="sm:max-w-md"
+          className="account-dialog border-0 sm:max-w-md"
           data-testid="stop-sharing-dialog"
         >
           <DialogHeader>
@@ -348,7 +348,10 @@ export function ShareThisComputer() {
         open={sharing.keyPrompt}
         onOpenChange={(open) => !open && sharing.cancelKey()}
       >
-        <DialogContent className="sm:max-w-md" data-testid="share-key-dialog">
+        <DialogContent
+          className="account-dialog border-0 sm:max-w-md"
+          data-testid="share-key-dialog"
+        >
           <DialogHeader>
             <DialogTitle>{t('account:remote.share.keyTitle')}</DialogTitle>
             <DialogDescription>

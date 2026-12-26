@@ -1,3 +1,4 @@
+import { useToolAvailable } from '@/hooks/useToolAvailable'
 import { usePackageSelection } from '@/stores/pi-packages'
 import { usePiScreenView } from '@/hooks/usePiScreenView'
 import { capturePiFailure } from '@/lib/pi/telemetry'
@@ -11,7 +12,6 @@ import {
   useInitialMessage,
   type InitialMessageFile,
 } from '@/hooks/useInitialMessage'
-import { usePrompt } from '@/hooks/usePrompt'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { resolveAgentWorkspaceRoot } from '@/services/agent/tauri'
 import { servedModel } from '@/utils/servedModel'
@@ -26,9 +26,11 @@ import { taskDraftKey } from '@/lib/pi/navigation'
 export function TaskComposer({
   project,
   containerClassName,
+  startView = 'new',
 }: {
   project?: ThreadFolder
   containerClassName?: string
+  startView?: 'new' | 'project'
 }) {
   const composer = taskDraftKey(project?.id)
   usePiScreenView(project ? 'project' : 'home', composer)
@@ -43,7 +45,7 @@ export function TaskComposer({
     environment?.folders.find((folder) => folder.canEdit) ??
     environment?.folders[0]
   async function submit(text: string, files?: InitialMessageFile[]) {
-    if (creating.current) return
+    if (creating.current) return false as const
     creating.current = true
     setSubmitting(true)
     setError('')
@@ -96,6 +98,7 @@ export function TaskComposer({
       }
       modes.setApprovalMode(thread.id, approvalMode)
       selection.handoff(composer, thread.id, packageIds)
+      useToolAvailable.getState().moveTaskTools(composer, thread.id)
       modes.setPlanMode(thread.id, planning)
       if (planning) modes.setPlanMode(composer, false)
       useInitialMessage.getState().set(thread.id, { text, files })
@@ -105,8 +108,8 @@ export function TaskComposer({
       })
     } catch (e) {
       capturePiFailure('task_creation', e)
-      usePrompt.getState().setDraft(composer, text)
       setError(String(e))
+      return false as const
     } finally {
       creating.current = false
       setSubmitting(false)
@@ -120,6 +123,8 @@ export function TaskComposer({
         </p>
       )}
       <ChatInput
+        standardLayout
+        startView={startView}
         mode="agent"
         planModeLocked={submitting}
         composerKey={composer}

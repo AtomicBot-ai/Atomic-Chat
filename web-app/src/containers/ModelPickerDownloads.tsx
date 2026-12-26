@@ -8,7 +8,7 @@ export function HuggingFaceAction({ onClick }: { onClick: () => void }) {
   const label = t('common:modelPicker.downloadFromHuggingFace')
 
   return (
-    <div className="shrink-0 border-t p-2">
+    <div className="shrink-0 p-2">
       <Button
         type="button"
         variant="secondary"

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { IconCheck, IconCloud, IconSearch } from '@tabler/icons-react'
+import { IconCheck, IconCloud, IconSearch } from '@/components/icons/tabler'
 import { Fzf } from 'fzf'
 
 import { route } from '@/constants/routes'

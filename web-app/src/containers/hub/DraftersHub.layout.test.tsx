@@ -277,6 +277,38 @@ describe('Desktop drafter discovery and selection', () => {
     view.unmount()
   })
 
+  it('clears an empty search without removing the model filter', async () => {
+    vi.mocked(drafters.list).mockResolvedValue({ files: [], downloads: [] })
+    vi.mocked(drafters.search).mockResolvedValue({
+      results: [],
+      partial: false,
+      target: row.target,
+    })
+    function FilteredHub() {
+      const [query, setQuery] = useState('missing')
+      const [target, setTarget] = useState<string | undefined>(row.target)
+      return (
+        <DraftersHub
+          tabs={null}
+          q={query}
+          target={target}
+          onQuery={setQuery}
+          onClear={() => setTarget(undefined)}
+        />
+      )
+    }
+    const view = render(withTranslations(<FilteredHub />))
+    fireEvent.click(await screen.findByText('Clear search'))
+    expect(screen.getByRole('textbox')).toHaveValue('')
+    expect(
+      screen.getByRole('button', { name: 'Remove model filter' })
+    ).toBeVisible()
+    expect(
+      await screen.findByRole('button', { name: 'Browse all drafters' })
+    ).toBeEnabled()
+    view.unmount()
+  })
+
   it('shows returned variants as individual files without a quantization picker', async () => {
     vi.mocked(drafters.list).mockResolvedValue({ files: [], downloads: [] })
     vi.mocked(drafters.search).mockResolvedValue({

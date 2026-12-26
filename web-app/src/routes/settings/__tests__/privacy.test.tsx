@@ -88,7 +88,8 @@ describe('Privacy Settings Route', () => {
     const Component = PrivacyRoute.component as React.ComponentType
     render(<Component />)
 
-    expect(screen.getByTestId('card')).toBeInTheDocument()
+    expect(screen.getAllByTestId('card')).toHaveLength(2)
+    expect(screen.getByText('settings:chatBehavior.autoApproveTools')).toBeVisible()
     expect(screen.getByTestId('card-header')).toBeInTheDocument()
     expect(screen.getByText('settings:privacy.analytics')).toBeInTheDocument()
   })
@@ -97,7 +98,7 @@ describe('Privacy Settings Route', () => {
     const Component = PrivacyRoute.component as React.ComponentType
     render(<Component />)
 
-    const analyticsSwitch = screen.getByTestId('switch')
+    const analyticsSwitch = screen.getAllByTestId('switch')[1]
     expect(analyticsSwitch).toBeInTheDocument()
     expect(analyticsSwitch).not.toBeChecked()
   })
@@ -106,7 +107,7 @@ describe('Privacy Settings Route', () => {
     const Component = PrivacyRoute.component as React.ComponentType
     render(<Component />)
 
-    const analyticsSwitch = screen.getByTestId('switch')
+    const analyticsSwitch = screen.getAllByTestId('switch')[1]
     expect(analyticsSwitch).toBeInTheDocument()
     
     // Test that switch is interactive
@@ -118,7 +119,7 @@ describe('Privacy Settings Route', () => {
     const Component = PrivacyRoute.component as React.ComponentType
     render(<Component />)
 
-    const analyticsSwitch = screen.getByTestId('switch')
+    const analyticsSwitch = screen.getAllByTestId('switch')[1]
     expect(analyticsSwitch).toBeInTheDocument()
     
     // Test that switch is interactive
@@ -138,7 +139,7 @@ describe('Privacy Settings Route', () => {
     const Component = PrivacyRoute.component as React.ComponentType
     render(<Component />)
 
-    const analyticsSwitch = screen.getByTestId('switch')
+    const analyticsSwitch = screen.getAllByTestId('switch')[1]
     expect(analyticsSwitch).toBeInTheDocument()
     // Test that switch has some state
     expect(analyticsSwitch).toHaveAttribute('type', 'checkbox')
@@ -148,7 +149,7 @@ describe('Privacy Settings Route', () => {
     const Component = PrivacyRoute.component as React.ComponentType
     render(<Component />)
 
-    const analyticsSwitch = screen.getByTestId('switch')
+    const analyticsSwitch = screen.getAllByTestId('switch')[1]
     expect(analyticsSwitch).toBeInTheDocument()
     expect(analyticsSwitch).toHaveAttribute('type', 'checkbox')
   })
@@ -166,7 +167,7 @@ describe('Privacy Settings Route', () => {
     const Component = PrivacyRoute.component as React.ComponentType
     render(<Component />)
 
-    const analyticsSwitch = screen.getByTestId('switch')
+    const analyticsSwitch = screen.getAllByTestId('switch')[1]
     
     // Test that switch can be toggled
     fireEvent.click(analyticsSwitch)

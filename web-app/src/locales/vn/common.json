@@ -1,4 +1,5 @@
 {
+  "selectConnector": "Chọn trình kết nối",
   "api": "API",
   "cloud": "Cloud",
   "assistants": "Trợ lý",
@@ -27,6 +28,12 @@
   "hub": "Hub",
   "models": "Mô hình",
   "images": "Images",
+  "leaveGeneration": {
+    "title": "Rời khỏi trang này?",
+    "warning": "Nếu bạn rời đi bây giờ, quá trình tạo rất có thể sẽ bị gián đoạn.",
+    "stay": "Ở lại",
+    "leave": "Rời đi"
+  },
   "video": "Video",
   "media": "Media",
   "helpSupport": "Trợ giúp & Hỗ trợ",

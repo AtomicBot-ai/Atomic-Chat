@@ -1,10 +1,16 @@
 import { useChatMode } from '@/lib/pi/navigation'
+import { useSearchDialog } from '@/hooks/useSearchDialog'
 import { useThreads } from '@/hooks/useThreads'
 import ConversationHeader from '@/components/ConversationHeader'
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLocation } from '@tanstack/react-router'
 import { LeftSidebar } from '..'
+
+const desktop = vi.hoisted(() => ({ enabled: true }))
+vi.mock('@/constants/integrations', () => ({
+  currentDesktopPlatform: () => (desktop.enabled ? 'macos' : null),
+}))
 
 const navigate = vi.hoisted(() => vi.fn())
 
@@ -57,6 +63,7 @@ vi.mock('@/components/ui/sidebar', () => ({
     <button type="button" {...props} />
   ),
   SidebarRail: () => null,
+  SidebarFooter: () => null,
   SidebarMenu: ({ children }: { children: React.ReactNode }) => (
     <ul>{children}</ul>
   ),
@@ -196,7 +203,12 @@ const rowFor = (label: string) =>
 describe('LeftSidebar', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    useChatMode.getState().select('chat')
+    useChatMode.setState({
+      mode: 'chat',
+      threadId: undefined,
+      otherThreadId: undefined,
+    })
+    desktop.enabled = true
     platform.mediaGeneration = true
     platform.audioGeneration = false
     platform.localApiServer = true
@@ -217,7 +229,7 @@ describe('LeftSidebar', () => {
         render(<LeftSidebar />)
 
         expect(
-          screen.getByRole('link', { name: 'common:navigation.workspace' })
+          screen.getByRole('link', { name: `chat:pi.${mode}` })
         ).toHaveAttribute('href', home)
       }
     )
@@ -246,7 +258,7 @@ describe('LeftSidebar', () => {
         render(<LeftSidebar />)
 
         const workspace = screen.getByRole('link', {
-          name: 'common:navigation.workspace',
+          name: `chat:pi.${mode}`,
         })
         expect(workspace).toHaveAttribute('href', prefix + '/selected')
         act(() => useThreads.setState({ threads: {} }))
@@ -257,7 +269,69 @@ describe('LeftSidebar', () => {
       }
     )
 
-    it('offers the four sections and marks the current one', () => {
+    it('links to both start pages and highlights only the active mode', () => {
+      useChatMode.getState().select('agent')
+      at('/agent')
+      render(<LeftSidebar />)
+      const chat = screen.getByTestId('rail-chat')
+      const agent = screen.getByTestId('rail-agent')
+      expect(chat).toHaveAttribute('href', '/')
+      expect(chat).not.toHaveAttribute('aria-current')
+      expect(agent).toHaveAttribute('href', '/agent')
+      expect(agent).toHaveAttribute('aria-current', 'page')
+    })
+
+    it('keeps a separate thread for each tab and forgets a deleted task', () => {
+      const chat = { id: 'notes', title: 'Notes', updated: 1 }
+      const task = {
+        id: 'review',
+        title: 'Review',
+        updated: 2,
+        metadata: { kind: 'agent' },
+      }
+      useThreads.setState({ threads: { notes: chat, review: task } })
+      const { select } = useChatMode.getState()
+      select('chat', chat.id)
+      select('agent', task.id)
+      render(<LeftSidebar />)
+      const chatLink = screen.getByTestId('rail-chat')
+      const agentLink = screen.getByTestId('rail-agent')
+      expect(chatLink).toHaveAttribute('href', '/threads/notes')
+      expect(agentLink).toHaveAttribute('href', '/agent/review')
+      act(() => select('chat', chat.id))
+      expect(agentLink).toHaveAttribute('href', '/agent/review')
+      act(() => useThreads.setState({ threads: { notes: chat } }))
+      expect(agentLink).toHaveAttribute('href', '/agent')
+      act(() => select('chat'))
+      expect(chatLink).toHaveAttribute('href', '/')
+    })
+
+    it('keeps the project composer open when changing rail tabs', () => {
+      at('/project/notes', { view: 'new', mode: 'agent' })
+      useChatMode.getState().select('agent')
+      render(<LeftSidebar />)
+      const chat = screen.getByTestId('rail-chat')
+      const agent = screen.getByTestId('rail-agent')
+      expect(chat).toHaveAttribute('href', '/project/notes')
+      expect(chat).toHaveAttribute(
+        'data-search',
+        JSON.stringify({ view: 'new' })
+      )
+      expect(agent).toHaveAttribute('href', '/project/notes')
+      expect(agent).toHaveAttribute(
+        'data-search',
+        JSON.stringify({ view: 'new', mode: 'agent' })
+      )
+    })
+
+    it('omits the agent entry on unsupported platforms', () => {
+      desktop.enabled = false
+      render(<LeftSidebar />)
+      expect(screen.queryByTestId('rail-agent')).toBeNull()
+      expect(screen.getByTestId('rail-chat')).toHaveAttribute('href', '/')
+    })
+
+    it('offers the desktop sections and marks the current one', () => {
       at('/hub/')
       render(<LeftSidebar />)
 
@@ -266,7 +340,8 @@ describe('LeftSidebar', () => {
       })
       const links = within(rail).getAllByRole('link')
       expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
-        'common:navigation.workspace',
+        'chat:pi.chat',
+        'chat:pi.agent',
         'common:navigation.server',
         'common:navigation.modelsHub',
         'common:settings',
@@ -275,7 +350,7 @@ describe('LeftSidebar', () => {
         within(rail).getByRole('link', { name: 'common:navigation.modelsHub' })
       ).toHaveAttribute('aria-current', 'page')
       expect(
-        within(rail).getByRole('link', { name: 'common:navigation.workspace' })
+        within(rail).getByRole('link', { name: 'chat:pi.chat' })
       ).not.toHaveAttribute('aria-current')
     })
 
@@ -297,8 +372,8 @@ describe('LeftSidebar', () => {
       render(<LeftSidebar />)
 
       expect(
-        screen.getByText('common:navigation.workspace')
-      ).toBeInTheDocument()
+        screen.getByRole('img', { name: 'Atomic Chat' })
+      ).toHaveAttribute('src', '/images/atomic-chat-sidebar-logo.svg')
       expect(screen.getByText('common:newChat')).toBeInTheDocument()
       expect(screen.getByTestId('images-link')).toHaveAttribute(
         'href',
@@ -313,6 +388,17 @@ describe('LeftSidebar', () => {
       expect(
         screen.getByRole('button', { name: 'common:navigation.searchChats' })
       ).toBeInTheDocument()
+    })
+
+    it('opens chat search from the title bar', () => {
+      render(<LeftSidebar />)
+      const search = screen.getByRole('button', {
+        name: 'common:navigation.searchChats',
+      })
+      expect(search.closest('[data-window-titlebar]')).not.toBeNull()
+      act(() => search.click())
+      expect(useSearchDialog.getState().open).toBe(true)
+      act(() => useSearchDialog.getState().setOpen(false))
     })
 
     it('hides Images and Video without local media generation', () => {
@@ -531,35 +617,14 @@ describe('LeftSidebar', () => {
     })
   })
 
-  describe('Account', () => {
-    it('lists Overview and Remote models, and lights the open one', () => {
-      at('/account/')
-      const { unmount } = render(<LeftSidebar />)
-      expect(rowFor('common:navigation.overview')).toHaveAttribute(
-        'data-active',
-        'true'
-      )
-      expect(rowFor('common:navigation.remoteModels')).toHaveAttribute(
-        'data-active',
-        'false'
-      )
-      expect(
-        screen.getByLabelText('common:navigation.toggleSidebar')
-      ).toBeInTheDocument()
-      unmount()
-
-      at('/account/remote')
+  it.each(['/settings/account', '/settings/account/remote'])(
+    'keeps the settings sidebar on %s',
+    (path) => {
+      at(path)
       render(<LeftSidebar />)
-      expect(rowFor('common:navigation.remoteModels')).toHaveAttribute(
-        'data-active',
-        'true'
-      )
-      expect(rowFor('common:navigation.overview')).toHaveAttribute(
-        'data-active',
-        'false'
-      )
-    })
-  })
+      expect(screen.getByLabelText('settings navigation')).toBeInTheDocument()
+    }
+  )
 
   describe('Settings', () => {
     it('shows the settings navigation', () => {

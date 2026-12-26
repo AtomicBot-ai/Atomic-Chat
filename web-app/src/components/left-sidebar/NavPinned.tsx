@@ -1,7 +1,7 @@
-import { useChatMode } from '@/lib/pi/navigation'
-import { useMemo } from 'react'
+import { useChatMode, type ChatMode } from '@/lib/pi/navigation'
+import { useId, useMemo } from 'react'
 import { useParams } from '@tanstack/react-router'
-import { ChevronRight, GripVertical } from 'lucide-react'
+import { ChevronRight, GripVertical } from '@/components/icons/lucide'
 import {
   DndContext,
   closestCenter,
@@ -21,6 +21,7 @@ import { CSS } from '@dnd-kit/utilities'
 import {
   SidebarGroup,
   SidebarGroupLabel,
+  SidebarGroupContent,
   SidebarMenu,
   useSidebar,
 } from '@/components/ui/sidebar'
@@ -72,7 +73,7 @@ function PinnedRow({
           {...listeners}
           aria-label={t('common:navigation.moveChat', { title })}
           title={t('common:navigation.dragToReorder')}
-          className="absolute left-1 top-1.5 z-10 flex size-5 cursor-grab touch-none items-center justify-center rounded text-muted-foreground opacity-0 hover:bg-sidebar-foreground/8 focus:opacity-100 active:cursor-grabbing group-hover/menu-item:opacity-100 group-focus-within/menu-item:opacity-100 max-md:opacity-100"
+          className="sidebar-thread-grip absolute left-1 z-10 flex size-5 cursor-grab touch-none items-center justify-center rounded text-muted-foreground opacity-0 hover:bg-sidebar-foreground/8 focus:opacity-100 active:cursor-grabbing group-hover/menu-item:opacity-100 group-focus-within/menu-item:opacity-100 max-md:opacity-100"
         >
           <GripVertical size={13} />
         </button>
@@ -82,11 +83,12 @@ function PinnedRow({
 }
 
 /** Pinned chats, above Projects and Recents, in an order the user can drag. */
-export function NavPinned() {
+export function NavPinned({ mode: sectionMode }: { mode?: ChatMode } = {}) {
   const { t } = useTranslation()
-  const mode = useChatMode(s => s.mode)
+  const mode = useChatMode(s => sectionMode ?? s.mode)
   const threads = useThreads((state) => state.threads)
   const pinOrder = useSidebarLists((state) => state.pinOrder)
+  const listId = useId()
   const collapsed = useSidebarLists((state) => state.collapsed.pinned)
   const toggleGroup = useSidebarLists((state) => state.toggleGroup)
   const setPinOrder = useSidebarLists((state) => state.setPinOrder)
@@ -116,19 +118,25 @@ export function NavPinned() {
         <button
           type="button"
           aria-expanded={!collapsed}
+          aria-controls={listId}
           onClick={() => toggleGroup('pinned')}
         >
           <ChevronRight
             size={12}
             className={cn(
-              'mr-1 transition-transform',
+              'mr-1 motion-safe:transition-transform',
               !collapsed && 'rotate-90'
             )}
           />
           {t('common:navigation.pinned')}
         </button>
       </SidebarGroupLabel>
-      {!collapsed && (
+      <SidebarGroupContent
+        id={listId}
+        className="sidebar-list-disclosure"
+        data-open={!collapsed || undefined}
+        inert={collapsed}
+      >
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
@@ -155,7 +163,7 @@ export function NavPinned() {
             </SidebarMenu>
           </SortableContext>
         </DndContext>
-      )}
+      </SidebarGroupContent>
     </SidebarGroup>
   )
 }

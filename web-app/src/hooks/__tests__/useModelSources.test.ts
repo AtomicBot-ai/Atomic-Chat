@@ -156,4 +156,25 @@ describe('useModelSources (compatibility shim)', () => {
     expect(result.current.sources).toHaveLength(1)
     expect(result.current.sources[0].model_name).toBe('unsloth/late-arrival')
   })
+  it('keeps adapted model objects stable across loading/status updates and repeated visits', async () => {
+    const catalog = [
+      {
+        model_name: 'org/model',
+        description: '',
+        developer: 'org',
+        downloads: 0,
+      },
+    ]
+    act(() => setStoreState({ catalog, status: 'success' }))
+    const original = useModelSources.getState().sources
+    act(() => setStoreState({ status: 'loading' }))
+    expect(useModelSources.getState().sources).toBe(original)
+    expect(useModelSources.getState().loading).toBe(true)
+    act(() => setStoreState({ status: 'success' }))
+    await useModelSources.getState().fetchSources()
+    expect(useModelSources.getState().sources).toBe(original)
+    expect(useModelSources.getState().sources[0]).toBe(original[0])
+    act(() => setStoreState({ catalog: [...catalog] }))
+    expect(useModelSources.getState().sources).not.toBe(original)
+  })
 })

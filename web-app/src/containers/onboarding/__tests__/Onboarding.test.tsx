@@ -123,8 +123,10 @@ describe('first-run flow', () => {
     }
   })
 
-  it('starts on models, goes back from engines, then hands off once', () => {
+  it('resumes an older engine step, goes back and hands off once', () => {
+    useOnboardingStore.getState().begin('model_engine', 'engine')
     render(<Onboarding />)
+    fireEvent.click(screen.getByText('onboarding:back'))
     expect(screen.getByRole('heading', { name: 'model step' })).toHaveFocus()
     fireEvent.click(screen.getByText('pick a model'))
     expect(
@@ -332,15 +334,14 @@ it('opens chat during an MLX install and retries a late failure without navigati
     } as never)
     const page = render(<Onboarding />)
     fireEvent.click(screen.getByText('onboarding:engine.install'))
+    const progress = screen.getByRole('progressbar')
+    expect(progress).not.toHaveAttribute('aria-valuenow')
     act(() =>
       mlx.useMlxEngineInstallStore.setState({
         progress: { transferred: 30, total: 100 },
       })
     )
-    expect(screen.getByRole('progressbar')).toHaveAttribute(
-      'aria-valuenow',
-      '30'
-    )
+    expect(progress).toHaveAttribute('aria-valuenow', '30')
     fireEvent.click(screen.getByText('onboarding:engine.openApp'))
     expect(mocks.navigate).toHaveBeenCalledWith(
       expect.objectContaining({ to: '/', search: {} })

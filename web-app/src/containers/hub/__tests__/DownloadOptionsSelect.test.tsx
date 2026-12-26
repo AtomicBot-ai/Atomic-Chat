@@ -95,11 +95,14 @@ vi.mock('@/services/managed-models/models', async (importOriginal) => ({
   ...trtModels,
 }))
 
+import { AgentCatalogContext } from '../AgentCatalogContext'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import { resetManagedVerdictsForTests } from '@/services/managed-models/verdict'
 import type { ModelCompatibility } from '@/services/managed-environment/types'
+import { SetupContext } from '@/containers/onboarding/SetupContext'
+import { useEngineVersionsStore } from '@/stores/engine-versions-store'
 import { DownloadOptionsSelect } from '../DownloadOptionsSelect'
 
 const GB = 1024 ** 3
@@ -170,6 +173,49 @@ const installQuant = (modelId: string) =>
 describe('DownloadOptionsSelect', () => {
   beforeEach(() => {
     useModelProvider.setState({ providers: [] })
+  })
+
+  it('restores the explicit Hub file and passes its repository to setup', async () => {
+    const user = userEvent.setup()
+    const pick = vi.fn()
+    const model = ggufModel()
+    const setup = { pick, open: vi.fn(), hardware: vi.fn(), quants: new Map() }
+    const original = useEngineVersionsStore.getState()
+    useEngineVersionsStore.setState({ engines: {}, refresh: async () => {} })
+    try {
+      const panel = (
+        <SetupContext.Provider value={setup}>
+          <DownloadOptionsSelect model={model} budgetBytes={16 * GB} />
+        </SetupContext.Provider>
+      )
+      const view = render(panel)
+      await user.click(screen.getByRole('button', { expanded: false }))
+      await user.click(screen.getByText('Q2_K'))
+      expect(pick).not.toHaveBeenCalled()
+      view.unmount()
+      render(panel)
+      expect(screen.getByText('Q2_K')).toBeInTheDocument()
+      await user.click(await screen.findByText('hub:download'))
+      expect(pick.mock.calls[0][0].choice.pendingDownload).toMatchObject({
+        catalog: { model_name: model.model_name },
+        variant: { path: 'q2.gguf', model_id: 'Qwen3.5-4B-Q2_K' },
+      })
+    } finally {
+      useEngineVersionsStore.setState(original, true)
+    }
+  })
+
+  it('requires a new choice if the selected quant was removed', () => {
+    const model = ggufModel()
+    const quants = new Map([[model.model_name, 'no-longer-listed']])
+    const setup = { pick: vi.fn(), open: vi.fn(), hardware: vi.fn(), quants }
+    render(
+      <SetupContext.Provider value={setup}>
+        <DownloadOptionsSelect model={model} budgetBytes={16 * GB} />
+      </SetupContext.Provider>
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('onboarding:missingQuant')
+    expect(screen.queryByText('hub:download')).not.toBeInTheDocument()
   })
 
   it('preselects the default quantization rather than the first one', () => {
@@ -426,6 +472,24 @@ describe('DownloadOptionsSelect', () => {
 })
 
 describe('DownloadOptionsSelect with an installed quant', () => {
+  it('keeps the explicit Agent quant for the repository and hands its ids to the picker', () => {
+    const model = ggufModel()
+    const quants = new Map([[model.model_name, 'Qwen3.5-4B-Q2_K']])
+    const installedAction = vi.fn(() => <button>Use in Agent</button>)
+    installQuant('Qwen3.5-4B-Q8_0')
+    render(
+      <AgentCatalogContext.Provider value={{ quants, installedAction }}>
+        <DownloadOptionsSelect model={model} budgetBytes={16 * GB} />
+      </AgentCatalogContext.Provider>
+    )
+    expect(screen.getByText('Use in Agent')).toBeVisible()
+    expect(installedAction).toHaveBeenCalledWith(
+      expect.arrayContaining(['Qwen3.5-4B-Q2_K']),
+      expect.arrayContaining(['llamacpp-upstream'])
+    )
+    expect(screen.queryByText('download Qwen3.5-4B-Q8_0')).toBeNull()
+  })
+
   it('opens on the quant that is already on disk, not on the recommended one', () => {
     installQuant('Qwen3.5-4B-Q2_K')
     render(<DownloadOptionsSelect model={ggufModel()} budgetBytes={16 * GB} />)

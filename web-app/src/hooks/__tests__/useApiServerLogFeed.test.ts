@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ServiceHub } from '@/services'
 import { seedServiceHub } from '@/test/service-hub'
 import {
+  API_SERVER_LOG_CLEAR_COMMAND,
   API_SERVER_LOG_SNAPSHOT_COMMAND,
   API_SERVER_LOG_SUBSCRIBE_COMMAND,
   API_SERVER_REQUEST_FINISHED_EVENT,
@@ -74,6 +75,42 @@ describe('useApiServerLogFeed', () => {
   beforeEach(() => {
     resetFeedBuffers()
     useApiServerLog.getState().reset()
+  })
+
+  it('preserves the current log when the core rejects the clear command', async () => {
+    const feed = setup()
+    const { result } = renderHook(() => useApiServerLogFeed())
+    feed.openListeners()
+    await waitFor(() =>
+      expect(feed.invoke).toHaveBeenCalledWith(API_SERVER_LOG_SNAPSHOT_COMMAND)
+    )
+    await act(async () => feed.resolveSnapshot([record('keep', true)]))
+    feed.invoke.mockRejectedValueOnce(new Error('offline'))
+
+    await expect(result.current.clear()).rejects.toThrow('offline')
+    expect(feed.invoke).toHaveBeenCalledWith(API_SERVER_LOG_CLEAR_COMMAND)
+    expect(entries().map((entry) => entry.id)).toEqual(['keep'])
+  })
+
+  it('ignores a pre-clear snapshot that finishes after the fresh log', async () => {
+    const feed = setup()
+    const { result } = renderHook(() => useApiServerLogFeed())
+    feed.openListeners()
+    await waitFor(() =>
+      expect(feed.invoke).toHaveBeenCalledWith(API_SERVER_LOG_SNAPSHOT_COMMAND)
+    )
+    // The first read is still pending. Clearing triggers a second one.
+    feed.invoke
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce({ records: [record('new', true)] })
+    await act(async () => result.current.clear())
+    expect(entries().map((entry) => entry.id)).toEqual(['new'])
+    feed.emit(API_SERVER_REQUEST_STARTED_EVENT, record('newer', false))
+    await waitFor(() =>
+      expect(entries().map((entry) => entry.id)).toEqual(['newer', 'new'])
+    )
+    await act(async () => feed.resolveSnapshot([record('old', true)]))
+    expect(entries().map((entry) => entry.id)).toEqual(['newer', 'new'])
   })
 
   it('shows a request that started while the snapshot was being read', async () => {

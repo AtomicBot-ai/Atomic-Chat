@@ -4,6 +4,7 @@ import HeaderPage from '@/containers/HeaderPage'
 import { Switch } from '@/components/ui/switch'
 import { Card, CardItem } from '@/containers/Card'
 import { useTranslation } from '@/i18n/react-i18next-compat'
+import { useToolApproval } from '@/hooks/useToolApproval'
 import { useAnalytic } from '@/hooks/useAnalytic'
 import posthog from 'posthog-js'
 
@@ -14,26 +15,51 @@ export const Route = createFileRoute(route.settings.privacy as any)({
 
 function Privacy() {
   const { t } = useTranslation()
+  const allowAllMCPPermissions = useToolApproval(
+    (state) => state.allowAllMCPPermissions
+  )
+  const setAllowAllMCPPermissions = useToolApproval(
+    (state) => state.setAllowAllMCPPermissions
+  )
   const { setProductAnalytic, productAnalytic } = useAnalytic()
 
   return (
     <div className="flex flex-col h-svh w-full">
       <HeaderPage>
         <div className="flex items-center gap-2 w-full">
-          <span className='font-medium text-base font-studio'>{t('common:settings')}</span>
+          <span className="font-medium text-base font-studio">
+            {t('common:settings')}
+          </span>
         </div>
       </HeaderPage>
       <div className="flex h-[calc(100%-var(--page-header-height))]">
         <div className="p-4 pt-0 w-full overflow-y-auto">
           <div className="flex flex-col justify-between gap-4 gap-y-3 w-full">
+            <Card>
+              <CardItem
+                title={t('settings:chatBehavior.autoApproveTools')}
+                description={t('settings:chatBehavior.autoApproveToolsDesc')}
+                actions={
+                  <Switch
+                    aria-label={t('settings:chatBehavior.autoApproveTools')}
+                    checked={allowAllMCPPermissions}
+                    onCheckedChange={setAllowAllMCPPermissions}
+                  />
+                }
+              />
+            </Card>
             <Card
               header={
                 <div className="flex items-center justify-between mb-4">
-                  <h1 className="font-medium text-foreground text-base">
+                  <h1
+                    data-setting-label={t('settings:privacy.analytics')}
+                    className="font-medium text-foreground text-base"
+                  >
                     {t('settings:privacy.analytics')}
                   </h1>
                   <div className="flex items-center gap-2">
                     <Switch
+                      aria-label={t('settings:privacy.helpUsImprove')}
                       checked={productAnalytic}
                       onCheckedChange={(state) => {
                         if (state) {

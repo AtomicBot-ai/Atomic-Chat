@@ -1,5 +1,9 @@
 {
   "title": "Ассистенты",
+  "defaultAssistantSection": "Ассистент по умолчанию",
+  "defaultAssistantDesc": "Используется в новых чатах",
+  "allAssistants": "Все ассистенты",
+  "isDefault": "По умолчанию",
   "editAssistant": "Редактировать ассистента",
   "deleteAssistant": "Удалить ассистента",
   "deleteConfirmation": "Удалить ассистента",

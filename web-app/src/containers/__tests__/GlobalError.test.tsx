@@ -1,109 +1,70 @@
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import GlobalError from '../GlobalError'
-import '@testing-library/jest-dom'
 
-describe('GlobalError Component', () => {
-  it('should render error message for Error instance', () => {
-    const error = new Error('Test error message')
-    render(<GlobalError error={error} />)
-
-    expect(screen.getByText('Oops! Unexpected error occurred.')).toBeDefined()
-    expect(screen.getByText('Test error message')).toBeDefined()
+describe('GlobalError', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    document.body.classList.remove('loaded')
   })
 
-  it('should render error message for non-Error instance', () => {
-    const error = 'String error message'
-    render(<GlobalError error={error} />)
-
-    expect(screen.getByText('Oops! Unexpected error occurred.')).toBeDefined()
-    expect(screen.getAllByText('String error message')).toHaveLength(2)
+  it('clears the startup overlay even if the root route never mounts', () => {
+    const loader = document.createElement('div')
+    loader.id = 'initial-loader'
+    document.body.append(loader)
+    render(<GlobalError error={new Error('Startup failed')} />)
+    expect(loader.isConnected).toBe(false)
+    expect(document.body).toHaveClass('loaded')
   })
 
-  it('should show truncated stack trace initially', () => {
-    const error = new Error('Test error')
-    error.stack = 'a'.repeat(300)
-    render(<GlobalError error={error} />)
-
-    const stackTrace = screen.getByText('a'.repeat(200))
-    expect(stackTrace).toBeDefined()
+  it('reloads the page on request', () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { reload })
+    render(<GlobalError error="Offline" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Reload page' }))
+    expect(reload).toHaveBeenCalledOnce()
   })
 
-  it('should toggle between truncated and full stack trace', () => {
-    const error = new Error('Test error')
-    error.stack = 'a'.repeat(300)
-    render(<GlobalError error={error} />)
+  it('shows the recovery action first and focuses it', () => {
+    render(<GlobalError error={new Error('Test error message')} />)
 
-    const showMoreButton = screen.getByText('Show more')
-    fireEvent.click(showMoreButton)
-
-    expect(screen.getByText('a'.repeat(300))).toBeDefined()
-    expect(screen.getByText('Show less')).toBeDefined()
-
-    const showLessButton = screen.getByText('Show less')
-    fireEvent.click(showLessButton)
-
-    expect(screen.getByText('a'.repeat(200))).toBeDefined()
-    expect(screen.getByText('Show more')).toBeDefined()
-  })
-
-  it('should handle refresh page button click', () => {
-    const originalLocation = window.location
-    const reloadSpy = vi.fn()
-
-    delete (window as any).location
-    ;(window as any).location = { ...originalLocation, reload: reloadSpy }
-
-    const error = new Error('Test error')
-    render(<GlobalError error={error} />)
-
-    const refreshButton = screen.getByText('refresh this page')
-    fireEvent.click(refreshButton)
-
-    expect(reloadSpy).toHaveBeenCalledTimes(1)
-    ;(window as any).location = originalLocation
-  })
-
-  it('should render contact us link with correct href', () => {
-    const error = new Error('Test error')
-    render(<GlobalError error={error} />)
-
-    const contactLink = screen.getByText('contact us')
-    expect(contactLink).toHaveAttribute(
+    expect(
+      screen.getByRole('alert', { name: "Couldn't open this page" })
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reload page' })).toHaveFocus()
+    const support = screen.getByRole('link', { name: 'Contact support' })
+    expect(support).toHaveAttribute('target', '_blank')
+    expect(support).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(support).toHaveAttribute(
       'href',
       'https://discord.com/invite/8wGSsvmg4V'
     )
-    expect(contactLink).toHaveAttribute('target', '_blank')
-    expect(contactLink).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
-  it('should log error to console', () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  it('keeps the full stack in a collapsed disclosure', () => {
     const error = new Error('Test error')
+    error.stack = 'a'.repeat(300)
+    render(<GlobalError error={error} />)
+
+    const summary = screen.getByText('Details')
+    const details = summary.closest('details')
+    expect(details?.open).toBe(false)
+    expect(screen.getByText(error.stack)).not.toBeVisible()
+    fireEvent.click(summary)
+    expect(details?.open).toBe(true)
+    expect(screen.getByText(error.stack)).toBeVisible()
+  })
+
+  it('preserves and logs non-Error values', () => {
+    const error = 'String error message'
 
     render(<GlobalError error={error} />)
 
-    expect(consoleSpy).toHaveBeenCalledWith('Error in root route:', error)
-    consoleSpy.mockRestore()
-  })
-
-  it('should render proper error structure with styling', () => {
-    const error = new Error('Test error')
-    render(<GlobalError error={error} />)
-
-    const errorContainer = screen.getByRole('alert')
-    expect(errorContainer).toHaveClass(
-      'mt-5',
-      'w-full',
-      'md:w-4/5',
-      'mx-auto',
-      'rounded',
-      'border',
-      'border-red-400',
-      'bg-red-100',
-      'px-4',
-      'py-3',
-      'text-red-700'
-    )
+    expect(screen.getByText(error)).not.toBeVisible()
+    expect(console.error).toHaveBeenCalledWith('Error in root route:', error)
   })
 })

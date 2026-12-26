@@ -3,7 +3,7 @@
 #include <stdbool.h>
 
 // AppKit accesses these only on the main thread.
-static bool (*requestQuit)(void);
+static int (*requestQuit)(void);
 static bool awaitingReply;
 
 static NSApplicationTerminateReply shouldTerminate(id self, SEL command, NSApplication *app) {
@@ -12,12 +12,13 @@ static NSApplicationTerminateReply shouldTerminate(id self, SEL command, NSAppli
     (void)app;
     if (awaitingReply) return NSTerminateLater;
     awaitingReply = true;
-    if (requestQuit()) return NSTerminateLater;
+    int decision = requestQuit();
+    if (decision > 0) return NSTerminateLater;
     awaitingReply = false;
-    return NSTerminateNow;
+    return decision < 0 ? NSTerminateCancel : NSTerminateNow;
 }
 
-bool atomic_install_quit_handler(bool (*request)(void)) {
+bool atomic_install_quit_handler(int (*request)(void)) {
     id<NSApplicationDelegate> delegate = NSApp.delegate;
     SEL selector = @selector(applicationShouldTerminate:);
     if (!delegate || [delegate respondsToSelector:selector]) return false;

@@ -13,7 +13,16 @@ export interface DeviceList {
   activated: boolean
 }
 
+export interface ModelProcessMemory {
+  providerName: string
+  modelId: string
+  bytes: number
+  residentBytes: number | null
+  shared: boolean
+}
+
 export interface HardwareService {
+  getModelProcessMemory(): Promise<ModelProcessMemory[]>
   getHardwareInfo(): Promise<HardwareData | null>
   getSystemUsage(): Promise<SystemUsage | null>
   getLlamacppDevices(): Promise<DeviceList[]>

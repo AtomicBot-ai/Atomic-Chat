@@ -1,4 +1,4 @@
-import { IconFolderPlus, IconShieldLock, IconX } from '@tabler/icons-react'
+import { IconFolderPlus, IconShieldLock, IconX } from '@/components/icons/tabler'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { useServiceHub } from '@/hooks/useServiceHub'

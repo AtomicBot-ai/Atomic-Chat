@@ -22,7 +22,7 @@ export function FitBadge({ fit, className }: FitBadgeProps) {
       <TooltipTrigger asChild>
         <span
           className={cn(
-            'inline-flex items-center justify-center whitespace-nowrap rounded-[6px] px-2.5 py-1 text-xs font-semibold',
+            'inline-flex items-center justify-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold',
             FIT_BADGE_CLASS[fit],
             className
           )}

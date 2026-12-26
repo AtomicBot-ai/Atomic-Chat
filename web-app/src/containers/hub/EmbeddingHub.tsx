@@ -1,5 +1,5 @@
 import { useEffect, useMemo, type ReactNode } from 'react'
-import { IconCircleCheckFilled } from '@tabler/icons-react'
+import { IconCircleCheckFilled } from '@/components/icons/tabler'
 import { ModelLogo } from '@/containers/ModelLogo'
 import {
   EmbeddingModelDetailPanel,

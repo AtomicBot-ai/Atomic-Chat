@@ -1,6 +1,6 @@
 import { memo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { IconLoader2, IconTrash, IconX } from '@tabler/icons-react'
+import { IconLoader2, IconTrash, IconX } from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -96,10 +96,12 @@ export function DecisionModelStatus({
 const DecisionModelCard = memo(function DecisionModelCard({
   model,
   onOpen,
+  onDownloadStarted,
   startBlocked = false,
 }: {
   model: DecisionCatalogModel
   onOpen?: () => void
+  onDownloadStarted?: () => void
   startBlocked?: boolean
 }) {
   const { t } = useTranslation()
@@ -161,7 +163,10 @@ const DecisionModelCard = memo(function DecisionModelCard({
         variant="outline"
         size="sm"
         className="w-24 justify-center"
-        onClick={() => void download()}
+        onClick={() => {
+          void download()
+          onDownloadStarted?.()
+        }}
       >
         {t('hub:download')}
       </Button>

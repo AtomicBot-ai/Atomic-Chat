@@ -124,6 +124,9 @@ describe.each(['light', 'dark'] as const)(
         const shell = card.closest<HTMLElement>('[data-sonner-toast]')!
         const toaster = card.closest<HTMLElement>('[data-sonner-toaster]')!
         expectSameWidth([card, shell, toaster])
+        const bounds = shell.getBoundingClientRect()
+        expect(bounds.top).toBeCloseTo(8, 0)
+        expect(window.innerWidth - bounds.right).toBeCloseTo(8, 0)
         // Sonner's standard close button intentionally protrudes 6 px past
         // the card edge; the toaster/viewport boundary below is the contract.
         expectNoHorizontalOverflow(document.body)
@@ -137,9 +140,9 @@ describe.each(['light', 'dark'] as const)(
         expect(icon.getBoundingClientRect().height).toBeCloseTo(16, 1)
         expectVerticallyCentered(icon, title.parentElement!)
         expect(card.getBoundingClientRect().height).toBeLessThan(80)
-        expect(
-          screen.getByRole('button', { name: 'Close toast' })
-        ).toBeVisible()
+        const close = screen.getByRole('button', { name: 'Close toast' })
+        expect(close).toBeVisible()
+        expect(close.getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
       }
     )
   }

@@ -52,6 +52,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
   useLocation: () => location,
+  useRouterState: () => location,
   useNavigate: () => vi.fn(),
   useParams: () => ({}),
   useRouter: () => ({ navigate: vi.fn(), state: { location } }),
@@ -88,7 +89,7 @@ vi.mock('@/containers/dialogs/SearchDialog', () => ({
 
 const RAIL = NAVIGATION_RAIL_WIDTH
 const DEFAULT_WIDTH = 240
-const MIN_WIDTH = 224
+const MIN_WIDTH = 232
 
 /** The navigation shell exactly as `__root.tsx` wires it to the saved state. */
 function Shell() {
@@ -208,6 +209,28 @@ describe('the sidebar at a narrow window', () => {
       expect(useLeftPanel.getState().open).toBe(false)
     }
   )
+
+  it('keeps search and compose beside the toggle when folded', async () => {
+    location.pathname = '/'
+    await page.viewport(1051, 800)
+    render(<Shell />)
+    await settle()
+    expectPanelHidden()
+    const buttons = toggle()
+      .closest('[data-window-titlebar]')!
+      .querySelectorAll('button')
+    expect(buttons).toHaveLength(3)
+    expect(buttons[2].getBoundingClientRect()).toMatchObject({
+      left: RAIL + 86,
+      width: 32,
+      height: 32,
+    })
+    await resizeWindow(1052)
+    expectPanelShown(MIN_WIDTH)
+    expect(
+      toggle().closest('[data-window-titlebar]')!.querySelectorAll('button')
+    ).toHaveLength(2)
+  })
 
   it('opens and closes the overlay with the sidebar shortcut', async () => {
     await page.viewport(1024, 800)
@@ -435,4 +458,176 @@ describe('the sidebar resize handle', () => {
     expectPanelShown()
     expect(useLeftPanel.getState().open).toBe(true)
   })
+})
+
+const pause = (ms: number) =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms))
+  })
+const mouse = { pointerType: 'mouse', buttons: 0 }
+
+describe('temporary sidebar previews', () => {
+  it.each([1024, 1280])(
+    'keeps the workspace and saved choice fixed at %i px',
+    async (width) => {
+      await page.viewport(width, 800)
+      useLeftPanel.setState({ open: false })
+      render(<Shell />)
+      const models = screen.getByTestId('rail-models')
+      fireEvent.pointerOver(models, mouse)
+      expectPanelHidden()
+      await pause(180)
+      await settle()
+      const preview = document.querySelector<HTMLElement>(
+        '[data-sidebar-peek="open"]'
+      )!
+      expect(preview.getBoundingClientRect().left).toBe(RAIL + 6)
+      expect(
+        preview.querySelector('a[href="/downloads"]')?.closest('[inert]')
+      ).toBeNull()
+      expect(preview.querySelector('a[href="/downloads"]')).not.toBeNull()
+      expect(screen.getByTestId('rail-settings')).toHaveAttribute(
+        'aria-current',
+        'page'
+      )
+      expect(models).not.toHaveAttribute('aria-current')
+      expectPageFillsWindow(width)
+      expect(useLeftPanel.getState().open).toBe(false)
+      fireEvent.pointerOut(models, { ...mouse, relatedTarget: document.body })
+      fireEvent.pointerOver(preview, mouse)
+      await pause(210)
+      expect(preview).toHaveAttribute('data-sidebar-peek', 'open')
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+      expect(preview.querySelector('[data-sidebar="content"]')).toHaveAttribute(
+        'inert'
+      )
+      await settle()
+      expectPanelHidden()
+      expectPageFillsWindow(width)
+    }
+  )
+
+  it('stays open over a portalled menu and closes on a sustained leave', async () => {
+    await page.viewport(1280, 800)
+    useLeftPanel.setState({ open: false })
+    render(<Shell />)
+    const menu = document.createElement('div')
+    menu.setAttribute('data-radix-popper-content-wrapper', '')
+    document.body.append(menu)
+    try {
+      fireEvent.pointerOver(screen.getByTestId('rail-models'), mouse)
+      await pause(180)
+      await settle()
+      const preview = document.querySelector<HTMLElement>(
+        '[data-sidebar-peek="open"]'
+      )!
+      fireEvent.pointerOut(preview, { ...mouse, relatedTarget: menu })
+      fireEvent.pointerOver(menu, mouse)
+      await pause(210)
+      expect(preview).toHaveAttribute('data-sidebar-peek', 'open')
+      fireEvent.pointerOver(screen.getByTestId('page'), mouse)
+      await pause(210)
+      await settle()
+      expectPanelHidden()
+    } finally {
+      menu.remove()
+    }
+  })
+
+  it('docks from preview without moving the panel offscreen and honours reduced motion', async () => {
+    await page.viewport(1280, 800)
+    useLeftPanel.setState({ open: false })
+    render(<Shell />)
+    fireEvent.pointerOver(screen.getByTestId('rail-models'), mouse)
+    await pause(180)
+    await settle()
+    fireEvent.click(toggle())
+    expect(panelBox().left).toBeGreaterThanOrEqual(RAIL)
+    await settle()
+    expectPanelShown()
+    expect(useLeftPanel.getState().open).toBe(true)
+    document.documentElement.setAttribute('data-reduce-motion', '')
+    try {
+      fireEvent.click(toggle())
+      expectPanelHidden()
+      expect(document.querySelector('[data-sidebar-animating]')).toBeNull()
+      expectPageFillsWindow(1280)
+    } finally {
+      document.documentElement.removeAttribute('data-reduce-motion')
+    }
+  })
+
+  it('cancels brief hovers and ignores touch and dragging', async () => {
+    await page.viewport(1280, 800)
+    useLeftPanel.setState({ open: false })
+    render(<Shell />)
+    const models = screen.getByTestId('rail-models')
+    fireEvent.pointerOver(models, mouse)
+    fireEvent.pointerOut(models, { ...mouse, relatedTarget: document.body })
+    fireEvent.pointerOver(models, { pointerType: 'touch' })
+    fireEvent.pointerOver(models, { ...mouse, buttons: 1 })
+    await pause(180)
+    expectPanelHidden()
+  })
+
+  it('commits the final width once and reverses the moving edge without a jump', async () => {
+    await page.viewport(1280, 800)
+    render(<Shell />)
+    await settle()
+    const gear = screen.getByTestId('rail-settings')
+    const gearX = gear.getBoundingClientRect().left
+    // Settings stays centered in the fixed 52 px rail through both reversals.
+    expect(gearX).toBe((RAIL - 32) / 2)
+    expect(gear.getBoundingClientRect().width).toBe(32)
+    fireEvent.click(toggle())
+    expect(pageBox().width).toBe(1280 - RAIL)
+    expect(panelBox().right).toBeCloseTo(RAIL + DEFAULT_WIDTH, 0)
+    await pause(90)
+    const edge = panelBox().right
+    expect(gear.getBoundingClientRect().left).toBe(gearX)
+    expect(edge).toBeGreaterThan(RAIL)
+    expect(edge).toBeLessThan(RAIL + DEFAULT_WIDTH)
+    expect(pageBox().width).toBe(1280 - RAIL)
+    fireEvent.click(toggle())
+    expect(panelBox().right).toBeCloseTo(edge, 0)
+    await settle()
+    expectPanelShown()
+    expect(gear.getBoundingClientRect().left).toBe(gearX)
+    expectNoPageScroll(1280)
+  })
+})
+
+it('keeps the web sheet corners and shadow fixed while the sidebar moves', async () => {
+  await page.viewport(1280, 800)
+  useLeftPanel.setState({ open: true })
+  render(<Shell />)
+  await settle()
+  const bar = document.querySelector<HTMLElement>('[data-window-titlebar]')!
+  const main = document.querySelector<HTMLElement>('.app-shell > main')!
+  const header = document.querySelector<HTMLElement>('.context-sidebar-panel [data-sidebar="header"]')!
+  const shadow = getComputedStyle(bar, '::before').boxShadow
+  const x = toggle().getBoundingClientRect().left
+  const left = header.getBoundingClientRect().left
+  expect(shadow).not.toBe('none')
+  function stable() {
+    expect(getComputedStyle(bar, '::before').boxShadow).toBe(shadow)
+    expect(getComputedStyle(main).boxShadow).toBe('none')
+    expect(toggle().getBoundingClientRect().left).toBe(x)
+    if (panelBox().right > RAIL && Number(getComputedStyle(header).opacity) > 0) {
+      expect(header.getBoundingClientRect().left).toBeGreaterThanOrEqual(left - 12.1)
+    }
+  }
+  fireEvent.click(toggle())
+  stable()
+  await pause(55)
+  stable()
+  await settle()
+  expectPanelHidden()
+  stable()
+  fireEvent.click(toggle())
+  await pause(90)
+  stable()
+  await settle()
+  expectPanelShown()
+  stable()
 })

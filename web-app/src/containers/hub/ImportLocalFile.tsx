@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { Upload } from 'lucide-react'
+import { Upload } from '@/components/icons/lucide'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -90,7 +90,7 @@ export function ImportLocalFile() {
       {mlxProvider ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="import" aria-label={name} title={name}>
+            <Button variant="secondary" size="sm" aria-label={name} title={name}>
               {label}
             </Button>
           </DropdownMenuTrigger>
@@ -107,8 +107,8 @@ export function ImportLocalFile() {
         </DropdownMenu>
       ) : (
         <Button
+          variant="secondary"
           size="sm"
-          variant="import"
           aria-label={name}
           title={name}
           onClick={() => void pickFile()}

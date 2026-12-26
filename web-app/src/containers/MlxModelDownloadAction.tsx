@@ -1,32 +1,25 @@
 import { Button } from '@/components/ui/button'
 import { route } from '@/constants/routes'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
-import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useTranslation } from '@/i18n'
 import { DeleteModelAction } from '@/containers/hub/DeleteModelAction'
 import { LargeModelWarningDialog } from '@/containers/hub/LargeModelWarningDialog'
-import {
-  isDownloadCancellationError,
-  cancelModelFileDownload,
-  wasDownloadCancellationRequested,
-} from '@/lib/downloadCancellation'
+import { cancelModelFileDownload } from '@/lib/downloadCancellation'
 import {
   findInstalledLocalModel,
   MLX_PROVIDER,
   mlxModelIds,
 } from '@/lib/hub-installed'
-import { mlxDownloadOptions } from '@/lib/models/mlx-download'
 import { CatalogModel } from '@/services/models/types'
 import { cn } from '@/lib/utils'
-import { downloadWithMlxEngine } from '@/lib/mlx-engine'
+import { startMlxDownload } from '@/lib/models/start-mlx-download'
 import { useMlxEngineInstallStore } from '@/services/engine-builds/mlx'
 import { switchToModel } from '@/utils/switchModel'
-import { IconLoader2, IconX } from '@tabler/icons-react'
-import { DownloadEvent, EngineManager, events } from '@janhq/core'
+import { IconLoader2, IconX } from '@/components/icons/tabler'
+import { DownloadEvent, events } from '@janhq/core'
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
-import { toast } from 'sonner'
 import { useNavigate } from '@tanstack/react-router'
 
 export const MlxModelDownloadAction = memo(
@@ -44,9 +37,6 @@ export const MlxModelDownloadAction = memo(
   }) => {
     const serviceHub = useServiceHub()
     const { t } = useTranslation()
-    const huggingfaceToken = useGeneralSetting(
-      (state) => state.huggingfaceToken
-    )
 
     const navigate = useNavigate()
 
@@ -55,17 +45,8 @@ export const MlxModelDownloadAction = memo(
     const [justDownloaded, setDownloaded] = useState(false)
     const [warningOpen, setWarningOpen] = useState(false)
 
-    const {
-      downloads,
-      localDownloadingModels,
-      resumableDownloads,
-      addLocalDownloadingModel,
-      removeLocalDownloadingModel,
-      markResumableDownload,
-      clearResumableDownload,
-      setDownloadOrigin,
-      clearDownloadOrigin,
-    } = useDownloadStore()
+    const { downloads, localDownloadingModels, resumableDownloads } =
+      useDownloadStore()
 
     // Construct the model ID - use just the sanitized model name if developer is same as org
     // e.g., "mlx-community/Qwen3-VL-2B-Thinking-4bit" -> "Qwen3-VL-2B-Thinking-4bit"
@@ -149,66 +130,17 @@ export const MlxModelDownloadAction = memo(
       })
     }, [navigate, downloadedModelId, serviceHub])
 
-    // The model alone: `true` once it is in, `false` when it failed or was
-    // cancelled (a failure is reported here).
-    const downloadModel = useCallback(async (): Promise<boolean> => {
-      clearResumableDownload(modelId)
-      addLocalDownloadingModel(modelId)
-      setDownloadOrigin(modelId, model.model_name, 'standalone')
-
-      const modelPath = `${model.developer}/${modelName}`
-      try {
-        const engine = EngineManager.instance().get('mlx')
-        if (!engine) throw new Error('MLX engine not found')
-        const request = await mlxDownloadOptions(
-          serviceHub.models(),
-          modelId,
-          modelPath,
-          resumableDownloads.has(modelId),
-          huggingfaceToken,
-          model.revision
-        )
-
-        // `await` is load-bearing: a bare `return engine.import(...)` inside
-        // try{} lets the rejection escape the catch — the download then fails
-        // with no toast, no console.error and a button stuck in "downloading".
-        await engine.import(modelId, request)
-        return true
-      } catch (error) {
-        console.error('Error downloading MLX model:', error)
-        markResumableDownload(modelId)
-        removeLocalDownloadingModel(modelId)
-        clearDownloadOrigin(modelId)
-        if (
-          wasDownloadCancellationRequested(modelId) ||
-          isDownloadCancellationError(error)
-        ) {
-          return false
-        }
-        toast.error('Failed to download MLX model', {
-          description: error instanceof Error ? error.message : 'Unknown error',
-        })
-        return false
-      }
-    }, [
-      serviceHub,
-      model,
-      huggingfaceToken,
-      addLocalDownloadingModel,
-      removeLocalDownloadingModel,
-      clearResumableDownload,
-      setDownloadOrigin,
-      clearDownloadOrigin,
-      markResumableDownload,
-      resumableDownloads,
-      modelId,
-      modelName,
-    ])
-
-    // When MLX has no engine yet, it installs beside the model.
     const handleDownloadMlxModel = useCallback(
-      () => downloadWithMlxEngine(downloadModel),
-      [downloadModel]
+      () =>
+        startMlxDownload(serviceHub, modelId, {
+          kind: 'mlx',
+          repo: model.developer
+            ? `${model.developer}/${modelName}`
+            : model.model_name,
+          revision: model.revision,
+          resume: resumableDownloads.has(modelId),
+        }),
+      [serviceHub, model, modelId, modelName, resumableDownloads]
     )
 
     const requestDownload = useCallback(() => {

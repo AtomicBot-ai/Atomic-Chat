@@ -6,7 +6,7 @@ import {
   IconFileOff,
   IconFolderOpen,
   IconLoader2,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import {
   Dialog,
   DialogContent,
@@ -34,10 +34,10 @@ import {
   readAgentWorkspaceText,
 } from '@/services/agent/tauri'
 import type { WorkspaceFilePreviewTab } from '@/stores/workspace-preview-store'
-import { CopyButton } from './CopyButton'
+import { TextPreview } from './filePreview/TextPreview'
+import type { FilePackage } from './filePreview/data'
 import { AudioPlayer } from './AudioPlayer'
 import { HtmlArtifact } from './HtmlArtifact'
-import { RenderMarkdown } from './RenderMarkdown'
 
 /** What the dialog previews: a file on disk, or bytes already in memory. */
 export type AttachmentPreviewSource = {
@@ -71,12 +71,20 @@ const TEXT_KINDS: ReadonlySet<AttachmentPreviewKind> = new Set([
 /** Kinds that fill a fixed-height frame rather than sizing to content. */
 const FRAMED_KINDS: ReadonlySet<AttachmentPreviewKind> = new Set([
   'pdf',
+  'package',
+  'mesh',
   ...TEXT_KINDS,
 ])
 
 type LoadState =
   | { status: 'loading' }
-  | { status: 'ready'; src?: string; text?: string; truncated?: boolean }
+  | {
+      status: 'ready'
+      content?: ReactNode
+      src?: string
+      text?: string
+      truncated?: boolean
+    }
   | { status: 'missing' }
   | { status: 'failed' }
 
@@ -105,7 +113,9 @@ async function previewPath(source: AttachmentPreviewSource) {
 function OpenPreviewButton({
   source,
   variant = 'outline',
+  compact = false,
 }: {
+  compact?: boolean
   source: AttachmentPreviewSource
   variant?: 'outline' | 'ghost'
 }) {
@@ -121,9 +131,15 @@ function OpenPreviewButton({
     }
   }
   return (
-    <Button variant={variant} size="sm" onClick={open}>
+    <Button
+      variant={variant}
+      size={compact ? 'icon-sm' : 'sm'}
+      onClick={open}
+      aria-label={t('attachmentPreview.open')}
+      title={t('attachmentPreview.open')}
+    >
       <IconExternalLink className="size-4" />
-      {t('attachmentPreview.open')}
+      {!compact && t('attachmentPreview.open')}
     </Button>
   )
 }
@@ -154,7 +170,7 @@ function useAttachmentContent(
       const path = await previewPath(source)
       if (cancelled) return
       if (!path || (!workspace && !isPlatformTauri())) {
-        return inlineContent
+        return inlineContent !== undefined
           ? settle({ status: 'ready', text: inlineContent })
           : settle({ status: 'failed' })
       }
@@ -164,10 +180,49 @@ function useAttachmentContent(
         if (!stat || stat.isDirectory) return settle({ status: 'missing' })
       }
 
+      const ext = attachmentPreviewExtension(source.name, fileType)
+      if (kind === 'mesh') {
+        const { bytes } = await readFileBytes(path, {
+          maxBytes: 16 * 1024 * 1024,
+        })
+        if (cancelled) return
+        const [{ Mesh }, { geometry }] = await Promise.all([
+          import('./filePreview/Mesh'),
+          import('./filePreview/geometry'),
+        ])
+        if (cancelled) return
+        return settle({
+          status: 'ready',
+          content: <Mesh vertices={geometry(bytes, ext)} />,
+        })
+      }
+      if (kind === 'package' || kind === 'extracted') {
+        const core = serviceHub.core()
+        let data: FilePackage | undefined
+        try {
+          data = await core.invoke?.<FilePackage>('preview_package', { path })
+        } catch {
+          // A rejected package may exceed the decompression or cell limits.
+          // Reuse cached text only, never re-open it with an unbounded reader.
+          if (!inlineContent) return settle({ status: 'failed' })
+        }
+        if (cancelled) return
+        if (data) {
+          const { previewPackage } = await import('./filePreview/Documents')
+          if (cancelled) return
+          try {
+            const content = previewPackage(data, ext)
+            if (content) return settle({ status: 'ready', content })
+          } catch {
+            // Use the existing text extractor for unsupported document markup.
+          }
+        }
+        if (kind === 'package') return settle({ status: 'failed' })
+      }
       if (kind === 'extracted') {
         const text =
           inlineContent ||
-          (await serviceHub.rag().parseDocument?.(path, fileType)) ||
+          (await serviceHub.rag().parseDocument?.(path, ext)) ||
           ''
         return settle({
           status: 'ready',
@@ -229,7 +284,6 @@ export function AttachmentPreviewBody({
   // (e.g. HEVC in .mp4), so playback failures are kept apart from read errors.
   const openAction = <OpenPreviewButton source={source} />
   const [unplayable, setUnplayable] = useState(false)
-  const [showSource, setShowSource] = useState(false)
 
   if (kind === 'unsupported') {
     return (
@@ -252,6 +306,22 @@ export function AttachmentPreviewBody({
     return <Notice action={openAction}>{t('attachmentPreview.failed')}</Notice>
   }
 
+  if (state.content) {
+    if (
+      kind === 'mesh' ||
+      (kind === 'package' &&
+        !/\.epub$/i.test(source.workspace?.relativePath ?? source.name))
+    )
+      return state.content
+    return (
+      <div className="flex h-full flex-col">
+        <div className="shrink-0 border-b bg-muted/50 px-4 py-1.5 text-xs text-muted-foreground">
+          {t('attachmentPreview.simplified')}
+        </div>
+        <div className="min-h-0 flex-1">{state.content}</div>
+      </div>
+    )
+  }
   const { src, text, truncated } = state
 
   if (kind === 'image' && src) {
@@ -285,7 +355,7 @@ export function AttachmentPreviewBody({
         <video
           src={src}
           controls
-          autoPlay={!source.workspace}
+          autoPlay={!docked && !source.workspace}
           playsInline
           preload="metadata"
           className={cn(
@@ -342,49 +412,56 @@ export function AttachmentPreviewBody({
         {kind === 'html' ? (
           <HtmlArtifact code={text} fill className="min-h-0 flex-1" />
         ) : (
-          <>
-            <div className="flex shrink-0 items-center gap-1 border-b bg-muted/50 px-2 py-1">
-              {kind === 'markdown' && (
-                <>
-                  <Button
-                    size="sm"
-                    variant={showSource ? 'ghost' : 'secondary'}
-                    aria-pressed={!showSource}
-                    onClick={() => setShowSource(false)}
-                  >
-                    {t('common:preview')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={showSource ? 'secondary' : 'ghost'}
-                    aria-pressed={showSource}
-                    onClick={() => setShowSource(true)}
-                  >
-                    Code
-                  </Button>
-                </>
-              )}
-              <CopyButton
-                text={text}
-                ariaLabel={t('common:copy')}
-                className="ml-auto"
-              />
-            </div>
-            {kind === 'markdown' && !showSource ? (
-              <div className="min-h-0 flex-1 overflow-auto px-6 py-4">
-                <RenderMarkdown content={text} />
-              </div>
-            ) : (
-              <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words bg-muted/10 p-5 font-mono text-xs leading-relaxed select-text">
-                {text}
-              </pre>
-            )}
-          </>
+          <TextPreview
+            text={text}
+            ext={
+              kind === 'extracted'
+                ? 'txt'
+                : attachmentPreviewExtension(source.name, source.fileType) ||
+                  source.name.toLowerCase()
+            }
+            markdown={kind === 'markdown'}
+            truncated={truncated}
+          />
         )}
       </div>
     )
   }
   return <Notice action={openAction}>{t('attachmentPreview.failed')}</Notice>
+}
+
+export function AttachmentPreviewActions({
+  source,
+  compact,
+}: {
+  compact?: boolean
+  source: AttachmentPreviewSource
+}) {
+  const { t } = useTranslation('chat')
+  const serviceHub = useServiceHub()
+  if (!(source.path || source.workspace) || !isPlatformTauri()) return null
+  const revealFile = async () => {
+    try {
+      const resolved = await previewPath(source)
+      if (resolved) await serviceHub.opener().revealItemInDir(resolved)
+    } catch (error) {
+      console.error('Failed to reveal attachment:', error)
+    }
+  }
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        onClick={revealFile}
+        aria-label={t('attachmentPreview.showInFolder')}
+        title={t('attachmentPreview.showInFolder')}
+      >
+        <IconFolderOpen className="size-4" />
+      </Button>
+      <OpenPreviewButton source={source} variant="ghost" compact={compact} />
+    </div>
+  )
 }
 
 type AttachmentPreviewDialogProps = {
@@ -400,8 +477,6 @@ export function AttachmentPreviewDialog({
   source,
   onClose,
 }: AttachmentPreviewDialogProps) {
-  const { t } = useTranslation('chat')
-  const serviceHub = useServiceHub()
   const kind = useMemo(
     () =>
       source
@@ -414,17 +489,6 @@ export function AttachmentPreviewDialog({
     [source]
   )
 
-  const path = source?.path
-  const canOpen = Boolean(path || source?.workspace) && isPlatformTauri()
-  const revealFile = async () => {
-    if (!source) return
-    try {
-      const resolved = await previewPath(source)
-      if (resolved) await serviceHub.opener().revealItemInDir(resolved)
-    } catch (error) {
-      console.error('Failed to reveal attachment:', error)
-    }
-  }
   const ext = source
     ? attachmentPreviewExtension(source.name, source.fileType).toUpperCase()
     : ''
@@ -449,20 +513,7 @@ export function AttachmentPreviewDialog({
               </DialogDescription>
             )}
           </div>
-          {canOpen && (
-            <div className="flex shrink-0 items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={revealFile}
-                aria-label={t('attachmentPreview.showInFolder')}
-                title={t('attachmentPreview.showInFolder')}
-              >
-                <IconFolderOpen className="size-4" />
-              </Button>
-              {source && <OpenPreviewButton source={source} variant="ghost" />}
-            </div>
-          )}
+          {source && <AttachmentPreviewActions source={source} />}
         </div>
         <div className="min-h-0 flex-1">
           {source && (

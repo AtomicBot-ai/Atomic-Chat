@@ -2,7 +2,7 @@
 
 import { Slot } from '@radix-ui/react-slot'
 import { type VariantProps, cva } from 'class-variance-authority'
-import { PanelLeft } from 'lucide-react'
+import { SidebarCollapse, SidebarExpand } from '@/components/icons/navigation'
 import * as React from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -16,6 +16,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { useSidebarMotion } from './use-sidebar-motion'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { attachMediaListener } from '@/hooks/useMediaQuery'
 import { useSidebarResize } from '@/hooks/use-sidebar-resize'
@@ -28,7 +29,8 @@ const SIDEBAR_WIDTH_MOBILE = '18rem'
 const SIDEBAR_WIDTH_ICON = '5rem'
 
 //* new constants for sidebar resizing
-const MIN_SIDEBAR_WIDTH = '14rem'
+// A 52px rail and 232px panel leave a 768px page at the 1052px dock threshold.
+const MIN_SIDEBAR_WIDTH = '14.5rem'
 const MAX_SIDEBAR_WIDTH = '40rem'
 /** One arrow-key press on the resize handle, in px (Shift moves four). */
 const SIDEBAR_RESIZE_STEP = 16
@@ -337,6 +339,8 @@ SidebarProvider.displayName = 'SidebarProvider'
 const Sidebar = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<'div'> & {
+    peek?: 'open' | 'closing'
+    onPeekClose?: () => void
     side?: 'left' | 'right'
     variant?: 'sidebar' | 'floating' | 'inset'
     collapsible?: 'offcanvas' | 'icon' | 'none'
@@ -344,6 +348,8 @@ const Sidebar = React.forwardRef<
 >(
   (
     {
+      peek,
+      onPeekClose,
       side = 'left',
       variant = 'sidebar',
       collapsible = 'offcanvas',
@@ -361,12 +367,17 @@ const Sidebar = React.forwardRef<
       setOpenMobile,
       //* new property for tracking is dragging rail
       isDraggingRail,
+      width,
       compact,
       setOpen,
     } = useSidebar()
     // Open in a window too narrow to dock it: the panel lies over the page.
     const overlay = compact && state === 'expanded' && !isMobile
     const panelRef = React.useRef<HTMLDivElement>(null)
+
+    useSidebarMotion(panelRef, {
+      open: state === 'expanded', compact, dragging: isDraggingRail, width, peek,
+    })
 
     // The overlay closes on Escape and on a press on the page beside it. The
     // rail and the title bar (with the toggle) sit left of and above the
@@ -403,24 +414,26 @@ const Sidebar = React.forwardRef<
     // icon mode keeps its icons usable, and the resize handle stays live so
     // the panel can still be dragged back out.
     const slidAway =
-      !isMobile && state === 'collapsed' && collapsible === 'offcanvas'
+      !isMobile && state === 'collapsed' && collapsible === 'offcanvas' && peek !== 'open'
     // Focus inside a panel that folds would be left on a hidden row: hand it
     // to the toggle. Runs before the browser drops focus from the now-inert
     // rows.
-    const wasExpanded = React.useRef(state === 'expanded')
+    const expanded = state === 'expanded' || peek === 'open'
+    const wasExpanded = React.useRef(expanded)
     React.useLayoutEffect(() => {
-      const folded = wasExpanded.current && state === 'collapsed'
-      wasExpanded.current = state === 'expanded'
+      const folded = wasExpanded.current && !expanded
+      wasExpanded.current = expanded
       if (!folded || isMobile) return
       if (!panelRef.current?.contains(document.activeElement)) return
       document.querySelector<HTMLElement>('[data-sidebar="trigger"]')?.focus()
-    }, [state, isMobile])
+    }, [expanded, isMobile])
 
     // Picking a page in the overlay closes it, so the page shows. Row actions
     // (pin, the "…" menu) and group toggles leave it open.
     const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
       onClick?.(event)
-      if (!overlay) return
+      if (!overlay && peek !== 'open') return
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
       const target = event.target
       // Clicks bubbling from a portal (a row's menu) are not in the panel.
       if (!(target instanceof Element) || !panelRef.current?.contains(target))
@@ -431,7 +444,8 @@ const Sidebar = React.forwardRef<
           'a[href], [data-sidebar="menu-button"], [data-sidebar="menu-sub-button"]'
         )
       ) {
-        setOpen(false)
+        if (peek === 'open') onPeekClose?.()
+        else setOpen(false)
       }
     }
 
@@ -484,7 +498,7 @@ const Sidebar = React.forwardRef<
         data-overlay={overlay}
       >
         {/* This is what handles the sidebar gap on desktop */}
-        <div
+        <div data-sidebar="gap"
           className={cn(
             'duration-200 relative h-svh w-(--sidebar-width) bg-transparent transition-[width] ease-linear',
             'group-data-[collapsible=offcanvas]:w-0',
@@ -515,6 +529,7 @@ const Sidebar = React.forwardRef<
             className
           )}
           {...props}
+          data-sidebar-peek={peek}
           ref={panelRef}
           onClick={handleClick}
         >
@@ -543,12 +558,14 @@ const SidebarTrigger = React.forwardRef<
   React.ElementRef<typeof Button>,
   React.ComponentProps<typeof Button>
 >(({ className, onClick, ...props }, ref) => {
-  const { toggleSidebar } = useSidebar()
+  const { toggleSidebar, open, openMobile, isMobile } = useSidebar()
+  const expanded = isMobile ? openMobile : open
 
   return (
     <Button
       ref={ref}
       data-sidebar="trigger"
+      aria-expanded={expanded}
       variant="ghost"
       size="icon"
       className={cn('size-8', className)}
@@ -558,7 +575,7 @@ const SidebarTrigger = React.forwardRef<
       }}
       {...props}
     >
-      <PanelLeft />
+      {expanded ? <SidebarCollapse size={16} /> : <SidebarExpand size={16} />}
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   )

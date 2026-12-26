@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { IconClock } from '@tabler/icons-react'
+import { IconClock } from '@/components/icons/tabler'
 
 import {
   Tooltip,

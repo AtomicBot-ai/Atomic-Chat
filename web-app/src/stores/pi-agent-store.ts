@@ -1,3 +1,5 @@
+import { piAttachments, promptWithFiles } from '@/lib/pi/attachments'
+import { useToolAvailable } from '@/hooks/useToolAvailable'
 import {
   loadInstalled,
   selectedPackageIds,
@@ -59,6 +61,9 @@ import { usePrompt } from '@/hooks/usePrompt'
 import { useThreads } from '@/hooks/useThreads'
 import { getServiceHub } from '@/hooks/useServiceHub'
 import { useAgentMode } from '@/hooks/useAgentMode'
+import { resolveAgentWorkspaceRoot } from '@/services/agent/tauri'
+import { comparablePath } from '@/lib/agent-file-links'
+import { isAbsoluteAgentPath, workspacePathKey } from '@/lib/agent-path'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useAppState } from '@/hooks/useAppState'
@@ -98,9 +103,12 @@ import {
   groupPiSteps,
   historyFromEntries,
   keepPiPartial,
+  messageToUi,
   piInterruption,
   type PiInterruption,
   piMessageTimestamp,
+  planDocumentId,
+  planMetadata,
   proposedPlan,
   reducePiEvent,
   type PiEvent,
@@ -116,6 +124,9 @@ type View = {
   historyLoaded: boolean
   messages: UIMessage[]
   streaming: boolean
+  // Only a user submission can start this sequence. A restored transcript,
+  // a background schedule or a tool step must not trigger onboarding.
+  interactiveReply?: 'waiting' | 'answered' | 'settled'
   fileRevision: number
   saving?: boolean
   interrupted?: boolean
@@ -345,8 +356,28 @@ export async function openAgentHistory(id: string) {
       false
     )
   }
-  if (!persisted.has(id))
-    persisted.set(id, new Map(rows.map((row) => [row.id, ''])))
+  if (!persisted.has(id)) {
+    const imported = useThreads.getState().threads[id]?.metadata?.importedFrom
+    // Both stores were seeded with identical text. Rewriting the whole JSONL
+    // file once per unchanged row makes the first follow-up quadratic.
+    const signatures = new Map<string, string>()
+    for (const row of rows) {
+      const part = imported && row.content?.length === 1 ? row.content[0] : undefined
+      const message =
+        part?.type === 'text' && part.text
+          ? messageToUi(
+              {
+                role: row.role,
+                timestamp: row.created_at,
+                content: part.text.value,
+              },
+              row.id
+            )
+          : undefined
+      signatures.set(row.id, message ? JSON.stringify(message) : '')
+    }
+    persisted.set(id, signatures)
+  }
 }
 
 /** A numeric step is a local transcript turn, like a schedule card. Never
@@ -460,7 +491,9 @@ function historyRow(id: string, message: UIMessage): ThreadMessage {
     completed_at: createdAt,
     status: MessageStatus.Ready,
     content: extractContentPartsFromUIMessage(message),
-    ...(proposedPlan(message) && { metadata: { proposedPlan: true } }),
+    metadata: piAttachments(message.metadata)
+      ? { piAttachments: piAttachments(message.metadata) }
+      : planMetadata(message),
   }
 }
 
@@ -539,6 +572,7 @@ function scheduleSave(id: string, serial: number) {
 function permission(dialog: Dialog):
   | {
       tool: string
+      overwrite?: boolean
       scope?: { kind: 'script' | 'site'; target: string; key: string }
       input: unknown
       connector?: { server: string; name: string }
@@ -740,9 +774,7 @@ async function refreshAgentContext(id: string, serial: number) {
   }
 }
 
-export async function compactAgent(id: string, t: Translate) {
-  if (current(id).status === 'compaction_start') return
-  const serial = generation.get(id)
+async function compactAgent(id: string, serial: number, t: Translate) {
   update(id, { status: 'compaction_start', error: undefined })
   try {
     queuedCapture('atomic_agent_action_requested', {
@@ -751,14 +783,39 @@ export async function compactAgent(id: string, t: Translate) {
       agent_action: 'compact',
     })
     await callPi(id, 'compact')
-    if (serial !== undefined) await refreshAgentContext(id, serial)
+    if (generation.get(id) !== serial) return
+    toast.success(t('chat:contextCompaction.dividerTitle'))
+    // The summary is committed even if the follow-up usage read fails.
+    await refreshAgentContext(id, serial).catch(() => {})
   } catch (reason) {
+    if (generation.get(id) !== serial) return
     if (/nothing to compact|already compacted/i.test(String(reason)))
       toast.info(t('chat:contextCompaction.nothing'))
     else recordPiError(id, reason)
   } finally {
     if (generation.get(id) === serial) update(id, { status: undefined })
   }
+}
+
+function folderAlreadyVisible(id: string, folder: string) {
+  const { primaryRoot, externalRoots } = useAgentMode.getState().getWorkspace(id)
+  const key = (path: string) =>
+    workspacePathKey(path, comparablePath(path).replace(/\/$/, '') + '/')
+  const target = key(folder)
+  return [primaryRoot, ...externalRoots].some(
+    (root) => root && target.startsWith(key(root.path))
+  )
+}
+
+async function showExternalFolder(id: string, serial: number, folder: string) {
+  if (!isAbsoluteAgentPath(folder) || folderAlreadyVisible(id, folder)) return
+  const root = await resolveAgentWorkspaceRoot(folder)
+  if (
+    generation.get(id) !== serial ||
+    !useThreads.getState().threads[id]?.metadata?.agent ||
+    folderAlreadyVisible(id, root.path)
+  ) return
+  useAgentMode.getState().addExternalRoot(id, { ...root, canEdit: false })
 }
 
 function receive(id: string, serial: number, event: PiEvent) {
@@ -816,6 +873,13 @@ function receive(id: string, serial: number, event: PiEvent) {
       releaseModel(id)
       update(id, {
         streaming: false,
+        interactiveReply:
+          view.streaming &&
+          view.interactiveReply === 'answered' &&
+          !view.error &&
+          !view.interrupted
+            ? 'settled'
+            : undefined,
         ...(preparations.has(id)
           ? {}
           : { starting: false, pendingPrompt: undefined }),
@@ -905,6 +969,16 @@ function receive(id: string, serial: number, event: PiEvent) {
       update(id, { status: undefined })
       break
     default: {
+      const folder = event.result?.details?.atomicExternalFolder
+      if (
+        event.type === 'tool_execution_end' &&
+        !event.isError &&
+        typeof folder === 'string' &&
+        ['read', 'write', 'edit', 'ls'].includes(event.toolName ?? '')
+      ) {
+        // A directory can disappear after success. Keep the tool result intact.
+        void showExternalFolder(id, serial, folder).catch(() => {})
+      }
       if (
         event.type === 'tool_execution_end' &&
         !event.isError &&
@@ -930,11 +1004,21 @@ function receive(id: string, serial: number, event: PiEvent) {
         persistContext(id)
       const messages = reducePiEvent(view.messages, event)
       if (messages !== view.messages) {
-        const receivedPrompt =
-          typeof event.message === 'object' && event.message.role === 'user'
+        const msg = typeof event.message === 'object' ? event.message : undefined
+        const answered =
+          event.type === 'message_end' &&
+          msg?.role === 'assistant' &&
+          msg.stopReason === 'stop' &&
+          !msg.errorMessage &&
+          messages.at(-1)?.parts.some(
+            (part) => part.type === 'text' && part.text.trim()
+          )
         update(id, {
           messages,
-          ...(receivedPrompt && { pendingPrompt: undefined }),
+          ...(view.interactiveReply && {
+            interactiveReply: answered ? 'answered' : 'waiting',
+          }),
+          ...(msg?.role === 'user' && { pendingPrompt: undefined }),
         })
       }
       if (event.type === 'message_end' && typeof event.message === 'object') {
@@ -1027,17 +1111,25 @@ export async function executeAgentPlan(
   t: Translate
 ) {
   const view = current(id)
+  const message = view.messages.at(-1)
+  if (!message) return
+  const mode = useAgentMode.getState()
+  const review = mode.planReviews[id]?.[planDocumentId(id, message)]
+  const approvedPlan = review?.markdown ?? proposedPlan(message)
   if (
     planControlsBusy(view) ||
-    !useAgentMode.getState().planModes[id] ||
-    proposedPlan(view.messages.at(-1)) !== displayedPlan
+    !mode.planModes[id] ||
+    !proposedPlan(message) ||
+    review?.skipped ||
+    !approvedPlan?.trim() ||
+    approvedPlan !== displayedPlan
   )
     return
   update(id, { executingPlan: true })
   try {
     await sendAgent(
       id,
-      t('chat:pi.executePlan') + '\n\n' + displayedPlan,
+      t('chat:pi.executePlan') + '\n\n' + approvedPlan,
       undefined,
       t,
       'steer',
@@ -1059,8 +1151,10 @@ export async function sendAgent(
 ) {
   const thread = useThreads.getState().threads[id]
   const agent = thread?.metadata?.agent
+  const manualCompaction = !files?.length && text.trim() === '/compact'
   if (
     !agent ||
+    (manualCompaction && (planControlsBusy(current(id)) || current(id).cloning)) ||
     current(id).starting ||
     preparations.has(id) ||
     (current(id).executingPlan && !executingPlan)
@@ -1079,7 +1173,8 @@ export async function sendAgent(
   let preparationHold: ModelHold | undefined
   let stage: 'preparation' | 'submission' = 'preparation'
   try {
-    const images = (files ?? []).map((file) => {
+    const wireText = promptWithFiles(text, files)
+    const images = (files ?? []).filter(file => file.inlineContent === undefined).map((file) => {
       const match = /^data:(image\/[\w.+-]+);base64,(.+)$/.exec(file.url)
       if (!match) throw new Error(t('chat:pi.imageOnly'))
       return { type: 'image', mimeType: match[1], data: match[2] }
@@ -1115,7 +1210,7 @@ export async function sendAgent(
             id,
             streaming ? delivery : 'prompt',
             {
-              message: text,
+              message: wireText,
               images,
               ...(!streaming && {
                 streamingBehavior: delivery === 'steer' ? 'steer' : 'followUp',
@@ -1145,8 +1240,9 @@ export async function sendAgent(
     preparations.set(id, preparation)
     update(id, {
       starting: true,
-      pendingPrompt: { text, files },
+      pendingPrompt: manualCompaction ? undefined : { text, files },
       scheduledNotify: scheduled?.notify,
+      interactiveReply: undefined,
       interrupted: false,
       error: undefined,
     })
@@ -1169,7 +1265,7 @@ export async function sendAgent(
       })
       signal.throwIfAborted()
     }
-    if (!scheduled && !planMode && !executingPlan && !images.length) {
+    if (!manualCompaction && !scheduled && !planMode && !executingPlan && !files?.length) {
       const card = await directSchedule(id, text)
       signal.throwIfAborted()
       if (card) {
@@ -1386,9 +1482,13 @@ export async function sendAgent(
       {
         threadId: id,
         packageIds: scheduled ? [] : selectedPackageIds(usePackageSelection.getState(), id),
+        mutedSkills: scheduled
+          ? scheduled.mutedSkills ?? []
+          : useToolAvailable.getState().mutedSkills[id] ?? [],
         ...(scheduled && { scheduled: true, disableSkills: !scheduled.skills }),
         cwd: agent.cwd,
         planMode,
+        manualCompaction,
         sessionFile: agent.sessionFile,
         baseUrl,
         apiKey: server.apiKey,
@@ -1426,7 +1526,7 @@ export async function sendAgent(
     signal.throwIfAborted()
     if (generation.get(id) !== serial) return
     recordPackageCommands(id, commands.commands)
-    void refreshAgentContext(id, serial).catch(() => {})
+    if (!manualCompaction) void refreshAgentContext(id, serial).catch(() => {})
     // A resumed session can carry the level of its previous turn.
     if (state.thinkingLevel !== effort.level)
       await callPi(id, 'set_thinking_level', { level: effort.level })
@@ -1442,11 +1542,11 @@ export async function sendAgent(
       ],
     })
     preparations.delete(id)
-    const rename = !images.length && /^\/name\s+(.+)$/s.exec(text.trim())
-    if (rename || (!images.length && text.trim() === '/compact')) {
+    const rename = !files?.length && /^\/name\s+(.+)$/s.exec(text.trim())
+    if (rename || manualCompaction) {
       if (rename)
         await callPi(id, 'set_session_name', { name: rename[1].trim() })
-      else await compactAgent(id, t)
+      else await compactAgent(id, serial, t)
       update(id, { starting: false, pendingPrompt: undefined })
       return
     }
@@ -1463,8 +1563,9 @@ export async function sendAgent(
     })
     holdSessionModel(id, { id: target.model, provider: target.provider })
     stage = 'submission'
+    if (!scheduled) update(id, { interactiveReply: 'waiting' })
     const response = await callPi<{ disposition: string }>(id, 'prompt', {
-      message: text,
+      message: wireText,
       images,
     })
     if (executingPlan) useAgentMode.getState().setPlanMode(id, false)
@@ -1484,7 +1585,7 @@ export async function sendAgent(
     if (signal.aborted) return
     if (!current(id).streaming) releaseModel(id)
     capturePiFailure(stage, reason, id)
-    if (!scheduled && !executingPlan && !usePrompt.getState().getDraft(id))
+    if (!manualCompaction && !scheduled && !executingPlan && !usePrompt.getState().getDraft(id))
       usePrompt.getState().setDraft(id, text)
     update(id, { pendingPrompt: undefined })
     recordPiError(id, reason)

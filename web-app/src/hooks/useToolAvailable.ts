@@ -44,6 +44,9 @@ const migrateOldFormatIfNeeded = (
 }
 
 type ToolDisabledState = {
+  mutedSkills: Record<string, string[]>
+  setSkillMuted: (scope: string, name: string, muted: boolean) => void
+  moveTaskTools: (draft: string, thread?: string) => void
   // Track disabled tools per thread using server::tool composite keys
   disabledTools: Record<string, string[]> // threadId -> toolKeys[] (server::tool format)
   // Global default disabled tools (for new threads/index page) using composite keys
@@ -100,6 +103,29 @@ type ToolDisabledState = {
 export const useToolAvailable = create<ToolDisabledState>()(
   persist(
     (set, get) => ({
+      mutedSkills: {},
+      setSkillMuted: (scope, name, muted) =>
+        set((state) => ({
+          mutedSkills: {
+            ...state.mutedSkills,
+            [scope]: withKeys(state.mutedSkills[scope] ?? [], [name], muted),
+          },
+        })),
+      moveTaskTools: (draft, thread) =>
+        set((state) => {
+          function move(entries: Record<string, string[]>) {
+            if (!entries[draft] || draft === thread) return entries
+            const next = { ...entries }
+            if (thread) next[thread] = entries[draft]
+            delete next[draft]
+            return next
+          }
+          return {
+            mutedSkills: move(state.mutedSkills),
+            mutedServers: move(state.mutedServers),
+            disabledTools: move(state.disabledTools),
+          }
+        }),
       disabledTools: {},
       defaultDisabledTools: [],
       defaultsInitialized: false,
@@ -243,6 +269,7 @@ export const useToolAvailable = create<ToolDisabledState>()(
       storage: createJSONStorage(() => localStorage),
       // Persist all state
       partialize: (state) => ({
+        mutedSkills: state.mutedSkills,
         disabledTools: state.disabledTools,
         defaultDisabledTools: state.defaultDisabledTools,
         defaultsInitialized: state.defaultsInitialized,

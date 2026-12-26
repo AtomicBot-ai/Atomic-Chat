@@ -146,7 +146,7 @@ export class TauriWindowService extends DefaultWindowService {
   async openSystemMonitorWindow(): Promise<void> {
     try {
       await this.openWindow({
-        url: '/system-monitor',
+        url: '/system-monitor?window=standalone',
         label: 'system-monitor-window',
         title: 'System Monitor - Atomic Chat',
         width: 1000,

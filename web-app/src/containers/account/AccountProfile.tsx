@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { Loader2 } from 'lucide-react'
+import { useState, useRef, useLayoutEffect, type FormEvent } from 'react'
+import { Loader2 } from '@/components/icons/lucide'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -42,6 +42,13 @@ export function AccountProfile({
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState<string | null>(null)
 
+  const editTrigger = useRef<HTMLButtonElement>(null)
+  const wasEditing = useRef(false)
+  useLayoutEffect(() => {
+    if (wasEditing.current && !editing) editTrigger.current?.focus({ preventScroll: true })
+    wasEditing.current = editing
+  }, [editing])
+
   const startEditing = () => {
     setDraft(user.displayName ?? '')
     setNameError(null)
@@ -83,18 +90,28 @@ export function AccountProfile({
   }
 
   return (
-    <Card title={t('account:profile.title')}>
+    <Card grouped title={t('account:profile.title')}>
       {/* Name and email are shown once, here; the name edits in place. */}
-      <div className="mb-3 flex min-w-0 items-center gap-3 border-b border-border/40 pb-3">
+      <div className="account-device-row account-profile-row">
         <AccountAvatar
           user={user}
-          className="size-12"
+          className="size-10"
           fallbackClassName="text-base"
         />
         <div className="min-w-0 flex-1">
           {editing ? (
-            <form className="flex flex-col gap-1.5" onSubmit={save} noValidate>
-              <div className="flex min-w-0 items-center gap-2">
+            <form
+              className="flex flex-col gap-1.5"
+              onSubmit={save}
+              noValidate
+              onKeyDown={(event) => {
+                if (event.key !== 'Escape' || event.nativeEvent.isComposing || saving) return
+                event.preventDefault()
+                event.stopPropagation()
+                setEditing(false)
+              }}
+            >
+              <div className="account-inline-form account-name-form">
                 <Input
                   aria-label={t('account:profile.displayName')}
                   value={draft}
@@ -104,9 +121,6 @@ export function AccountProfile({
                   onChange={(event) => {
                     setDraft(event.target.value)
                     if (nameError) setNameError(null)
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape') setEditing(false)
                   }}
                   disabled={saving}
                 />
@@ -135,20 +149,18 @@ export function AccountProfile({
                   {nameError}
                 </p>
               ) : (
-                <div className="truncate text-muted-foreground">
-                  {user.email}
-                </div>
+                <div className="account-device-detail">{user.email}</div>
               )}
             </form>
           ) : (
             <>
               <div
-                className="truncate font-medium text-foreground"
+                className="account-device-label font-medium text-foreground"
                 data-testid="account-name"
               >
                 {accountLabel(user)}
               </div>
-              <div className="truncate text-muted-foreground">
+              <div className="account-device-detail">
                 {user.displayName?.trim()
                   ? user.email
                   : t('account:profile.displayNameEmpty')}
@@ -160,7 +172,8 @@ export function AccountProfile({
           <Button
             variant="secondary"
             size="sm"
-            className="shrink-0"
+            className="account-device-actions shrink-0"
+            ref={editTrigger}
             onClick={startEditing}
             aria-label={t('account:profile.editName')}
           >

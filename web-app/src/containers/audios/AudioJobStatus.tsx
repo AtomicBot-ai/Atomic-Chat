@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react'
-import { IconWaveSine } from '@tabler/icons-react'
+import { IconWaveSine } from '@/components/icons/tabler'
 
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { cn } from '@/lib/utils'

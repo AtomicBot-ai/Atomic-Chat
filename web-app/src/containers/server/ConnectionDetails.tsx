@@ -1,9 +1,4 @@
-import {
-  IconCheck,
-  IconCopy,
-  IconPhoto,
-  IconTerminal2,
-} from '@tabler/icons-react'
+import { IconCheck, IconCopy, IconPhoto, IconTerminal2 } from '@/components/icons/tabler'
 import { useEffect, useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'

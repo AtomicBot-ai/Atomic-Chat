@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
 import cloneDeep from 'lodash/cloneDeep'
-import { Network, Plus } from 'lucide-react'
+import { Network, Plus } from '@/components/icons/providers'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -101,6 +101,19 @@ export function EndpointsPage() {
     void useMediaCatalog.getState().load()
   }, [])
 
+  const opener = useRef<HTMLButtonElement>(null)
+  const addButton = useRef<HTMLButtonElement>(null)
+  function returnFocus(event: Event) {
+    const target = opener.current?.isConnected ? opener.current : addButton.current
+    if (target) {
+      event.preventDefault()
+      target.focus({ preventScroll: true })
+    }
+  }
+  function showAdd() {
+    opener.current = addButton.current
+    setDialog({})
+  }
   const [dialog, setDialog] = useState<EndpointDialogState>(null)
   const [removing, setRemoving] = useState<ProviderObject | null>(null)
   const [refreshing, setRefreshing] = useState<Record<string, boolean>>({})
@@ -325,23 +338,21 @@ export function EndpointsPage() {
   }
 
   return (
-    <div className="flex h-svh w-full flex-col">
+    <div className="management-page provider-page remote-providers flex h-svh w-full min-w-0 flex-col">
       <HeaderPage>
         <div
           className={cn(
-            'flex items-center justify-between w-full mr-2 pr-3',
+            'flex w-full min-w-0 items-center justify-between gap-3',
             !IS_MACOS && 'pr-30'
           )}
         >
-          <h1 className="font-medium text-base font-studio">
-            {t('endpoints:title')}
-          </h1>
+          <h1 className="management-title">{t('endpoints:title')}</h1>
           {endpoints.length > 0 && (
             <Button
               size="sm"
               variant="outline"
               className="shrink-0"
-              onClick={() => setDialog({})}
+              ref={addButton} onClick={showAdd}
             >
               <Plus size={14} aria-hidden />
               {t('endpoints:add')}
@@ -354,7 +365,7 @@ export function EndpointsPage() {
           {t('endpoints:description')}
         </p>
         {endpoints.length === 0 ? (
-          <div className="flex min-h-80 flex-col items-center justify-center rounded-xl border border-dashed border-border px-4 text-center">
+          <div className="flex min-h-80 flex-col items-center justify-center rounded-xl bg-muted/50 px-4 text-center">
             <Network
               size={32}
               className="mb-4 text-muted-foreground"
@@ -366,7 +377,7 @@ export function EndpointsPage() {
             <p className="my-3 text-sm text-muted-foreground">
               {t('endpoints:empty.description')}
             </p>
-            <Button onClick={() => setDialog({})}>
+            <Button ref={addButton} onClick={showAdd}>
               <Plus size={15} aria-hidden />
               {t('endpoints:add')}
             </Button>
@@ -389,11 +400,17 @@ export function EndpointsPage() {
                 onConfigure={
                   isAccountManagedProvider(provider)
                     ? undefined
-                    : () => setDialog({ provider: provider.provider })
+                    : (event) => {
+                      opener.current = event.currentTarget
+                      setDialog({ provider: provider.provider })
+                    }
                 }
                 onRemove={
                   canDeleteProvider(provider)
-                    ? () => setRemoving(provider)
+                    ? (event) => {
+                        opener.current = event.currentTarget
+                        setRemoving(provider)
+                      }
                     : undefined
                 }
                 updateProvider={updateProvider}
@@ -408,6 +425,7 @@ export function EndpointsPage() {
 
       <EndpointDialog
         open={dialog !== null}
+        onCloseAutoFocus={returnFocus}
         onOpenChange={(open) => {
           if (!open) setDialog(null)
         }}
@@ -422,7 +440,7 @@ export function EndpointsPage() {
           if (!open) setRemoving(null)
         }}
       >
-        <DialogContent>
+        <DialogContent className="provider-dialog" onCloseAutoFocus={returnFocus}>
           <DialogHeader>
             <DialogTitle>
               {t('endpoints:remove.title', {
@@ -460,8 +478,8 @@ function EndpointListItem({
   expanded: boolean
   onToggleExpanded: () => void
   onPing: () => void
-  onConfigure?: () => void
-  onRemove?: () => void
+  onConfigure?: React.MouseEventHandler<HTMLButtonElement>
+  onRemove?: React.MouseEventHandler<HTMLButtonElement>
   updateProvider: (providerName: string, data: Partial<ModelProvider>) => void
   mediaAvailable: boolean
   refreshing: boolean

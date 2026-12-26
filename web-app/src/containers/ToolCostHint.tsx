@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react'
-import { IconAlertTriangle, IconX } from '@tabler/icons-react'
+import { IconAlertTriangle, IconX } from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import { MCP_CONNECTORS, findInstalledServer } from '@/constants/mcp-connectors'

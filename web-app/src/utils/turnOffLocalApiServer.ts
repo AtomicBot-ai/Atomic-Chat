@@ -20,27 +20,15 @@ import { getServiceHub } from '@/hooks/useServiceHub'
 import { stopDecisionModel } from '@/lib/decision/models'
 import { stopEmbeddingModel } from '@/lib/embedding/models'
 import type { ServiceHub } from '@/services'
-import type { DecisionService } from '@/services/decision/types'
 import { useImageGenerationStore } from '@/stores/image-generation-store'
 import { syncActiveModelsFromEngines } from '@/utils/activeModelsSync'
 import {
+  hasResidentDecisionModel,
   hasResidentEmbeddingModel,
   hasResidentMediaModel,
   setLocalApiServerRunning,
 } from '@/utils/localApiServerControl'
 import { stopAllLocalModelsByUser } from '@/utils/switchModel'
-
-/** Whether a decision model is switched on; anything that cannot tell reads as "no". */
-async function hasResidentDecisionModel(
-  decision: Pick<DecisionService, 'isSupported' | 'getStatus'>
-): Promise<boolean> {
-  try {
-    if (!decision.isSupported()) return false
-    return (await decision.getStatus()).enabled
-  } catch {
-    return false
-  }
-}
 
 /**
  * Unload what the server answers with: the local chat models (recorded as a
@@ -125,8 +113,8 @@ export async function resumeServedHelperModels(
 }
 
 /**
- * Stop the server, then the models it served. Rethrows a failed stop (the
- * status is already back to 'stopped'), and the models stay as they were.
+ * Stop the server, then the models it served. Rethrows a failed stop and
+ * leaves the models as they were.
  */
 export async function turnOffLocalApiServer(
   hub: ServiceHub = getServiceHub()

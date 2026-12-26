@@ -19,9 +19,12 @@ vi.mock('@tanstack/react-router', () => ({
   redirect: () => ({}),
   createFileRoute: () => (options: unknown) => options,
   useSearch: () => ({}),
+  useNavigate: () => vi.fn(),
 }))
 vi.mock('@/components/ConversationHeader', () => ({
-  default: () => <header className="h-(--page-header-height) shrink-0" />,
+  default: ({ children }: { children: ReactNode }) => (
+    <header className="h-(--page-header-height) shrink-0">{children}</header>
+  ),
 }))
 vi.mock('@/containers/AgentWorkspaceLayout', () => ({
   AgentWorkspaceLayout: ({ children }: { children: ReactNode }) => (

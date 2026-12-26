@@ -1,4 +1,37 @@
 {
+  "runSettings": {
+    "openInModels": "Mở trong Mô hình",
+    "title": "Cài đặt trợ lý",
+    "open": "Mở cài đặt trợ lý",
+    "close": "Đóng cài đặt trợ lý",
+    "assistant": "Trợ lý",
+    "assistantScope": "Hướng dẫn và cài đặt lấy mẫu được lưu cho trợ lý này.",
+    "modelScope": "Các thay đổi áp dụng cho mô hình cục bộ đã chọn."
+  },
+  "workspacePreview": {
+    "code": "Mã"
+  },
+  "tabs": {
+    "label": "Cuộc trò chuyện đang mở",
+    "moveEarlier": "Di chuyển thẻ về trước",
+    "moveLater": "Di chuyển thẻ về sau",
+    "closeSingle": "Đóng thẻ",
+    "close": "Đóng thẻ “{{title}}”",
+    "closePane": "Đóng ngăn",
+    "dropLeft": "Mở bên trái",
+    "dropRight": "Mở bên phải",
+    "historyUnavailable": "Không thể tải cuộc trò chuyện này."
+  },
+  "composer": {
+    "add": "Thêm",
+    "file": "Tệp",
+    "webSearch": "Tìm kiếm trên web",
+    "disableWebSearch": "Tắt tìm kiếm trên web",
+    "disableReasoning": "Tắt suy luận",
+    "reasoningRequired": "Mô hình này luôn dùng suy luận",
+    "searchNotConfigured": "Kết nối nhà cung cấp tìm kiếm trong Cài đặt",
+    "searchUnsupported": "Chọn mô hình hỗ trợ công cụ"
+  },
   "githubStar": {
     "title": "Bạn thích Atomic Chat chứ?",
     "description": "Một ngôi sao giúp nhiều người biết đến dự án hơn.",
@@ -26,9 +59,37 @@
   },
   "agentWorkspace": {
     "workingDirectory": "Thư mục làm việc",
-    "choose": "Chọn thư mục"
+    "choose": "Chọn thư mục",
+    "projectFiles": "Tệp dự án",
+    "openFiles": "Mở bảng tệp",
+    "closeFiles": "Đóng bảng tệp",
+    "expandFolder": "Mở rộng {{name}}",
+    "collapseFolder": "Thu gọn {{name}}",
+    "directoryUnavailable": "Không tải được thư mục. Hãy làm mới danh sách và thử lại."
   },
   "welcome": "Chào bạn, bạn khỏe không?",
+  "moreMessageActions": "Thao tác khác với tin nhắn",
+  "confirmMessageDeletion": "Xóa tin nhắn này? Bạn không thể hoàn tác thao tác này.",
+  "agentHeadings": {
+    "delegate": "Giao việc cho <agent>Agent</agent>",
+    "start": "<agent>Agent</agent> nên bắt đầu từ đâu?",
+    "project": "<agent>Agent</agent> · {{name}}"
+  },
+  "homeHeadings": {
+    "morning": {
+      "welcome": "Chào buổi sáng"
+    },
+    "afternoon": {
+      "welcome": "Chào buổi chiều"
+    },
+    "evening": {
+      "welcome": "Chào buổi tối"
+    },
+    "night": {
+      "welcome": "Bạn vẫn thức à?"
+    }
+  },
+  "homeHeading": "Chúng ta cùng giải quyết vấn đề gì nào?",
   "description": "Hôm nay tôi có thể giúp gì cho bạn?",
   "temporaryChat": "Trò chuyện tạm thời",
   "temporaryChatDescription": "Bắt đầu một cuộc trò chuyện tạm thời sẽ không được lưu vào lịch sử trò chuyện của bạn.",

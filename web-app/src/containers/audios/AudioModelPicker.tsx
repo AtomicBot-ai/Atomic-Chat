@@ -5,8 +5,8 @@ import {
   IconDownload,
   IconTrash,
   IconX,
-} from '@tabler/icons-react'
-import { AudioLines } from 'lucide-react'
+} from '@/components/icons/tabler'
+import { AudioLines } from '@/components/icons/lucide'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -89,7 +89,8 @@ function ModelRow({
 
   return (
     <div
-      className="my-1 flex items-center gap-2 rounded-xl border p-3"
+      className="flex min-w-0 items-center gap-2 rounded-xl p-2 hover:bg-secondary/65"
+      data-selected={selected || undefined}
       data-testid={`audio-model-${model.id}`}
     >
       <button
@@ -118,7 +119,7 @@ function ModelRow({
       </button>
       {/* One slot for every state, so a row never changes width. */}
       <div
-        className="flex w-28 shrink-0 items-center justify-end gap-1"
+        className="flex w-28 max-w-[38%] shrink-0 items-center justify-end gap-1"
         data-testid="audio-model-action"
       >
         {state.downloading ? (
@@ -272,7 +273,8 @@ export const AudioModelPicker = memo(function AudioModelPicker({
         <PopoverContent
           align="start"
           sideOffset={6}
-          className="max-h-[min(60vh,480px)] w-[460px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border bg-background/95 p-1.5 shadow-xl backdrop-blur-2xl"
+          collisionPadding={12}
+          className="media-model-menu p-1.5 max-h-[min(60vh,480px,var(--radix-popover-content-available-height))] w-[460px] max-w-[min(calc(100vw-2rem),var(--radix-popover-content-available-width))] overflow-y-auto border-0"
           data-testid="audio-models-list"
         >
           <p className="px-2 py-2 text-xs font-medium text-muted-foreground">

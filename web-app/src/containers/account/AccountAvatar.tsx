@@ -25,7 +25,7 @@ export function AccountAvatar({
       )}
       <AvatarFallback
         className={cn(
-          'bg-foreground/10 font-medium text-foreground select-none',
+          'account-initial-avatar font-medium select-none',
           fallbackClassName
         )}
       >

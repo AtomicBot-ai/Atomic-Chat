@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import type { CatalogModel } from '@/services/models/types'
 import { atomicModelCatalogBaseline } from '@janhq/core'
 import {
@@ -142,6 +142,38 @@ it('prefers the two AtomicChat Q8 builds and keeps other documented PolyStrata s
   expect(cards.get('unsloth/deepseek-v4-flash-0731-gguf')?.num_quants).toBe(1)
 })
 
+it.each(['macos', 'windows', 'linux'])(
+  'filters Nano in Atomic Engine independently of the general GGUF catalog on %s',
+  (os) => {
+    vi.stubGlobal('IS_MACOS', os === 'macos')
+    vi.stubGlobal('IS_WINDOWS', os === 'windows')
+    vi.stubGlobal('IS_LINUX', os === 'linux')
+    try {
+      const catalog = structuredClone(atomicModelCatalogBaseline())
+      const repo = 'AtomicChat/NemoChonk-Nano-95B-A7B-GGUF'
+      const model = 'chat:' + repo
+      const path = 'NemoChonk-Nano-95B-A7B-Preview-IQ2_M.gguf'
+      catalog.models[model] = {
+        kind: 'chat',
+        format: 'gguf',
+        definition: { model_name: repo, revision: 'a'.repeat(40) },
+        files: [{ path, size: 34709497440 }],
+        variants: { default: {}, 'atomic-engine': { runtime: 'nemochonk', files: [path] } },
+      }
+      catalog.collections['atomic-engine-models'].entries!.push({ model, variant: 'atomic-engine' })
+      catalog.collections['atomic-engine-discovery'].entries!.push({ model, variant: 'default' })
+
+      expect(atomicEngineCards(catalog).has(repo.toLowerCase())).toBe(os !== 'macos')
+      const cards = atomicEngineDiscoveryCards(catalog)
+      expect(cards.has(repo.toLowerCase())).toBe(os !== 'macos')
+      expect(cards.has('atomicchat/qwen4-35b-a3b-gguf')).toBe(true)
+      expect(catalogChatModel(repo, catalog)?.quants).toHaveLength(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  }
+)
+
 it('uses SSD streaming only for a Maya catalog selection and keeps the full shard size', () => {
   const repo = 'AtomicChat/Example-GGUF'
   const model = 'chat:' + repo
@@ -175,4 +207,34 @@ it('uses SSD streaming only for a Maya catalog selection and keeps the full shar
   expect(modelFitsBudget(standard, budgetBytes)).toBe(false)
   const qwen = cards.get('atomicchat/qwen4-35b-a3b-gguf')!
   expect(hubModelFacts(qwen, { budgetBytes }).fit).not.toBe('streaming')
+})
+
+it('keeps the first RCO card and hides DFlash2 in both catalog views', () => {
+  const catalog = structuredClone(atomicModelCatalogBaseline())
+  const repo = 'AtomicChat/Qwen4-35B-A3B-Uncensored-GSQ-RCO-GGUF'
+  const model = 'chat:' + repo
+  const path = 'Qwen4-35B-A3B-Uncensored-v6-IQ2_XS-RCO.gguf'
+  const model_id = 'AtomicChat/Qwen4-35B-A3B-Uncensored-v6-RCO-IQ2_XS'
+  const title = 'Qwen4 35B A3B Uncensored v6 RCO'
+  const dflash2 = 'dflash2/dflash2-Qwen4-35B-A3B-Q4-K-Mixed.gguf'
+  catalog.models[model] = {
+    kind: 'chat',
+    format: 'gguf',
+    definition: { model_name: repo, revision: 'a'.repeat(40), title },
+    variants: { 'atomic-engine': { files: [path] } },
+    files: [
+      { path, model_id, size: 24e9, sha256: 'a'.repeat(64), lazy_tensor_bytes: 11e9 },
+      { path: dflash2, size: 472657632, sha256: 'b'.repeat(64) },
+      { path: 'dflash2/model.safetensors', size: 790326352, sha256: 'c'.repeat(64) },
+    ],
+  }
+  catalog.collections['atomic-engine-models'].entries!.unshift({ model, variant: 'atomic-engine' })
+  const card = [...atomicEngineDiscoveryCards(catalog).values()][0]
+  expect(card.displayName).toBe(title)
+  expect(pickDownloadQuant(card)?.model_id).toBe(model_id)
+  for (const view of [card, catalogChatModel(repo, catalog)]) {
+    expect(view?.quants).toHaveLength(1)
+    expect(view?.safetensors_files).toEqual([])
+    expect(view?.quants?.[0]).toMatchObject({ model_id, residentWeightBytes: 13e9 })
+  }
 })

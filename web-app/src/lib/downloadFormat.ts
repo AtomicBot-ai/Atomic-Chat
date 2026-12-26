@@ -100,6 +100,7 @@ export function downloadStatusLabel(
   }
 ): string {
   if (paused) return t('common:downloadPanel.paused')
+  if (stage?.kind === 'installing') return t('downloads:queue.installing')
   if (isStrataPreparation(stage)) return t('hub:strata.preparing')
   if (stage?.kind === 'splash-queued') return t('hub:splash.phase.queued')
   if (stage?.kind === 'splash-preparing') return t('hub:splash.phase.preparing')
@@ -123,6 +124,7 @@ export function downloadStageLabel(
   t: (key: string, vars?: Record<string, unknown>) => string,
   stage?: { kind: string; attempt: number; maxAttempts: number }
 ): string | null {
+  if (stage?.kind === 'installing') return t('downloads:queue.installing')
   if (isStrataPreparation(stage)) return t('hub:strata.preparing')
   if (stage?.kind === 'splash-queued') return t('hub:splash.phase.queued')
   if (stage?.kind === 'splash-preparing') return t('hub:splash.phase.preparing')
@@ -165,7 +167,7 @@ export function formatDownloadReadout(
     return t('hub:strata.preparingWithHint')
   // Before the first byte the status word already is the stage.
   const stageNote =
-    download.paused || !(download.total > 0)
+    download.paused || download.stage?.kind === 'installing' || !(download.total > 0)
       ? null
       : downloadStageLabel(t, download.stage)
   const eta =
@@ -289,4 +291,34 @@ export function advanceSpeedSample(
       : instant
 
   return { bytesPerSecond, atBytes: bytes, atTime: now }
+}
+
+/** Bytes done over bytes known, across the rows that know their size. */
+export function overallProgress(items: ReadonlyArray<{
+  current: number
+  total: number
+  stage?: { kind: string }
+  sharedDraft?: { key: string; current: number; total: number }
+}>): number | null {
+  let current = 0
+  let total = 0
+  const drafts = new Map<string, { current: number; total: number }>()
+  for (const item of items) {
+    if (item.total <= 0 || isStrataPreparation(item.stage)) continue
+    const shared = item.sharedDraft
+    current += Math.max(0, Math.min(item.current, item.total) - (shared?.current ?? 0))
+    total += Math.max(0, item.total - (shared?.total ?? 0))
+    if (shared) {
+      const prior = drafts.get(shared.key)
+      drafts.set(shared.key, {
+        current: Math.max(prior?.current ?? 0, Math.min(shared.current, shared.total)),
+        total: Math.max(prior?.total ?? 0, shared.total),
+      })
+    }
+  }
+  for (const draft of drafts.values()) {
+    current += draft.current
+    total += draft.total
+  }
+  return total > 0 ? current / total : null
 }

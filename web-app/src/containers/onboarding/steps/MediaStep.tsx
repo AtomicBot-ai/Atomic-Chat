@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Download } from 'lucide-react'
+import { ArrowRight, Check, Download } from '@/components/icons/lucide'
 
 import { FamilyLogoMark } from '@/containers/ModelLogo'
 import { useTranslation } from '@/i18n/react-i18next-compat'

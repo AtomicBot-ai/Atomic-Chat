@@ -9,7 +9,7 @@ import {
   IconMovie,
   IconPlayerPlayFilled,
   IconTrash,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -278,7 +278,7 @@ export const VideoViewer = memo(function VideoViewer({
 
   return (
     <div
-      className="group/viewer @container flex min-w-0 flex-col gap-2 overflow-hidden px-6 pt-4 pb-2"
+      className="group/viewer @container flex min-w-0 flex-col gap-2 overflow-hidden px-6 pt-4 pb-2 [--media-preview-toolbar-height:var(--control-height-large,2.25rem)]"
       data-testid="video-viewer"
     >
       {/* The frame owns the geometry: the clip's aspect at the region's
@@ -290,7 +290,7 @@ export const VideoViewer = memo(function VideoViewer({
         data-testid="video-viewer-region"
       >
         <div
-          className="relative block shrink-0 overflow-hidden rounded-lg bg-black shadow-md"
+          className="relative block shrink-0 overflow-hidden rounded-xl bg-black"
           data-testid="video-viewer-frame"
           style={mediaPreviewFrameStyle(frameWidth, frameHeight)}
         >
@@ -381,7 +381,7 @@ export const VideoViewer = memo(function VideoViewer({
         </Button>
       </div>
 
-      <div className="flex min-w-0 items-center justify-center gap-0.5 [&_button>span]:hidden @[32rem]:[&_button>span]:inline">
+      <div className="flex h-(--media-preview-toolbar-height) min-w-0 shrink-0 items-center justify-center gap-0.5 [&_button>span]:hidden @[32rem]:[&_button>span]:inline">
         <VideoRecipePopover
           recipe={item.recipe}
           modelDiffers={modelDiffers}
@@ -415,6 +415,11 @@ export const VideoViewer = memo(function VideoViewer({
           size="sm"
           className="text-destructive hover:text-destructive"
           onClick={requestDelete}
+          aria-label={
+            selectedIds.length > 1
+              ? t('videos:viewer.deleteCount', { count: selectedIds.length })
+              : t('videos:viewer.delete')
+          }
           data-testid="video-viewer-delete"
         >
           <IconTrash size={16} />

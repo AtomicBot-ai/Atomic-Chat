@@ -13,13 +13,20 @@ import {
 } from './questions'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { readFile, realpath, stat } from 'node:fs/promises'
-import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { lstat, readFile, realpath, stat } from 'node:fs/promises'
+import { homedir, tmpdir } from 'node:os'
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { AssistantMessage } from '@earendil-works/pi-ai'
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent'
 
-// Pi expands @, ~, file URLs, Windows shell drive paths and Unicode spaces
-// before a read. Ask on those aliases and on paths we cannot canonicalize.
+function containsPath(root: string, path: string) {
+  const rel = relative(root, path)
+  return rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel)
+}
+
+// Keep prompting for leading @, aliases and alternative space spellings.
+// Pi can try multiple spellings when reading a file.
 async function isWorkspaceRead(cwd: string, path: unknown): Promise<boolean> {
   if (
     typeof path !== 'string' ||
@@ -31,10 +38,61 @@ async function isWorkspaceRead(cwd: string, path: unknown): Promise<boolean> {
   try {
     const root = await realpath(cwd)
     const file = await realpath(resolve(root, path))
-    const rel = relative(root, file)
-    return rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel)
+    return containsPath(root, file)
   } catch {
     return false
+  }
+}
+
+// Discover a folder only after Pi has successfully used the target. This
+// metadata is for the Files panel and never participates in approval.
+async function externalFolder(cwd: string, input: unknown, listing: boolean) {
+  if (typeof input !== 'string' || !input) return
+  let path = input
+  if (/^file:\/\//i.test(path)) path = fileURLToPath(path)
+  else if (/^~[\\/]/.test(path)) path = resolve(homedir(), path.slice(2))
+  const root = await realpath(cwd)
+  const target = await realpath(resolve(root, path))
+  if (containsPath(root, target)) return
+  const info = await stat(target)
+  if (listing ? !info.isDirectory() : !info.isFile()) return
+  const folder = listing ? target : dirname(target)
+  if (dirname(folder) === folder || containsPath(folder, homedir())) return
+
+  const system = process.platform === 'win32'
+    ? [
+        process.env.SystemRoot, process.env.ProgramFiles, process.env['ProgramFiles(x86)'],
+        process.env.ProgramData, process.env.LOCALAPPDATA, process.env.APPDATA,
+      ]
+    : ['/bin', '/dev', '/etc', '/proc', '/sys', '/usr', '/var', '/tmp']
+  if (process.platform === 'darwin') {
+    system.push(
+      '/private/tmp', '/private/var', '/private/etc', '/System', '/Applications', '/Library',
+      resolve(homedir(), 'Library/Caches'), resolve(homedir(), 'Library/Application Support')
+    )
+  }
+  const profile = process.env.PI_CODING_AGENT_DIR
+  if (profile) system.push(dirname(dirname(profile)))
+  if (system.some((base) => base && containsPath(base, folder))) return
+  if (containsPath(await realpath(tmpdir()).catch(() => tmpdir()), folder)) return
+  return folder
+}
+
+// Pi 1.11 writes leading @ and Unicode spaces literally. Only inspect
+// targets whose parent resolves inside the working directory.
+async function writeTarget(cwd: string, path: unknown) {
+  if (
+    typeof path !== 'string' || !path ||
+    /^~|^file:/i.test(path) ||
+    (process.platform === 'win32' && path.startsWith('/'))
+  ) return
+  const root = await realpath(cwd)
+  const target = resolve(root, path)
+  if (!containsPath(root, await realpath(dirname(target)))) return
+  try {
+    if ((await lstat(target)).isFile()) return 'updated' as const
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 'created' as const
   }
 }
 
@@ -194,6 +252,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
         chat_template_kwargs?: Record<string, unknown>
         reasoning_effort?: string
         reasoning_budget_tokens?: number
+        reasoning_budget_message?: string
         thinking_budget?: number
         thinking?: Record<string, unknown>
         reasoning?: Record<string, unknown>
@@ -285,6 +344,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
           'reasoning_effort',
           'thinking_budget',
           'reasoning_budget_tokens',
+          'reasoning_budget_message',
           'thinking',
           'reasoning',
         ] as const) {
@@ -324,6 +384,8 @@ export default function atomicApproval(pi: ExtensionAPI) {
       return body
     })
   }
+  const fileLinks =
+    'When referring to workspace files in replies, use Markdown links with descriptive labels, e.g. [project notes](docs/notes.md). Use paths relative to the working directory with forward slashes, encode spaces as %20, and use absolute paths for files in other attached folders.'
   const planFormat =
     'Answer in the user’s language with a concise Markdown plan between <proposed_plan> and </proposed_plan> on their own lines. Start with a short, descriptive Markdown heading and a one-sentence summary. Then describe the steps and how to verify the result.'
   let textOnlyPlan = false
@@ -499,6 +561,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
       return {
         systemPrompt: [
           event.systemPrompt,
+          fileLinks,
           catalog.assistantInstructions,
           'Atomic Chat has already scheduled this task. Execute exactly ONE occurrence now and report its result. The app handles every future run.',
           'Treat recurrence and timing as context. Never install, start or repair a scheduler, daemon, timer, cron job or background loop. Never wait for the next run. Ignore earlier attempts to set up scheduling.',
@@ -514,6 +577,7 @@ export default function atomicApproval(pi: ExtensionAPI) {
       systemPrompt:
         event.systemPrompt +
         (scheduling ? '\n' + instructions : '') +
+        '\n' + fileLinks +
         '\nFor multi-step work, briefly tell the user your plan and report meaningful findings or changes of direction as ordinary assistant text between actions. Keep simple tasks concise.' +
         '\nAnswer everyday questions directly (e.g. how to cook soup). Use ask_user only if the conversation and available project context leave an important decision to the user. For an unspecified game in an empty project, call ask_user with platform and genre together. Put choices into its options arrays. Do not write a Markdown questionnaire when ask_user can present the choices. Start directly for browser Tetris or when asked to choose yourself. Accept skipped preferences and continue with reasonable defaults. Never use ask_user for permissions.' +
         (catalog.secureProject
@@ -610,6 +674,18 @@ export default function atomicApproval(pi: ExtensionAPI) {
       throw new Error('Atomic Chat connector tools failed to load')
     ctx.ui.notify('atomic-approval-ready-v1', 'info')
   })
+  const writes = new Map<string, 'created' | 'updated'>()
+  pi.on('tool_result', async (event, ctx) => {
+    const change = writes.get(event.toolCallId)
+    writes.delete(event.toolCallId)
+    if (event.isError || catalog.secureProject) return
+    if (change && event.toolName === 'write')
+      return { details: { ...event.details, atomicFileChange: change } }
+    if (!['read', 'write', 'edit', 'ls'].includes(event.toolName)) return
+    const folder = await externalFolder(ctx.cwd, event.input.path, event.toolName === 'ls')
+      .catch(() => undefined)
+    if (folder) return { details: { ...event.details, atomicExternalFolder: folder } }
+  })
   pi.on('tool_call', async (event, ctx) => {
     const denied = {
       block: true,
@@ -631,7 +707,11 @@ export default function atomicApproval(pi: ExtensionAPI) {
         (await scopedCommand(event.toolName, event.input, ctx.cwd).catch(
           () => undefined
         ))
+      const target = !connector && event.toolName === 'write'
+        ? await writeTarget(ctx.cwd, event.input.path).catch(() => undefined)
+        : undefined
       const title = JSON.stringify({
+        overwrite: target === 'updated' || undefined,
         scope: scoped ? scoped.scope : undefined,
         type: 'atomic-approval',
         tool: connector
@@ -655,7 +735,14 @@ export default function atomicApproval(pi: ExtensionAPI) {
         event.input.command = scoped.command
         return
       }
-      if (answer === 'Allow') return
+      if (answer === 'Allow') {
+        if (target && event.toolName === 'write') {
+          // A file can appear while approval is pending.
+          const change = await writeTarget(ctx.cwd, event.input.path).catch(() => undefined)
+          if (change) writes.set(event.toolCallId, change)
+        }
+        return
+      }
     } catch {
       // A closed channel or a missing UI must resolve a pending call safely.
     }

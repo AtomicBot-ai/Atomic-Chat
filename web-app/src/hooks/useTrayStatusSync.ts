@@ -11,6 +11,7 @@ import { useModelProvider } from '@/hooks/useModelProvider'
 import { isOnboardingOnScreen } from '@/lib/onboarding'
 import { createSafeUnlisten } from '@/lib/tauriEvent'
 import { getProviderTitle } from '@/lib/utils'
+import { readSystemUsage } from '@/services/hardware/tauri'
 import type { EngineId, EngineVersions } from '@/services/engines/types'
 import { useEngineVersionsStore } from '@/stores/engine-versions-store'
 import { useServerPickerRequest } from '@/stores/server-picker-request-store'
@@ -19,12 +20,6 @@ import {
   resumeServedHelperModels,
   turnOffLocalApiServer,
 } from '@/utils/turnOffLocalApiServer'
-
-type SystemUsage = {
-  cpu: number
-  used_memory: number
-  total_memory: number
-}
 
 /** One entry of `list_local_sessions`: a model `atomic-chat-core` is serving right now. */
 type LocalSession = {
@@ -106,9 +101,7 @@ export function useTrayStatusSync(): void {
       try {
         const current = latest.current
         const [usage, sessions] = await Promise.all([
-          invoke<SystemUsage>('plugin:hardware|get_system_usage').catch(
-            () => null
-          ),
+          readSystemUsage().catch(() => null),
           invoke<LocalSession[]>('list_local_sessions').catch(
             () => [] as LocalSession[]
           ),

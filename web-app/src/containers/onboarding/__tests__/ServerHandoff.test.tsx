@@ -47,12 +47,14 @@ vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (options: Record<string, unknown>) => options,
   Link: ({
     children,
+    activeOptions: _activeOptions,
     to,
     hash,
     className,
     ...rest
   }: {
     children: React.ReactNode
+    activeOptions?: unknown
     to: string
     hash?: string
     className?: string

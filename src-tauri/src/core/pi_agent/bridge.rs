@@ -54,7 +54,11 @@ pub struct Skill {
     pub guidance: Option<String>,
 }
 
-pub fn enabled_skills(data: &Path, tools: &[Connector]) -> Result<Vec<Skill>, String> {
+pub fn enabled_skills(
+    data: &Path,
+    tools: &[Connector],
+    muted: &[String],
+) -> Result<Vec<Skill>, String> {
     let mut names = skills::available_tool_names();
     for tool in tools {
         names.insert(tool.name.clone());
@@ -63,6 +67,7 @@ pub fn enabled_skills(data: &Path, tools: &[Connector]) -> Result<Vec<Skill>, St
     let registry = skills::load_registry_with_tools(data, &names)?;
     Ok(registry
         .enabled()
+        .filter(|record| !muted.contains(&record.manifest.name))
         .map(|record| Skill {
             name: record.manifest.name.clone(),
             path: record.root.join("SKILL.md"),
@@ -155,16 +160,20 @@ mod tests {
         let data = tempfile::tempdir().unwrap();
         let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources/agent-skills");
         skills::initialize_skills(data.path(), &source).unwrap();
-        let enabled = enabled_skills(data.path(), &[]).unwrap();
+        let enabled = enabled_skills(data.path(), &[], &[]).unwrap();
         let guided: Vec<_> = enabled.iter().filter(|s| s.guidance.is_some()).collect();
         assert_eq!(guided.len(), 1);
         assert_eq!(guided[0].name, "schedule-task");
-        assert!(guided[0].guidance.as_ref().unwrap().contains("schedule_task"));
+        assert!(guided[0]
+            .guidance
+            .as_ref()
+            .unwrap()
+            .contains("schedule_task"));
         skills::load_registry(data.path())
             .unwrap()
             .set_enabled("schedule-task", false)
             .unwrap();
-        assert!(enabled_skills(data.path(), &[])
+        assert!(enabled_skills(data.path(), &[], &[])
             .unwrap()
             .iter()
             .all(|skill| skill.guidance.is_none()));
@@ -185,15 +194,20 @@ mod tests {
             project_tool: None,
         };
         let connected = std::slice::from_ref(&tool);
-        assert!(enabled_skills(data.path(), &[]).unwrap().is_empty());
+        assert!(enabled_skills(data.path(), &[], &[]).unwrap().is_empty());
+        assert!(enabled_skills(data.path(), connected, &["records".into()])
+            .unwrap()
+            .is_empty());
         assert_eq!(
-            enabled_skills(data.path(), connected).unwrap()[0].name,
+            enabled_skills(data.path(), connected, &[]).unwrap()[0].name,
             "records"
         );
         skills::load_registry(data.path())
             .unwrap()
             .set_enabled("records", false)
             .unwrap();
-        assert!(enabled_skills(data.path(), connected).unwrap().is_empty());
+        assert!(enabled_skills(data.path(), connected, &[])
+            .unwrap()
+            .is_empty());
     }
 }

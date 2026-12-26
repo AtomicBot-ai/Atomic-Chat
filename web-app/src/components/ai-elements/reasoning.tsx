@@ -6,8 +6,8 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
 import { cn } from '@/lib/utils'
-import { IconBulb } from '@tabler/icons-react'
-import { ChevronDownIcon } from 'lucide-react'
+import { IconBulb } from '@/components/icons/tabler'
+import { ChevronDownIcon } from '@/components/icons/lucide'
 import type { ComponentProps, ReactNode } from 'react'
 import {
   createContext,

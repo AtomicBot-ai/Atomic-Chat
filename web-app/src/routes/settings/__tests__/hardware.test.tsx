@@ -361,6 +361,17 @@ describe('Hardware Settings', () => {
   // QA 2.2.23 #14: macOS read 50 for both usage bars while the rows showed
   // other percentages, and neither bar had a name.
   describe('usage meters', () => {
+    it('shows zero CPU and does not repeat the OS name as a version', async () => {
+      hardwareStore.state.systemUsage.cpu = 0
+      hardwareStore.state.hardwareData.os_name = 'Windows'
+      const Component = Route.component as React.ComponentType
+      render(<Component />)
+      const meter = await screen.findByRole('progressbar',{name:'system-monitor:cpuUsage'})
+      expect(meter).toHaveAttribute('aria-valuenow','0')
+      expect(screen.getByText('0.00%')).toBeInTheDocument()
+      expect(screen.getAllByText('Windows')).toHaveLength(1)
+      expect(screen.getByText('—')).toBeInTheDocument()
+    })
     it('names the CPU and memory meters and announces the percentages the rows show', async () => {
       hardwareStore.state.systemUsage.cpu = 19.123
       hardwareStore.state.systemUsage.used_memory = 10745

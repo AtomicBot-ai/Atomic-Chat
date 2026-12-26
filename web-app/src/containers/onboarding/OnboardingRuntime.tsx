@@ -26,6 +26,7 @@ import {
   type JobTransfer,
   type OnboardingJob,
 } from '@/lib/onboarding/jobs'
+import { startAudioJob } from '@/lib/onboarding/audio-job'
 import { startMediaJob } from '@/lib/onboarding/media-jobs'
 import { useOnboardingStore } from '@/stores/onboarding-store'
 
@@ -233,10 +234,13 @@ export function OnboardingRuntime() {
         .getState()
         .setJobPhase(job.key, placed ? 'done' : 'failed')
     }
-    void startMediaJob(job).then(settle, (error: unknown) => {
-      console.error('[onboarding] media job failed:', error)
-      settle(false)
-    })
+    void (job.kind === 'audio' ? startAudioJob(job) : startMediaJob(job)).then(
+      settle,
+      (error: unknown) => {
+        console.error('[onboarding] media job failed:', error)
+        settle(false)
+      }
+    )
   }, [phase, jobs, serviceHub, t])
 
   // The composer gets the model once it can answer, unless the user picked

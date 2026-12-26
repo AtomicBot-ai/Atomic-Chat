@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight } from '@/components/icons/lucide'
 
 import { useTranslation } from '@/i18n/react-i18next-compat'
 

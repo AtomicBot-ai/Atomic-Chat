@@ -1,7 +1,8 @@
+import { SetupChoices } from './SetupChoices'
 import { useEffect, useRef, useState } from 'react'
 import { ExtensionManager } from '@/lib/extension'
 import type { OptimalBackendCacheRecord } from '@/hooks/useBackendUpdater'
-import { ArrowLeft, ArrowRight, Cpu } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Cpu } from '@/components/icons/setup'
 import {
   Dialog,
   DialogContent,
@@ -212,17 +213,17 @@ export function EngineStep({
           : t('onboarding:engine.forDevice')}
       </p>
       <div className="ob-model-catalog">
-        <div
-          className="ob-model-list"
+        <SetupChoices
           role="group"
           aria-label={t('onboarding:engine.title')}
         >
-          {shownRows.map((row) => (
+          {shownRows.map((row, index) => (
             <button
               key={row.description}
               type="button"
               className="ob-model"
               aria-pressed={selected?.description === row.description}
+              tabIndex={(selected ? selected.description === row.description : index === 0) ? 0 : -1}
               disabled={installing}
               onClick={() => {
                 useOnboardingStore.setState({ selectedEngine: row.description })
@@ -260,23 +261,30 @@ export function EngineStep({
                             : 'onboarding:model.readyHere'
                       )}
                 </small>
-                {installing &&
-                  row.description === selected.description &&
-                  percent !== null && (
+                {installing && row.description === selected.description && (
+                  <span
+                    className="ob-engine-progress"
+                    data-slot="progress"
+                    role="progressbar"
+                    aria-label={getProviderTitle(selected.id)}
+                    aria-valuenow={percent ?? undefined}
+                  >
                     <span
-                      className="ob-progress"
-                      role="progressbar"
-                      aria-label={getProviderTitle(selected.id)}
-                      aria-valuenow={percent}
-                    >
-                      <i style={{ width: percent + '%' }} />
-                    </span>
-                  )}
+                      className="ob-progress-fill"
+                      data-slot="progress-indicator"
+                      style={
+                        percent === null
+                          ? undefined
+                          : { transform: `translateX(-${100 - percent}%)` }
+                      }
+                    />
+                  </span>
+                )}
               </span>
               <i className="ob-radio" aria-hidden />
             </button>
           ))}
-        </div>
+        </SetupChoices>
         {!shownRows.length && (
           <p role="status" className="ob-note">
             {t(

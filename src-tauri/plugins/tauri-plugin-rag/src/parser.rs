@@ -294,6 +294,7 @@ pub fn parse_document(file_path: &str, file_type: &str) -> Result<String, RagErr
         // Query / markup
         | "sql" | "graphql" | "gql" | "tex" | "rst" | "adoc"
         // Misc text
+        | "tsv" | "svg" | "mmd" | "mermaid" | "jsonl" | "ndjson" | "ipynb" | "markdown"
         | "log" | "diff" | "patch" | "gitignore" | "dockerfile" | "makefile" => parse_text(file_path),
         "csv" | "text/csv" => parse_csv(file_path),
         // Excel family via calamine

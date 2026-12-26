@@ -31,7 +31,17 @@ vi.mock('@/i18n/react-i18next-compat', async () => {
 const activateMCPServer = vi.hoisted(() => vi.fn(async () => {}))
 const deactivateMCPServer = vi.hoisted(() => vi.fn(async () => {}))
 const updateMCPConfig = vi.hoisted(() => vi.fn(async () => {}))
-const mcp = () => ({ activateMCPServer, deactivateMCPServer, updateMCPConfig })
+const getToolsWithStatus = vi.hoisted(() => vi.fn())
+const mcpOauthLogin = vi.hoisted(() => vi.fn())
+const mcpOauthCancel = vi.hoisted(() => vi.fn(async () => {}))
+const mcp = () => ({
+  activateMCPServer,
+  deactivateMCPServer,
+  updateMCPConfig,
+  getToolsWithStatus,
+  mcpOauthLogin,
+  mcpOauthCancel,
+})
 const open = vi.hoisted(() => vi.fn(async () => {}))
 
 vi.mock('@/hooks/useServiceHub', () => ({
@@ -61,6 +71,12 @@ vi.mock('@/hooks/useThreads', () => ({
 
 // The dropdown lives in a radix portal that jsdom never opens; rendering the
 // primitives inline lets the test read the rows the menu would show.
+vi.mock('@radix-ui/react-dropdown-menu', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@radix-ui/react-dropdown-menu')>()),
+  // The arrow needs the portal's positioning context. Its geometry is
+  // covered by DropdownPlugins.layout.test.tsx with the real menu.
+  Arrow: () => null,
+}))
 vi.mock('@/components/ui/dropdrawer', () => {
   type Props = {
     children?: React.ReactNode
@@ -175,15 +191,7 @@ describe('DropdownPlugins', () => {
         packageScope: 'composer',
         skills: [],
       })
-      const packages = screen.getByRole('button', {
-        name: 'common:pluginsMenu.packages',
-      })
-      const connectors = screen.getByRole('button', {
-        name: 'common:connectors',
-      })
-      expect(packages.compareDocumentPosition(connectors)).toBe(
-        Node.DOCUMENT_POSITION_FOLLOWING
-      )
+      const packages = screen.getByText('common:pluginsMenu.packages')
       const browse = { name: 'common:pluginsMenu.browsePackages' }
       expect(screen.queryByRole('button', browse)).toBeNull()
       await userEvent.click(packages)
@@ -194,6 +202,210 @@ describe('DropdownPlugins', () => {
       })
     }
   )
+
+  it('scopes switches and searches to the open section and task', async () => {
+    const onManage = vi.fn()
+    const onUse = vi.fn()
+    const audio = skill('audio-transcribe')
+    useMCPServers.setState({
+      mcpServers: { exa: { command: '', args: [], env: {}, active: true } },
+    })
+    useAppState.setState({ tools: [tool('exa', 'web_search_exa')] })
+    renderDropdown({
+      agent: true,
+      packageScope: 'draft-tools',
+      skills: [audio, skill('pdf', { enabled: false })],
+      onUse,
+      onManage,
+    })
+    expect(screen.getByText('connectors:2')).toBeVisible()
+    expect(screen.queryByRole('switch')).toBeNull()
+    await userEvent.click(screen.getByText('common:connectors'))
+    await userEvent.click(screen.getByRole('switch', { name: 'Exa' }))
+    expect(useToolAvailable.getState().mutedServers['draft-tools']).toContain(
+      'exa'
+    )
+    expect(useMCPServers.getState().mcpServers.exa.active).toBe(true)
+    expect(screen.getByText('connectors:1')).toBeVisible()
+    await userEvent.type(screen.getByRole('searchbox'), 'aud')
+    expect(screen.queryByText('/audio-transcribe')).toBeNull()
+    await userEvent.click(screen.getByText('common:connectors'))
+    expect(screen.getByRole('searchbox')).toHaveValue('')
+    await userEvent.click(screen.getByText('common:skills'))
+    await userEvent.type(screen.getByRole('searchbox'), '/aud')
+    expect(screen.queryByRole('switch', { name: 'pdf' })).toBeNull()
+    expect(screen.queryByText('common:taskTools.searchPackages')).toBeNull()
+    await userEvent.click(screen.getByText('/audio-transcribe'))
+    expect(onUse).toHaveBeenCalledWith(audio)
+    expect(onManage).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('groups cross-section matches and sends the query to the package catalog', async () => {
+    const onManage = vi.fn()
+    useMCPServers.setState({
+      mcpServers: { exa: { command: '', args: [], env: {}, active: true } },
+    })
+    renderDropdown({
+      agent: true,
+      packageScope: 'draft',
+      skills: [skill('exa')],
+      onManage,
+    })
+    await userEvent.type(screen.getByRole('searchbox'), 'exa')
+    expect(screen.getByText('common:skills')).toBeVisible()
+    expect(screen.getByText('/exa')).toBeVisible()
+    expect(screen.getByText('common:connectors')).toBeVisible()
+    expect(screen.getByTestId('connector-name-exa')).toBeVisible()
+    await userEvent.click(screen.getByText('common:taskTools.searchPackages'))
+    expect(onManage).toHaveBeenCalledWith({ page: 'packages', query: 'exa' })
+  })
+
+  it('only offers unconfigured Linear via catalog search', async () => {
+    useMCPServers.setState({
+      mcpServers: {
+        'exa': { command: '', args: [], env: {}, active: true },
+        'fetch': { command: 'uvx', args: [], env: {}, active: false },
+        'sequential-thinking': {
+          command: 'npx',
+          args: [],
+          env: {},
+          active: false,
+        },
+      },
+    })
+    const onManage = vi.fn()
+    renderDropdown({ agent: true, packageScope: 'draft', skills: [], onManage })
+    await userEvent.click(screen.getByText('common:connectors'))
+    expect(screen.queryByRole('switch', { name: 'Linear' })).toBeNull()
+    expect(
+      screen.getByRole('switch', { name: 'sequential-thinking' })
+    ).not.toBeChecked()
+    await userEvent.type(screen.getByRole('searchbox'), 'linear')
+    await userEvent.click(screen.getByRole('switch', { name: 'Linear' }))
+    expect(onManage).toHaveBeenCalledWith({
+      page: 'connectors',
+      query: 'Linear',
+    })
+    expect(activateMCPServer).not.toHaveBeenCalled()
+  })
+
+  it('starts a bundled server with app consent, then turns it off only for the task', async () => {
+    const key = 'sequential-thinking'
+    const config = { command: 'npx', args: [], env: {}, active: false }
+    useMCPServers.setState({ mcpServers: { [key]: config } })
+    useToolAvailable.setState({ mutedServers: { draft: [key], other: [key] } })
+    getToolsWithStatus.mockResolvedValueOnce({ tools: [tool(key, 'think')] })
+    renderDropdown({ agent: true, packageScope: 'draft', skills: [] })
+    await userEvent.click(screen.getByText('common:connectors'))
+    const toggle = screen.getByRole('switch', { name: key })
+    expect(toggle).not.toBeChecked()
+    await userEvent.click(toggle)
+    expect(activateMCPServer).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByText('common:cancel'))
+    expect(activateMCPServer).not.toHaveBeenCalled()
+    await userEvent.click(toggle)
+    await userEvent.click(screen.getByText('common:taskTools.enable'))
+    await waitFor(() => expect(toggle).toBeChecked())
+    expect(activateMCPServer).toHaveBeenCalledWith(key, {
+      ...config,
+      active: true,
+    })
+    expect(useToolAvailable.getState().mutedServers.other).toEqual([key])
+    expect(screen.getByText('connectors:1')).toBeVisible()
+    await userEvent.click(toggle)
+    expect(useToolAvailable.getState().mutedServers.draft).toContain(key)
+    expect(deactivateMCPServer).not.toHaveBeenCalled()
+    expect(useMCPServers.getState().mcpServers[key].active).toBe(true)
+  })
+
+  it('leaves Linear off until a rejected OAuth session is renewed and tools load', async () => {
+    const url = 'https://mcp.linear.app/mcp'
+    const config = {
+      command: '',
+      args: [],
+      env: {},
+      type: 'http' as const,
+      url,
+      active: false,
+    }
+    useMCPServers.setState({ mcpServers: { linear: config } })
+    activateMCPServer.mockRejectedValueOnce(
+      new Error('invalid_client: Client not found')
+    )
+    getToolsWithStatus.mockResolvedValueOnce({
+      tools: [tool('linear', 'list_issues')],
+    })
+    renderDropdown({ agent: true, packageScope: 'task', skills: [] })
+    await userEvent.click(screen.getByText('common:connectors'))
+    const toggle = screen.getByRole('switch', { name: 'Linear' })
+    await userEvent.click(toggle)
+    await userEvent.click(screen.getByText('common:taskTools.enable'))
+    const login = await screen.findByText('Sign in')
+    expect(toggle).not.toBeChecked()
+    expect(mcpOauthLogin).not.toHaveBeenCalled()
+    expect(updateMCPConfig).not.toHaveBeenCalled()
+    await userEvent.click(login)
+    await waitFor(() => expect(toggle).toBeChecked())
+    expect(mcpOauthLogin).toHaveBeenCalledWith('linear', url)
+    expect(activateMCPServer).toHaveBeenCalledTimes(2)
+    expect(updateMCPConfig).toHaveBeenCalledOnce()
+  })
+
+  it('keeps a failed sign-in off when the user cancels the browser flow', async () => {
+    const url = 'https://mcp.linear.app/mcp'
+    useMCPServers.setState({
+      mcpServers: {
+        linear: {
+          command: '',
+          args: [],
+          env: {},
+          type: 'http',
+          url,
+          active: false,
+        },
+      },
+    })
+    activateMCPServer.mockRejectedValueOnce(new Error('sign-in expired'))
+    let resolveLogin!: () => void
+    mcpOauthLogin.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveLogin = resolve
+        })
+    )
+    renderDropdown({ agent: true, packageScope: 'task', skills: [] })
+    await userEvent.click(screen.getByText('common:connectors'))
+    await userEvent.click(screen.getByRole('switch', { name: 'Linear' }))
+    await userEvent.click(screen.getByText('common:taskTools.enable'))
+    await userEvent.click(await screen.findByText('Sign in'))
+    await userEvent.click(screen.getByText('common:cancel'))
+    expect(mcpOauthCancel).toHaveBeenCalledOnce()
+    resolveLogin()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(activateMCPServer).toHaveBeenCalledOnce()
+    expect(updateMCPConfig).not.toHaveBeenCalled()
+  })
+
+  it('rolls back a server without tools without changing task exclusions', async () => {
+    useMCPServers.setState({
+      mcpServers: {
+        fetch: { command: 'uvx', args: [], env: {}, active: false },
+      },
+    })
+    useToolAvailable.setState({ mutedServers: { draft: ['fetch'] } })
+    getToolsWithStatus.mockResolvedValueOnce({ tools: [] })
+    renderDropdown({ agent: true, packageScope: 'draft', skills: [] })
+    await userEvent.click(screen.getByText('common:connectors'))
+    const toggle = screen.getByRole('switch', { name: 'fetch' })
+    await userEvent.click(toggle)
+    await userEvent.click(screen.getByText('common:taskTools.enable'))
+    await screen.findByText('common:retry')
+    expect(toggle).not.toBeChecked()
+    expect(useToolAvailable.getState().mutedServers.draft).toContain('fetch')
+    expect(deactivateMCPServer).toHaveBeenCalledWith('fetch')
+    expect(updateMCPConfig).not.toHaveBeenCalled()
+  })
 
   it('omits Packages in regular chats', () => {
     renderDropdown({ agent: false, skills: [] })

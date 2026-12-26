@@ -146,7 +146,7 @@ describe('LiteRtLmDownloadOptions', () => {
       'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm'
     )
     await user.click(screen.getByRole('button', { name: 'hub:liteRtLm.setToken' }))
-    expect(navigate).toHaveBeenCalledWith({ to: '/settings/general' })
+    expect(navigate).toHaveBeenCalledWith({ to: '/settings/storage' })
     await waitFor(() => expect(option('gemma-4-e2b-gpu')).toHaveAttribute('aria-checked', 'true'))
     expect(screen.getByRole('button', { name: 'hub:download' })).toBeDisabled()
   })

@@ -59,6 +59,7 @@ import { fetch as fetchTauri } from '@tauri-apps/plugin-http'
 import { invoke } from '@tauri-apps/api/core'
 import type { CompatibilityVerdict } from '@/services/model-setup/types'
 import { getCatalogOrFallback } from '@/services/model-catalog-registry'
+import { dismissResult, recordFailure, type RetryTarget } from '@/hooks/useDownloadResults'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import {
   isHfUrl,
@@ -640,6 +641,12 @@ export class DefaultModelsService implements ModelsService {
     options: PullModelOptions = {}
   ): Promise<DownloadRefusal | undefined> {
     allowDownloadRecovery(id)
+    dismissResult(id)
+    const retry: RetryTarget = {
+      kind: 'model', path: modelPath, projector: mmprojPath,
+      origin: useDownloadStore.getState().downloadOriginByModelId[id],
+      options, skipVerification, resume,
+    }
     const controller = new AbortController()
     this.preparingModels.set(id, controller)
     try {
@@ -787,6 +794,10 @@ export class DefaultModelsService implements ModelsService {
           const store = useDownloadStore.getState()
           store.removeLocalDownloadingModel(id)
           store.clearDownloadOrigin(id)
+          if (refusal.kind === 'disk_full' && !controller.signal.aborted) {
+            store.removeDownload(id)
+            recordFailure(id, '[disk_full]', retry)
+          }
           showDownloadRefusalToast(refusal, id)
           return refusal
         }
@@ -800,6 +811,10 @@ export class DefaultModelsService implements ModelsService {
       // Save only after preflight accepted the request. Resume reads this snapshot
       // before asking HF, so an offline restart cannot change the selected commit.
       if (prepared) saveAtomicDownloadPlan(requestId, prepared)
+      retry.resume = true
+      retry.path = modelPath
+      retry.projector = mmprojPath
+      retry.options = { ...options, modelSha256, modelSize, mmprojSha256, mmprojSize }
 
       // ATO-154: record resume parameters at the single GGUF download-start
       // choke point so the global Download popover can resume a paused download
@@ -872,6 +887,7 @@ export class DefaultModelsService implements ModelsService {
         return
       }
       if (controller.signal.aborted) throw new Error('Download cancelled')
+      recordFailure(id, error instanceof Error ? error.message : String(error), retry)
       // Emit download error event so the UI can clean up the stale downloading state
       events.emit(DownloadEvent.onFileDownloadError, {
         modelId: id,
