@@ -1,0 +1,28 @@
+---
+title: TrustedRouter
+description: Connect TrustedRouter to Atomic Chat and select a cloud model for a conversation.
+keywords: [Atomic Chat, TrustedRouter, cloud providers, API key]
+---
+
+# TrustedRouter
+
+[TrustedRouter](https://trustedrouter.com/?utm_source=atomic-chat) gives you access to
+multiple model providers through one API key. When you select a TrustedRouter model,
+Atomic Chat sends your messages to the gateway for processing.
+
+## Connect your account
+
+1. Create an API key in the [TrustedRouter console](https://trustedrouter.com/console/api-keys?utm_source=atomic-chat).
+2. In Atomic Chat, open **Cloud** in the sidebar and search for **TrustedRouter**.
+   If the setup guide opens, select **Browse providers** first.
+3. Select **TrustedRouter**, paste your key into **API key**, and choose **Connect**.
+   The default base URL is `https://api.trustedrouter.com/v1`.
+4. Open a chat and select a model under **TrustedRouter** in the model picker.
+   Choose a specific model, such as `anthropic/claude-sonnet-5.6`, for a fixed selection or
+   **TrustedRouter Auto** for automatic routing.
+
+The current model list is public at `https://api.trustedrouter.com/v1/models`.
+
+Atomic Chat loads cloud providers from its remote catalog. If TrustedRouter is missing,
+select **Refresh catalog** on the **Cloud** page. The provider appears once the
+published catalog includes it.

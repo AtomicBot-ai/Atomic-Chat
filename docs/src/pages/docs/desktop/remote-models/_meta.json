@@ -23,6 +23,9 @@
   "orcarouter": {
     "title": "OrcaRouter"
   },
+  "trustedrouter": {
+    "title": "TrustedRouter"
+  },
   "huggingface": {
     "title": "Hugging Face"
   }

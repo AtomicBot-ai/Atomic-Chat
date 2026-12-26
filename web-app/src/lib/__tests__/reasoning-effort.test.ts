@@ -225,6 +225,7 @@ describe('remote reasoning', () => {
       'xai',
       'openrouter',
       'orcarouter',
+      'trustedrouter',
       'aimlapi',
       'edenai',
       'nvidia',
