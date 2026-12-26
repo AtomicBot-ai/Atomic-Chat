@@ -1,12 +1,12 @@
 {
   "title": "Tool Call Request",
-  "description": "The assistant wants to use the tool: <strong>{{toolName}}</strong>",
-  "securityNotice": "<strong>Security Notice:</strong> Malicious tools or conversation content could potentially trick the assistant into attempting harmful actions. Review each tool call carefully before approving.",
+  "description": "Asistan aracı kullanmak istiyor: <strong>{{toolName}}</strong>",
+  "securityNotice": "<strong>Güvenlik Uyarısı:</strong> Mali araçlar veya konuşma içeriği, yardımcıyı zararlı eylemler denemeye zorlayabilir. Her bir araç, uygulamaroving'den önce dikkatlice aramaktadır.",
   "deny": "Deny",
-  "allowOnce": "Allow Once",
-  "alwaysAllow": "Allow in thread",
-  "permissions": "Permissions",
+  "allowOnce": "Bir kez izin verin",
+  "alwaysAllow": "Davranışa İzin Ver",
+  "permissions": "İzinler",
   "approve": "Approve",
   "reject": "Reject",
-  "parameters": "Tool Parameters"
+  "parameters": "Tool Parametreleri"
 }

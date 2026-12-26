@@ -1,15 +1,15 @@
 {
-  "title": "Sign in to Atomic Chat",
+  "title": "Atom Sohbetine Giriş",
   "remote": {
-    "title": "Remote access",
-    "reason": "Use the models on this computer from your phone or laptop, wherever you are."
+    "title": "Uzak erişim",
+    "reason": "Bu bilgisayardaki modelleri telefonunuzdan veya dizüstü bilgisayarınızdan kullanın, nerede olursanız olun."
   },
   "everywhere": {
-    "title": "One sign-in everywhere",
-    "reason": "The same account for the desktop app, Atomic Server and mobile."
+    "title": "Bir işaret her yerde",
+    "reason": "masaüstü uygulaması için aynı hesap, Atom Server ve mobil."
   },
-  "signedIn": "Signed in",
-  "ready": "Your account is ready on this device.",
-  "skip": "Skip",
-  "emailMethod": "Continue with email"
+  "signedIn": "Signed in in",
+  "ready": "Hesabınız bu cihazda hazır.",
+  "skip": "Geç",
+  "emailMethod": "e-posta ile devam et"
 }

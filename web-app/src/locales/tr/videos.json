@@ -1,79 +1,74 @@
 {
   "page": {
-    "title": "Videos",
-    "subtitle": "Create video clips from a prompt, locally",
-    "loading": "Getting things ready…"
+    "title": "Videolar",
+    "subtitle": "Hızlı bir şekilde video klipleri oluşturun, yerel olarak",
+    "loading": "İşler hazır olsun..."
   },
-  "model": {
-    "select": "Select video model",
-    "startingToast": "Starting video model…",
-    "stoppingToast": "Stopping video model…",
-    "noneInCatalog": "No video models are listed for this engine."
-  },
+  "model": "Model",
   "setup": {
     "model": {
-      "title": "Choose a video model",
-      "description": "We picked the best version of each model for this computer."
+      "title": "Bir video modeli seçin",
+      "description": "Bu bilgisayar için her modelin en iyi versiyonunu seçtik."
     },
     "card": {
-      "title": "Create videos with Local AI",
-      "description": "Turn text or a picture into video right on your computer. To start, install the media engine, then download a model.",
-      "engine": "Install the media engine",
+      "title": "Yerel AI ile video oluşturun",
+      "description": "Metin veya bilgisayarınızda videoya bir resim açın. Başlamak için, medya motoru kurmak, sonra bir model indirin.",
+      "engine": "Medya motorunu yükleyin",
       "downloadModel": "Download model"
     }
   },
   "form": {
-    "title": "Create videos",
-    "hint": "Generate a short clip from a prompt",
+    "title": "Create videoları oluşturun",
+    "hint": "Genrate a short klip from a quick",
     "prompt": "Prompt",
-    "promptPlaceholder": "Describe the scene and how it moves…",
-    "negativePrompt": "Negative prompt",
-    "negativePlaceholder": "What to avoid…",
-    "negativeHint": "What to steer the clip away from. Only used when guidance is above 1.",
-    "resolution": "Resolution",
-    "resolutionHint": "The frame size. Each model offers the sizes it was trained at.",
-    "portraitSuffix": " (portrait)",
-    "duration": "Duration",
-    "durationHint": "How long the clip plays. Frame counts follow the model's own grid.",
-    "durationSeconds": "{{seconds}}s",
-    "durationFrames": "{{frames}} frames",
-    "frameRate": "Frame rate",
-    "frameRateHint": "Fixed per model.",
+    "promptPlaceholder": "Sahneyi ve nasıl hareket ettiğini açıklayın...",
+    "negativePrompt": "Olumsuz çabuk",
+    "negativePlaceholder": "Ne kaçınır...",
+    "negativeHint": "Nelerden uzaklaşır. Sadece rehberlik yukarıdayken kullanılır 1.",
+    "resolution": "Karar",
+    "resolutionHint": "Çerçeve boyutu. Her model, eğitildiği boyutlar sunar.",
+    "portraitSuffix": "(portrait)",
+    "duration": "Süre süresi",
+    "durationHint": "klipler ne kadar sürer. Frame, modelin kendi ızgarasını takip eder.",
+    "durationSeconds": "{{saniyeler",
+    "durationFrames": "{{frames}} çerçeveler",
+    "frameRate": "Frame oranı",
+    "frameRateHint": "Model başına sabit.",
     "fps": "{{fps}} fps",
-    "steps": "Steps",
-    "stepsHint": "Denoising passes. More is slower and rarely helps past the model default.",
-    "guidance": "Guidance",
-    "guidanceHint": "How strictly the prompt is followed. Higher is stricter and slower to converge.",
-    "distilledGuidance": "Distilled guidance",
-    "distilledGuidanceHint": "Distilled guidance strength for models that expose it.",
-    "reset": "Reset",
-    "resetHint": "Put the settings back to the model defaults. The prompt stays.",
-    "advanced": "Advanced settings",
+    "steps": "Adım Adım Adım Adım Adım Adım Adım Adım Adım Adım Adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım",
+    "stepsHint": "Denoising pass. Daha fazlası daha yavaştır ve nadiren model varsayılanına yardımcı olur.",
+    "guidance": "Rehberlik",
+    "guidanceHint": "Hızlıca nasıl takip edilir. Yüksek daha katı ve yakınlaşmaya daha yavaştır.",
+    "distilledGuidance": "Distilled rehberlik",
+    "distilledGuidanceHint": "Onu ortaya koyan modeller için rehberlik gücü.",
+    "reset": "reset",
+    "resetHint": "ayarları model varsayılanlara geri koyun. Hızlı kalır.",
+    "advanced": "Gelişmiş ayarlar",
     "disabled": {
-      "noEngine": "Install the media engine first.",
-      "noModel": "Download a video model first.",
-      "modelLoading": "The model is still loading.",
-      "emptyPrompt": "Write a prompt first.",
-      "busy": "A generation is already running.",
-      "noSource": "Pick the first frame first.",
-      "unsupportedWorkflow": "This model cannot do this mode."
+      "noEngine": "Önce medya motoru yükleyin.",
+      "noModel": "İlk önce bir video modelini indirin.",
+      "modelLoading": "Model hala yükleniyor.",
+      "emptyPrompt": "Önce hızlı bir yaz.",
+      "busy": "Bir nesil zaten çalışıyor.",
+      "noSource": "İlk çerçeveyi ilk önce seçin.",
+      "unsupportedWorkflow": "Bu model bu modu yapamaz."
     }
   },
   "workflow": {
-    "choose": "Mode",
+    "choose": "Mode Mode Mode",
     "imageToVideo": {
-      "title": "Image to video",
+      "title": "Videoya video",
       "hint": "Animate a still image"
     },
-    "soon": "Soon"
+    "soon": "Yakında Yakında Yakında Yakında Yakında"
   },
   "estimate": {
     "duration": "Takes {{range}}",
-    "tight": "memory is tight",
-    "exceeds": "Needs ~{{required}} GB of memory, {{available}} GB available.",
-    "exceedsAdvice": "Lower the resolution or the length, or pick a smaller model.",
-    "historyShort": "from past runs",
-    "history": "Estimated from your past generations on this computer",
+    "tight": "bellek sıkı",
+    "exceeds": "Needs -{{required}} GB bellek, {{available}} GB mevcut.",
+    "exceedsAdvice": "Çözümün veya uzunluğun altında veya daha küçük bir model seçin.",
+    "historyShort": "Geçmişten itibaren",
+    "history": "Bu bilgisayarda geçmiş nesillerden tahmin edin",
     "units": {
       "s": "s",
       "min": "min",
@@ -81,114 +76,111 @@
     }
   },
   "confirmExceeds": {
-    "title": "This clip won't fit in memory",
-    "body": "The generation will spill into swap: the computer slows down and the clip may take hours. You can stop it at any time.",
-    "confirm": "Generate anyway"
+    "title": "Bu klip hafızaya sığmayacak",
+    "body": "jenerasyon değiş tokuş edecek: Bilgisayar yavaşlıyor ve klipler saatlerce sürebilir. Bunu herhangi bir zamanda durdurabilirsin.",
+    "confirm": "Generate her neyse"
   },
   "progress": {
-    "generatingVideo": "Generating video",
-    "finalizingVideo": "Encoding video…",
-    "step": "Step {{step}}/{{total}}",
-    "elapsed": "{{seconds}} s",
+    "generatingVideo": "Videoyu Gening Video",
+    "finalizingVideo": "Encoding video...",
+    "step": "Adım {{step}}/{{total}}",
+    "elapsed": "{{seconds}}",
     "phase": {
       "queued": "Queued",
-      "encoding": "Encoding the prompt…",
-      "sampling": "Sampling…",
-      "decoding": "Decoding frames…",
-      "postprocessing": "Encoding video…",
-      "saving": "Saving to gallery…",
-      "generating": "Starting…",
+      "encoding": "Hızlıca teşvik edin...",
+      "sampling": "Sampling...",
+      "decoding": "Genişleme çerçeveleri...",
+      "postprocessing": "Encoding video...",
+      "saving": "galeriye kurtarmak...",
+      "generating": "Başlangıç...",
       "completed": "Done",
-      "failed": "Failed",
+      "failed": "Başarısızlık",
       "cancelled": "Cancelled"
     },
-    "remaining": "{{duration}} left",
+    "remaining": "{{duration}} ayrıldı",
     "slowdown": {
-      "title": "Generation has slowed down sharply",
-      "body": "The computer is probably out of memory. A lower resolution or a shorter clip will go faster.",
-      "stop": "Stop"
+      "title": "Nesil keskin bir şekilde yavaşladı",
+      "body": "Bilgisayar muhtemelen hafızadan çıkıyor. Daha düşük bir çözüm veya daha kısa bir klip daha hızlı gidecek.",
+      "stop": "Dur Dur Dur Dur Dur"
     }
   },
   "gallery": {
-    "title": "Gallery",
-    "selectedCount": "{{count}} selected",
-    "loadMore": "Load more",
-    "tileLabel": "Video {{size}}, {{seconds}} s",
+    "title": "Gallery Gallery",
+    "selectedCount": "{{count}} seçilmiş",
+    "loadMore": "Daha fazla yükleme",
+    "tileLabel": "Video {{size}}, {{seconds}}",
     "empty": {
-      "title": "No videos yet",
-      "description": "Your clips appear here with their settings."
+      "title": "Henüz video yok",
+      "description": "klipler burada onların ayarları ile görünür."
     },
-    "emptyNoModel": "Select a video model to start."
+    "emptyNoModel": "Başlamak için bir video modeli seçin."
   },
   "viewer": {
-    "empty": "Select a video to play it here.",
-    "recipe": "Details",
-    "saveAs": "Save as…",
-    "reveal": "Show in folder",
+    "empty": "Burada oynamak için bir video seçin.",
+    "recipe": "Detaylar",
+    "saveAs": "Kurtarın...",
+    "reveal": "klasöründe göster",
     "delete": "Delete",
     "deleteCount": "Delete {{count}}",
-    "previous": "Previous video",
-    "next": "Next video",
-    "restore": "Restore these settings",
-    "restoreAndLoad": "Restore settings and switch model",
-    "restored": "Settings restored to the form.",
-    "loadOffer": "This video used a different model. Load it now?",
-    "copyPrompt": "Copy prompt",
-    "promptCopied": "Prompt copied",
-    "saved": "Video saved.",
-    "saveFailed": "The video could not be saved",
-    "revealFailed": "The folder could not be opened",
-    "playbackUnsupported": "This clip cannot be played here.",
-    "openInPlayer": "Open in player",
-    "play": "Play",
-    "openFailed": "The video could not be opened",
+    "previous": "Önceki video",
+    "next": "Sonraki video",
+    "restore": "Bu ayarları geri yükleyin",
+    "restoreAndLoad": "Geri yükleme ayarları ve model değiştirme",
+    "restored": "Forma restore edilen ayarlar.",
+    "loadOffer": "Bu video farklı bir model kullandı. Şimdi Yükleniyor mu?",
+    "copyPrompt": "Hemen kopyala",
+    "promptCopied": "Prompt kopyalandı",
+    "saved": "Video kurtarıldı.",
+    "saveFailed": "Video kurtarılamaz",
+    "revealFailed": "klasörü açamadı",
+    "playbackUnsupported": "Bu klip burada oynatılamaz.",
+    "openInPlayer": "Açık oyuncu",
+    "play": "Play Play Play",
+    "openFailed": "Video açılmadı",
     "details": {
-      "model": "Model",
-      "size": "Size",
+      "model": "Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model",
+      "size": "Boyut Boyutu",
       "frames": "Frames",
       "framesValue": "{{frames}} @ {{fps}} fps",
-      "duration": "Duration",
-      "seconds": "{{seconds}} s",
-      "steps": "Steps",
+      "duration": "Süre süresi",
+      "seconds": "{{seconds}}",
+      "steps": "Adım Adım Adım Adım Adım Adım Adım Adım Adım Adım Adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım",
       "cfg": "CFG",
-      "guidance": "Guidance",
-      "seed": "Seed",
-      "sampler": "Sampler",
-      "engine": "Engine",
+      "guidance": "Rehberlik",
+      "seed": "Tohum",
+      "sampler": "Örnekr",
+      "engine": "Motor",
       "took": "Took"
     }
   },
   "delete": {
-    "title": "Delete {{count}} videos?",
-    "titleOne": "Delete this video?",
-    "description": "The files are removed from the video folder. This cannot be undone.",
+    "title": "Delete {{count}} videoları?",
+    "titleOne": "Bu videoyu mı sil?",
+    "description": "dosyalar video klasöründen kaldırıldı. Bu geri alınmaz.",
     "confirm": "Delete",
-    "failed": "The videos could not be deleted"
+    "failed": "Videolar silinemezdi"
   },
   "errors": {
     "actions": {
-      "reduceSize": "Try the smallest size"
+      "reduceSize": "En küçük boyutu deneyin"
     },
     "OUT_OF_MEMORY": {
-      "title": "Not enough memory for this clip",
-      "body": "{{frames}} frames at {{size}} ({{seconds}} s) did not fit in memory. A shorter duration or a smaller size usually fixes it."
+      "title": "Bu klip için yeterli hafıza değil",
+      "body": "{{frames}} çerçeveler {{size}} ({{seconds}} s) hafızaya sığmadı. Daha kısa bir süre veya daha küçük bir boyut genellikle onu düzeltir."
     },
     "INTERNAL": {
-      "title": "The media engine failed",
-      "body": "The engine stopped without a clip. The details are in the app log."
+      "title": "Medya motoru başarısız oldu",
+      "body": "Motor bir klip olmadan durdu. Detaylar uygulama logundadır."
     }
   },
   "notifications": {
-    "readyTitle": "Video ready",
-    "readyBody": "Your clip is in the gallery."
+    "readyTitle": "Video hazır",
+    "readyBody": "Saçlarınız galeride."
   },
-  "download": {
-    "finishingModel": "Checking video model",
-    "modelReady": "Video model is ready"
-  },
+  "download": "İndir",
   "remote": {
-    "seconds": "{{seconds}} s",
-    "audio": "Sound",
-    "firstFrame": "First frame"
+    "seconds": "{{seconds}}",
+    "audio": "Sound Sound Sound",
+    "firstFrame": "İlk çerçeve"
   }
 }

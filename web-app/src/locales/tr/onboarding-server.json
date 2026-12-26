@@ -1,59 +1,59 @@
 {
   "purpose": {
-    "title": "How will you use Atomic Chat?",
-    "lead": "Start with what you need today. You can do both later.",
-    "everyday": "Chat, write, explore ideas, and create images or video.",
-    "everydayAction": "Open my workspace",
-    "power": "Configure an endpoint or connect an agent",
+    "title": "Atom Sohbeti Nasıl Kullanacaksınız?",
+    "lead": "Bugün ihtiyacınız olan şeyle başlayın. Hem daha sonra yapabilirsiniz.",
+    "everyday": "Chat, yaz, fikirler keşfeder ve görüntüler veya video yaratır.",
+    "everydayAction": "İş alanımı açın",
+    "power": "Bir uç noktası yapılandırın veya bir acenteyi bağlayın",
     "powerAction": "Set up a server"
   },
   "server": {
-    "title": "Connect on your terms.",
-    "lead": "We’ll show you the controls in the app.",
-    "incompatibleTitle": "Choose a server-compatible model",
-    "incompatibleNone": "The server runs a model on this device. Pick a local model to expose an endpoint or connect an agent.",
-    "incompatibleModel": "{{name}} works for chat, but the local API server can’t run it. Pick a local model to expose an endpoint or connect an agent.",
-    "chooseModel": "Choose a local model",
+    "title": "Koşullarınıza bağlı olarak.",
+    "lead": "Size uygulamadaki kontrolleri göstereceğiz.",
+    "incompatibleTitle": "Bir sunucu uyumlu model seçin",
+    "incompatibleNone": "Sunucu bu cihazda bir model çalışır. Bir uç noktası ortaya çıkarmak veya bir ajan bağlanmak için yerel bir model seçin.",
+    "incompatibleModel": "{{name}} sohbet için çalışır, ancak yerel API sunucusu bunu çalıştıramaz. Bir uç noktası ortaya çıkarmak veya bir ajan bağlanmak için yerel bir model seçin.",
+    "chooseModel": "Yerel bir model seçin",
     "endpoint": "Configure an endpoint",
-    "endpointBody": "Choose a host and port, set an API key, and start your server.",
-    "endpointAction": "Show me the settings",
-    "agents": "Connect an agent",
-    "agentsBody": "Choose Claude Code, Codex CLI, or another tool and test its connection.",
-    "agentsAction": "Explore agents & tools"
+    "endpointBody": "Bir ev sahibi ve liman seçin, bir API anahtarı ayarlayın ve sunucunuza başlayın.",
+    "endpointAction": "Bana ayarları göster",
+    "agents": "Bir acenteye bağlayın",
+    "agentsBody": "Claude Code, Codex CLI veya başka bir araç seçin ve bağlantısını test edin.",
+    "agentsAction": "Ajansları ve araçları keşfedin"
   },
   "guide": {
-    "label": "Setup guidance",
+    "label": "Yönelme",
     "skip": "Skip guide",
-    "next": "Next hint",
+    "next": "Sonraki ipucu",
     "done": "Done",
-    "viewConnection": "View connection details",
-    "downloading": "Your model is downloading. You can prepare these settings while you wait.",
-    "stillDownloading": "Your model is still downloading",
-    "waitingForModel": "Waiting for model download",
+    "viewConnection": "View connection ayrıntıları",
+    "downloading": "Modeliniz indirilir. Beklerken bu ayarları hazırlayabilirsiniz.",
+    "stillDownloading": "Modeliniz hala indiriliyor",
+    "waitingForModel": "Model indir",
     "settings": {
-      "title": "Set your connection details",
-      "body": "Set the host and port, add an API key, then save your changes."
+      "title": "Bağlantı ayrıntılarınızı ayarlayın",
+      "body": "Ev sahibi ve liman oluşturun, bir API anahtarı ekleyin, sonra değişikliklerinizi kurtarın."
     },
     "model": {
-      "title": "Choose the model",
-      "body": "Select the engine and model for your endpoint, then save your changes."
+      "title": "Modeli seçin",
+      "body": "Son noktanız için motor ve model seçin, sonra değişikliklerinizi kurtar."
     },
     "start": {
-      "title": "Start your server",
-      "body": "Use Start below when your model is ready. Then copy the endpoint address into your client."
+      "title": "sunucunuza başlayın",
+      "body": "Modelinizin hazır olduğunda aşağıda başlayın. Sonra son noktayı müşterinize kopyalayın."
     },
     "running": {
-      "title": "Your server is running",
-      "body": "Copy the endpoint address into your client. You’ll find it under Connections.",
-      "downloading": "Your model is downloading. Once it’s ready, use Stop and then Start to load it."
+      "title": "Sunucunuz çalıştırıyor",
+      "body": "Son nokta adresini müşterinize kopyalayın. Bağlantılar altında bulacaksınız.",
+      "downloading": "Modeliniz indirilir. Hazır olduğunda, Stop kullanın ve sonra yüklemeye başlayın."
     },
     "pick": {
-      "title": "Pick your tool",
-      "body": "Choose Configure on an agent below. We’ll guide you through connecting it."
+      "title": "Aracınızı seçin",
+      "body": "Aşağıdaki bir ajanda yapılandırın. Size bağlanmakla rehberlik edeceğiz."
     },
     "connect": {
-      "title": "Connect your tool",
-      "body": "Choose the engine and model, then select Configure & start."
+      "title": "Aracınızı bağlayın",
+      "body": "Motor ve model seçin, sonra Configure & start seçin."
     }
   }
 }

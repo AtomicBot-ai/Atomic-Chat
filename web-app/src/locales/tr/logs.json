@@ -1,10 +1,10 @@
 {
   "noLogs": "No logs available",
-  "filterAll": "All",
-  "sourceApp": "App",
-  "sourceCore": "Core",
-  "export": "Export logs",
-  "exported": "Logs exported",
-  "showInFolder": "Show in folder",
-  "exportFailed": "Could not export logs"
+  "filterAll": "Bütün Bütün Hepsi",
+  "sourceApp": "App App App App App",
+  "sourceCore": "Core Core Core Core",
+  "export": "İhracat günlükleri",
+  "exported": "Logs ihraç edildi",
+  "showInFolder": "klasöründe göster",
+  "exportFailed": "İhracat günlerini ihraç edemez"
 }

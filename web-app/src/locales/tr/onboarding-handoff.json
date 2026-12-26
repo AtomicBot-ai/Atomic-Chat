@@ -2,18 +2,18 @@
   "retry": "Retry",
   "retryLabel": "Retry download",
   "panel": {
-    "label": "Setup downloads",
-    "backToSetup": "Back to setup",
-    "dismiss": "Dismiss"
+    "label": "Kurulum indirmeleri",
+    "backToSetup": "Kuruluma geri dön",
+    "dismiss": "Başarısızlık"
   },
   "picker": {
-    "downloading": "Downloading {{percent}}%",
-    "paused": "Paused {{percent}}%",
-    "interrupted": "Download interrupted",
+    "downloading": "Downloading {{percent}}%%%",
+    "paused": "Pa used {{percent}}%%%",
+    "interrupted": "İndirin",
     "queued": "Queued",
     "trigger": "{{name}} · {{status}}",
-    "section": "Model download",
-    "progress": "{{name}} download",
+    "section": "Model indir",
+    "progress": "{{name}} indir",
     "pause": "Pause",
     "resume": "Resume",
     "retry": "Retry"

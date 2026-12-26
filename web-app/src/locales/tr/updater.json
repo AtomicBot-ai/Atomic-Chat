@@ -1,29 +1,29 @@
 {
-  "newVersion": "New Version {{version}}",
-  "updateAvailable": "Update Available",
+  "newVersion": "Yeni Version {{version}}",
+  "updateAvailable": "Güncellemeler",
   "nightlyBuild": "Nightly Build",
-  "showReleaseNotes": "Show release notes",
-  "hideReleaseNotes": "Hide release notes",
+  "showReleaseNotes": "Show release notları",
+  "hideReleaseNotes": "Hide release notları",
   "openRelease": "Open release",
-  "remindMeLater": "Remind me later",
+  "remindMeLater": "Beni daha sonra Remind",
   "downloading": "Downloading...",
-  "updateNow": "Update Now",
-  "update": "Update",
-  "starting": "Starting…",
-  "installing": "Installing…",
-  "dismiss": "Dismiss",
-  "relaunchingWindows": "Update installed. The app will restart automatically.",
+  "updateNow": "Update Now Update Now",
+  "update": "Update Update Update Update Update Update Update",
+  "starting": "Başlangıç...",
+  "installing": "Yüklemek...",
+  "dismiss": "Başarısızlık",
+  "relaunchingWindows": "Güncelleme kuruldu. Uygulama otomatik olarak yeniden başlatacaktır.",
   "app": {
-    "title": "New Atomic Chat version",
-    "subtitle": "A new app update is available",
-    "moreHighlights": "+{{count}} more"
+    "title": "Yeni Atom Sohbet versiyonu",
+    "subtitle": "Yeni bir uygulama güncellemesi mevcut",
+    "moreHighlights": "+{{count}} daha fazla"
   },
   "engine": {
     "title": "New {{engine}} update",
-    "downloadSize": "{{size}} download",
-    "noRestartNeeded": "No restart needed after update",
-    "restartRequired": "Restart required after update",
-    "showWhatsNew": "Show what's new",
-    "updateFailed": "Could not start the engine update. Please try again."
+    "downloadSize": "{{size}} indir",
+    "noRestartNeeded": "Güncellemeden sonra yeniden başlama gerek yok",
+    "restartRequired": "Güncellemeden sonra yeniden başlamak gerekir",
+    "showWhatsNew": "Yeni neler olduğunu göster",
+    "updateFailed": "Motor güncellemesine başlamayabilir. Lütfen tekrar deneyin."
   }
 }

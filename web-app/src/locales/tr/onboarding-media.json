@@ -1,34 +1,34 @@
 {
-  "title": "Go beyond text.",
-  "lead": "Add image or video creation. These downloads run after your chat model.",
+  "title": "Metinin ötesine gidin.",
+  "lead": "Görüntü veya video oluşturma ekleyin. Bu indirmeler sohbet modelinizden sonra çalışır.",
   "art": {
-    "image": "Images",
-    "video": "Video"
+    "image": "Fotoğraflar",
+    "video": "Video Video Video"
   },
   "preview": {
-    "imageAlt": "A pearl robot with a mint-green face in a dark studio",
-    "videoAlt": "A pearl robot waves and smiles",
+    "imageAlt": "Karanlık bir stüdyoda bir mint-yeşil yüzü olan bir inci robot",
+    "videoAlt": "Bir inci robot dalgaları ve gülümsemeleri",
     "play": "Play video",
     "pause": "Pause video"
   },
   "purpose": {
-    "image": "Create images from a prompt",
-    "video": "Create short videos · high memory use"
+    "image": "Hızlı bir şekilde görüntü oluşturun",
+    "video": "Kısa videolar oluşturun · yüksek hafıza kullanımı"
   },
   "size": {
     "download": "{{size}} GB download",
-    "onDisk": "{{size}} GB on disk"
+    "onDisk": "{{size}} GB disk üzerinde"
   },
-  "memory": "~{{size}} GB memory",
-  "caution": "Uses most of this device’s memory. Close other apps.",
+  "memory": "~{{size}} GB bellek",
+  "caution": "Bu cihazın belleğinin çoğunu kullanın. Diğer uygulamaları kapatın.",
   "queue": {
-    "add": "Add to queue",
-    "queued": "Queued · click to remove",
-    "downloading": "Downloading · click to remove",
-    "interrupted": "Interrupted · click to remove",
-    "downloaded": "Downloaded"
+    "add": "Add to kuyruk",
+    "queued": "Queued · kaldırmak için tıklayın",
+    "downloading": "Downloading · kaldırmak için tıklayın",
+    "interrupted": "Interrupted · kaldırmak için tıklayın",
+    "downloaded": "Downloaded Downloaded"
   },
   "order": "Download order: {{order}}",
-  "skip": "Skip",
-  "engineTitle": "Image engine for {{name}}"
+  "skip": "Geç",
+  "engineTitle": "Resim motoru {{name}}"
 }

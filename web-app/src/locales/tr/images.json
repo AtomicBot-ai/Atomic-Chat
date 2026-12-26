@@ -1,521 +1,478 @@
 {
   "page": {
-    "title": "Images",
-    "subtitle": "Create, transform, edit and upscale images locally",
-    "loading": "Getting things ready…"
+    "title": "Fotoğraflar",
+    "subtitle": "Oluşturun, dönüştürme, düzenleme ve geniş ölçekli görüntüler yerel olarak",
+    "loading": "İşler hazır olsun..."
   },
   "workflow": {
     "create": {
-      "label": "Create",
+      "label": "Create Create Create Create Create Create",
       "title": "Create images",
-      "hint": "Generate a new image from a prompt"
+      "hint": "Genrate a new image from a quick"
     },
     "transform": {
-      "label": "Transform",
-      "title": "Transform",
-      "hint": "Redraw an image from your prompt"
+      "label": "Dönüşüm Dönüşüm Dönüşümü",
+      "title": "Dönüşüm Dönüşüm Dönüşümü",
+      "hint": "Redraw a image from your quick"
     },
     "inpaint": {
-      "label": "Inpaint",
-      "title": "Inpaint",
-      "hint": "Regenerate a painted region"
+      "label": "In Paint",
+      "title": "In Paint",
+      "hint": "Yeniden çizilmiş bir bölge"
     },
     "extend": {
-      "label": "Extend",
-      "title": "Extend",
-      "hint": "Grow the canvas and fill the edges"
+      "label": "uzatın",
+      "title": "uzatın",
+      "hint": "tuvali büyütün ve kenarları doldurun"
     },
     "upscale": {
       "label": "Upscale",
       "title": "Upscale",
-      "hint": "Enlarge and re-detail an image"
+      "hint": "Enlarge ve yeniden bir görüntü oluşturabilir"
     },
     "reference": {
-      "label": "Reference",
-      "title": "Reference",
-      "hint": "Generate guided by a reference image"
+      "label": "Referans",
+      "title": "Referans",
+      "hint": "Bir referans görüntü tarafından yönlendirilen Genrate"
     },
     "edit": {
       "label": "Edit",
       "title": "Edit",
-      "hint": "Change an image with an instruction"
+      "hint": "Bir talimat ile bir görüntüyü değiştirin"
     },
-    "choose": "Mode",
-    "unavailable": "The loaded model cannot do this",
-    "unavailableSelected": "The selected model cannot do this",
-    "compatibleModelTitle": "{{workflow}} needs a compatible model",
-    "compatibleModelDescription": "Choose a model below that supports this workflow, then download or run it.",
-    "chooseCompatibleModel": "Choose model"
+    "choose": "Mode Mode Mode",
+    "unavailable": "Yüklenen model bunu yapamaz",
+    "unavailableSelected": "Seçilen model bunu yapamaz",
+    "compatibleModelTitle": "{{workflow}} uyumlu bir modele ihtiyaç duyar",
+    "compatibleModelDescription": "Bu iş akışını destekleyen bir model seçin, sonra indirin veya çalıştırın.",
+    "chooseCompatibleModel": "Model seçin"
   },
   "setup": {
     "done": "Done",
-    "doneBlocked": "Install the engine and at least one model first.",
+    "doneBlocked": "Motoru yükleyin ve ilk önce en az bir model.",
     "engine": {
-      "checking": "Checking…",
-      "unsupported": "There is no media engine build for this computer yet.",
-      "offline": "Couldn't load the list of engine builds.",
-      "checkFailed": "Couldn't check which engine build fits this computer.",
-      "retrying": "Trying again… {{attempt}} of {{total}}",
-      "attempts": "Tried {{count}} times.",
+      "checking": "Checking...",
+      "unsupported": "Bu bilgisayar için henüz medya motoru yok.",
+      "offline": "Motor inşalarının listesini yükleyemez.",
+      "checkFailed": "Hangi motor inşaının bu bilgisayara uyduğunu kontrol edemez.",
+      "retrying": "Tekrar denemek... {{ Toplam}}",
+      "attempts": "Tried {{count}} süreleri.",
       "reason": {
-        "server": "the server",
-        "timeout": "No answer from {{host}} in time. The connection is slow, or the site is blocked on this network.",
-        "timeoutSeconds": "No answer from {{host}} within {{seconds}} seconds. The connection is slow, or the site is blocked on this network.",
-        "http": "Error {{status}} from {{host}}. Try again in a few minutes.",
-        "certificate": "The secure connection to {{host}} failed: its certificate was not accepted. An antivirus, a corporate proxy or a wrong system clock usually causes this.",
-        "unreachable": "Could not connect to {{host}}. There is no internet connection, or a VPN, firewall, proxy or your provider blocks the site.",
-        "invalid": "The answer from {{host}} is not the list of builds. A Wi-Fi sign-in page or a proxy may be answering instead of the site."
+        "server": "sunucu",
+        "timeout": "Zaman içinde {{host}} ile cevap yok. Bağlantı yavaştır veya site bu ağda bloke edilir.",
+        "timeoutSeconds": "{{host}}'den {{seconds}} saniye içinde cevap yok. Bağlantı yavaştır veya site bu ağda bloke edilir.",
+        "http": "Hata {{status}} {{host}}. Birkaç dakika içinde tekrar deneyin.",
+        "certificate": "{{host}} ile güvenli bağlantı başarısız oldu: sertifikası kabul edilmedi. Bir antivirüs, bir şirket proxy veya yanlış bir sistem saati genellikle buna neden olur.",
+        "unreachable": "{{host}} ile bağlantı kuramaz. İnternet bağlantısı yoktur veya VPN, güvenlik duvarı, proxy veya sağlayıcınız siteyi engeller.",
+        "invalid": "{{host}}'nin cevabı, inşaların listesi değildir. Wi-Fi işareti-in sayfası veya bir proxy sitenin yerine cevap verebilir."
       },
-      "failed": "The engine could not be installed.",
+      "failed": "Motor kurulamadı.",
       "progress": "{{current}} / {{total}} GB",
       "backend": "{{backend}} · {{tag}}",
-      "note": "About 100 MB. Installed under the app data folder."
+      "note": "Yaklaşık 100 MB. Uygulama veri klasörü altında yükleyin."
     },
     "model": {
-      "title": "Choose an image model",
-      "description": "We picked the best version of each model for this computer.",
-      "diskNote": "Models are 4–12 GB. Shared files are downloaded once."
+      "title": "Bir görüntü modeli seçin",
+      "description": "Bu bilgisayar için her modelin en iyi versiyonunu seçtik.",
+      "diskNote": "Modeller 4-12 GB'dir. Paylaşılan dosyalar bir kez indirilir."
     },
     "ready": {
-      "title": "Ready to create",
-      "description": "A model is on disk. Press Run to start it, or Done and start it later from the model menu.",
-      "descriptionRunning": "The model is running. Press Done and write your first prompt."
+      "title": "yaratmaya hazır",
+      "description": "Bir model disk üzerindedir. Basın bunu başlatmak veya Done ve daha sonra model menüden başlayın.",
+      "descriptionRunning": "Model çalışıyor. Press Done ve ilk hızlı yaz."
     },
     "card": {
-      "title": "Create images with Local AI",
-      "description": "Turn text into images right on your computer. To start, install the media engine, then download a model.",
-      "engine": "Install the media engine",
+      "title": "Yerel AI ile görüntü oluşturun",
+      "description": "Bilgisayarınızda doğru görüntülere metin girin. Başlamak için, medya motoru kurmak, sonra bir model indirin.",
+      "engine": "Medya motorunu yükleyin",
       "downloadModel": "Download model"
     }
   },
-  "model": {
-    "installed": "Installed",
-    "available": "Available",
-    "download": "Download",
-    "finishDownload": "Finish download",
-    "progress": "{{current}} / {{total}} GB",
-    "downloadFailed": "Could not download {{name}}",
-    "loadingCatalog": "Loading the model catalog…",
-    "noneInCatalog": "No image models are listed for this engine.",
-    "pick": "Select {{name}} {{quant}}",
-    "sizeGb": "{{size}} GB",
-    "recommended": "Recommended",
-    "downloaded": "Downloaded",
-    "incomplete": "Incomplete",
-    "load": "Run",
-    "loading": "Starting…",
-    "startingToast": "Starting image model…",
-    "startedToast": "{{name}} is ready",
-    "startFailed": "Could not start {{name}}",
-    "stoppingToast": "Stopping image model…",
-    "stoppedToast": "{{name}} stopped",
-    "stopFailed": "Could not stop {{name}}",
-    "unload": "Stop",
-    "loaded": "Running",
-    "readyToLoad": "Starts on first Generate",
-    "notInstalled": "Not downloaded",
-    "remove": "Remove",
-    "removeTitle": "Remove {{name}} ({{quant}})?",
-    "removeDescription": "The model file is deleted. Side files shared with other models are kept.",
-    "removeFailed": "The model could not be removed",
-    "selector": "Model",
-    "none": "No model selected",
-    "change": "Change",
-    "select": "Select image model",
-    "selectorHint": "Pick the checkpoint the form generates with. Models not on disk are downloaded first.",
-    "notForWorkflow": "Not for {{workflow}}"
-  },
+  "model": "Model",
   "plan": {
     "title": "Download {{name}} · {{quant}}",
-    "description": "These files are needed. Ones already on disk are skipped.",
+    "description": "Bu dosyalar gereklidir. Diskte zaten biri atılır.",
     "kind": {
-      "transformer": "Model",
+      "transformer": "Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model",
       "vae": "VAE",
       "text_encoder": "Text encoder"
     },
-    "present": "On disk",
+    "present": "Disk üzerinde",
     "sizeGb": "{{size}} GB",
-    "total": "{{missing}} GB to download ({{total}} GB in total).",
-    "gatedHint": "This model is gated on Hugging Face. Add a token with access in",
-    "gatedLink": "General settings.",
-    "download": "Download"
+    "total": "{{missing}} GB indirmek için ({{total}} GB toplam).",
+    "gatedHint": "Bu model Hugging Face'de kapalıdır. erişime erişim ile bir token ekleyin",
+    "gatedLink": "Genel ayarlar.",
+    "download": "Download Download Download Download Download"
   },
-  "download": {
-    "finishingModel": "Checking image model",
-    "finishingEngine": "Finishing media engine",
-    "checkingFiles": "Verifying the downloaded files…",
-    "readyAfterCheck": "Ready to use after this check.",
-    "modelReady": "Image model is ready",
-    "engineReady": "Media engine is ready"
-  },
+  "download": "İndir",
   "form": {
     "prompt": "Prompt",
-    "promptPlaceholder": "Describe the image…",
-    "shortcut": "Ctrl+Enter to generate",
-    "shortcutMac": "⌘ Enter to generate",
-    "negativePrompt": "Negative prompt",
-    "negativePlaceholder": "What to avoid…",
-    "advanced": "Advanced settings",
-    "reset": "Reset",
-    "steps": "Steps",
-    "cfgScale": "CFG scale",
-    "cfgScaleHint": "How strictly the prompt is followed. Higher is stricter and slower to converge.",
-    "guidance": "Guidance",
-    "guidanceHint": "Distilled guidance strength for FLUX-style models.",
-    "seed": "Seed",
+    "promptPlaceholder": "Görüntüyü açıklayın...",
+    "shortcut": "Find+Enter üretmek için",
+    "shortcutMac": "to üretmek için girin",
+    "negativePrompt": "Olumsuz çabuk",
+    "negativePlaceholder": "Ne kaçınır...",
+    "advanced": "Gelişmiş ayarlar",
+    "reset": "reset",
+    "steps": "Adım Adım Adım Adım Adım Adım Adım Adım Adım Adım Adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım",
+    "cfgScale": "CFG ölçeği",
+    "cfgScaleHint": "Hızlıca nasıl takip edilir. Yüksek daha katı ve yakınlaşmaya daha yavaştır.",
+    "guidance": "Rehberlik",
+    "guidanceHint": "FLUX tarzı modeller için rehberlik gücü.",
+    "seed": "Tohum",
     "seedPlaceholder": "Random",
-    "seedRandom": "New random seed",
-    "seedLock": "Lock the seed",
-    "seedUnlock": "Unlock the seed",
-    "batchSize": "Batch size",
+    "seedRandom": "Yeni rastgele tohum",
+    "seedLock": "Çekin",
+    "seedUnlock": "Unlock the tohum",
+    "batchSize": "Batch büyüklüğü",
     "runs": "Runs",
-    "generate": "Generate",
-    "generateCount": "Generate {{count}} images",
-    "stop": "Stop",
-    "stopping": "Stopping…",
-    "starting": "Starting model…",
+    "generate": "Genrate",
+    "generateCount": "Genrate {{count}} görüntüler",
+    "stop": "Dur Dur Dur Dur Dur",
+    "stopping": "Durmak...",
+    "starting": "Modele başlayın...",
     "disabled": {
-      "noEngine": "Install the media engine first.",
-      "noModel": "Download an image model first.",
-      "modelLoading": "The model is still loading.",
-      "emptyPrompt": "Write a prompt first.",
-      "busy": "A generation is already running.",
-      "noSource": "Choose a source image first.",
-      "noMask": "Paint the area to change first.",
-      "noSides": "Pick at least one side to extend.",
-      "unsupportedWorkflow": "The loaded model cannot run this workflow."
+      "noEngine": "Önce medya motoru yükleyin.",
+      "noModel": "İlk önce bir görüntü modelini indirin.",
+      "modelLoading": "Model hala yükleniyor.",
+      "emptyPrompt": "Önce hızlı bir yaz.",
+      "busy": "Bir nesil zaten çalışıyor.",
+      "noSource": "İlk önce bir kaynak görüntüsü seçin.",
+      "noMask": "İlk önce değiştirmek için alanı boya.",
+      "noSides": "Genişlemek için en az bir taraf seçin.",
+      "unsupportedWorkflow": "Yüklenen model bu iş akışını çalıştıramaz."
     },
-    "negativeHint": "What to steer the image away from. Only used when guidance is above 1.",
-    "stepsHint": "Denoising passes. More is slower and rarely helps past the model default.",
-    "batchSizeHint": "Images rendered in one pass. Faster than one by one, but uses more memory.",
-    "runsHint": "Repeat the generation, one run after another. Each run takes the next seed.",
-    "seedHint": "Leave empty for a fresh random seed each run.",
-    "advancedHint": "Load-time options. They apply the next time the model is loaded.",
-    "mediaSettings": "Open Media settings",
-    "resetHint": "Put the settings back to the model defaults. The prompt stays.",
-    "memory": "Memory",
-    "memoryHint": "Where the weights sit while generating. Auto picks from the model size and this computer; offloading frees GPU memory at the cost of speed.",
-    "memoryAuto": "Auto",
-    "memoryNone": "Keep on GPU",
-    "memoryGroup": "Offload weights",
-    "memoryModel": "Offload everything",
-    "engineHint": "Which renderer serves generation.",
-    "evictChat": "Free memory from chat",
+    "negativeHint": "Görüntüden uzak ne yönlendirmek. Sadece rehberlik yukarıdayken kullanılır 1.",
+    "stepsHint": "Denoising pass. Daha fazlası daha yavaştır ve nadiren model varsayılanına yardımcı olur.",
+    "batchSizeHint": "Bir geçişteki görüntüler. Birden hızlı, ancak daha fazla hafıza kullanır.",
+    "runsHint": "nesli tekrarlayın, biri başka bir şeyden sonra çalışır. Her run bir sonraki tohum alır.",
+    "seedHint": "Her bir run için taze rastgele bir tohum için boş bırakın.",
+    "advancedHint": "Load Load -zaman seçenekleri. Bir dahaki sefere model yüklenir.",
+    "mediaSettings": "Açık Medya ayarları",
+    "resetHint": "ayarları model varsayılanlara geri koyun. Hızlı kalır.",
+    "memory": "Hafıza",
+    "memoryHint": "Kilolar nerede hazırlanırken oturur. Auto model büyüklüğü ve bu bilgisayardan alır; hız maliyetinde ücretsiz GPU hafızasını boşaltın.",
+    "memoryAuto": "Auto Auto Auto Auto",
+    "memoryNone": "GPU üzerinde tutun",
+    "memoryGroup": "Offload ağırlıks",
+    "memoryModel": "Offload her şeyi",
+    "engineHint": "Hangi former nesillere hizmet eder.",
+    "evictChat": "Sohbetten Ücretsiz hafıza",
     "sourceImage": "Source image",
-    "referenceImage": "Reference image",
+    "referenceImage": "Referans imajı",
     "dropzone": "Click or drop an image",
-    "imageFiles": "Images",
-    "removeImage": "Remove image",
-    "replaceImage": "Replace image",
-    "sourceUnreadable": "The image could not be used",
+    "imageFiles": "Fotoğraflar",
+    "removeImage": "Kaldır görüntü",
+    "replaceImage": "Değiştiri",
+    "sourceUnreadable": "Görüntü kullanılmış olamazdı",
     "sourceSize": "{{width}}×{{height}}",
-    "mask": "Mask",
-    "maskHint": "Paint over what should change. Everything else is kept.",
-    "clearMask": "Clear mask",
-    "brushSize": "Brush size",
-    "strength": "Strength",
-    "strengthHint": "How far the picture is redrawn. Low keeps the source; 1 starts over from noise.",
-    "expandBy": "Expand by",
-    "expandHint": "How much each chosen side grows, as a percent of the source.",
+    "mask": "Maske Maske",
+    "maskHint": "Ne değişmesi gerektiği üzerine Paint. Her şey tutulur.",
+    "clearMask": "Clear maskesi",
+    "brushSize": "Fırça büyüklüğü",
+    "strength": "Güçlü Güçlü Güçlü Güçlü Güçlü Güç",
+    "strengthHint": "Resim ne kadar uzakta kırmızırawn. Low kaynağı tutar; 1 gürültüden başlar.",
+    "expandBy": "genişleterek",
+    "expandHint": "Her seçilmiş taraf ne kadar büyür, kaynağın yüzde biri olarak.",
     "sides": "Sides",
     "side": {
-      "top": "Top",
-      "bottom": "Bottom",
-      "left": "Left",
-      "right": "Right"
+      "top": "Top Top Top Top",
+      "bottom": "Alt",
+      "left": "Sol sol sol",
+      "right": "Doğru"
     },
     "scale": "Scale",
-    "scaleHint": "How many times larger. Capped by the model's size limit.",
-    "detailStrength": "Detail strength",
-    "detailStrengthHint": "How much new detail is painted into the enlarged picture. Higher drifts further from the source.",
-    "addReference": "Add another reference",
-    "referenceN": "Reference {{index}}",
-    "removeReference": "Remove reference {{index}}",
-    "instruction": "Instruction",
-    "instructionPlaceholder": "Describe the edit, e.g. make the sky sunset orange",
-    "outputSize": "Output {{width}}×{{height}}",
-    "fromGallery": "or choose from the gallery",
-    "galleryPickerTitle": "Choose from the gallery",
-    "galleryPickerDescription": "Click an image to use it.",
-    "galleryPickerEmpty": "No images in the gallery yet.",
-    "addReferenceFromGallery": "Add a reference from the gallery"
+    "scaleHint": "Kaç kez daha büyük. Modelin büyüklüğü sınırı tarafından büyülendi.",
+    "detailStrength": "Güç Detaylı",
+    "detailStrengthHint": "Enlarged resimde ne kadar yeni detay çizilir. Kaynaktan daha yüksek sürüklenir.",
+    "addReference": "Başka bir referans ekleyin",
+    "referenceN": "Referans {{index}}",
+    "removeReference": "referans {{index}}",
+    "instruction": "Öğretim",
+    "instructionPlaceholder": "Düzenlemeyi açıklayın, e.g. gökyüzünde gün batımı portakal",
+    "outputSize": "Çıkış {{width}}×{{height}}",
+    "fromGallery": "Ya da galeriden seçin",
+    "galleryPickerTitle": "Galeriden seçin",
+    "galleryPickerDescription": "Bunu kullanmak için bir görüntü tıklayın.",
+    "galleryPickerEmpty": "Henüz galeride görüntüler yok.",
+    "addReferenceFromGallery": "galeriden referans ekleyin"
   },
   "size": {
-    "title": "Size",
+    "title": "Boyut Boyutu",
     "megapixels": "{{mp}} MP",
     "aspect": {
-      "square": "Square",
-      "photo": "Photo",
-      "landscape": "Landscape",
-      "widescreen": "Widescreen",
-      "ultrawide": "Ultrawide",
-      "custom": "Custom"
+      "square": "Square Square Square",
+      "photo": "Fotoğraflar",
+      "landscape": "Manzara",
+      "widescreen": "Wide ekran",
+      "ultrawide": "Ultra çapında",
+      "custom": "Özel Özel Özel"
     },
-    "width": "Width",
-    "height": "Height",
-    "longEdge": "Long edge",
-    "portrait": "Portrait",
-    "landscape": "Landscape",
-    "aspectRatio": "Aspect ratio",
-    "aspectHint": "The shape of the image. Flip turns it between landscape and portrait; Custom frees width and height.",
-    "resolution": "Resolution",
-    "resolutionHint": "Width and height in pixels, within the range the loaded model accepts.",
-    "resolutionPresetHint": "Pixel size at this aspect ratio. Choose Custom to type any width and height.",
-    "flip": "Flip width and height",
-    "toPortrait": "Switch to portrait",
-    "toLandscape": "Switch to landscape",
-    "squareNoFlip": "Square images have the same width and height.",
+    "width": "Genişlik genişliği Genişlik genişliği",
+    "height": "Yükseklik",
+    "longEdge": "Uzun kenar",
+    "portrait": "Portre Portre",
+    "landscape": "Manzara",
+    "aspectRatio": "Aspect oranı",
+    "aspectHint": "Görüntünün şekli. Flip onu manzara ve portre arasında döndürür; Özel ücretsiz genişlik ve yükseklik.",
+    "resolution": "Karar",
+    "resolutionHint": "pikselde genişlik ve yükseklik, yüklenen modelde kabul edilir.",
+    "resolutionPresetHint": "Pixel büyüklüğü bu yönde. Herhangi bir genişlik ve yüksekliğe özel seçin.",
+    "flip": "Flip genişliği ve yükseklik",
+    "toPortrait": "portreye geçiş",
+    "toLandscape": "Peyzaja geçiş",
+    "squareNoFlip": "Square görüntüleri aynı genişlik ve yüksekliğe sahiptir.",
     "presets": "{{label}} presets"
   },
   "progress": {
-    "label": "Generation progress",
-    "stopping": "Stopping the renderer…",
-    "step": "Step {{step}}/{{total}}",
+    "label": "Nesil ilerleme",
+    "stopping": "Dosyayı durdurun...",
+    "step": "Adım {{step}}/{{total}}",
     "eta": "~{{seconds}} s",
-    "generatingImage": "Generating image",
-    "elapsed": "{{seconds}} s",
-    "finalizingImage": "Finalizing image…",
-    "image": "image {{index}} of {{total}}",
-    "run": "run {{run}} of {{total}}",
+    "generatingImage": "Genating image",
+    "elapsed": "{{seconds}}",
+    "finalizingImage": "Finaling image...",
+    "image": "görüntü {{index}} of {{total}}",
+    "run": "{{run}} of {{total}}",
     "phase": {
       "queued": "Queued",
-      "encoding": "Encoding the prompt…",
-      "sampling": "Sampling…",
-      "decoding": "Decoding image…",
-      "postprocessing": "Preparing final image…",
-      "saving": "Saving to gallery…",
-      "generating": "Starting…",
+      "encoding": "Hızlıca teşvik edin...",
+      "sampling": "Sampling...",
+      "decoding": "Decoding image...",
+      "postprocessing": "Nihai görüntü hazırlamak...",
+      "saving": "galeriye kurtarmak...",
+      "generating": "Başlangıç...",
       "completed": "Done",
-      "failed": "Failed",
+      "failed": "Başarısızlık",
       "cancelled": "Cancelled"
     }
   },
   "gallery": {
     "empty": {
-      "title": "No images yet",
-      "description": "Your images appear here with their settings."
+      "title": "Henüz görüntüler yok",
+      "description": "Görüntüleriniz burada onların ayarlarıyla görünür."
     },
-    "loadMore": "Load more",
-    "tileLabel": "Image {{size}}",
-    "title": "Gallery",
-    "selectedCount": "{{count}} selected",
-    "emptyNoModel": "Select an image model to start."
+    "loadMore": "Daha fazla yükleme",
+    "tileLabel": "Resim {{size}}",
+    "title": "Gallery Gallery",
+    "selectedCount": "{{count}} seçilmiş",
+    "emptyNoModel": "Başlamak için bir görüntü modeli seçin."
   },
   "viewer": {
-    "empty": "Select an image to see it here.",
-    "recipe": "Details",
-    "saveAs": "Save as…",
-    "reveal": "Show in folder",
+    "empty": "Burada görmek için bir görüntü seçin.",
+    "recipe": "Detaylar",
+    "saveAs": "Kurtarın...",
+    "reveal": "klasöründe göster",
     "delete": "Delete",
     "deleteCount": "Delete {{count}}",
     "previous": "Previous image",
-    "next": "Next image",
-    "fullscreen": "View full size",
-    "restore": "Restore these settings",
-    "restoreAndLoad": "Restore settings and switch model",
-    "restored": "Settings restored to the form.",
-    "loadOffer": "This image used a different model. Load it now?",
-    "copyPrompt": "Copy prompt",
-    "promptCopied": "Prompt copied",
-    "saved": "Image saved.",
-    "saveFailed": "The image could not be saved",
-    "revealFailed": "The folder could not be opened",
+    "next": "Sonraki resim",
+    "fullscreen": "Tüm boyutları görüntüle",
+    "restore": "Bu ayarları geri yükleyin",
+    "restoreAndLoad": "Geri yükleme ayarları ve model değiştirme",
+    "restored": "Forma restore edilen ayarlar.",
+    "loadOffer": "Bu görüntü farklı bir model kullandı. Şimdi Yükleniyor mu?",
+    "copyPrompt": "Hemen kopyala",
+    "promptCopied": "Prompt kopyalandı",
+    "saved": "Image kurtarıldı.",
+    "saveFailed": "Görüntü kurtarılamaz",
+    "revealFailed": "klasörü açamadı",
     "details": {
-      "model": "Model",
-      "size": "Size",
-      "steps": "Steps",
+      "model": "Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model Model",
+      "size": "Boyut Boyutu",
+      "steps": "Adım Adım Adım Adım Adım Adım Adım Adım Adım Adım Adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım",
       "cfg": "CFG",
-      "guidance": "Guidance",
-      "seed": "Seed",
-      "batchSeed": "Batch seed",
-      "sampler": "Sampler",
-      "engine": "Engine",
+      "guidance": "Rehberlik",
+      "seed": "Tohum",
+      "batchSeed": "Batch tohum",
+      "sampler": "Örnekr",
+      "engine": "Motor",
       "duration": "Took",
-      "seconds": "{{seconds}} s"
+      "seconds": "{{seconds}}"
     },
-    "useAsSource": "Use as source",
-    "useAsSourceDone": "Set as the source image."
+    "useAsSource": "Kaynak olarak kullanım",
+    "useAsSourceDone": "Kaynak görüntüsü olarak ayarlayın."
   },
   "delete": {
-    "title": "Delete {{count}} images?",
-    "titleOne": "Delete this image?",
-    "description": "The files are removed from the output folder. This cannot be undone.",
+    "title": "Delete {{count}} görüntüleri?",
+    "titleOne": "Bu görüntüyü dene?",
+    "description": "dosyalar çıktı klasöründen kaldırıldı. Bu geri alınmaz.",
     "confirm": "Delete",
-    "failed": "The images could not be deleted"
+    "failed": "Görüntüler silinemezdi"
   },
   "confirmExceeds": {
-    "title": "This image likely won't fit in memory",
-    "needs": "Needs about {{required}} GB of memory; about {{available}} GB is free for it.",
-    "body": "The computer will swap: it slows down, the image can take a very long time, and the media engine may stop before it finishes. You can stop it at any time.",
-    "advice": "A smaller size or a smaller quant fits better.",
-    "confirm": "Generate anyway"
+    "title": "Bu görüntü muhtemelen hafızaya sığmayacak",
+    "needs": "{{required}} GB bellek hakkında ihtiyaçlar; {{available}} GB bunun için ücretsizdir.",
+    "body": "Bilgisayar değişecektir: yavaşlar, görüntü çok uzun bir zaman alabilir ve medya motoru bitmeden önce durdurulabilir. Bunu herhangi bir zamanda durdurabilirsin.",
+    "advice": "Daha küçük bir boyut veya daha küçük bir ölçüm daha iyi uyuyor.",
+    "confirm": "Generate her neyse"
   },
   "errors": {
     "actions": {
-      "install": "Install the engine",
-      "updateEngine": "Update engine and retry",
-      "download": "Download the model",
-      "openSettings": "Open Media settings",
-      "openOutputFolder": "Open the output folder",
-      "reduceSize": "Try 768×768",
-      "reduceUpscale": "Try a smaller scale",
-      "pickSmallerQuant": "Pick a smaller quant",
-      "retry": "Try again",
-      "openCloud": "Open Cloud"
+      "install": "Motoru yükleyin",
+      "updateEngine": "Update motoru ve yenidentry",
+      "download": "Modeli indirin",
+      "openSettings": "Açık Medya ayarları",
+      "openOutputFolder": "Çıktı klasörü açın",
+      "reduceSize": "Deneyin",
+      "reduceUpscale": "Daha küçük bir ölçek deneyin",
+      "pickSmallerQuant": "Daha küçük bir ölçüm yapın",
+      "retry": "Tekrar tekrar deneyin",
+      "openCloud": "Açık Bulut"
     },
     "ENGINE_UPDATE_REQUIRED": {
-      "title": "Media engine update required",
-      "body": "Qwen-Image-2.1 needs a newer media engine. Update the engine to load this model; your downloaded model files will be reused."
+      "title": "Media Motor update gerekli",
+      "body": "Swen - Image-2.1 yeni bir medya motoruna ihtiyaç duyar. Bu modeli yüklemek için motoru güncelleyin; indirilen model dosyalarınız yeniden kullanılabilir."
     },
     "ENGINE_MISSING": {
-      "title": "The media engine is not installed",
-      "body": "Install stable-diffusion.cpp to render images on this computer."
+      "title": "Medya motoru kurulmıyor",
+      "body": "Bu bilgisayarda görüntüler oluşturmak için stabil-diffüzyon.cpp yükleyin."
     },
     "ENGINE_INSTALL_FAILED": {
-      "title": "The engine could not be installed",
-      "body": "The download or unpacking failed. Check your connection and disk space, then try again."
+      "title": "Motor yüklü olamazdı",
+      "body": "İndirme veya paketleme başarısız oldu. Bağlantınızı ve disk alanınızı kontrol edin, sonra tekrar deneyin."
     },
     "ENGINE_CRASHED": {
-      "title": "The GPU stopped this render",
-      "body": "The media engine has been reset. Use a smaller resolution, then try again."
+      "title": "GPU bunu durdurdu",
+      "body": "Medya motoru sıfırlandı. Daha küçük bir karar kullanın, sonra tekrar deneyin."
     },
     "MODEL_MISSING": {
-      "title": "The model file is missing",
-      "body": "The checkpoint is not on disk. Download it again from the model list."
+      "title": "Model dosyası eksik",
+      "body": "Kontrol disk üzerinde değildir. Tekrar model listesinden indirin."
     },
     "SIDE_FILE_MISSING": {
-      "title": "A side file is missing",
-      "body": "The VAE or a text encoder this model needs is not on disk. Finish the download to restore it."
+      "title": "Bir yan dosya eksik",
+      "body": "VAE veya bir metin bu modelin ihtiyacı disk üzerinde değil. Onu restore etmek için indirin."
     },
     "MODEL_LOAD_FAILED": {
-      "title": "The model could not be loaded",
-      "body": "The renderer refused the checkpoint. The details below say why."
+      "title": "Model yüklenemez",
+      "body": "Former kontrol noktası reddetti. Aşağıdaki detaylar nedenini söylüyor."
     },
     "MODEL_INCOMPATIBLE": {
-      "title": "This model does not run on this engine build",
-      "body": "Pick a different quant or family; some builds cannot run every checkpoint."
+      "title": "Bu model bu motor yapımında çalışmaz",
+      "body": "Farklı bir ölçüm veya aile seçin; bazı yapılar her kontrol noktası çalıştıramaz."
     },
     "MODEL_NOT_LOADED": {
-      "title": "No image model is loaded",
-      "body": "Select a model and load it before generating."
+      "title": "Hiçbir görüntü modeli yükleniyor",
+      "body": "Bir model seçin ve oluşturmadan önce yükler."
     },
     "OUT_OF_MEMORY": {
-      "title": "Out of memory",
-      "body": "The image did not fit in memory. A smaller size or a smaller quant usually fixes it."
+      "title": "bellek dışında",
+      "body": "Görüntü hafızaya sığmadı. Daha küçük bir boyut veya daha küçük bir ölçüm genellikle onu düzeltir."
     },
     "UNSUPPORTED_BACKEND": {
-      "title": "No engine build for this computer",
-      "body": "The installed engine does not match this hardware. Check the engine in Media settings."
+      "title": "Bu bilgisayar için hiçbir motor inşa",
+      "body": "Oluşturulan motor bu donanımla eşleşmez. Media settings'deki motoru kontrol edin."
     },
     "UNSUPPORTED_WORKFLOW": {
-      "title": "This model cannot do that",
-      "body": "The loaded model does not support this workflow."
+      "title": "Bu model bunu yapamaz",
+      "body": "Yüklenen model bu iş akışını desteklemiyor."
     },
     "INVALID_DIMENSIONS": {
-      "title": "Unsupported image size",
-      "body": "Width and height must be within the model's range and a multiple of its step."
+      "title": "Desteksiz görüntü büyüklüğü",
+      "body": "Genişlik ve yükseklik, modelin aralığında ve birkaç adımında olmalıdır."
     },
     "INVALID_REQUEST": {
-      "title": "The request was rejected",
-      "body": "One of the settings is outside what the model accepts."
+      "title": "İstek reddedildi",
+      "body": "ayarlardan biri, modelin kabul ettiği şeyin dışındadır."
     },
     "INVALID_OUTPUT": {
-      "title": "The renderer produced a blank image",
-      "body": "The media engine finished, but its output contained no usable pixels. Atomic Chat discarded it instead of adding a white frame to your gallery. Try again or choose another model."
+      "title": "Former boş bir görüntü üretti",
+      "body": "Medya motoru sona erdi, ancak çıktısı kullanılabilir bir piksel yoktu. Atom Sohbeti, galerinize beyaz bir çerçeve eklemek yerine iptal etti. Tekrar deneyin veya başka bir model seçin."
     },
     "JOB_BUSY": {
-      "title": "The renderer is busy",
-      "body": "Another job is running. Wait for it to finish, or stop it."
+      "title": "Diren meşgul",
+      "body": "Başka bir iş çalışıyor. Bunu bitirmek ya da durdurmak için bekleyin."
     },
     "JOB_NOT_FOUND": {
-      "title": "The job disappeared",
-      "body": "The renderer no longer knows this job. It may have restarted."
+      "title": "İş ortadan kayboldu",
+      "body": "Yazılım artık bu işi bilmiyor. Yeniden başlatılabilir."
     },
     "ENGINE_STOPPED": {
-      "title": "The media engine stopped",
-      "body": "It stopped before this finished, most likely because the computer ran out of memory. Try again; a smaller model or a smaller size is less likely to run out."
+      "title": "Medya motoru durdu",
+      "body": "Bu bitmeden önce durduruldu, büyük olasılıkla bilgisayar hafızadan çıktı. Tekrar deneyin; daha küçük bir model veya daha küçük bir boyut, tükenmesi daha az olasıdır."
     },
     "QUEUE_FULL": {
-      "title": "Too many jobs queued",
-      "body": "Let the current jobs finish before adding more."
+      "title": "Çok fazla iş kuyruklandı",
+      "body": "Mevcut işleri daha fazla eklemeden önce bitirelim."
     },
     "CANCELLED": {
-      "title": "Generation stopped",
-      "body": "The job was cancelled before it finished."
+      "title": "Nesil durduruldu",
+      "body": "İş bitmeden önce iptal edildi."
     },
     "DISK_FULL": {
-      "title": "The disk is full",
-      "body": "The image could not be saved. Free some space in the output folder."
+      "title": "Disk tam dolu",
+      "body": "Görüntü kurtarılamazdı. Çıktı klasöründe bazı alan."
     },
     "BACKEND_IN_USE": {
-      "title": "The engine is in use",
-      "body": "Unload the model before changing the engine."
+      "title": "Motor kullanımdadır",
+      "body": "Motoru değiştirmeden önce modeli boşaltın."
     },
     "NOT_CONFIGURED": {
-      "title": "Image generation is not set up",
-      "body": "The data folder is not configured yet. Check Media settings."
+      "title": "Image nesli ayarlanmadı",
+      "body": "Veri klasörü henüz yapılandırılmıyor. Medya ayarlarını kontrol edin."
     },
     "INTERNAL": {
-      "title": "Something went wrong",
-      "body": "An unexpected error happened in the renderer. The details below may help."
+      "title": "Bir şey ters gitti yanlış bir şey gitti",
+      "body": "Beklenmeyen bir hata ortaya çıktı. Aşağıdaki ayrıntılar yardımcı olabilir."
     },
     "REMOTE_NOT_CONFIGURED": {
-      "title": "The provider is not connected",
-      "body": "Connect it on the Cloud page, or pick another model."
+      "title": "Sağlayıcı bağlı değildir",
+      "body": "Bulut sayfasında bağlayın veya başka bir model seçin."
     },
     "REMOTE_AUTH_FAILED": {
-      "title": "The provider refused the key",
-      "body": "Check the API key on the Cloud page."
+      "title": "Sağlayıcı anahtarı reddetti",
+      "body": "API anahtarını Bulut sayfasında kontrol edin."
     },
     "REMOTE_REJECTED": {
-      "title": "The provider refused the request",
-      "body": "Try other settings, or another model."
+      "title": "Sağlayıcı isteği reddetti",
+      "body": "Diğer ayarları deneyin veya başka bir model."
     },
     "REMOTE_CONTENT_BLOCKED": {
-      "title": "The provider blocked this prompt",
-      "body": "Its safety filter stopped the request. Rephrase the prompt and try again."
+      "title": "Sağlayıcı bunu derhal engelledi",
+      "body": "Güvenlik filtresi isteği durdurdu. Rephrase the quick and try again."
     },
     "REMOTE_RATE_LIMITED": {
-      "title": "Too many requests",
-      "body": "The provider asks to slow down. Wait a moment and try again."
+      "title": "Çok fazla talep",
+      "body": "Sağlayıcı yavaşlamayı ister. Bir anı bekleyin ve tekrar deneyin."
     },
     "REMOTE_QUOTA": {
-      "title": "Out of credits",
-      "body": "The provider says the account has no quota left. Top it up, or use another provider."
+      "title": "Kredi dışında",
+      "body": "Sağlayıcı, hesabın kota olmadığını söylüyor. Top it up, ya da başka bir sağlayıcı kullanın."
     },
     "REMOTE_UNAVAILABLE": {
-      "title": "The provider is unavailable",
-      "body": "It did not answer, or answered with an error. Try again later."
+      "title": "Sağlayıcı mevcut değildir",
+      "body": "Cevap vermedi veya bir hatayla cevap verdi. Daha sonra tekrar deneyin."
     },
     "REMOTE_TIMEOUT": {
-      "title": "The provider took too long",
-      "body": "Nothing came back in time. The provider may still charge for the request."
+      "title": "Sağlayıcı çok uzun sürdü",
+      "body": "Hiçbir şey zamanında geri gelmedi. Sağlayıcı hala istek için sorumlu olabilir."
     },
     "REMOTE_UNSUPPORTED": {
-      "title": "The model cannot do this",
-      "body": "Pick another mode, or another model."
+      "title": "Model bunu yapamaz",
+      "body": "Başka bir mod veya başka bir model seçin."
     }
   },
   "notifications": {
-    "readyTitle": "Images ready",
-    "readyBody": "{{count}} new images are in the gallery."
+    "readyTitle": "Fotoğraflar hazır",
+    "readyBody": "{{count}} Yeni görüntüler galeridedir."
   },
   "remote": {
-    "search": "Search models",
-    "noMatch": "No models match",
-    "connect": "Add cloud or self-hosted models",
-    "connectProvider": "Or use a cloud or self-hosted provider",
-    "cloud": "Cloud",
-    "selfHosted": "Self-hosted",
-    "otherModel": "Other model",
-    "auto": "Auto",
-    "size": "Size",
-    "aspectRatio": "Aspect ratio",
-    "resolution": "Resolution",
-    "quality": "Quality",
-    "background": "Background",
-    "outputFormat": "File format",
-    "localNeedsEngine": "Models on this device need the media engine.",
-    "restoreUnavailable": "The settings are back, but this model is no longer connected"
+    "search": "Arama modelleri",
+    "noMatch": "Hiçbir model eşleşme",
+    "connect": "Bulut veya kendi barındırılan modeller ekleyin",
+    "connectProvider": "Ya da bir bulut veya kendi barındırılan sağlayıcı kullanın",
+    "cloud": "Bulut Bulut",
+    "selfHosted": "Kendi kendini barındırdı",
+    "otherModel": "Diğer model",
+    "auto": "Auto Auto Auto Auto",
+    "size": "Boyut Boyutu",
+    "aspectRatio": "Aspect oranı",
+    "resolution": "Karar",
+    "quality": "Kalite kalitesi",
+    "background": "Arka arka plan arka plan",
+    "outputFormat": "Dosya formatı",
+    "localNeedsEngine": "Bu cihazdaki modeller medya motoruna ihtiyaç duyar.",
+    "restoreUnavailable": "ayarlar geri döndü, ancak bu model artık bağlantılı değil"
   }
 }

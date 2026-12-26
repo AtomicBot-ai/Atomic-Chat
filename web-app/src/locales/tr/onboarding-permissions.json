@@ -1,29 +1,24 @@
 {
-  "title": "A little access. More possibilities.",
-  "lead": "Choose what you want to enable. Everything here is optional.",
-  "allow": "Allow",
-  "allowed": "Allowed",
-  "notAllowed": "Not allowed",
-  "asking": "Asking…",
-  "skip": "Skip",
-  "notNow": "Not now",
-  "allowAccess": "Allow access",
+  "title": "Küçük bir erişim. Daha fazla olasılık.",
+  "lead": "Ne sağlamak istediğinizi seçin. Buradaki her şey isteğe bağlı.",
+  "allow": "İzin ver",
+  "allowed": "İzinli İzin Verilmiş İzin Verilmiş İzin Verilmiş",
+  "notAllowed": "İzin verilmez",
+  "asking": "Sor...",
+  "skip": "Geç",
+  "notNow": "Şimdi Değil",
+  "allowAccess": "erişim İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin İzin",
   "notifications": {
-    "title": "Notifications",
-    "reason": "Know when a model is ready or a long task finishes.",
-    "ask": "Allow notifications?",
-    "detail": "Atomic Chat can show a notification when a download completes. You can change this later in system settings."
+    "title": "Bildirimler",
+    "reason": "Bir model hazır olduğunda veya uzun bir görev tamamlandığında bilin.",
+    "ask": "bildirimleri izin verin?",
+    "detail": "Atom Sohbeti, bir indirme tamamlandığında bir bildirim gösterebilir. Bunu daha sonra sistem ayarlarında değiştirebilirsiniz."
   },
   "microphone": {
     "title": "Microphone",
-    "reason": "Speak your prompts and use voice conversations.",
-    "ask": "Allow microphone?",
-    "detail": "Microphone access is used only when you start recording. Text chat works without it."
+    "reason": "Hızlılarınızı konuşun ve ses konuşmaları kullanın.",
+    "ask": "Mikrofona izin ver?",
+    "detail": "Microphone erişimi yalnızca kayıt yapmaya başladığında kullanılır. Text chat olmadan çalışır."
   },
-  "warning": {
-    "title": "Continue without permissions?",
-    "body": "Voice input and download notifications stay off until you allow them. You can enable access later in Settings.",
-    "review": "Review permissions",
-    "proceed": "Continue without permissions"
-  }
+  "warning": "Uyarı"
 }

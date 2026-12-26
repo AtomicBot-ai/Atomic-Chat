@@ -1,60 +1,60 @@
 {
-  "title": "Downloads",
+  "title": "Downloads Downloads",
   "summary": {
-    "totalStorage": "Total storage",
-    "enginesNotCounted": "Engine builds not included",
+    "totalStorage": "Toplam depolama",
+    "enginesNotCounted": "Motorlar dahil edilmedi",
     "items": "Downloaded items",
-    "freeSpace": "Free space"
+    "freeSpace": "Ücretsiz uzay"
   },
-  "search": "Search downloads…",
-  "searchLabel": "Search downloads",
+  "search": "Ara",
+  "searchLabel": "Arama indirmeleri",
   "categoryLabel": "Download category",
   "category": {
     "lora": "LoRA",
-    "all": "All downloads",
-    "local": "Local models",
-    "image": "Images",
-    "video": "Videos",
-    "audio": "Audio",
-    "voice": "Voice",
-    "engine": "Engines"
+    "all": "Tüm indirmeler",
+    "local": "Yerel modeller",
+    "image": "Fotoğraflar",
+    "video": "Videolar",
+    "audio": "Audio Audio Audio",
+    "voice": "Ses Ses",
+    "engine": "Motorlar"
   },
   "column": {
-    "download": "Download",
-    "storage": "Storage",
-    "actions": "Actions"
+    "download": "Download Download Download Download Download",
+    "storage": "Depolama",
+    "actions": "Eylemler"
   },
   "kind": {
-    "lora": "LoRA adapter",
-    "embedding": "document embeddings",
-    "decision": "decision model",
-    "image": "image generation",
-    "video": "video generation",
-    "audio": "audio generation",
-    "voice": "speech recognition",
-    "engine": "inference engine",
-    "partial": "incomplete download",
-    "draft": "speculative decoding draft"
+    "lora": "LoRA adaptörü",
+    "embedding": "Belge gömülüyor",
+    "decision": "karar modeli",
+    "image": "Görüntü nesli",
+    "video": "Video nesil",
+    "audio": "Ses nesil",
+    "voice": "Konuşma tanıma",
+    "engine": "Inference motor",
+    "partial": "Eksik indirme indir",
+    "draft": "Speculative decoding draft"
   },
-  "unknownSize": "The size of this item is not known",
-  "remove": "Remove {{name}}",
-  "removeTitle": "Remove download",
-  "copyId": "Copy {{name}}",
-  "idCopied": "Model ID copied",
+  "unknownSize": "Bu öğenin büyüklüğü bilinmemektedir",
+  "remove": "{{name}}",
+  "removeTitle": "Download indir",
+  "copyId": "{{name}}",
+  "idCopied": "Model ID kopyalandı",
   "confirm": {
-    "title": "Remove {{name}}?",
-    "description": "It will be deleted from this computer. You can download it again later.",
-    "cancel": "Cancel",
-    "remove": "Remove"
+    "title": "{{name}} Çıkarın mı?",
+    "description": "Bu bilgisayardan silinecektir. Daha sonra tekrar indirebilirsin.",
+    "cancel": "Cancel Cancel Cancel Cancel",
+    "remove": "Kaldırın"
   },
-  "removed": "{{name}} removed",
-  "removeFailed": "Could not remove {{name}}",
-  "empty": "Nothing downloaded yet. Models, media models and engines you download appear here.",
-  "noMatch": "No downloads match your search.",
+  "removed": "{{name}} kaldırıldı",
+  "removeFailed": "{{name}} kaldırılamaz",
+  "empty": "Henüz hiçbir şey indirilmedi. Modeller, indirmek istediğiniz medya modelleri ve motorları burada görünüyor.",
+  "noMatch": "Hiçbir indirme aramanızı eşleştirin.",
   "blocked": {
-    "draftInUse": "MLX speculative decoding is on. Turn it off in the MLX engine settings to remove drafts."
+    "draftInUse": "MLX speculative decoding devam ediyor. draftları kaldırmak için MLX motor ayarlarını kapat."
   },
   "error": {
-    "downloadActive": "Its download is running or paused. Cancel it first."
+    "downloadActive": "Onun indirişiyor veya duraklıyor. Önce iptal et."
   }
 }
