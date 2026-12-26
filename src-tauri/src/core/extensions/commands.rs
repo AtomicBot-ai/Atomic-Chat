@@ -28,8 +28,8 @@ pub fn get_active_extensions<R: Runtime>(app: AppHandle<R>) -> Vec<serde_json::V
 
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
-        let mut path = get_jan_extensions_path(app);
-        path.push("extensions.json");
+        let root = get_jan_extensions_path(app);
+        let path = root.join("extensions.json");
         log::info!("get jan extensions, path: {path:?}");
 
         let contents = fs::read_to_string(path);
@@ -37,6 +37,7 @@ pub fn get_active_extensions<R: Runtime>(app: AppHandle<R>) -> Vec<serde_json::V
             Ok(data) => match serde_json::from_str::<Vec<serde_json::Value>>(&data) {
                 Ok(exts) => exts
                     .into_iter()
+                    .filter(|ext| super::install::usable(&root, ext))
                     .map(|ext| {
                         serde_json::json!({
                             "url": ext["url"],

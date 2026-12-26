@@ -610,7 +610,15 @@ pub fn run() {
                 core::webview_store::create_windows(app, storage)?;
             }
 
-            let log_dir = get_jan_data_folder_path(app.handle().clone()).join("logs");
+            let data_folder = get_jan_data_folder_path(app.handle().clone());
+            #[cfg(windows)]
+            if !core::app::startup::prepare_profile(&data_folder, |error| {
+                core::app::startup::retry_profile(&data_folder, error)
+            }) {
+                app.handle().exit(1);
+                return Ok(());
+            }
+            let log_dir = data_folder.join("logs");
             core::logs::setup(app.handle(), &log_dir)?;
 
             // Reap backend processes orphaned by a previous *abnormal* exit
@@ -656,21 +664,25 @@ pub fn run() {
                 .plugin(tauri_plugin_updater::Builder::new().build())?;
 
             // Start migration
-            let store_path = get_jan_data_folder_path(app.handle().clone()).join("store.json");
-            let store = app
-                .handle()
-                .store(&store_path)
-                .map_err(|error| format!("Failed to open {}: {error}", store_path.display()))?;
+            let store_path = data_folder.join("store.json");
+            let store = match app.handle().store(&store_path) {
+                Ok(store) => store,
+                Err(error) => {
+                    log::error!("Failed to open the application store: {error}");
+                    app.handle().exit(1);
+                    return Ok(());
+                }
+            };
             let stored_version = store
                 .get("version")
                 .and_then(|v| v.as_str().map(String::from))
                 .unwrap_or_default();
             let app_version = app.config().version.clone().unwrap_or_default();
             // Migrate extensions
-            if let Err(e) =
-                setup::install_extensions(app.handle().clone(), stored_version != app_version)
-            {
-                log::error!("Failed to install extensions: {e}");
+            let extensions =
+                setup::install_extensions(app.handle().clone(), stored_version != app_version);
+            if let Err(error) = &extensions {
+                log::error!("Failed to install extensions: {error}");
             }
 
             // Migrate MCP servers
@@ -678,7 +690,6 @@ pub fn run() {
                 log::error!("Failed to migrate MCP servers: {e}");
             }
 
-            let data_folder = get_jan_data_folder_path(app.handle().clone());
             if let Err(e) = core::workspace::ensure_default_agent_workspace(&data_folder) {
                 log::error!("{e}");
             }
@@ -696,11 +707,13 @@ pub fn run() {
                 Err(error) => log::error!("Failed to resolve bundled Agent skills: {error}"),
             }
 
-            // Store the new app version
-            store.set("version", serde_json::json!(app_version));
-            store
-                .save()
-                .map_err(|error| format!("Failed to save {}: {error}", store_path.display()))?;
+            // Keep the previous version on a failed upgrade so the next launch retries it.
+            if extensions.is_ok() {
+                store.set("version", serde_json::json!(app_version));
+                if let Err(error) = store.save() {
+                    log::warn!("Could not persist the app version: {error}");
+                }
+            }
             // Migration completed
 
             // Tray icon: always on for macOS (matches menu-bar product conventions);

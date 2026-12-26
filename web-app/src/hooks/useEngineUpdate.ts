@@ -11,6 +11,7 @@ import {
   snoozeEngineUpdate,
   type EngineUpdateOffer,
 } from '@/lib/engineUpdateOffer'
+import { isEngineBusy } from '@/services/engine-builds/install'
 import type { EngineVersions } from '@/services/engines/types'
 import {
   engineUpdateTaskId,
@@ -66,6 +67,7 @@ export async function installEngineUpdate(
       backend: offer.targetBackend,
     })
   } catch (error) {
+    if (isEngineBusy(error)) throw error
     const message = (error as { message?: string } | null)?.message
     recordFailure(taskId, message ?? String(error), { kind: 'engine', offer })
     throw error
