@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-646 records, 2026-05-19 → 2026-12-25.
+647 records, 2026-05-19 → 2026-12-25.
 
 ---
 
@@ -453,6 +453,7 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-11-04** — [Close the Windows window to the tray only while a reply or download runs](2026-11-04-close-the-windows-window-to-the-tray-while-busy.md) — idle close still quits; ~400 ms exit grace for the analytics flush; `SetErrorMode` for the core and engines.
 - **2026-10-21** — [Close the Linux window to the tray](2026-10-21-close-the-linux-window-to-the-tray.md) — under a bar with a tray, closing hides the window instead of stopping `:1337`; tray "Quit" exits; without a StatusNotifier host closing still quits.
 - **2026-10-21** — [Let a package manager own updates](2026-10-21-let-a-package-manager-own-updates.md) — a marker file beside the AppImage or binary, or `ATOMIC_CHAT_PACKAGE_MANAGED=1`, turns the updater off, including its startup check and the updater service's plugin fallback.
+- **2026-12-22** — [Open links with the host environment in the AppImage](2026-12-22-open-links-with-the-host-environment-in-the-appimage.md) — the opener plugin starts `xdg-open` with the bundle's libraries and reports success.
 - **2026-10-19** — [Reveal files in the file manager from the blocking pool](2026-10-19-reveal-files-from-the-blocking-pool-on-linux.md) — the opener plugin's async reveal blocks on D-Bus inside tokio and aborts the Linux app.
 - **2026-10-09** — [Hide the CLI in the app, and stop installing it on launch](2026-10-09-hide-the-cli-in-the-app.md)
 - **2026-10-09** — [Gate releases beside the builds and warm their caches on main](2026-10-09-gate-releases-beside-the-builds-and-warm-caches-on-main.md) — installers reach the draft only after build and gate; caches are written on `main`, read by releases.

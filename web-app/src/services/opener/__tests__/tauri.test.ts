@@ -6,7 +6,7 @@ import { TauriOpenerService } from '../tauri'
 
 type Call = { command: string; args?: InvokeArgs }
 
-describe('TauriOpenerService.revealItemInDir', () => {
+describe('TauriOpenerService', () => {
   let calls: Call[]
   let fail: string | null
 
@@ -38,5 +38,22 @@ describe('TauriOpenerService.revealItemInDir', () => {
     await expect(
       new TauriOpenerService().revealItemInDir('/data/logs')
     ).rejects.toBe('No file manager answered')
+  })
+
+  it("opens links through the app's own command, not the opener plugin's", async () => {
+    await new TauriOpenerService().open('https://example.com/')
+
+    // The plugin starts the browser with the AppImage's libraries on Linux.
+    expect(calls).toEqual([
+      { command: 'open_external_url', args: { url: 'https://example.com/' } },
+    ])
+  })
+
+  it('passes a failed open on to the caller', async () => {
+    fail = 'Neither xdg-open nor gio is installed'
+
+    await expect(
+      new TauriOpenerService().open('https://example.com/')
+    ).rejects.toBe('Neither xdg-open nor gio is installed')
   })
 })

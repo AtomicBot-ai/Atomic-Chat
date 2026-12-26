@@ -199,7 +199,7 @@ pub(crate) async fn run_login(
         .get_authorization_url()
         .await
         .map_err(|e| format!("{name}: cannot build the authorization URL: {e}"))?;
-    if let Err(err) = tauri_plugin_opener::open_url(&auth_url, None::<&str>) {
+    if let Err(err) = crate::core::host_opener::open_url(&auth_url) {
         return Err(format!("cannot open the browser for sign-in: {err}"));
     }
 
