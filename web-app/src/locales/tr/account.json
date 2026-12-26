@@ -169,7 +169,8 @@
       "invalidCode": "Bu kod yanlış, kullanılmış veya süresi dolmuş.",
       "ownHost": "Bu, bu bilgisayarın kendi kodudur.",
       "limitReached": "Bu bilgisayar paylaşabileceği en fazla cihaza ulaştı.",
-      "hostOffline": "Çevrimdışı, geri dönmesi bekleniyor"
+      "hostOffline": "Çevrimdışı, geri dönmesi bekleniyor",
+      "codeMissing": "Diğer bilgisayarda gösterilen kodu girin."
     },
     "notice": {
       "title": "Erişim İsteği",

@@ -96,7 +96,25 @@
     "shared": "Özel görev sohbeti",
     "reset": "Yeni bir görev sohbetine başlayın",
     "details": "Görev detayları",
-    "filter": "Filtre görevleri"
+    "filter": "Filtre görevleri",
+    "approvedPlan": "Onaylanan plan",
+    "backToEdit": "Düzenlemeye dön",
+    "backToHistory": "Geçmişe dön",
+    "chooseFolder": "Klasör seç",
+    "chooseToRetry": "Bu çalışmayı yeniden denemek için çalışan bir klasör seçin.",
+    "confirmSchedule": "Zamanlamayı onayla",
+    "createSchedule": "Zamanlama oluştur",
+    "loadingReport": "Rapor yükleniyor…",
+    "lostFolder": "Çalışma klasörü kullanılamıyor",
+    "manualAccess": "Manuel modda ajan, araçları kullanmadan önce onayınızı bekleyebilir.",
+    "originalReport": "Asıl rapor",
+    "planRemoved": "Talimatları değiştirdiniz. Önceki plan artık geçerli olmayacak.",
+    "previousRun": "Son çalışma",
+    "report": "Rapor",
+    "reportUnavailable": "Bu rapor açılamadı.",
+    "retryFolder": "Kaydet ve yeniden dene",
+    "reviewSchedule": "Zamanlamayı gözden geçir",
+    "viewReport": "Raporu görüntüle"
   },
   "githubStar": {
     "title": "Atom Sohbetinin tadını çıkarın?",
@@ -159,7 +177,32 @@
     "auto_retry_start": "Model talebini yeniden deneyin...",
     "compaction_start": "Compacting context...",
     "version": "Pi Versiyonu",
-    "commands": "Komutanlar"
+    "commands": "Komutanlar",
+    "attached": "Eklendi",
+    "continueEditing": "Planı düzenlemeye devam et",
+    "created": "Oluşturuldu",
+    "editPlan": "Planı düzenle",
+    "examples": "Örnekler",
+    "existingFiles": "Zaten diskte var — {{names}}. Bu dosyalara yazmak içeriklerini değiştirir.",
+    "fileChanged": "Bu dosya diskte değişti.",
+    "fileUnavailable": "Bu dosya taşındı, silindi ya da artık erişilemez durumda.",
+    "overwriteWarning": "Mevcut bir dosyanın üzerine yazılacak.",
+    "planSkipped": "Plan atlandı.",
+    "reloadFile": "Dosyayı yeniden yükle",
+    "research": "Bir konu araştırın",
+    "researchPrompt": "Web’de {{topic}} hakkında üç güncel çalışma arayın. Bulgularını karşılaştırın ve her çalışmaya bağlantı verin.",
+    "researchTopic": "dört günlük haftanın verimliliğe etkisi",
+    "reviewAgain": "Tekrar gözden geçir",
+    "reviewWeek": "Bu haftanın değişikliklerini gözden geçir",
+    "saveChanges": "Değişiklikleri kaydet",
+    "saved": "Kaydedildi",
+    "summarizeFolder": "Bir klasörü özetle",
+    "summaryPrompt": "Bu klasörü özetleyin ve önemli dosyaları vurgulayın.",
+    "taskPlaceholder": "Ajana bir görev verin…",
+    "textAttachmentError": "Toplamda 512 KB’a kadar UTF-8 metin dosyası ekleyin. Dosyaların okunabildiğinden emin olun.",
+    "unsupportedDraftFiles": "Ajan yalnızca görüntü ve metin dosyası kabul eder. Desteklenmeyen ekleri kaldırın ya da Sohbet’e geçin.",
+    "updated": "Güncellendi",
+    "weeklyPrompt": "Bu haftanın değişikliklerini gözden geçirip bir özeti weekly-review.md olarak kaydedin."
   },
   "agentError": {
     "budgetTitle": "Cevap çok uzun sürdü",
@@ -376,7 +419,8 @@
     }
   },
   "workspacePreview": {
-    "generating": "Preview, nesil tamamlandıktan sonra kullanılabilir."
+    "generating": "Preview, nesil tamamlandıktan sonra kullanılabilir.",
+    "code": "Kod"
   },
   "agentMode": {
     "menuItem": "Aracı Modu",
@@ -448,7 +492,22 @@
     "folderOptions": "Folder seçenekleri",
     "allowEditing": "düzenleyebilir",
     "makeViewOnly": "Yalnızca görüntüleme",
-    "removeFolder": "Agent'tan Kaldırın"
+    "removeFolder": "Agent'tan Kaldırın",
+    "browseLocalFiles": "Burada yerel dosyaları göz atın. Bunlar projenin belgelerine eklenmez ve ajanla paylaşılmaz.",
+    "changeLocalFolder": "Klasörü değiştir",
+    "chooseLocalFolder": "Yerel klasör seç",
+    "closeFiles": "Dosyaları gizle",
+    "collapseFolder": "{{name}} klasörünü daralt",
+    "directoryUnavailable": "Bu dizin yüklenemedi. Yenileyip tekrar deneyin.",
+    "emptyFolder": "Boş klasör",
+    "expandFolder": "{{name}} klasörünü genişlet",
+    "folderUnavailable": "Bu klasör açılamadı. Tekrar seçin ya da farklı bir klasör deneyin.",
+    "hidePreview": "Önizlemeyi gizle",
+    "openFiles": "Dosya yan panelini aç",
+    "private": "Yalnızca size görünür",
+    "readOnly": "Ajan · Salt okunur",
+    "readWrite": "Ajan · Okuma ve yazma",
+    "unavailable": "Klasör kullanılamıyor"
   },
   "runSettings": {
     "temperature": "Sıcaklık",
@@ -462,7 +521,11 @@
     "resetSampling": "Varsayılan olarak sıfırlama",
     "resetSuccess": "Model ayarları reset",
     "resetSuccessDescription": "Sampling ayarları varsayılanlarına restore edildi.",
-    "resetModel": "Varsayılan olarak model ayarları sıfırlama"
+    "resetModel": "Varsayılan olarak model ayarları sıfırlama",
+    "assistant": "Asistan",
+    "assistantScope": "Talimatlar ve örnekleme ayarları bu asistan için kaydedilir.",
+    "modelScope": "Seçili yerel modele uygulanır.",
+    "openInModels": "Modeller’de aç"
   },
   "agentErrors": {
     "audioUnsupported": "Ajan modu ses eklerini desteklemiyor.",
@@ -500,7 +563,15 @@
   "composer": {
     "attachFiles": "File dosyaları",
     "supportedFiles": "Desteklenen dosyalar",
-    "attachFailed": "dosyaları eklemek için başarısız oldu"
+    "attachFailed": "dosyaları eklemek için başarısız oldu",
+    "add": "Ekle",
+    "disableReasoning": "Akıl yürütmeyi kapat",
+    "disableWebSearch": "Web aramasını kapat",
+    "file": "Dosya",
+    "reasoningRequired": "Bu model her zaman akıl yürütme kullanır",
+    "searchNotConfigured": "Ayarlar’da bir arama sağlayıcısı bağlayın",
+    "searchUnsupported": "Araç desteği olan bir model seçin",
+    "webSearch": "Web’de ara"
   },
   "attachmentPreview": {
     "open": "Aç",
@@ -514,7 +585,8 @@
     "truncated": "Dosyanın ilk {{size}}sını gösterin.",
     "extracted": "Metin belgeden alındı. Orijinal düzeni görmek için dosyayı açın.",
     "noText": "Bu belgeden hiçbir metin çıkarılamaz.",
-    "videoModelNote": "Model videoları izleyemiyor: sadece dosyayı görüyor."
+    "videoModelNote": "Model videoları izleyemiyor: sadece dosyayı görüyor.",
+    "simplified": "Basitleştirilmiş önizleme. Asıl düzene bakmak için dosyayı açın."
   },
   "turnRecovery": {
     "engineRestarting": "Model motoru durdu. Yeniden başlatma ve yeniden deneme...",
@@ -548,5 +620,92 @@
     "modelChanged": "Mesajınız gönderilmedi: farklı bir model seçildi. Hala mesaj kutusunda.",
     "modelLost": "Mesajınız gönderilmedi: model başlamadı. Hala mesaj kutusunda.",
     "modelStopped": "Mesajınız gönderilmedi: model durduruldu. Hala mesaj kutusunda."
+  },
+  "agentHeadings": {
+    "check": "<agent>ajan</agent>ın neyi kontrol etmesini istersiniz?",
+    "delegate": "<agent>Ajan</agent>ına bir görev verin",
+    "plan": "<agent>ajan</agent>ın neyi planlamasını istersiniz?",
+    "prepare": "<agent>ajan</agent>ın neyi hazırlamasını istersiniz?",
+    "project": "<agent>Ajan</agent> görevi · {{name}}",
+    "start": "<agent>ajan</agent> nereden başlamalı?"
+  },
+  "confirmMessageDeletion": "Bu mesaj silinsin mi? Bu işlem geri alınamaz.",
+  "find": {
+    "close": "Aramayı kapat",
+    "next": "Sonraki eşleşme",
+    "placeholder": "Konuşmada ara",
+    "previous": "Önceki eşleşme",
+    "title": "Konuşmada ara"
+  },
+  "homeHeading": "Birlikte neyi çözelim?",
+  "homeHeadings": {
+    "afternoon": {
+      "ideas": "Bu öğleden sonra üzerinde ne çalışıyoruz?",
+      "start": "Bu öğleden sonra aklınızda ne var?",
+      "welcome": "İyi öğleden sonralar"
+    },
+    "evening": {
+      "ideas": "Bu akşam neyi keşfediyoruz?",
+      "start": "Bu akşam aklınızda ne var?",
+      "welcome": "İyi akşamlar"
+    },
+    "explore": "Ne keşfetmek istersiniz?",
+    "extra": {
+      "cloudsCanWait": "Bulutlar bekleyebilir",
+      "keepItLocal": "Yerel tutalım",
+      "localIdeas": "Yerel fikirler hoş karşılanır",
+      "localTime": "Yerel saat mi?",
+      "momentOffline": "Bir an çevrimdışı mısınız?",
+      "noCloud": "Bulut yok mu? Sorun değil",
+      "roomToThink": "Düşünmek için alan var mı?",
+      "smallTalk": "Küçük sohbet, yerel model",
+      "thinkLocal": "Yerel düşün",
+      "yourSpace": "Düşünmek için sizin alanınız"
+    },
+    "local": "Yerel sohbet eder misiniz?",
+    "mind": "Aklınızda ne var?",
+    "morning": {
+      "ideas": "Bu sabah nereden başlayalım?",
+      "start": "Bu sabah aklınızda ne var?",
+      "welcome": "Günaydın"
+    },
+    "night": {
+      "ideas": "Bu gece üzerinde ne çalışıyoruz?",
+      "start": "Bu gece aklınızda ne var?",
+      "welcome": "Gece geç mi?"
+    },
+    "offline": "Şebeke dışında sohbet eder misiniz?",
+    "privacy": "Sohbetiniz, sizin kurallarınız"
+  },
+  "moreMessageActions": "Diğer mesaj işlemleri",
+  "quote": {
+    "ask": "Bunun hakkında sor",
+    "remove": "Alıntılanan metni kaldır"
+  },
+  "results": {
+    "close": "Sonuçları kapat",
+    "code": "Kod parçacığı",
+    "download": "İndir",
+    "downloadFailed": "Dosya indirilemedi",
+    "expand": "Önizlemeyi aç",
+    "file": "Dosya",
+    "image": "Görüntü",
+    "inputs": "Bu sohbette kullanıldı",
+    "linkFailed": "Bağlantı açılamadı",
+    "open": "Sonuçları aç",
+    "openLink": "Bağlantıyı aç",
+    "outputs": "Bu sohbette oluşturuldu",
+    "title": "Sonuçlar"
+  },
+  "tabs": {
+    "close": "{{title}} sekmesini kapat",
+    "closePane": "Bölmeyi kapat",
+    "closeSingle": "Sekmeyi kapat",
+    "dropLeft": "Sola aç",
+    "dropRight": "Sağa aç",
+    "historyUnavailable": "Bu konuşma yüklenemedi.",
+    "label": "Açık sohbetler",
+    "moveEarlier": "Sekmeyi öne al",
+    "moveLater": "Sekmeyi arkaya al"
   }
 }

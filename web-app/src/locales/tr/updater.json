@@ -1,5 +1,5 @@
 {
-  "newVersion": "Yeni Version {{version}}",
+  "newVersion": "Yeni Sürüm {{version}}",
   "updateAvailable": "Güncellemeler",
   "nightlyBuild": "Gecelik Derleme",
   "showReleaseNotes": "Show release notları",

@@ -66,7 +66,7 @@
     "errorFormat": "Geçersiz JSON formatı",
     "errorServerName": "Server adı gereklidir ve boş olamaz",
     "errorMissingServerNameKey": "JSON {\"serverName\" olarak yapılandırılmış olmalıdır: {config}} - eksik sunucu adı anahtar",
-    "errorInvalidType": "Invalid type '{{type}}' for server '{{serverName}}. Tip ‘stdio’, ‘http’ veya ‘sse’ olmalıdır.",
+    "errorInvalidType": "'{{serverName}}' sunucusu için geçersiz tür '{{type}}'. Tür 'stdio', 'http' veya 'sse' olmalıdır.",
     "save": "Kaydet"
   },
   "checkParams": "Lütfen parametreleri öğreticiye göre kontrol edin.",

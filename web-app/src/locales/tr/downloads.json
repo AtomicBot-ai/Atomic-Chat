@@ -56,5 +56,15 @@
   },
   "error": {
     "downloadActive": "Onun indirişiyor veya duraklıyor. Önce iptal et."
+  },
+  "queue": {
+    "count": "{{count}} indirme",
+    "disk": "Yeterli disk alanı yok",
+    "dismiss": "Kapat",
+    "failed": "İndirme başarısız oldu",
+    "installing": "Kuruluyor…",
+    "network": "Bağlantı koptu",
+    "ready": "Hazır",
+    "view": "Tüm indirmeleri görüntüle"
   }
 }

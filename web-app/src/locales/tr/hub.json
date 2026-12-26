@@ -307,7 +307,7 @@
     "query": "Bir arama sorusundan önce sorgu ekini ekleyin; indeksledikleriniz metinleri gönderin. Sunucu otomatik olarak eklemez.",
     "document": "indekslenmek istediğiniz metinden önce belge ekini ekleyin. Sunucu otomatik olarak eklemez."
   },
-  "embeddingPrefixExample": "Örnek: Örnek:",
+  "embeddingPrefixExample": "Örnek:",
   "embeddingPrefixTitleHint": "Belgenin başlığını bir tane olduğunda \"none\" yerine koyun.",
   "embeddingPromptQuery": "Sorgu Sorgulama",
   "embeddingPromptDocument": "Belge",
@@ -542,5 +542,29 @@
     "selectionUnavailable": "Seçilen model bu katalogda kullanılamaz. Başka bir model seçin.",
     "checkFailed": "HızlıFlowLM modelini kontrol edemez. Tekrar deneyin.",
     "installingEngine": "HızlıFlowLM'i yükleyin..."
-  }
+  },
+  "agent": {
+    "browse": "Araçlarla modelleri göz atın",
+    "chat": "Sohbette devam et",
+    "cloud": "Bir bulut modeli bağlayın",
+    "connect": "Bağlan",
+    "download": "Yerel bir model indirin",
+    "draft": "Taslağınız, dosyalarınız ve klasörünüz burada kalacak.",
+    "local": "Bu aygıtta",
+    "privacy": "Sağlayıcı, isteğinizi, eklerinizi ve araçlar tarafından kullanılan dosya alıntılarını alır.",
+    "ready": "Kullanıma hazır",
+    "remote": "Uzaktan",
+    "title": "Ajan için bir model seçin",
+    "unavailable": "Bu model Ajan için kullanılamıyor. Bağlantıyı denetleyin ya da başka bir model seçin.",
+    "unsupported": "{{name}} araçları desteklemiyor.",
+    "use": "Ajanda kullan"
+  },
+  "codePurpose": "Kod yazma ve gözden geçirme",
+  "hideTechnical": "Teknik ayrıntıları gizle",
+  "options": "Seçenekler",
+  "optionsFor": "{{name}} için seçenekler",
+  "showTechnical": "Teknik ayrıntıları göster",
+  "supportsTools": "Araçları destekler",
+  "toolsPurpose": "Dosya görevleri ve araç kullanımı",
+  "visionPurpose": "Görüntülerle çalışma"
 }

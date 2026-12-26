@@ -32,7 +32,8 @@
     "ready": "Hazır",
     "noModel": "Hiçbir model yükleme",
     "stopped": "Durdu",
-    "starting": "Başlangıç..."
+    "starting": "Başlangıç...",
+    "running": "Çalışıyor"
   },
   "stats": {
     "inFlight": "Uçakta uçuş",
@@ -44,7 +45,8 @@
     "window": "Son pencere",
     "errorShare": "{{percent}}% bitmiş",
     "maxLatency": "en fazla {{value}}",
-    "throughputDetail": "{{tokens}} tokens · nesil {{duration}}"
+    "throughputDetail": "{{tokens}} belirteç · üretim {{duration}}",
+    "summary": "İstek istatistikleri"
   },
   "notice": {
     "modelLoaded": "Model yüklendi",
@@ -72,7 +74,11 @@
       "completed": "Tamamlandı",
       "error": "Hata",
       "cancelled": "İptal"
-    }
+    },
+    "clearDescription": "Bu, günlükteki mevcut istekleri kaldırır. Yeni istekler yine de görünmeye devam eder.",
+    "clearFailed": "Günlük temizlenemedi. Tekrar deneyin.",
+    "clearTitle": "İstek günlüğü temizlensin mi?",
+    "clearing": "Temizleniyor…"
   },
   "detail": {
     "selectPrompt": "Hızlı, cevap, jetonları ve hataları denetlemek için bir istek seçin.",
@@ -97,7 +103,8 @@
     "notRecorded": "Kayıt değil.",
     "notRecordedHint": "Prompt ve cevap metni tutulur, hafızada sadece, Server → Aktivite veya Genel Bakış açıkken. Bu istek ne iken geldi, bu yüzden metni kaydedildi. Bu sayfayı açık tutun ve onu görmek için tekrar gönderin.",
     "estimated": "streamed deltas",
-    "nonTextParts": "Metin olmayan içerik içerir"
+    "nonTextParts": "Metin olmayan içerik içerir",
+    "close": "İstek ayrıntılarını kapat"
   },
   "activity": {
     "title": "Etkinlik Faaliyetleri",
@@ -173,7 +180,12 @@
     "inFlight": "İlerleme sürecinde",
     "failed": "Başarısız",
     "setupHint": "Bir ajan seçin veya uç noktası oluşturun. Seni onunla yürüyeceğiz.",
-    "guideMe": "Beni Rehber"
+    "guideMe": "Beni Rehber",
+    "localServer": "Yerel API sunucusu",
+    "recentWindow": "Son 5 dakika",
+    "trafficHistogram": "Son beş dakikada her 15 saniyede yapılan istekler",
+    "trafficNow": "Şimdi",
+    "trafficStart": "5 dakika önce"
   },
   "agents": {
     "title": "Araçlar",
@@ -203,7 +215,8 @@
     "setUp": "Kurulum",
     "noMatch": "Hiçbir alet “{{query}}” ile eşleşmez. Başka bir adı deneyin.",
     "endpointTitle": "Kendi uygulamanızı bağlayın mı?",
-    "endpointBody": "OpenAI-compatible endpoint oluşturun."
+    "endpointBody": "OpenAI-compatible endpoint oluşturun.",
+    "configuredTools": "Yapılandırılmış araçlar"
   },
   "connected": {
     "title": "Bağlantılı aletler",

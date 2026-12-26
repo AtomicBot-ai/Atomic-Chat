@@ -48,7 +48,8 @@
       "sparse": "Büyük model, küçük model hızıyla",
       "large": "Bellek açanlar için derin yanıtlar",
       "general": "Genel amaçlı sohbet ve yazı"
-    }
+    },
+    "flashNext": "Bilgisayarınızda 100 milyar parametrenin üzerinde modeli çalıştırın."
   },
   "progress": "Adım {{index}} of {{count}}",
   "skipModel": "Skip model seçimi",
@@ -87,5 +88,10 @@
     "warning": "yerleşik motor {{model}} çalıştıramaz. Modeliniz kütüphanenizde kalıyor veya indirmeye devam ediyor. Başlamak için sohbette bir GGUF modeli seçin.",
     "stay": "Kal ve bir motor seçin",
     "openAnyway": "Açık sohbet her neyse"
-  }
+  },
+  "advancedSetup": "Gelişmiş kurulum",
+  "missingQuant": "Bu dosya artık kullanılamıyor. Başka bir nicemleme seçin.",
+  "noEngine": "Bu dosya için uygun bir motor yok.",
+  "recommendedEngine": "Önerilen",
+  "simpleSetup": "Basit kuruluma geri dön"
 }

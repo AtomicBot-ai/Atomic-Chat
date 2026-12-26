@@ -30,5 +30,6 @@
     "title": "NVIDIA sürücüsü GPU Hızlandırma için çok yaşlı",
     "description": "Sürücü ile {{gpu}} {{driver}}. Atom Sohbet sürücü {{minDriver}}+ için CUDA ivme gerektirir; Güncellemenize kadar, modeller CPU'da çalışacak.",
     "updateAction": "Güncelleme"
-  }
+  },
+  "free": "boş"
 }

@@ -148,7 +148,29 @@
     "resetCodeBlockStyleDesc": "Kod bloğu stilini varsayılana sıfırla.",
     "resetCodeBlockSuccess": "Kod bloğu stili başarıyla sıfırlandı",
     "resetCodeBlockSuccessDesc": "Kod bloğu stili varsayılana geri yüklendi.",
-    "resetInterfaceFailed": "Arayüz ayarları sıfırlanamadı. Lütfen tekrar deneyin."
+    "resetInterfaceFailed": "Arayüz ayarları sıfırlanamadı. Lütfen tekrar deneyin.",
+    "clearTabs": "Sekmeleri kapat",
+    "composerCompact": "Kompakt",
+    "composerLayout": "Sohbet girişi",
+    "composerStandard": "Standart",
+    "confirmQuit": "Çıkmadan önce sor",
+    "fontFamily": "Yazı tipi",
+    "fontSwiss": "İsviçre (beta)",
+    "fontSystem": "Sistem",
+    "keepTabs": "Sekmeleri koru",
+    "layoutTitle": "Düzen",
+    "quitAction": "Atomic Chat’ten çık",
+    "quitQuestion": "Atomic Chat’ten çıkılsın ve sunucu durdurulsun mu?",
+    "quitStopFailed": "Sunucu durdurulamadı. Atomic Chat hâlâ açık.",
+    "quitSuppress": "Tekrar sorma",
+    "reduceMotion": "Hareketi azalt",
+    "reduceMotionDesc": "Arayüz geçişleri ve denetimlerin daha az hareket etmesini sağlar.",
+    "reduceTransparency": "Şeffaflığı azalt",
+    "reduceTransparencyDesc": "Cam efektleri yerine düz arka planlar kullanır.",
+    "swissAlternateA": "Kuyruklu Latin a",
+    "swissAlternateAsterisk": "Alternatif yıldız işareti",
+    "tabsOnClose": "Pencere kapatıldığında sekmeler",
+    "windowBehavior": "Pencere davranışı"
   },
   "hardware": {
     "os": "İşletim Sistemi",
@@ -214,7 +236,9 @@
     "peerSsl": "Eş SSL",
     "peerSslDesc": "Akran bağlantılarının SSL sertifikalarını doğrulama.",
     "hostSsl": "Ana Bilgisayar SSL",
-    "hostSslDesc": "Hedef ev sahipliğinin SSL sertifikalarını geçerlidir."
+    "hostSslDesc": "Hedef ev sahipliğinin SSL sertifikalarını geçerlidir.",
+    "hidePassword": "Parolayı gizle",
+    "showPassword": "Parolayı göster"
   },
   "localApiServer": {
     "title": "Yerel API Server",
@@ -242,7 +266,7 @@
     "apiKey": "API Anahtar",
     "apiKeyDesc": "API anahtarı ile kimlik talepleri.",
     "trustedHosts": "Güvenilen Ana Bilgisayarlar",
-    "trustedHostsDesc": "Bu sunucuya hitap edebilir (kendi LAN IP veya hostname, e.g. 192.168.1.100, my-host) - buna bağlanan müşterinin adresi değil. Komas ile birden fazla giriş. Tüm ev sahipliğine izin vermek için * kullanın. Wildcard ve CIDR desenleri (e.g. 10.*.*, 192.168.0.0/16) desteklenmez.",
+    "trustedHostsDesc": "Bu sunucuya bağlanabilecek adresler (kendi LAN IP veya ana bilgisayar adı, örn. 192.168.1.100, my-host) — buna bağlanan istemcinin adresi değil. Birden fazla giriş için virgülle ayırın. Tüm ev sahiplerine izin vermek için * kullanın. Joker ve CIDR desenleri (örn. 10.*.*, 192.168.0.0/16) desteklenmez.",
     "advancedSettings": "Gelişmiş Ayarlar",
     "autoStart": "Auto Yerel API Server",
     "autoStartDesc": "Mevcut model için yerel API sunucusuna otomatik olarak başlayın.",
@@ -301,7 +325,7 @@
         "not_reachable": "Tünel ortaya çıktı, ancak API bunu cevaplamadı, bu yüzden kapalıydı. Bir dakikada tekrar başlayın: yeni bir Cloudflare adresi çalışmak için bir an sürebilir.",
         "exited": "Tünel beklenmedik bir şekilde kapattı. Yeni bir URL almak için uzaktan erişime başlayın.",
         "stop_failed": "Tünel süreci çıkamadı, bu yüzden URL hala çalışıyor olabilir. Press Tekrar Dur, ya da Atom Sohbeti'ni bitirin.",
-        "unknown": "Uzaktan erişim bir probleme koştu (code: {{code}}). Tekrar başlayın ve devam ederse uygulama loglarını kontrol edin."
+        "unknown": "Uzaktan erişimde bir hata oluştu (kod: {{code}}). Tekrar başlayın ve devam ederse uygulama günlüklerini kontrol edin."
       },
       "start": "Başlangıç uzaktan erişim",
       "stop": "Uzak erişim",
@@ -441,7 +465,8 @@
     "tokenTimeout": "Doğrulama zaman aşımı",
     "tokenTimeoutDesc": "Doğrulama isteği zaman aşımına uğradı. Lütfen ağ bağlantınızı kontrol edip tekrar deneyin.",
     "tokenFailed": "Doğrulama Başarısız",
-    "tokenFailedDesc": "Belirteç doğrulanırken bir ağ hatası oluştu. Lütfen internet bağlantınızı kontrol edin."
+    "tokenFailedDesc": "Belirteç doğrulanırken bir ağ hatası oluştu. Lütfen internet bağlantınızı kontrol edin.",
+    "startupTitle": "Başlangıç"
   },
   "localModelLocations": {
     "title": "Model konumları konumlanmış model konumları",
@@ -465,7 +490,8 @@
     "importFailed": "İthalat başarısız oldu"
   },
   "extensions": {
-    "title": "Uyumluluk Eklentileri"
+    "title": "Uyumluluk Eklentileri",
+    "empty": "Kurulu eklenti yok."
   },
   "attachments": {
     "subtitle": "Belge eklerini, boyut sınırlarını ve getirme davranışını yapılandırın.",
@@ -545,7 +571,7 @@
     }
   },
   "backendUpdater": {
-    "newBackendVersion": "Yeni Backend Version {{version}}",
+    "newBackendVersion": "Yeni Backend Sürümü {{version}}",
     "backendUpdateAvailable": "Backend Update kullanılabilir",
     "remindMeLater": "Remind Me later",
     "updating": "Güncelleniyor...",
@@ -710,7 +736,7 @@
       "notChat": "Bir karar modeli bir sohbet modeli olarak kullanılamaz.",
       "timedOut": "{{engine}} zaman aşımı",
       "startFailed": "Karar modeli başlamadı. Yeniden deneme veya neden görmek için logları açın.",
-      "engineNotChecked": "{{engine}} zamanında kontrol edilemezdi. Bu, bu modeli çalıştıramayacağı anlamına gelmez: yeniden deneme.",
+      "engineNotChecked": "{{engine}} zamanında denetlenemedi. Bu, bu modelin çalıştırılamayacağı anlamına gelmez: yeniden deneme.",
       "generic": "Karar modeli başlamadı."
     },
     "sectionTitle": "Karar modelleri",
@@ -833,7 +859,7 @@
     "videoApiCopyEndpoint": "Video API uç noktasını kopyala",
     "videoApiModelLoaded": "Bir video modeli yüklendi",
     "videoApiModelMissing": "İstek göndermeden önce bir video modeli yükleyin",
-    "videoApiRequestContract": "JSON isteği: prompt zorunludur. seconds, klibin uzunluğunu seçer (modelin kare ızgarasına yuvarlanır); size, modelin sunduğu bir WxH değeridir; seed ve negative_prompt isteğe bağlıdır.",
+    "videoApiRequestContract": "JSON isteği: prompt zorunludur. seconds, klibin uzunluğunu seçer (modelin kare ızgarasına yuvarlanır); size, modelin sunduğu bir WxH değeridir; seed ve negative_prompt isteğe bağlıdır. Yanıt, durumuyla birlikte video nesnesidir; tamamlanana kadar GET /videos/{id} sorgulanır.",
     "videoApiResponseContract": "GET /videos/{id}/content WebM akışını verir. GET /videos klipleri listeler, DELETE /videos/{id} çalışan bir işlemi iptal eder veya bitmiş bir klip siler.",
     "videoApiErrorContract": "Hatalar OpenAI biçimini kullanır: etkin video modeli yokken 503 model_not_loaded, hatalı prompt, boyut veya saniye için 400, bilinmeyen klip için 404."
   },
@@ -886,5 +912,43 @@
     "generate": "Genrate key",
     "copy": "Kopyalama anahtarı",
     "copied": "Kopyalandı"
+  },
+  "agentHistory": {
+    "all": "Tümünü seç ({{total}})",
+    "allowImport": "İzin ver ve içe aktar",
+    "choose": "Sohbetleri seç",
+    "chooseFrom": "{{agent}} içinden sohbetleri seç",
+    "claude": "Proje klasörlerine göre gruplandırılmış Claude Code yerel konuşmaları.",
+    "clear": "Seçimi temizle",
+    "codex": "Arşivlenmiş oturumlar dahil, Codex uygulaması ve komut satırından yerel sohbetler.",
+    "confirmFolders": "Bu klasörlere erişime izin verilsin mi?",
+    "copilot": "Çalışma klasörlerine göre gruplandırılmış GitHub Copilot CLI yerel sohbetleri.",
+    "description": "Sohbetler, mesaj geçmişleriyle birlikte Ajanda görünür. Dosyalar kopyalanmaz. Araçlar ve izinler asıl uygulamada kalır.",
+    "destination": "İçe aktarılan sohbetleri ve projeleri Ajanda bulursunuz.",
+    "empty": "{{agent}} için yerel sohbet bulunamadı.",
+    "error": "Sohbetler içe aktarılamadı. Tekrar deneyin.",
+    "folderAccess": "Ajan, seçilen sohbetlerde ve yeni proje görevlerinde buradaki dosyaları okuyabilir ve düzenleyebilir. Yalnızca güvendiğiniz klasörlere izin verin. Kullanılamayan klasörler atlanacaktır.",
+    "folderResult": "İçe aktarılan {{added}} · Bağlanan sohbetler {{linked}} · Klasör kullanılamıyor {{unavailable}} · Atlanan {{skipped}} · Başarısız {{failed}}",
+    "from": "{{agent}} içinden içe aktar",
+    "import": "İçe aktar ({{total}})",
+    "imported": "Zaten içe aktarılmış",
+    "importing": "İçe aktarılıyor…",
+    "linkFolder": "Klasörü bağla",
+    "loading": "Yerel sohbetler aranıyor…",
+    "noMatches": "Eşleşen sohbet yok",
+    "noProject": "Proje yok",
+    "organize": "Projeye ekle",
+    "organizedResult": "İçe aktarılan {{added}} · Düzenlenen {{organized}} · Atlanan {{skipped}} · Başarısız {{failed}}",
+    "pi": "Her yerel Pi oturumunun en güncel dalı, çalışma klasörlerine göre gruplandırılmış.",
+    "projects": "Sohbetleri çalışma klasörüne göre projelere düzenle",
+    "promptDescription": "Yerel sohbetlerini görmek için bir ajan seçin. İçe aktaracaklarınızı siz karar verin.",
+    "promptTitle": "Başka ajanlardan sohbet içe aktarsak mı?",
+    "readError": "Yerel sohbet geçmişi okunamadı.",
+    "result": "İçe aktarılan {{added}} · Atlanan {{skipped}} · Başarısız {{failed}}",
+    "review": "Gözden geçir ({{total}})",
+    "search": "Sohbet veya proje ara",
+    "title": "Bir kaynak seçin",
+    "unreadable": "Okunamayan dosyalar — {{total}}",
+    "useFolders": "Asıl proje klasörlerini kullan"
   }
 }
