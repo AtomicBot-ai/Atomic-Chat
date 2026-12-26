@@ -1,0 +1,29 @@
+{
+  "title": "一点权限，更多可能。",
+  "lead": "选择要启用的功能。这里全部可选。",
+  "allow": "允许",
+  "allowed": "已允许",
+  "notAllowed": "未允许",
+  "asking": "询问中…",
+  "skip": "跳过",
+  "notNow": "稍后",
+  "allowAccess": "允许访问",
+  "notifications": {
+    "title": "通知",
+    "reason": "知道模型就绪或长任务完成。",
+    "ask": "允许通知？",
+    "detail": "Atomic Chat 可在下载完成时显示通知。您可在系统设置中更改。"
+  },
+  "microphone": {
+    "title": "麦克风",
+    "reason": "说出提示词，使用语音对话。",
+    "ask": "允许麦克风？",
+    "detail": "麦克风仅在录音时使用。文本聊天无需它。"
+  },
+  "warning": {
+    "title": "继续无权限？",
+    "body": "语音输入和下载通知将保持关闭，直到您允许。您可在设置中稍后启用。",
+    "review": "查看权限",
+    "proceed": "继续无权限"
+  }
+}

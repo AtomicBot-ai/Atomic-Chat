@@ -4,7 +4,26 @@
   "nightlyBuild": "夜间版本",
   "showReleaseNotes": "显示发行说明",
   "hideReleaseNotes": "隐藏发行说明",
+  "openRelease": "打开发布页",
   "remindMeLater": "稍后提醒我",
   "downloading": "下载中...",
-  "updateNow": "立即更新"
+  "updateNow": "立即更新",
+  "update": "更新",
+  "starting": "启动中…",
+  "installing": "安装中…",
+  "dismiss": "关闭",
+  "relaunchingWindows": "更新已安装。应用将自动重启。",
+  "app": {
+    "title": "新的 Atomic Chat 版本",
+    "subtitle": "有新版本可用",
+    "moreHighlights": "+{{count}} 条更多"
+  },
+  "engine": {
+    "title": "新的 {{engine}} 更新",
+    "downloadSize": "{{size}} 下载",
+    "noRestartNeeded": "更新后无需重启",
+    "restartRequired": "更新后需要重启",
+    "showWhatsNew": "查看更新内容",
+    "updateFailed": "无法启动引擎更新。请重试。"
+  }
 }

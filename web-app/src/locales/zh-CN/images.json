@@ -1,423 +1,521 @@
 {
   "page": {
-    "title": "Images",
-    "subtitle": "Create, transform, edit and upscale images locally",
-    "loading": "Getting things ready…"
+    "title": "图片",
+    "subtitle": "本地创建、变换、编辑和放大图片",
+    "loading": "准备中…"
   },
   "workflow": {
     "create": {
-      "label": "Create",
-      "title": "Create images",
-      "hint": "Generate a new image from a prompt"
+      "label": "创建",
+      "title": "创建图片",
+      "hint": "根据提示词生成新图片"
     },
     "transform": {
-      "label": "Transform",
-      "title": "Transform",
-      "hint": "Redraw an image from your prompt"
+      "label": "变换",
+      "title": "变换",
+      "hint": "根据提示词重绘图片"
     },
     "inpaint": {
-      "label": "Inpaint",
-      "title": "Inpaint",
-      "hint": "Regenerate a painted region"
+      "label": "局部重绘",
+      "title": "局部重绘",
+      "hint": "重绘指定区域"
     },
     "extend": {
-      "label": "Extend",
-      "title": "Extend",
-      "hint": "Grow the canvas and fill the edges"
+      "label": "扩展",
+      "title": "扩展",
+      "hint": "扩展画布并填充边缘"
     },
     "upscale": {
-      "label": "Upscale",
-      "title": "Upscale",
-      "hint": "Enlarge and re-detail an image"
+      "label": "放大",
+      "title": "放大",
+      "hint": "放大并重新细化图片"
     },
     "reference": {
-      "label": "Reference",
-      "title": "Reference",
-      "hint": "Generate guided by a reference image"
+      "label": "参考",
+      "title": "参考",
+      "hint": "参考图片生成"
     },
     "edit": {
-      "label": "Edit",
-      "title": "Edit",
-      "hint": "Change an image with an instruction"
+      "label": "编辑",
+      "title": "编辑",
+      "hint": "用指令修改图片"
     },
-    "choose": "Mode",
-    "unavailable": "The loaded model cannot do this",
-    "unavailableSelected": "The selected model cannot do this"
+    "choose": "模式",
+    "unavailable": "当前模型不支持此操作",
+    "unavailableSelected": "所选模型不支持此操作",
+    "compatibleModelTitle": "{{workflow}} 需要兼容的模型",
+    "compatibleModelDescription": "选择下方支持此工作流的模型，然后下载或运行它。",
+    "chooseCompatibleModel": "选择模型"
   },
   "setup": {
-    "done": "Done",
-    "doneBlocked": "Install the engine and at least one model first.",
+    "done": "完成",
+    "doneBlocked": "请先安装引擎和至少一个模型。",
     "engine": {
-      "unsupported": "There is no media engine build for this computer yet.",
-      "offline": "Couldn't load the list of engine builds.",
-      "checkFailed": "Couldn't check which engine build fits this computer.",
-      "retrying": "Trying again… {{attempt}} of {{total}}",
-      "attempts": "Tried {{count}} times.",
+      "checking": "检查中…",
+      "unsupported": "尚未为这台电脑构建媒体引擎。",
+      "offline": "无法加载引擎构建列表。",
+      "checkFailed": "无法检查哪个引擎构建适用于这台电脑。",
+      "retrying": "重试中… 第 {{attempt}} 次，共 {{total}} 次",
+      "attempts": "已尝试 {{count}} 次。",
       "reason": {
-        "server": "the server",
-        "timeout": "No answer from {{host}} in time. The connection is slow, or the site is blocked on this network.",
-        "timeoutSeconds": "No answer from {{host}} within {{seconds}} seconds. The connection is slow, or the site is blocked on this network.",
-        "http": "Error {{status}} from {{host}}. Try again in a few minutes.",
-        "certificate": "The secure connection to {{host}} failed: its certificate was not accepted. An antivirus, a corporate proxy or a wrong system clock usually causes this.",
-        "unreachable": "Could not connect to {{host}}. There is no internet connection, or a VPN, firewall, proxy or your provider blocks the site.",
-        "invalid": "The answer from {{host}} is not the list of builds. A Wi-Fi sign-in page or a proxy may be answering instead of the site."
+        "server": "服务器",
+        "timeout": "{{host}} 未在规定时间内响应。连接缓慢，或该网站在此网络中被阻止。",
+        "timeoutSeconds": "{{host}} 在 {{seconds}} 秒内未响应。连接缓慢，或该网站在此网络中被阻止。",
+        "http": "{{host}} 出现错误 {{status}}。请稍后重试。",
+        "certificate": "与 {{host}} 的安全连接失败：证书未被接受。通常由杀毒软件、企业代理或系统时钟错误导致。",
+        "unreachable": "无法连接到 {{host}}。可能是没有网络连接，或 VPN、防火墙、代理或您的提供商阻止了该网站。",
+        "invalid": "来自 {{host}} 的响应不是构建列表。可能是 Wi-Fi 登录页面或代理在响应，而非该网站。"
       },
-      "failed": "The engine could not be installed.",
-      "progress": "{{current}} / {{total}} GB",
+      "failed": "引擎无法安装。",
+      "progress": "已用 {{current}} / 总计 {{total}} GB",
       "backend": "{{backend}} · {{tag}}",
-      "note": "About 100 MB. Installed under the app data folder."
+      "note": "大约 100 MB。已安装到应用数据文件夹中。"
     },
     "model": {
-      "title": "Get an image model",
-      "description": "Pick a model and size that fits your memory. Bigger is slower.",
-      "diskNote": "Models are 4–12 GB. Shared files are downloaded once."
+      "title": "选择图像模型",
+      "description": "我们已为这台电脑挑选了每个模型的最佳版本。",
+      "diskNote": "模型大小为 4–12 GB。共享文件只需下载一次。"
     },
     "ready": {
-      "title": "Ready to create",
-      "description": "A model is on disk. Press Run to start it, or Done and start it later from the model menu.",
-      "descriptionRunning": "The model is running. Press Done and write your first prompt."
+      "title": "准备创建",
+      "description": "模型已安装到磁盘。按 运行 启动，或按 完成 稍后从模型菜单启动。",
+      "descriptionRunning": "模型正在运行。按 完成 并输入您的第一条提示词。"
     },
     "card": {
-      "title": "Create images with Local AI",
-      "description": "Turn text into images right on your computer. To start, install the media engine, then download a model.",
-      "engine": "Install the media engine"
+      "title": "使用本地 AI 创建图像",
+      "description": "在您的电脑上直接将文字转为图像。开始使用：安装媒体引擎，然后下载模型。",
+      "engine": "安装媒体引擎",
+      "downloadModel": "下载模型"
     }
   },
   "model": {
-    "installed": "Installed",
-    "available": "Available",
-    "download": "Download",
-    "finishDownload": "Finish download",
-    "progress": "{{current}} / {{total}} GB",
-    "downloadFailed": "Could not download {{name}}",
-    "loadingCatalog": "Loading the model catalog…",
-    "noneInCatalog": "No image models are listed for this engine.",
-    "pick": "Select {{name}} {{quant}}",
+    "installed": "已安装",
+    "available": "可用",
+    "download": "下载",
+    "finishDownload": "完成下载",
+    "progress": "已用 {{current}} / {{total}} GB",
+    "downloadFailed": "无法下载 {{name}}",
+    "loadingCatalog": "正在加载模型目录…",
+    "noneInCatalog": "此引擎下暂无图片模型。",
+    "pick": "选择 {{name}} {{quant}}",
     "sizeGb": "{{size}} GB",
-    "recommended": "Recommended",
-    "incomplete": "Incomplete",
-    "load": "Run",
-    "loading": "Starting…",
-    "unload": "Stop",
-    "loaded": "Running",
-    "readyToLoad": "Starts on first Generate",
-    "notInstalled": "Not downloaded",
-    "remove": "Remove",
-    "removeTitle": "Remove {{name}} ({{quant}})?",
-    "removeDescription": "The model file is deleted. Side files shared with other models are kept.",
-    "removeFailed": "The model could not be removed",
-    "selector": "Model",
-    "none": "No model selected",
-    "change": "Change",
-    "select": "Select image model",
-    "selectorHint": "Pick the checkpoint the form generates with. Models not on disk are downloaded first.",
-    "notForWorkflow": "Not for {{workflow}}"
+    "recommended": "推荐",
+    "downloaded": "已下载",
+    "incomplete": "不完整",
+    "load": "运行",
+    "loading": "启动中…",
+    "startingToast": "正在启动图片模型…",
+    "startedToast": "{{name}} 已就绪",
+    "startFailed": "无法启动 {{name}}",
+    "stoppingToast": "正在停止图片模型…",
+    "stoppedToast": "{{name}} 已停止",
+    "stopFailed": "无法停止 {{name}}",
+    "unload": "停止",
+    "loaded": "运行中",
+    "readyToLoad": "首次生成时启动",
+    "notInstalled": "未下载",
+    "remove": "移除",
+    "removeTitle": "移除 {{name}} ({{quant}})？",
+    "removeDescription": "模型文件已删除，其他模型共享的侧文件将保留。",
+    "removeFailed": "无法移除该模型",
+    "selector": "模型",
+    "none": "未选择模型",
+    "change": "更改",
+    "select": "选择图像模型",
+    "selectorHint": "请选择表单将使用的检查点。磁盘上未有的模型会先下载。",
+    "notForWorkflow": "不适用于{{workflow}}"
   },
   "plan": {
-    "title": "Download {{name}} · {{quant}}",
-    "description": "These files are needed. Ones already on disk are skipped.",
+    "title": "下载{{name}} · {{quant}}",
+    "description": "需要这些文件。已在磁盘上的文件将被跳过。",
     "kind": {
-      "transformer": "Model",
+      "transformer": "模型",
       "vae": "VAE",
-      "text_encoder": "Text encoder"
+      "text_encoder": "文本编码器"
     },
-    "present": "On disk",
+    "present": "本地",
     "sizeGb": "{{size}} GB",
-    "total": "{{missing}} GB to download ({{total}} GB in total).",
-    "gatedHint": "This model is gated on Hugging Face. Add a token with access in",
-    "gatedLink": "General settings.",
-    "download": "Download"
+    "total": "需下载{{missing}} GB（共{{total}} GB）。",
+    "gatedHint": "此模型在 Hugging Face 上受访问令牌限制。请在以下页面添加访问令牌：",
+    "gatedLink": "通用设置。",
+    "download": "下载"
+  },
+  "download": {
+    "finishingModel": "正在检查图像模型",
+    "finishingEngine": "正在完成媒体引擎",
+    "checkingFiles": "正在验证已下载的文件…",
+    "readyAfterCheck": "检查完成后即可使用。",
+    "modelReady": "图像模型已就绪",
+    "engineReady": "媒体引擎已就绪"
   },
   "form": {
-    "prompt": "Prompt",
-    "promptPlaceholder": "Describe the image…",
-    "shortcut": "Ctrl+Enter to generate",
-    "shortcutMac": "⌘ Enter to generate",
-    "negativePrompt": "Negative prompt",
-    "negativePlaceholder": "What to avoid…",
-    "advanced": "Advanced",
-    "reset": "Reset",
-    "steps": "Steps",
-    "cfgScale": "CFG scale",
-    "cfgScaleHint": "How strictly the prompt is followed. Higher is stricter and slower to converge.",
-    "guidance": "Guidance",
-    "guidanceHint": "Distilled guidance strength for FLUX-style models.",
-    "seed": "Seed",
-    "seedPlaceholder": "Random",
-    "seedRandom": "New random seed",
-    "seedLock": "Lock the seed",
-    "seedUnlock": "Unlock the seed",
-    "batchSize": "Batch size",
-    "runs": "Runs",
-    "generate": "Generate",
-    "generateCount": "Generate {{count}} images",
-    "stop": "Stop",
-    "stopping": "Stopping…",
-    "starting": "Starting model…",
+    "prompt": "提示词",
+    "promptPlaceholder": "描述图片…",
+    "shortcut": "按 Ctrl+Enter 生成",
+    "shortcutMac": "按 ⌘Enter 生成",
+    "negativePrompt": "负向提示词",
+    "negativePlaceholder": "避免的内容…",
+    "advanced": "高级设置",
+    "reset": "重置",
+    "steps": "步数",
+    "cfgScale": "CFG 强度",
+    "cfgScaleHint": "提示词遵循程度。数值越高越严格，但收敛越慢。",
+    "guidance": "引导强度",
+    "guidanceHint": "FLUX 风格模型的蒸馏引导强度。",
+    "seed": "随机种子",
+    "seedPlaceholder": "随机",
+    "seedRandom": "生成新随机种子",
+    "seedLock": "锁定种子",
+    "seedUnlock": "解锁种子",
+    "batchSize": "批次大小",
+    "runs": "生成次数",
+    "generate": "生成",
+    "generateCount": "生成 {{count}} 张图片",
+    "stop": "停止",
+    "stopping": "停止中…",
+    "starting": "正在加载模型…",
     "disabled": {
-      "noEngine": "Install the media engine first.",
-      "noModel": "Download an image model first.",
-      "modelLoading": "The model is still loading.",
-      "emptyPrompt": "Write a prompt first.",
-      "busy": "A generation is already running.",
-      "noSource": "Choose a source image first.",
-      "noMask": "Paint the area to change first.",
-      "noSides": "Pick at least one side to extend.",
-      "unsupportedWorkflow": "The loaded model cannot run this workflow."
+      "noEngine": "请先安装媒体引擎。",
+      "noModel": "请先下载图像模型。",
+      "modelLoading": "模型仍在加载中。",
+      "emptyPrompt": "请先输入提示词。",
+      "busy": "已有生成任务正在运行。",
+      "noSource": "请先选择源图像。",
+      "noMask": "请先涂抹要修改的区域。",
+      "noSides": "请选择至少一个边进行扩展。",
+      "unsupportedWorkflow": "已加载的模型无法运行此工作流。"
     },
-    "negativeHint": "What to steer the image away from. Only used when guidance is above 1.",
-    "stepsHint": "Denoising passes. More is slower and rarely helps past the model default.",
-    "batchSizeHint": "Images rendered in one pass. Faster than one by one, but uses more memory.",
-    "runsHint": "Repeat the generation, one run after another. Each run takes the next seed.",
-    "seedHint": "Leave empty for a fresh random seed each run.",
-    "advancedHint": "Load-time options. They apply the next time the model is loaded.",
-    "mediaSettings": "More in Media settings",
-    "resetHint": "Put the settings back to the model defaults. The prompt stays.",
-    "memory": "Memory",
-    "memoryHint": "Where the weights sit while generating. Auto picks from the model size and this computer; offloading frees GPU memory at the cost of speed.",
-    "memoryAuto": "Auto",
-    "memoryNone": "Keep on GPU",
-    "memoryGroup": "Offload weights",
-    "memoryModel": "Offload everything",
-    "engineHint": "Which renderer serves generation.",
-    "evictChat": "Free chat model",
-    "sourceImage": "Source image",
-    "referenceImage": "Reference image",
-    "dropzone": "Click or drop an image",
-    "imageFiles": "Images",
-    "removeImage": "Remove image",
-    "replaceImage": "Replace image",
-    "sourceUnreadable": "The image could not be used",
+    "negativeHint": "引导图像偏离的方向。仅在引导强度大于 1 时使用。",
+    "stepsHint": "去噪步数。更多步数更慢，通常不会比模型默认值更好。",
+    "batchSizeHint": "一次性渲染所有图像。比逐个渲染更快，但占用更多内存。",
+    "runsHint": "重复生成，每次运行使用下一个随机种子。",
+    "seedHint": "留空则每次运行使用新的随机种子。",
+    "advancedHint": "加载时选项。下次加载模型时生效。",
+    "mediaSettings": "打开媒体设置",
+    "resetHint": "恢复模型默认设置。提示词保持不变。",
+    "memory": "内存",
+    "memoryHint": "生成时权重存放的位置。自动根据模型大小和本机自动选择；卸载可释放 GPU 内存，但会牺牲速度。",
+    "memoryAuto": "自动",
+    "memoryNone": "保留在 GPU",
+    "memoryGroup": "卸载权重",
+    "memoryModel": "卸载全部",
+    "engineHint": "选择用于生成的渲染器。",
+    "evictChat": "从聊天中释放内存",
+    "sourceImage": "源图",
+    "referenceImage": "参考图",
+    "dropzone": "点击或拖入图片",
+    "imageFiles": "图片",
+    "removeImage": "移除图片",
+    "replaceImage": "替换图片",
+    "sourceUnreadable": "无法使用该图片",
     "sourceSize": "{{width}}×{{height}}",
-    "mask": "Mask",
-    "maskHint": "Paint over what should change. Everything else is kept.",
-    "clearMask": "Clear mask",
-    "brushSize": "Brush size",
-    "strength": "Strength",
-    "strengthHint": "How far the picture is redrawn. Low keeps the source; 1 starts over from noise.",
-    "expandBy": "Expand by",
-    "expandHint": "How much each chosen side grows, as a percent of the source.",
-    "sides": "Sides",
+    "mask": "蒙版",
+    "maskHint": "在需要修改的区域涂抹。其余部分保持不变。",
+    "clearMask": "清除蒙版",
+    "brushSize": "画笔大小",
+    "strength": "重绘范围。数值越低越贴近原图；1 则完全从噪声重新生成。",
+    "strengthHint": "扩展",
+    "expandBy": "扩展至",
+    "expandHint": "每个选定边扩展的比例（相对于源图像）",
+    "sides": "边",
     "side": {
-      "top": "Top",
-      "bottom": "Bottom",
-      "left": "Left",
-      "right": "Right"
+      "top": "上",
+      "bottom": "下",
+      "left": "左",
+      "right": "右"
     },
-    "scale": "Scale",
-    "scaleHint": "How many times larger. Capped by the model's size limit.",
-    "detailStrength": "Detail strength",
-    "detailStrengthHint": "How much new detail is painted into the enlarged picture. Higher drifts further from the source.",
-    "addReference": "Add another reference",
-    "referenceN": "Reference {{index}}",
-    "removeReference": "Remove reference {{index}}",
-    "instruction": "Instruction",
-    "instructionPlaceholder": "Describe the edit, e.g. make the sky sunset orange",
-    "outputSize": "Output {{width}}×{{height}}",
-    "fromGallery": "or choose from the gallery",
-    "galleryPickerTitle": "Choose from the gallery",
-    "galleryPickerDescription": "Click an image to use it.",
-    "galleryPickerEmpty": "No images in the gallery yet.",
-    "addReferenceFromGallery": "Add a reference from the gallery"
+    "scale": "缩放",
+    "scaleHint": "放大倍数。受模型尺寸上限限制。",
+    "detailStrength": "细节强度",
+    "detailStrengthHint": "在放大后的图像中添加的新细节量。数值越高，结果越偏离源图像。",
+    "addReference": "添加另一个参考",
+    "referenceN": "参考 {{index}}",
+    "removeReference": "移除参考 {{index}}",
+    "instruction": "指令",
+    "instructionPlaceholder": "描述编辑内容，例如：将天空变为日落橙色",
+    "outputSize": "输出 {{width}}×{{height}}",
+    "fromGallery": "或从图库中选择",
+    "galleryPickerTitle": "从图库中选择",
+    "galleryPickerDescription": "点击图片以使用它。",
+    "galleryPickerEmpty": "图库中暂无图片。",
+    "addReferenceFromGallery": "从图库中添加参考"
   },
   "size": {
-    "title": "Size",
+    "title": "尺寸",
     "megapixels": "{{mp}} MP",
     "aspect": {
-      "square": "Square",
-      "photo": "Photo",
-      "landscape": "Landscape",
-      "widescreen": "Widescreen",
-      "ultrawide": "Ultrawide",
-      "custom": "Custom"
+      "square": "正方形",
+      "photo": "照片",
+      "landscape": "横向",
+      "widescreen": "宽屏",
+      "ultrawide": "超宽屏",
+      "custom": "自定义"
     },
-    "width": "Width",
-    "height": "Height",
-    "longEdge": "Long edge",
-    "portrait": "Portrait",
-    "landscape": "Landscape",
-    "aspectRatio": "Aspect ratio",
-    "aspectHint": "The shape of the image. Flip turns it between landscape and portrait; Custom frees width and height.",
-    "resolution": "Resolution",
-    "resolutionHint": "Width and height in pixels, within the range the loaded model accepts.",
-    "resolutionPresetHint": "Pixel size at this aspect ratio. Choose Custom to type any width and height.",
-    "flip": "Flip width and height",
-    "toPortrait": "Switch to portrait",
-    "toLandscape": "Switch to landscape",
-    "presets": "{{label}} presets"
+    "width": "宽度",
+    "height": "高度",
+    "longEdge": "长边",
+    "portrait": "纵向",
+    "landscape": "横向",
+    "aspectRatio": "宽高比",
+    "aspectHint": "图片的形状。翻转可在横向和纵向之间切换；自定义可自由设置宽高。",
+    "resolution": "分辨率",
+    "resolutionHint": "像素的宽度和高度，需在已加载模型支持的范围内。",
+    "resolutionPresetHint": "在此宽高比下的像素尺寸。选择自定义可输入任意宽高。",
+    "flip": "翻转宽高",
+    "toPortrait": "切换为纵向",
+    "toLandscape": "切换为横向",
+    "squareNoFlip": "正方形图片的宽度和高度相同。",
+    "presets": "{{label}} 预设"
   },
   "progress": {
-    "label": "Generation progress",
-    "stopping": "Stopping the renderer…",
-    "step": "Step {{step}}/{{total}}",
-    "eta": "~{{seconds}} s",
-    "finalizingImage": "Finalizing image…",
-    "image": "image {{index}} of {{total}}",
-    "run": "run {{run}} of {{total}}",
+    "label": "生成进度",
+    "stopping": "正在停止渲染器…",
+    "step": "第 {{step}} / {{total}} 步",
+    "eta": "~{{seconds}} 秒",
+    "generatingImage": "正在生成图片",
+    "elapsed": "{{seconds}} 秒",
+    "finalizingImage": "正在处理图片…",
+    "image": "图片 {{index}} / {{total}}",
+    "run": "第 {{run}} / {{total}} 次运行",
     "phase": {
-      "queued": "Queued",
-      "encoding": "Encoding the prompt…",
-      "sampling": "Sampling…",
-      "decoding": "Decoding image…",
-      "postprocessing": "Preparing final image…",
-      "saving": "Saving to gallery…",
-      "generating": "Starting…",
-      "completed": "Done",
-      "failed": "Failed",
-      "cancelled": "Cancelled"
+      "queued": "已加入队列",
+      "encoding": "正在编码提示词…",
+      "sampling": "正在采样…",
+      "decoding": "正在解码图片…",
+      "postprocessing": "正在准备最终图片…",
+      "saving": "正在保存到图库…",
+      "generating": "正在启动…",
+      "completed": "完成",
+      "failed": "失败",
+      "cancelled": "已取消"
     }
   },
   "gallery": {
     "empty": {
-      "title": "No images yet",
-      "description": "Your images appear here with their settings."
+      "title": "暂无图片",
+      "description": "您的图片将在此处显示，并附带其设置。"
     },
-    "loadMore": "Load more",
-    "tileLabel": "Image {{size}}",
-    "title": "Gallery",
-    "selectedCount": "{{count}} selected",
-    "emptyNoModel": "Select an image model to start."
+    "loadMore": "加载更多",
+    "tileLabel": "图片 {{size}}",
+    "title": "图库",
+    "selectedCount": "已选择 {{count}} 项",
+    "emptyNoModel": "请选择图像模型以开始。"
   },
   "viewer": {
-    "empty": "Select an image to see it here.",
-    "recipe": "Details",
-    "saveAs": "Save as…",
-    "reveal": "Show in folder",
-    "delete": "Delete",
-    "deleteCount": "Delete {{count}}",
-    "previous": "Previous image",
-    "next": "Next image",
-    "fullscreen": "View full size",
-    "restore": "Restore these settings",
-    "restoreAndLoad": "Restore settings and switch model",
-    "restored": "Settings restored to the form.",
-    "loadOffer": "This image used a different model. Load it now?",
-    "copyPrompt": "Copy prompt",
-    "promptCopied": "Prompt copied",
-    "saved": "Image saved.",
-    "saveFailed": "The image could not be saved",
-    "revealFailed": "The folder could not be opened",
+    "empty": "选择一张图片以在此查看。",
+    "recipe": "详情",
+    "saveAs": "另存为…",
+    "reveal": "在文件夹中显示",
+    "delete": "删除",
+    "deleteCount": "删除 {{count}} 项",
+    "previous": "上一张",
+    "next": "下一张",
+    "fullscreen": "查看原图",
+    "restore": "恢复这些设置",
+    "restoreAndLoad": "恢复设置并切换模型",
+    "restored": "设置已恢复至表单。",
+    "loadOffer": "此图像使用了不同的模型。现在加载吗？",
+    "copyPrompt": "复制提示词",
+    "promptCopied": "提示词已复制",
+    "saved": "图像已保存。",
+    "saveFailed": "无法保存图像",
+    "revealFailed": "无法打开文件夹",
     "details": {
-      "model": "Model",
-      "size": "Size",
-      "steps": "Steps",
-      "cfg": "CFG",
-      "guidance": "Guidance",
-      "seed": "Seed",
-      "batchSeed": "Batch seed",
-      "sampler": "Sampler",
-      "engine": "Engine",
-      "duration": "Took",
-      "seconds": "{{seconds}} s"
+      "model": "模型",
+      "size": "尺寸",
+      "steps": "步数",
+      "cfg": "引导强度",
+      "guidance": "引导强度",
+      "seed": "随机种子",
+      "batchSeed": "批次种子",
+      "sampler": "采样器",
+      "engine": "引擎",
+      "duration": "耗时",
+      "seconds": "{{seconds}} 秒"
     },
-    "useAsSource": "Use as source",
-    "useAsSourceDone": "Set as the source image."
+    "useAsSource": "用作源图",
+    "useAsSourceDone": "设为源图。"
   },
   "delete": {
-    "title": "Delete {{count}} images?",
-    "titleOne": "Delete this image?",
-    "description": "The files are removed from the output folder. This cannot be undone.",
-    "confirm": "Delete",
-    "failed": "The images could not be deleted"
+    "title": "删除 {{count}} 张图片？",
+    "titleOne": "删除这张图片？",
+    "description": "文件已从输出文件夹删除，无法撤销。",
+    "confirm": "删除",
+    "failed": "图片删除失败"
+  },
+  "confirmExceeds": {
+    "title": "这张图片可能无法放入内存",
+    "needs": "需要约 {{required}} GB 内存；当前可用约 {{available}} GB。",
+    "body": "系统将使用交换空间：处理会变慢，图片生成可能耗时很长，媒体引擎也可能中途停止。可随时停止。",
+    "advice": "减小尺寸或量化位数会更合适。",
+    "confirm": "立即生成"
   },
   "errors": {
     "actions": {
-      "install": "Install the engine",
-      "download": "Download the model",
-      "openSettings": "Open Media settings",
-      "openOutputFolder": "Open the output folder",
-      "reduceSize": "Try 768×768",
-      "reduceUpscale": "Try a smaller scale",
-      "pickSmallerQuant": "Pick a smaller quant",
-      "retry": "Try again"
+      "install": "安装引擎",
+      "updateEngine": "更新引擎并重试",
+      "download": "下载模型",
+      "openSettings": "打开媒体设置",
+      "openOutputFolder": "打开输出文件夹",
+      "reduceSize": "尝试 768×768",
+      "reduceUpscale": "尝试更小尺寸",
+      "pickSmallerQuant": "选择更小量化",
+      "retry": "重试",
+      "openCloud": "打开云端"
+    },
+    "ENGINE_UPDATE_REQUIRED": {
+      "title": "需要更新媒体引擎",
+      "body": "Qwen-Image-2.1 需要更新的媒体引擎。更新引擎以加载此模型；已下载的模型文件将被复用。"
     },
     "ENGINE_MISSING": {
-      "title": "The media engine is not installed",
-      "body": "Install stable-diffusion.cpp to render images on this computer."
+      "title": "媒体引擎未安装",
+      "body": "安装 stable-diffusion.cpp 以在本机渲染图片。"
     },
     "ENGINE_INSTALL_FAILED": {
-      "title": "The engine could not be installed",
-      "body": "The download or unpacking failed. Check your connection and disk space, then try again."
+      "title": "引擎安装失败",
+      "body": "下载或解压失败。请检查网络连接和磁盘空间，然后重试。"
     },
     "ENGINE_CRASHED": {
-      "title": "The renderer stopped unexpectedly",
-      "body": "The media engine has been reset. Use a smaller resolution, then try again."
+      "title": "GPU 已停止此渲染",
+      "body": "媒体引擎已重置。请使用更小的分辨率，然后重试。"
     },
     "MODEL_MISSING": {
-      "title": "The model file is missing",
-      "body": "The checkpoint is not on disk. Download it again from the model list."
+      "title": "模型文件缺失",
+      "body": "检查点不在磁盘上。请从模型列表重新下载。"
     },
     "SIDE_FILE_MISSING": {
-      "title": "A side file is missing",
-      "body": "The VAE or a text encoder this model needs is not on disk. Finish the download to restore it."
+      "title": "缺少侧边文件",
+      "body": "此模型所需的 VAE 或文本编码器不在磁盘上。完成下载以恢复它。"
     },
     "MODEL_LOAD_FAILED": {
-      "title": "The model could not be loaded",
-      "body": "The renderer refused the checkpoint. The details below say why."
+      "title": "无法加载模型",
+      "body": "渲染器拒绝了该检查点。下方详情说明了原因。"
     },
     "MODEL_INCOMPATIBLE": {
-      "title": "This model does not run on this engine build",
-      "body": "Pick a different quant or family; some builds cannot run every checkpoint."
+      "title": "此模型无法在此引擎版本上运行",
+      "body": "请选择不同的量化版本或系列；某些引擎版本无法运行所有检查点。"
     },
     "MODEL_NOT_LOADED": {
-      "title": "No image model is loaded",
-      "body": "Select a model and load it before generating."
+      "title": "未加载图像模型",
+      "body": "请选择并加载模型后再生成。"
     },
     "OUT_OF_MEMORY": {
-      "title": "Out of memory",
-      "body": "The image did not fit in memory. A smaller size or a smaller quant usually fixes it."
+      "title": "内存不足",
+      "body": "图像无法放入内存。减小尺寸或选择更小的量化版本通常可解决。"
     },
     "UNSUPPORTED_BACKEND": {
-      "title": "No engine build for this computer",
-      "body": "The installed engine does not match this hardware. Check the engine in Media settings."
+      "title": "此电脑没有可用的引擎版本",
+      "body": "已安装的引擎不匹配此硬件。请在媒体设置中检查引擎。"
     },
     "UNSUPPORTED_WORKFLOW": {
-      "title": "This model cannot do that",
-      "body": "The loaded model does not support this workflow."
+      "title": "此模型无法执行该操作",
+      "body": "已加载的模型不支持此工作流。"
     },
     "INVALID_DIMENSIONS": {
-      "title": "Unsupported image size",
-      "body": "Width and height must be within the model's range and a multiple of its step."
+      "title": "不支持的图像尺寸",
+      "body": "宽高必须在模型支持范围内，且为步长的整数倍。"
     },
     "INVALID_REQUEST": {
-      "title": "The request was rejected",
-      "body": "One of the settings is outside what the model accepts."
+      "title": "请求被拒绝",
+      "body": "某个设置超出了模型接受的范围。"
+    },
+    "INVALID_OUTPUT": {
+      "title": "渲染器生成了空白图像",
+      "body": "媒体引擎已完成，但其输出不包含可用像素。Atomic Chat 已将其丢弃，而非在您的图库中添加白色边框。请重试或选择其他模型。"
     },
     "JOB_BUSY": {
-      "title": "The renderer is busy",
-      "body": "Another job is running. Wait for it to finish, or stop it."
+      "title": "渲染器正在处理中",
+      "body": "有其他任务正在运行。请等待其完成，或停止它。"
     },
     "JOB_NOT_FOUND": {
-      "title": "The job disappeared",
-      "body": "The renderer no longer knows this job. It may have restarted."
+      "title": "任务已消失",
+      "body": "渲染器已不再识别此任务。它可能已重启。"
+    },
+    "ENGINE_STOPPED": {
+      "title": "媒体引擎已停止",
+      "body": "任务在生成完成前已停止，很可能是因内存不足。请重试；使用更小的模型或更小的尺寸可降低此风险。"
     },
     "QUEUE_FULL": {
-      "title": "Too many jobs queued",
-      "body": "Let the current jobs finish before adding more."
+      "title": "任务队列已满",
+      "body": "请先让当前任务完成，再添加新任务。"
     },
     "CANCELLED": {
-      "title": "Generation stopped",
-      "body": "The job was cancelled before it finished."
+      "title": "生成已停止",
+      "body": "任务在生成完成前已被取消。"
     },
     "DISK_FULL": {
-      "title": "The disk is full",
-      "body": "The image could not be saved. Free some space in the output folder."
+      "title": "磁盘已满",
+      "body": "图片无法保存。请释放输出文件夹中的空间。"
     },
     "BACKEND_IN_USE": {
-      "title": "The engine is in use",
-      "body": "Unload the model before changing the engine."
+      "title": "引擎正在使用中",
+      "body": "更换引擎前请先卸载模型。"
     },
     "NOT_CONFIGURED": {
-      "title": "Image generation is not set up",
-      "body": "The data folder is not configured yet. Check Media settings."
+      "title": "图片生成功能尚未配置",
+      "body": "数据文件夹尚未配置。请检查媒体设置。"
     },
     "INTERNAL": {
-      "title": "Something went wrong",
-      "body": "An unexpected error happened in the renderer. The details below may help."
+      "title": "发生错误",
+      "body": "渲染器发生未知错误。下方详情可能有助于排查。"
+    },
+    "REMOTE_NOT_CONFIGURED": {
+      "title": "提供商未连接",
+      "body": "请在云端页面连接它，或选择其他模型。"
+    },
+    "REMOTE_AUTH_FAILED": {
+      "title": "提供商拒绝了密钥",
+      "body": "请在云端页面检查 API 密钥。"
+    },
+    "REMOTE_REJECTED": {
+      "title": "提供商拒绝了请求",
+      "body": "请尝试其他设置，或选择其他模型。"
+    },
+    "REMOTE_CONTENT_BLOCKED": {
+      "title": "提供商已阻止此提示词。",
+      "body": "安全过滤器已拦截该请求。请重新表述提示词后重试。"
+    },
+    "REMOTE_RATE_LIMITED": {
+      "title": "请求过多",
+      "body": "提供商要求稍作等待。请稍等片刻后重试。"
+    },
+    "REMOTE_QUOTA": {
+      "title": "余额不足",
+      "body": "提供商表示账户配额已用完。请充值或更换其他提供商。"
+    },
+    "REMOTE_UNAVAILABLE": {
+      "title": "提供商不可用",
+      "body": "未收到回复或返回错误。请稍后重试。"
+    },
+    "REMOTE_TIMEOUT": {
+      "title": "响应超时",
+      "body": "未收到响应。提供商仍可能对该请求收费。"
+    },
+    "REMOTE_UNSUPPORTED": {
+      "title": "模型无法完成此操作",
+      "body": "请选择其他模式或模型。"
     }
   },
   "notifications": {
-    "readyTitle": "Images ready",
-    "readyBody": "{{count}} new images are in the gallery."
+    "readyTitle": "图片已就绪",
+    "readyBody": "图库中新增了 {{count}} 张图片。"
+  },
+  "remote": {
+    "search": "搜索模型",
+    "noMatch": "未找到匹配的模型",
+    "connect": "添加云端或自托管模型",
+    "connectProvider": "或使用云端或自托管提供商",
+    "cloud": "云端",
+    "selfHosted": "自托管",
+    "otherModel": "其他模型",
+    "auto": "自动",
+    "size": "尺寸",
+    "aspectRatio": "宽高比",
+    "resolution": "分辨率",
+    "quality": "质量",
+    "background": "背景",
+    "outputFormat": "文件格式",
+    "localNeedsEngine": "此设备上的模型需要媒体引擎。",
+    "restoreUnavailable": "设置已恢复，但该模型已断开连接"
   }
 }

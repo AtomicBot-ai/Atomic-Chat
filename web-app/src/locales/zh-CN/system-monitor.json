@@ -1,4 +1,5 @@
 {
+  "free": "免费",
   "title": "系统监视器",
   "cpuUsage": "CPU 使用率",
   "model": "模型",
@@ -17,6 +18,7 @@
   "stop": "停止",
   "activeGpus": "活动 GPU",
   "noGpus": "未检测到 GPU",
+  "liveStatsUnavailable": "通过系统枚举检测到 GPU。此卡的实时 VRAM 统计不可用——所选的 llama.cpp 后端未返回设备列表，但该 GPU 仍可用于推理。",
   "noActiveGpus": "没有活动的 GPU。所有 GPU 当前都已禁用。",
   "vramUsage": "VRAM 使用率",
   "driverVersion": "驱动程序版本：",
@@ -24,5 +26,10 @@
   "active": "活动",
   "performance": "性能",
   "resources": "资源",
-  "refresh": "刷新"
+  "refresh": "刷新",
+  "driverOutdated": {
+    "title": "NVIDIA 驱动版本过旧，无法启用 GPU 加速",
+    "description": "检测到 {{gpu}}，驱动版本为 {{driver}}。Atomic Chat 需要 {{minDriver}}+ 版本的 NVIDIA 驱动才能启用 CUDA 加速；在更新驱动前，模型将运行在 CPU 上。",
+    "updateAction": "更新 NVIDIA 驱动"
+  }
 }

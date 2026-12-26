@@ -1,0 +1,54 @@
+{
+  "title": "自定义端点",
+  "description": "连接任何兼容 OpenAI 协议的服务器或您网络上的模型端点。",
+  "add": "添加新端点",
+  "empty": {
+    "title": "您自己的模型，无论运行在哪里",
+    "description": "添加您的第一个自定义端点。"
+  },
+  "noAddress": "暂无地址",
+  "status": {
+    "notChecked": "未检查",
+    "checking": "检查中…",
+    "connected": "已连接 · {{models}}",
+    "reachable": "Ping 成功 · {{latency}} ms · {{models}}",
+    "failed": "无响应",
+    "unverified": "密钥未验证",
+    "keyRejected": "密钥被拒绝"
+  },
+  "actions": {
+    "ping": "连接测试",
+    "models": "模型",
+    "showModels": "{{name}} 的模型",
+    "configure": "配置 {{name}}",
+    "remove": "移除 {{name}}"
+  },
+  "dialog": {
+    "addTitle": "添加新端点",
+    "configureTitle": "配置端点",
+    "description": "输入名称和服务器基础 URL。",
+    "name": "名称",
+    "namePlaceholder": "我的本地服务器",
+    "nameLocked": "名称用于标识端点，不可更改。",
+    "baseUrl": "基础 URL",
+    "baseUrlPlaceholder": "http://localhost:8080/v1",
+    "apiKey": "API 密钥（可选）",
+    "invalidUrl": "请输入有效的 HTTP 或 HTTPS URL。",
+    "ownServer": "这是 Atomic Chat 自带的本地 API 服务器（{{url}}）。自定义端点必须是另一台服务器：向此地址发送请求只会返回到应用本身。",
+    "localModelCollision": "“{{model}}”也是本地模型。本地 API 服务器会将其请求发送到 {{provider}}，这是在服务器页面为该模型选择的提供商。",
+    "localModelCollisionEndpoint": "“{{model}}”也是本地模型。本地 API 服务器会将其请求发送到此端点，这是在服务器页面为该模型选择的提供商。",
+    "localModelCollisionUnselected": "“{{model}}”也是本地模型。在服务器页面为该模型选择提供商之前，本地 API 服务器会将其请求发送到此端点。",
+    "keyRejected": "{{name}} 拒绝了请求。请检查 API 密钥。",
+    "saveAnyway": "仍要保存",
+    "checking": "检查中…",
+    "cancel": "取消",
+    "save": "保存端点"
+  },
+  "remove": {
+    "title": "删除 {{name}}？",
+    "description": "这将删除该端点、其模型和配置。",
+    "cancel": "取消",
+    "confirm": "删除端点"
+  },
+  "managedByAccount": "由您的账户管理 · 在 账户 → 远程模型 中断开连接"
+}

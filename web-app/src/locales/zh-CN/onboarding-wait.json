@@ -1,0 +1,38 @@
+{
+  "title": "正在下载好东西。",
+  "lead": "工作区已准备好探索。模型将在您停留期间继续下载。",
+  "readyTitle": "模型已就绪。",
+  "readyLead": "一切已就绪，准备开始第一次对话。",
+  "readyOnDevice": "设备已就绪",
+  "explore": "探索应用",
+  "startChatting": "开始聊天",
+  "playGame": "玩原子扫雷",
+  "hideGame": "隐藏游戏",
+  "email": {
+    "label": "想稍后再来？",
+    "hint": "点击“通知我”即表示同意：当模型就绪时，我们将发送一封邮件。请保持 Atomic Chat 运行以完成下载。您的地址仅用于此提醒。",
+    "placeholder": "you@example.com",
+    "submit": "通知我",
+    "done": "提醒已设置。模型就绪时我们将发送邮件。",
+    "saving": "正在保存提醒…",
+    "error": "无法保存提醒。请检查连接并重试。",
+    "invalid": "请检查您的邮箱地址并重试。",
+    "rateLimited": "请求过多。请一小时后再试。"
+  },
+  "mines": {
+    "title": "原子扫雷",
+    "unmarked_one": "{{count}} 个未标记原子",
+    "unmarked_other": "{{count}} 个未标记原子",
+    "newGame": "新游戏",
+    "board": "扫雷棋盘",
+    "cellHidden": "第{{row}}行，第{{column}}列，已隐藏",
+    "cellFlagged": "第{{row}}行，第{{column}}列，已标记",
+    "cellOpen": "第{{row}}行，第{{column}}列，{{count}} 个相邻地雷",
+    "flagMode": "标记模式",
+    "flagModeOn": "标记模式已开启",
+    "goal": "清除所有安全格",
+    "lost": "发现地雷！请重试",
+    "won": "全部清除！做得好！",
+    "help": "数字表示周围地雷的数量。右键点击或使用标记模式来标记它们。你的第一步总是安全的。"
+  }
+}

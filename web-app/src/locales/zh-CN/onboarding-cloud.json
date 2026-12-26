@@ -1,0 +1,11 @@
+{
+  "title": "你的云端模型也在这里。",
+  "lead": "连接提供商以获取更多选择。你的本地模型仍在下载中。",
+  "providers": "云端提供商",
+  "keyFor": "{{provider}} API 密钥",
+  "connected": "已连接",
+  "notVerified": "未验证",
+  "skip": "跳过",
+  "keyPlaceholder": "输入 API 密钥",
+  "connecting": "连接中…"
+}

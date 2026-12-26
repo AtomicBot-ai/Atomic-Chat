@@ -17,6 +17,33 @@
   "enterCommand": "输入命令 (uvx 或 npx)",
   "arguments": "参数",
   "argument": "参数 {{index}}",
+  "connection": "连接",
+  "connectionLocal": "本机",
+  "connectionRemote": "网址",
+  "commandLinePlaceholder": "npx -y @modelcontextprotocol/server-filesystem ~/Documents",
+  "url": "URL",
+  "enterUrl": "https://example.com/mcp",
+  "showAdvanced": "显示高级选项",
+  "hideAdvanced": "隐藏高级选项",
+  "headers": "请求头",
+  "headerName": "请求头名称",
+  "headerValue": "请求头值",
+  "timeout": "超时时间（秒）",
+  "enterTimeout": "输入超时时间（秒）",
+  "transport": "传输方式",
+  "transportHttp": "HTTP（自动降级为 SSE）",
+  "transportSse": "SSE",
+  "cwd": "工作目录",
+  "enterCwd": "命令运行的可选目录",
+  "addServerByJson": "通过 JSON 添加服务器",
+  "formErrors": {
+    "commandRequired": "命令为必填项",
+    "commandUnterminatedQuote": "命令行包含未闭合的引号",
+    "commandTrailingBackslash": "命令行以不完整的转义字符结尾",
+    "commandEnvPrefix": "请在高级选项中设置环境变量，而非在命令前添加",
+    "urlInvalid": "请输入有效的 URL，例如 https://example.com/mcp",
+    "nameExists": "名为 \"{{name}}\" 的服务器已存在"
+  },
   "envVars": "环境变量",
   "key": "键",
   "value": "值",
@@ -61,12 +88,12 @@
     "toolCallTimeoutDesc": "在超时前等待 MCP 工具响应的最长时间。"
   },
   "tabs": {
-    "servers": "Servers",
-    "logs": "Logs"
+    "servers": "服务器",
+    "logs": "日志"
   },
   "logs": {
-    "allServers": "All servers",
-    "serverFilterLabel": "Filter by server",
-    "noLogs": "No MCP logs yet"
+    "allServers": "所有服务器",
+    "serverFilterLabel": "按服务器筛选",
+    "noLogs": "暂无 MCP 日志"
   }
 }

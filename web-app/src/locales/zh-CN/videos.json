@@ -1,69 +1,71 @@
 {
   "page": {
-    "title": "Video",
-    "subtitle": "Create video clips from a prompt, locally",
-    "loading": "Getting things ready…"
+    "title": "视频",
+    "subtitle": "本地根据提示词生成视频片段",
+    "loading": "准备中…"
   },
   "model": {
-    "select": "Select video model",
-    "startingToast": "Starting video model…",
-    "stoppingToast": "Stopping video model…",
-    "noneInCatalog": "No video models are listed for this engine."
+    "select": "选择视频模型",
+    "startingToast": "启动视频模型…",
+    "stoppingToast": "停止视频模型…",
+    "noneInCatalog": "此引擎未列出任何视频模型。"
   },
   "setup": {
     "model": {
-      "title": "Choose a video model",
-      "description": "We picked the best version of each model for this computer."
+      "title": "选择视频模型",
+      "description": "已为这台电脑挑选了每个模型的最佳版本。"
     },
     "card": {
-      "title": "Create videos with Local AI",
-      "description": "Turn text or a picture into video right on your computer. To start, install the media engine, then download a model.",
-      "engine": "Install the media engine",
-      "downloadModel": "Download model"
+      "title": "使用本地 AI 生成视频",
+      "description": "在本地将文字或图片转为视频。请先安装媒体引擎，然后下载模型。",
+      "engine": "安装媒体引擎",
+      "downloadModel": "下载模型"
     }
   },
   "form": {
-    "title": "Create videos",
-    "hint": "Generate a short clip from a prompt",
-    "prompt": "Prompt",
-    "promptPlaceholder": "Describe the scene and how it moves…",
-    "negativePrompt": "Negative prompt",
-    "negativePlaceholder": "What to avoid…",
-    "negativeHint": "What to steer the clip away from. Only used when guidance is above 1.",
-    "resolution": "Resolution",
-    "resolutionHint": "The frame size. Each model offers the sizes it was trained at.",
-    "portraitSuffix": " (portrait)",
-    "duration": "Duration",
-    "durationHint": "How long the clip plays. Frame counts follow the model's own grid.",
-    "durationSeconds": "{{seconds}}s",
-    "durationFrames": "{{frames}} frames",
-    "frameRate": "Frame rate",
-    "frameRateHint": "Fixed per model.",
-    "fps": "{{fps}} fps",
-    "steps": "Steps",
-    "stepsHint": "Denoising passes. More is slower and rarely helps past the model default.",
-    "guidance": "Guidance",
-    "guidanceHint": "How strictly the prompt is followed. Higher is stricter and slower to converge.",
-    "distilledGuidance": "Distilled guidance",
-    "distilledGuidanceHint": "Distilled guidance strength for models that expose it.",
-    "reset": "Reset",
-    "resetHint": "Put the settings back to the model defaults. The prompt stays.",
-    "advanced": "Advanced settings",
+    "title": "生成视频",
+    "hint": "根据提示词生成短片",
+    "prompt": "提示词",
+    "promptPlaceholder": "描述场景及其运动方式…",
+    "negativePrompt": "反向提示词",
+    "negativePlaceholder": "避免的内容…",
+    "negativeHint": "引导片段偏离的内容。仅在引导强度大于 1 时使用。",
+    "resolution": "分辨率",
+    "resolutionHint": "帧尺寸。每个模型提供其训练时的尺寸。",
+    "portraitSuffix": " (竖屏)",
+    "duration": "时长",
+    "durationHint": "视频播放时长。帧数遵循模型自身的网格。",
+    "durationSeconds": "{{seconds}} 秒",
+    "durationFrames": "{{frames}} 帧",
+    "frameRate": "帧率",
+    "frameRateHint": "固定，取决于模型。",
+    "fps": "{{fps}} 帧/秒",
+    "steps": "步数",
+    "stepsHint": "去噪步数。更多步数更慢，通常不会超过模型默认值。",
+    "guidance": "引导强度",
+    "guidanceHint": "提示词遵循的严格程度。越高越严格，收敛越慢。",
+    "distilledGuidance": "蒸馏引导",
+    "distilledGuidanceHint": "支持该选项的模型的蒸馏引导强度。",
+    "reset": "重置",
+    "resetHint": "恢复为模型默认设置。提示词保持不变。",
+    "advanced": "高级设置",
     "disabled": {
-      "noEngine": "Install the media engine first.",
-      "noModel": "Download a video model first.",
-      "modelLoading": "The model is still loading.",
-      "emptyPrompt": "Write a prompt first.",
-      "busy": "A generation is already running."
+      "noEngine": "请先安装媒体引擎。",
+      "noModel": "请先下载视频模型。",
+      "modelLoading": "模型仍在加载中。",
+      "emptyPrompt": "请先输入提示词。",
+      "busy": "已有生成任务正在运行。",
+      "noSource": "请先选择第一帧",
+      "unsupportedWorkflow": "该模型不支持此模式"
     }
   },
   "workflow": {
-    "choose": "Mode",
+    "choose": "模式",
     "imageToVideo": {
-      "title": "Image to video",
-      "hint": "Animate a still image"
+      "title": "图生视频",
+      "hint": "让静态图片动起来"
     },
-    "soon": "Soon"
+    "soon": "即将推出"
   },
   "estimate": {
     "duration": "约需 {{range}}",
@@ -84,21 +86,21 @@
     "confirm": "仍然生成"
   },
   "progress": {
-    "generatingVideo": "Generating video",
-    "finalizingVideo": "Encoding video…",
-    "step": "Step {{step}}/{{total}}",
-    "elapsed": "{{seconds}} s",
+    "generatingVideo": "正在生成视频",
+    "finalizingVideo": "正在编码视频…",
+    "step": "进度 {{step}}/{{total}}",
+    "elapsed": "{{seconds}} 秒",
     "phase": {
-      "queued": "Queued",
-      "encoding": "Encoding the prompt…",
-      "sampling": "Sampling…",
-      "decoding": "Decoding frames…",
-      "postprocessing": "Encoding video…",
-      "saving": "Saving to gallery…",
-      "generating": "Starting…",
-      "completed": "Done",
-      "failed": "Failed",
-      "cancelled": "Cancelled"
+      "queued": "已排队",
+      "encoding": "正在编码提示词…",
+      "sampling": "正在采样…",
+      "decoding": "正在解码帧…",
+      "postprocessing": "正在编码视频…",
+      "saving": "正在保存到图库…",
+      "generating": "正在启动…",
+      "completed": "完成",
+      "failed": "失败",
+      "cancelled": "已取消"
     },
     "remaining": "剩余 {{duration}}",
     "slowdown": {
@@ -108,76 +110,85 @@
     }
   },
   "gallery": {
-    "title": "Gallery",
-    "selectedCount": "{{count}} selected",
-    "loadMore": "Load more",
-    "tileLabel": "Video {{size}}, {{seconds}} s",
+    "title": "图库",
+    "selectedCount": "已选择 {{count}} 项",
+    "loadMore": "加载更多",
+    "tileLabel": "视频 {{size}}，{{seconds}} 秒",
     "empty": {
-      "title": "No videos yet",
-      "description": "Your clips appear here with their settings."
+      "title": "暂无视频",
+      "description": "您的剪辑将在此显示，并附带设置。"
     },
-    "emptyNoModel": "Select a video model to start."
+    "emptyNoModel": "选择一个视频模型开始。"
   },
   "viewer": {
-    "empty": "Select a video to play it here.",
-    "recipe": "Details",
-    "saveAs": "Save as…",
-    "reveal": "Show in folder",
-    "delete": "Delete",
-    "deleteCount": "Delete {{count}}",
-    "previous": "Previous video",
-    "next": "Next video",
-    "restore": "Restore these settings",
-    "restoreAndLoad": "Restore settings and switch model",
-    "restored": "Settings restored to the form.",
-    "loadOffer": "This video used a different model. Load it now?",
-    "copyPrompt": "Copy prompt",
-    "promptCopied": "Prompt copied",
-    "saved": "Video saved.",
-    "saveFailed": "The video could not be saved",
-    "revealFailed": "The folder could not be opened",
-    "playbackUnsupported": "This clip cannot be played here.",
-    "openInPlayer": "Open in player",
-    "play": "Play",
-    "openFailed": "The video could not be opened",
+    "empty": "选择一个视频在此播放。",
+    "recipe": "详情",
+    "saveAs": "另存为…",
+    "reveal": "在文件夹中显示",
+    "delete": "删除",
+    "deleteCount": "删除 {{count}} 个",
+    "previous": "上一个视频",
+    "next": "下一个视频",
+    "restore": "恢复这些设置",
+    "restoreAndLoad": "恢复设置并切换模型",
+    "restored": "设置已恢复至表单。",
+    "loadOffer": "此视频使用了不同的模型。现在加载？",
+    "copyPrompt": "复制提示词",
+    "promptCopied": "提示词已复制",
+    "saved": "视频已保存。",
+    "saveFailed": "视频保存失败",
+    "revealFailed": "文件夹无法打开",
+    "playbackUnsupported": "这里无法播放该片段。",
+    "openInPlayer": "在播放器中打开",
+    "play": "播放",
+    "openFailed": "无法打开视频",
     "details": {
-      "model": "Model",
-      "size": "Size",
-      "frames": "Frames",
-      "framesValue": "{{frames}} @ {{fps}} fps",
-      "duration": "Duration",
-      "seconds": "{{seconds}} s",
-      "steps": "Steps",
-      "cfg": "CFG",
-      "guidance": "Guidance",
-      "seed": "Seed",
-      "sampler": "Sampler",
-      "engine": "Engine",
-      "took": "Took"
+      "model": "模型",
+      "size": "大小",
+      "frames": "帧数",
+      "framesValue": "{{frames}} @ {{fps}} 帧/秒",
+      "duration": "时长",
+      "seconds": "{{seconds}} 秒",
+      "steps": "步数",
+      "cfg": "引导强度",
+      "guidance": "引导强度",
+      "seed": "随机种子",
+      "sampler": "采样器",
+      "engine": "引擎",
+      "took": "耗时"
     }
   },
   "delete": {
-    "title": "Delete {{count}} videos?",
-    "titleOne": "Delete this video?",
-    "description": "The files are removed from the video folder. This cannot be undone.",
-    "confirm": "Delete",
-    "failed": "The videos could not be deleted"
+    "title": "删除 {{count}} 个视频？",
+    "titleOne": "删除此视频？",
+    "description": "文件已从视频文件夹中移除，无法撤销。",
+    "confirm": "删除",
+    "failed": "无法删除视频"
   },
   "errors": {
     "actions": {
-      "reduceSize": "Try the smallest size"
+      "reduceSize": "尝试最小尺寸"
     },
     "OUT_OF_MEMORY": {
-      "title": "Not enough memory for this clip",
-      "body": "{{frames}} frames at {{size}} ({{seconds}} s) did not fit in memory. A shorter duration or a smaller size usually fixes it."
+      "title": "此剪辑内存不足",
+      "body": "{{frames}} 帧在 {{size}} 尺寸（{{seconds}} 秒）下无法放入内存。缩短时长或减小尺寸通常可解决。"
     },
     "INTERNAL": {
-      "title": "The media engine failed",
-      "body": "The engine stopped without a clip. The details are in the app log."
+      "title": "媒体引擎失败",
+      "body": "引擎停止且无剪辑。详情见应用日志。"
     }
   },
   "notifications": {
-    "readyTitle": "Video ready",
-    "readyBody": "Your clip is in the gallery."
+    "readyTitle": "视频就绪",
+    "readyBody": "您的剪辑已保存到图库。"
+  },
+  "download": {
+    "finishingModel": "正在检查视频模型",
+    "modelReady": "视频模型就绪"
+  },
+  "remote": {
+    "seconds": "{{seconds}} 秒",
+    "audio": "声音",
+    "firstFrame": "首帧"
   }
 }
