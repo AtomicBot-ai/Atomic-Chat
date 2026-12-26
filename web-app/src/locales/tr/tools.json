@@ -1,0 +1,24 @@
+{
+  "toolApproval": {
+    "title": "Tool Onay Gerekli",
+    "description": "Asistan kullanmak istiyor",
+    "securityNotice": "Mali araçlar veya konuşma içeriği, yardımcıyı zararlı eylemler denemeye zorlayabilir. Her bir araç, uygulamaroving'den önce dikkatlice aramaktadır.",
+    "deny": "Reddet",
+    "allowOnce": "Bir kez izin verin",
+    "alwaysAllow": "Davranışa İzin Ver",
+    "parameters": "Tool Parametreleri",
+    "permissionScope": "İzinler sadece bu sohbete uygulanır.",
+    "exec": {
+      "commandTitle": "Bu komutu çalıştırın mı?",
+      "scriptTitle": "Bu {{language}} senaryoyu çalıştırın mı?",
+      "description": "Asistan bunu bilgisayarınızda çalıştırmak istiyor. İzinler sadece bu sohbete uygulanır.",
+      "unsandboxed": "Bu sohbetin klasöründe bilgisayarınızı takip eder. Buna izin vermeden önce tekrarlayın.",
+      "timeout": "{{seconds}} saniye sonra zaman aşımı",
+      "secure": "Bu güvenli projenin Windows kumbox'ında Runs: Bu sohbetin klasörüne ve projenin klasörlerine ulaşabilir ({{folders}}); bilgisayarınızdaki her şey bloke edilir.",
+      "secureNoFolders": "Bu güvenli projenin Windows sandbox'ında Runs: Bu sohbetin klasörüne ulaşabilir; bilgisayarınızdaki her şey bloke edilir.",
+      "secureFolderEditable": "{{path}} - değiştirebilir",
+      "secureFolderReadOnly": "{{path}} - sadece okuyun",
+      "secureOffline": "İnternet erişimi yok."
+    }
+  }
+}

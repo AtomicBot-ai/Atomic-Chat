@@ -1,0 +1,70 @@
+{
+  "title": "İndirilenler",
+  "summary": {
+    "totalStorage": "Toplam depolama",
+    "enginesNotCounted": "Motorlar dahil edilmedi",
+    "items": "İndirilen öğeler",
+    "freeSpace": "Ücretsiz uzay"
+  },
+  "search": "Ara",
+  "searchLabel": "Arama indirmeleri",
+  "categoryLabel": "İndirme kategorisi",
+  "category": {
+    "lora": "LoRA",
+    "all": "Tüm indirmeler",
+    "local": "Yerel modeller",
+    "image": "Fotoğraflar",
+    "video": "Videolar",
+    "audio": "Audio",
+    "voice": "Ses",
+    "engine": "Motorlar"
+  },
+  "column": {
+    "download": "Download",
+    "storage": "Depolama",
+    "actions": "Eylemler"
+  },
+  "kind": {
+    "lora": "LoRA adaptörü",
+    "embedding": "Belge gömülüyor",
+    "decision": "karar modeli",
+    "image": "Görüntü nesli",
+    "video": "Video nesil",
+    "audio": "Ses nesil",
+    "voice": "Konuşma tanıma",
+    "engine": "Inference motor",
+    "partial": "Eksik indirme indir",
+    "draft": "Speculative decoding draft"
+  },
+  "unknownSize": "Bu öğenin büyüklüğü bilinmemektedir",
+  "remove": "{{name}}",
+  "removeTitle": "Download indir",
+  "copyId": "{{name}}",
+  "idCopied": "Model ID kopyalandı",
+  "confirm": {
+    "title": "{{name}} Çıkarın mı?",
+    "description": "Bu bilgisayardan silinecektir. Daha sonra tekrar indirebilirsin.",
+    "cancel": "İptal",
+    "remove": "Kaldırın"
+  },
+  "removed": "{{name}} kaldırıldı",
+  "removeFailed": "{{name}} kaldırılamaz",
+  "empty": "Henüz hiçbir şey indirilmedi. Modeller, indirmek istediğiniz medya modelleri ve motorları burada görünüyor.",
+  "noMatch": "Hiçbir indirme aramanızı eşleştirin.",
+  "blocked": {
+    "draftInUse": "MLX speculative decoding devam ediyor. draftları kaldırmak için MLX motor ayarlarını kapat."
+  },
+  "error": {
+    "downloadActive": "Onun indirişiyor veya duraklıyor. Önce iptal et."
+  },
+  "queue": {
+    "count": "{{count}} indirme",
+    "disk": "Yeterli disk alanı yok",
+    "dismiss": "Kapat",
+    "failed": "İndirme başarısız oldu",
+    "installing": "Kuruluyor…",
+    "network": "Bağlantı koptu",
+    "ready": "Hazır",
+    "view": "Tüm indirmeleri görüntüle"
+  }
+}
