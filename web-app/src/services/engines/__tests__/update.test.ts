@@ -105,6 +105,19 @@ describe('engine updates through the core', () => {
     )
   })
 
+  it('keeps the download indeterminate when the core has no content length', async () => {
+    core.updateEngine.mockImplementation(async () => {
+      relayed.get('download-t')?.({ payload: { transferred: 4096, total: 0 } })
+      return UPDATED
+    })
+    const frames: Array<{ transferred: number; total: number }> = []
+    await updateEngineWithProgress('llamacpp-upstream', {
+      taskId: 't',
+      onProgress: (progress) => frames.push(progress),
+    })
+    expect(frames).toEqual([{ transferred: 4096, total: 0 }])
+  })
+
   it('tells the backend dialog a llama.cpp download started, finished, then that the provider switched', async () => {
     core.updateEngine.mockImplementation(downloadsThen(UPDATED))
 

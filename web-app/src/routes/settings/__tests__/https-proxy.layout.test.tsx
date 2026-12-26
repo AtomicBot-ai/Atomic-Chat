@@ -28,7 +28,7 @@ const HttpsProxyPage = Route.component as React.ComponentType
 
 /** Any other Server page, as far as its title block goes. */
 const OtherServerPage = () => (
-  <ServerPage title="Server configuration">
+  <ServerPage className="management-page" compact title="Server configuration">
     <section className="sp-panel" />
   </ServerPage>
 )

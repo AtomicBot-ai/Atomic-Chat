@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Box, Cpu, Network, Play, RotateCw, Square } from 'lucide-react'
+import { Box, Cpu, Network, Play, Square } from '@/components/icons/lucide'
 import { route } from '@/constants/routes'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
@@ -16,30 +16,15 @@ import { getProviderTitle } from '@/lib/utils'
 import { useOnboardingStore } from '@/stores/onboarding-store'
 import './ServerControlPanel.css'
 
-/**
- * Start/Stop for the Local API Server, plus the engine and model it serves
- * and the way to its connection details, at the top of the Server sidebar.
- * Driven by the same control hook as the Server pages, so they always agree.
- * There is no Restart: saving a change on a Server page applies it, and Stop
- * also unloads the models the server served (`turnOffLocalApiServer`).
- */
-export function ServerControlPanel() {
+/** Keep the same first-run guide and model-loading safeguards on both surfaces. */
+export function useServerPower() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const control = useLocalApiServerControl()
   const setupDone = useSetupDone()
-  const connections = useServerSetup(
-    (state) =>
-      state.configuredAgents.length + (state.endpointConfigured ? 1 : 0)
-  )
-
   const modelChosen = useLocalApiServer(
     (state) => state.defaultModelLocalApiServer !== null
   )
-
-  // While running, show what the server actually loaded; otherwise what it
-  // will load on the next start.
-  const served = useServedModel(control.isRunning)
 
   const busy = control.isBusy
   const starting = control.status === 'pending'
@@ -50,12 +35,6 @@ export function ServerControlPanel() {
   // name it already.
   const modelPending = useServerModelPending()
   const waitingForModel = modelPending && !control.isRunning
-  const setupChoice = useOnboardingStore((state) => state.choice)
-  const pendingChoice = modelPending && !served.name ? setupChoice : null
-  const engine =
-    served.engine ??
-    (pendingChoice ? getProviderTitle(pendingChoice.provider) : undefined)
-
   // First-run setup's endpoint hints walk the user through Configuration and
   // Engine & model to this button.
   const endpointGuide = useEndpointGuide()
@@ -85,6 +64,35 @@ export function ServerControlPanel() {
       ? t('common:navigation.serverStop')
       : t('common:navigation.serverStart')
 
+  return { control, modelPending, waitingForModel, busy, starting, power, powerLabel }
+}
+
+/**
+ * Start/Stop for the Local API Server, plus the engine and model it serves
+ * and the way to its connection details, at the top of the Server sidebar.
+ * Driven by the same control hook as the Server pages, so they always agree.
+ * There is no Restart: saving a change on a Server page applies it, and Stop
+ * also unloads the models the server served (`turnOffLocalApiServer`).
+ */
+export function ServerControlPanel() {
+  const { t } = useTranslation()
+  const { control, modelPending, waitingForModel, busy, starting, power, powerLabel } =
+    useServerPower()
+  const connections = useServerSetup(
+    (state) =>
+      state.configuredAgents.length + (state.endpointConfigured ? 1 : 0)
+  )
+
+  // While running, show what the server actually loaded; otherwise what it
+  // will load on the next start.
+  const served = useServedModel(control.isRunning)
+
+  const setupChoice = useOnboardingStore((state) => state.choice)
+  const pendingChoice = modelPending && !served.name ? setupChoice : null
+  const engine =
+    served.engine ??
+    (pendingChoice ? getProviderTitle(pendingChoice.provider) : undefined)
+
   return (
     <section
       className="desktop-server-control"
@@ -111,14 +119,9 @@ export function ServerControlPanel() {
           data-testid="server-panel-power"
           onClick={power}
         >
-          {control.status === 'running' && (
-            <svg className="dsc-running-border" aria-hidden="true">
-              <rect pathLength={100} rx={18} />
-            </svg>
-          )}
-          <span key={powerLabel} className="dsc-power-label">
+          <span className="dsc-power-label">
             {busy ? (
-              <RotateCw size={14} />
+              <span className="dsc-spinner" aria-hidden="true" />
             ) : control.isRunning ? (
               <Square size={14} />
             ) : (
@@ -129,59 +132,62 @@ export function ServerControlPanel() {
         </button>
       </div>
       <div className="dsc-details">
-        {/* Engine and model read alike: the label over the value. The model's
-            quant follows its readable name on the same line, and the id
-            clients pass (owner and quant included) is the row's tooltip. */}
         <Link
           to={route.api.model}
-          className="dsc-detail dsc-model"
-          title={engine}
-          data-testid="server-panel-engine"
+          activeOptions={{ exact: true, includeSearch: false }}
+          className="dsc-model-link"
+          aria-label={t('api:model.title')}
         >
-          <Cpu size={15} />
-          <span className="dsc-model-text">
-            <span className="dsc-model-label">
-              {t('common:navigation.engine')}
-            </span>
-            <span className="dsc-model-value">
-              <strong>{engine ?? t('common:navigation.notSelected')}</strong>
-            </span>
-          </span>
-        </Link>
-        <Link
-          to={route.api.model}
-          className="dsc-detail dsc-model"
-          title={
-            pendingChoice
-              ? t('onboarding-server:guide.stillDownloading')
-              : served.model
-          }
-          data-testid="server-panel-model"
-        >
-          <Box size={15} />
-          <span className="dsc-model-text">
-            <span className="dsc-model-label">
-              {t('common:navigation.model')}
-            </span>
-            {pendingChoice ? (
-              <span className="dsc-model-value">
-                <strong>{pendingChoice.title}</strong>
-                <small className="dsc-model-pending">
-                  {t('common:downloading')}
-                </small>
+          <div
+            className="dsc-detail dsc-model"
+            title={engine}
+            data-testid="server-panel-engine"
+          >
+            <Cpu size={15} />
+            <span className="dsc-model-text">
+              <span className="dsc-model-label">
+                {t('common:navigation.engine')}
               </span>
-            ) : (
               <span className="dsc-model-value">
-                <strong>
-                  {served.name ?? t('common:navigation.notSelected')}
-                </strong>
-                {served.quant && <small>{served.quant}</small>}
+                <strong>{engine ?? t('common:navigation.notSelected')}</strong>
               </span>
-            )}
-          </span>
+            </span>
+          </div>
+          <div
+            className="dsc-detail dsc-model"
+            title={
+              pendingChoice
+                ? t('onboarding-server:guide.stillDownloading')
+                : served.model
+            }
+            data-testid="server-panel-model"
+          >
+            <Box size={15} />
+            <span className="dsc-model-text">
+              <span className="dsc-model-label">
+                {t('common:navigation.model')}
+              </span>
+              {pendingChoice ? (
+                <span className="dsc-model-value">
+                  <strong>{pendingChoice.title}</strong>
+                  <small className="dsc-model-pending">
+                    {t('common:downloading')}
+                  </small>
+                </span>
+              ) : (
+                <span className="dsc-model-value">
+                  <strong>
+                    {served.name ?? t('common:navigation.notSelected')}
+                  </strong>
+                  {served.quant && <small>{served.quant}</small>}
+                </span>
+              )}
+            </span>
+          </div>
         </Link>
         <Link
           to={route.api.connections}
+          activeOptions={{ exact: true, includeSearch: false }}
           className="dsc-detail"
           data-testid="server-panel-connections"
         >

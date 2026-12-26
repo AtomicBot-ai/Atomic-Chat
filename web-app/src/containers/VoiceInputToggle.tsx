@@ -4,7 +4,7 @@ import {
   IconMicrophone,
   IconMicrophoneOff,
   IconPlayerStopFilled,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -103,14 +103,21 @@ const VoiceInputToggle = memo(function VoiceInputToggle({
 
   const icon = pending ? (
     <IconLoader2 size={18} className="animate-spin text-muted-foreground" />
-  ) : recording ? (
-    // The stop square, not a filled microphone: this button *is* the stop
-    // control while recording, and the recording strip no longer duplicates it.
-    <IconPlayerStopFilled size={16} className="text-destructive" />
   ) : failed ? (
     <IconMicrophoneOff size={18} className="text-destructive" />
   ) : (
-    <IconMicrophone size={18} className="text-muted-foreground" />
+    <span
+      className="composer-voice-glyph"
+      data-recording={recording}
+      aria-hidden="true"
+    >
+      <span className="composer-voice-mic">
+        <IconMicrophone size={16} className="text-foreground" />
+      </span>
+      <span className="composer-voice-stop">
+        <IconPlayerStopFilled size={16} className="text-foreground" />
+      </span>
+    </span>
   )
 
   return (
@@ -124,11 +131,7 @@ const VoiceInputToggle = memo(function VoiceInputToggle({
             variant="ghost"
             size="icon-sm"
             className={cn(
-              // Recording is the one thing in this toolbar that should read
-              // as "hot". Same shape as the web-search toggle's active pill,
-              // with `destructive` in place of blue.
-              recording &&
-                'text-destructive hover:text-destructive bg-destructive/10 hover:bg-destructive/15',
+              recording && 'composer-voice-recording',
               failed && 'bg-destructive/10',
               className
             )}

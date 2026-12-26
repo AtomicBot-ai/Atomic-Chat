@@ -164,7 +164,7 @@ describe('Video studio form geometry', () => {
       setTheme(theme)
       render(
         withTranslations(
-          <div className="flex gap-4">
+          <div className="media-studio flex gap-4">
             <div className="flex h-[900px] w-[340px] overflow-hidden">
               <VideoPromptForm />
             </div>

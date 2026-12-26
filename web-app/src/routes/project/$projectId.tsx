@@ -1,4 +1,4 @@
-import { createFileRoute, useParams } from '@tanstack/react-router'
+import { createFileRoute, Link, useParams } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 
 import { useThreadManagement } from '@/hooks/useThreadManagement'
@@ -14,6 +14,8 @@ import { TaskComposer } from '@/containers/TaskComposer'
 import { currentDesktopPlatform } from '@/constants/integrations'
 import ChatInput from '@/containers/ChatInput'
 import ConversationHeader from '@/components/ConversationHeader'
+import { AgentWorkspaceLayout } from '@/containers/AgentWorkspaceLayout'
+import { isPlatformTauri } from '@/lib/platform/utils'
 import ThreadList from '@/containers/ThreadList'
 import { AvatarEmoji } from '@/containers/AvatarEmoji'
 
@@ -23,14 +25,13 @@ import {
   MoreHorizontal,
   PencilIcon,
   Trash2,
-} from 'lucide-react'
+} from '@/components/icons/lucide'
 import { ProjectWorkingDirectory } from '@/containers/TaskWorkspacePicker'
 import ProjectFiles from '@/containers/ProjectFiles'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
@@ -47,9 +48,12 @@ export const Route = createFileRoute('/project/$projectId')({
   component: ProjectPageContent,
 })
 
+const EMPTY_WORKSPACE = { externalRoots: [] }
+
 function ProjectPageContent() {
   const { t, i18n } = useTranslation()
   const search = Route.useSearch()
+  const desktop = Boolean(currentDesktopPlatform() && isPlatformTauri())
   const mode =
     search.mode === 'agent' && currentDesktopPlatform() ? 'agent' : 'chat'
   const { projectId } = useParams({ from: '/project/$projectId' })
@@ -80,9 +84,9 @@ function ProjectPageContent() {
 
   // Get threads for this project
   const projectThreads = useMemo(() => {
-    return Object.values(threads)
-      .filter((thread) => thread.metadata?.project?.id === projectId)
-      .sort((a, b) => (b.updated || 0) - (a.updated || 0))
+    return Object.values(threads).filter(
+      (thread) => thread.metadata?.project?.id === projectId
+    )
   }, [threads, projectId])
 
   const handleSaveEdit = async (name: string, assistantId?: string) => {
@@ -106,6 +110,9 @@ function ProjectPageContent() {
           <p className="text-muted-foreground">
             {t('projects.projectNotFoundDesc')}
           </p>
+          <Button asChild size="sm" variant="secondary" className="mt-4">
+            <Link to="/">{t('common:navigation.workspace')}</Link>
+          </Button>
         </div>
       </div>
     )
@@ -129,6 +136,8 @@ function ProjectPageContent() {
           <TaskComposer project={project} />
         ) : (
           <ChatInput
+            startView={desktop ? 'new' : undefined}
+            standardLayout
             projectId={projectId}
             initialMessage
             showSpeedToken={false}
@@ -138,30 +147,33 @@ function ProjectPageContent() {
     )
   }
 
-  return (
-    <div className="flex flex-col h-svh w-full min-w-0 overflow-hidden">
-      {/* The model is picked from the composer; the header only frames the
-          page. */}
+  const content = (
+    <div
+      key={projectId}
+      className="project-page flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden"
+    >
       <ConversationHeader mode={mode} />
 
-      <div className="h-full relative flex flex-col px-4 md:px-8 py-4 overflow-y-auto">
-        <div className="mx-auto w-full md:w-4/5 xl:w-4/6">
-          {/* Project Name with Dropdown */}
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <h1 className="text-2xl font-semibold">{project.name}</h1>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-8">
+        <div className="mx-auto flex w-full max-w-[720px] min-w-0 flex-col gap-7 pb-4">
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="min-w-0 text-2xl leading-tight font-semibold tracking-tight wrap-anywhere">
+              {project.name}
+            </h1>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon-xs">
                   <MoreHorizontal className="size-4" />
-                  <span className="sr-only">More options</span>
+                  <span className="sr-only">
+                    {t('common:projects.projectActions')}
+                  </span>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="border-0">
                 <DropdownMenuItem onSelect={() => setEditDialogOpen(true)}>
                   <FolderPenIcon className="size-4" />
                   <span>{t('projects.editProject')}</span>
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"
                   onSelect={() => setDeleteDialogOpen(true)}
@@ -173,29 +185,29 @@ function ProjectPageContent() {
             </DropdownMenu>
           </div>
 
-          {/* Chat Input */}
-          <div className="mb-6">
-            {mode === 'agent' ? (
-              <TaskComposer
-                key={projectId}
-                project={project}
-                containerClassName="max-w-none"
-              />
-            ) : (
-              <ChatInput
-                showSpeedToken={false}
-                initialMessage={true}
-                projectId={projectId}
-                containerClassName="max-w-none"
-                minRows={3}
-              />
-            )}
-          </div>
+          {mode === 'agent' ? (
+            <TaskComposer
+              key={projectId}
+              startView="project"
+              project={project}
+              containerClassName="max-w-none"
+            />
+          ) : (
+            <ChatInput
+              startView={desktop ? 'project' : undefined}
+              standardLayout
+              showSpeedToken={false}
+              initialMessage
+              projectId={projectId}
+              containerClassName="max-w-none"
+            />
+          )}
 
-          {/* Conversation Section */}
+          {desktop && <ProjectWorkingDirectory projectId={projectId} />}
+
           {projectThreads.length > 0 && (
-            <div className="flex flex-col mb-6">
-              <div className="flex items-center justify-between gap-2 mb-4">
+            <section className="flex min-w-0 flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-3">
                 <h2 className="text-base font-medium">
                   {t('chat:pi.projectHistory')}
                 </h2>
@@ -206,10 +218,12 @@ function ProjectPageContent() {
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon-xs">
                       <MoreHorizontal className="size-4" />
-                      <span className="sr-only">More options</span>
+                      <span className="sr-only">
+                        {t('common:projects.conversationActions')}
+                      </span>
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent side="right" align="start">
+                  <DropdownMenuContent align="end" className="border-0">
                     <DeleteAllThreadsInProjectDialog
                       projectName={project.name}
                       threadCount={projectThreads.length}
@@ -225,40 +239,40 @@ function ProjectPageContent() {
                   currentProjectId={projectId}
                 />
               </SidebarMenu>
-            </div>
+            </section>
           )}
-
-          {/* Empty State */}
           {projectThreads.length === 0 && (
-            <div className="flex flex-col items-center justify-center pt-6 pb-12 text-center bg-card rounded-xl border mb-6">
-              <MessageCircle className="size-8 text-muted-foreground/50 mb-3" />
-              <h3 className="text-base font-medium text-foreground mb-1">
-                {t('chat:pi.projectEmpty')}
+            <div className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl bg-card px-5 py-7 text-center">
+              <MessageCircle
+                className="mb-1 size-6 text-muted-foreground"
+                aria-hidden
+              />
+              <h3 className="text-sm font-medium wrap-anywhere">
+                {t('projects.noConversationsIn', { projectName: project.name })}
               </h3>
+              <p className="text-sm text-muted-foreground wrap-anywhere">
+                {t('projects.startNewConversation', {
+                  projectName: project.name,
+                })}
+              </p>
             </div>
           )}
 
-          {mode === 'agent' && (
-            <ProjectWorkingDirectory projectId={projectId} />
-          )}
-
-          {/* Project Settings Card */}
-          <div className="rounded-xl border border-border overflow-hidden mb-6 bg-card">
-            {/* Assistant Section */}
-            <div className="flex items-center justify-between p-4 border-b border-border">
-              <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-medium">
+          <div className="grid min-w-0 gap-3">
+            <section className="flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <h2 className="text-sm font-medium">
                   {t('projects.addProjectDialog.assistant')}
-                </h3>
+                </h2>
                 {projectAssistant ? (
-                  <div className="flex items-center gap-1.5 mt-1">
+                  <div className="flex min-w-0 items-center gap-1.5">
                     <AvatarEmoji
                       avatar={projectAssistant.avatar}
                       name={projectAssistant.name}
                       imageClassName="w-4 h-4 object-contain"
                       textClassName="text-sm"
                     />
-                    <span className="text-sm text-muted-foreground">
+                    <span className="truncate text-sm text-muted-foreground">
                       {projectAssistant.name}
                     </span>
                   </div>
@@ -269,17 +283,20 @@ function ProjectPageContent() {
                 )}
               </div>
               <Button
-                variant="outline"
+                variant="ghost"
+                className="bg-foreground/5 hover:bg-foreground/10"
                 size="sm"
                 onClick={() => setEditDialogOpen(true)}
               >
                 <PencilIcon className="size-3" />
                 <span>{t('common:edit')}</span>
               </Button>
-            </div>
-
-            {/* Files Section */}
-            <ProjectFiles projectId={projectId} lng={i18n.language} />
+            </section>
+            <ProjectFiles
+              key={projectId}
+              projectId={projectId}
+              lng={i18n.language}
+            />
           </div>
         </div>
       </div>
@@ -299,5 +316,19 @@ function ProjectPageContent() {
         projectName={project.name}
       />
     </div>
+  )
+
+  return desktop ? (
+    <AgentWorkspaceLayout
+      threadId={`project:${projectId}`}
+      projectId={projectId}
+      filesEnabled={!secure}
+      workspace={EMPTY_WORKSPACE}
+      refreshKey={0}
+    >
+      {content}
+    </AgentWorkspaceLayout>
+  ) : (
+    content
   )
 }

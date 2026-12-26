@@ -97,6 +97,7 @@ export function PiPackageImportDialog({
             {label(isFolder ? 'folderHint' : 'configHint')}
           </DialogDescription>
         </DialogHeader>
+        <p className="text-sm">{label('installScope')} {label('executable')}</p>
         {isFolder ? (
           <div className="flex min-w-0 flex-col items-start gap-2">
             <Button

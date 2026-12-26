@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Loader2 } from 'lucide-react'
+import { Loader2 } from '@/components/icons/lucide'
 import { AppEvent, events } from '@janhq/core'
 
 import {

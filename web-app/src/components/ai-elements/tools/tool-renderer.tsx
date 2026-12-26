@@ -1,17 +1,6 @@
 import type { ToolUIPart } from 'ai'
-import type { LucideIcon } from 'lucide-react'
-import {
-  Bell,
-  ChevronRight,
-  ClipboardList,
-  FileText,
-  Folder,
-  GitBranch,
-  Globe,
-  Loader2,
-  SquareTerminal,
-  Wrench,
-} from 'lucide-react'
+import type { LucideIcon } from '@/components/icons/lucide'
+import { Bell, ChevronRight, ClipboardList, FileText, Folder, GitBranch, Globe, Loader2, SquareTerminal, Wrench } from '@/components/icons/lucide'
 import { CollapsibleTrigger } from '@/components/ui/collapsible'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import type { ToolPresentation } from '@/lib/tools/types'

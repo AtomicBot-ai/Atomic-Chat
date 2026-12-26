@@ -1,13 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  ArrowRight,
-  Bell,
-  Check,
-  ExternalLink,
-  Mic,
-  ShieldCheck,
-  type LucideIcon,
-} from 'lucide-react'
+import { type LucideIcon } from '@/components/icons/lucide'
+import { ArrowRight, Bell, Check, ExternalLink, Mic, ShieldCheck } from '@/components/icons/lucide'
 
 import { Button } from '@/components/ui/button'
 import {

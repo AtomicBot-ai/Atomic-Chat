@@ -28,10 +28,12 @@ import { ServerControlPanel } from './ServerControlPanel'
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     children,
+    activeOptions: _activeOptions,
     to,
     ...props
   }: {
     children: React.ReactNode
+    activeOptions?: unknown
     to: string
   }) => (
     <a href={to} {...props}>
@@ -83,7 +85,7 @@ function serve(model: string) {
 }
 
 const modelLabel = () => screen.getByText('Model', { selector: 'span' })
-const modelRow = () => modelLabel().closest('a') as HTMLElement
+const modelRow = () => screen.getByTestId('server-panel-model')
 
 beforeEach(() => {
   useServerSetup.setState({ setupDone: true, configuredAgents: [] })

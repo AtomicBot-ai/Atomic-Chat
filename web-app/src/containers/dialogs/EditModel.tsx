@@ -17,7 +17,7 @@ import {
   IconTool,
   IconAlertTriangle,
   IconLoader2,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { useState, useEffect } from 'react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { toast } from 'sonner'

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { IconShieldQuestion } from '@tabler/icons-react'
+import { IconShieldQuestion } from '@/components/icons/tabler'
 import { Button } from '@/components/ui/button'
 import type {
   AgentApprovalResolution,

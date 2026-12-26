@@ -1,21 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ChevronsUpDown } from 'lucide-react'
-import {
-  IconDownload,
-  IconFolderOpen,
-  IconLoader2,
-  IconRefresh,
-  IconTrash,
-} from '@tabler/icons-react'
+import { IconDownload, IconFolderOpen, IconLoader2, IconRefresh, IconTrash } from '@/components/icons/tabler'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { SettingsChoice } from '@/containers/SettingsChoice'
 import { Switch } from '@/components/ui/switch'
 import { Card, CardItem } from '@/containers/Card'
 import { useImageEngine } from '@/hooks/useImageEngine'
@@ -38,7 +26,6 @@ import {
   engineFetchFailureText,
   hostCheckHeadlineKey,
 } from '@/lib/engine-fetch-failure'
-import { cn } from '@/lib/utils'
 import { findFamily, findQuant } from '@/services/diffusion-catalog-registry'
 import { useImageGenerationStore } from '@/stores/image-generation-store'
 import { InstalledEngineBuilds } from '@/containers/engines/InstalledEngineBuilds'
@@ -99,6 +86,10 @@ export function MediaSettingsPanel() {
     minutes === 0
       ? t('settings:media.idleNever')
       : t('settings:media.idleMinutes', { minutes })
+
+  // Older saved settings may use a timeout outside the current presets.
+  const idleOptions = new Set<number>(IMAGE_IDLE_UNLOAD_OPTIONS)
+  idleOptions.add(idleUnloadMinutes)
 
   const memoryLabel = (value: ImageOffloadOverride) =>
     t(
@@ -240,7 +231,7 @@ export function MediaSettingsPanel() {
 
   return (
     <div className="flex flex-col gap-4" data-testid="media-settings-panel">
-      <p className="text-muted-foreground">{t('settings:media.subtitle')}</p>
+      <p className="settings-support-text">{t('settings:media.subtitle')}</p>
 
       <Card title={t('settings:media.engineTitle')}>
         <CardItem
@@ -347,30 +338,15 @@ export function MediaSettingsPanel() {
             title={t('settings:media.engineOverride')}
             description={t('settings:media.engineOverrideDescription')}
             actions={
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="w-48 justify-between">
-                    {engineLabel(engineOverride)}
-                    <ChevronsUpDown className="ml-2 size-4 shrink-0 text-muted-foreground" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  {(['auto', ...engine.engineChoices] as ImageEngineOverride[]).map(
-                    (value) => (
-                      <DropdownMenuItem
-                        key={value}
-                        className={cn(
-                          'my-0.5 cursor-pointer',
-                          engineOverride === value && 'bg-secondary-foreground/8'
-                        )}
-                        onClick={() => setEngineOverride(value)}
-                      >
-                        {engineLabel(value)}
-                      </DropdownMenuItem>
-                    )
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <SettingsChoice
+                label={t('settings:media.engineOverride')}
+                value={engineOverride}
+                options={(['auto', ...engine.engineChoices] as ImageEngineOverride[]).map((value) => ({
+                  value,
+                  label: engineLabel(value),
+                }))}
+                onChange={setEngineOverride}
+              />
             }
           />
         )}
@@ -420,94 +396,57 @@ export function MediaSettingsPanel() {
           title={t('images:form.memory')}
           description={t('images:form.memoryHint')}
           actions={
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="w-44 justify-between">
-                  {memoryLabel(offloadOverride)}
-                  <ChevronsUpDown className="ml-2 size-4 shrink-0 text-muted-foreground" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44">
-                {IMAGE_OFFLOAD_OVERRIDES.map((value) => (
-                  <DropdownMenuItem
-                    key={value}
-                    className={cn(
-                      'my-0.5 cursor-pointer',
-                      offloadOverride === value && 'bg-secondary-foreground/8'
-                    )}
-                    onClick={() => setOffloadOverride(value)}
-                  >
-                    {memoryLabel(value)}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <SettingsChoice
+              label={t('images:form.memory')}
+              value={offloadOverride}
+              options={IMAGE_OFFLOAD_OVERRIDES.map((value) => ({
+                value,
+                label: memoryLabel(value),
+              }))}
+              onChange={setOffloadOverride}
+            />
           }
         />
         <CardItem
           title={t('settings:media.keepLoaded')}
           description={t('settings:media.keepLoadedDescription')}
-          actions={<Switch checked={keepModelLoaded} onCheckedChange={setKeep} />}
+          actions={
+            <Switch
+              aria-label={t('settings:media.keepLoaded')}
+              checked={keepModelLoaded}
+              onCheckedChange={setKeep}
+            />
+          }
         />
         <CardItem
           title={t('settings:media.idleUnload')}
           description={t('settings:media.idleUnloadDescription')}
           actions={
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-40 justify-between"
-                  disabled={keepModelLoaded}
-                >
-                  {idleLabel(idleUnloadMinutes)}
-                  <ChevronsUpDown className="ml-2 size-4 shrink-0 text-muted-foreground" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-40">
-                {IMAGE_IDLE_UNLOAD_OPTIONS.map((minutes) => (
-                  <DropdownMenuItem
-                    key={minutes}
-                    className={cn(
-                      'my-0.5 cursor-pointer',
-                      idleUnloadMinutes === minutes && 'bg-secondary-foreground/8'
-                    )}
-                    onClick={() => setIdle(minutes)}
-                  >
-                    {idleLabel(minutes)}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <SettingsChoice
+              label={t('settings:media.idleUnload')}
+              value={String(idleUnloadMinutes)}
+              options={Array.from(idleOptions, (value) => ({
+                value: String(value),
+                label: idleLabel(value),
+              }))}
+              onChange={(value) => setIdle(Number(value))}
+              disabled={keepModelLoaded}
+            />
           }
         />
         <CardItem
           title={t('settings:media.evictChat')}
           description={t('settings:media.evictChatDescription')}
           actions={
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="w-40 justify-between">
-                  {evictLabel(evictChatModel)}
-                  <ChevronsUpDown className="ml-2 size-4 shrink-0 text-muted-foreground" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-40">
-                {(['whenNeeded', 'always'] as ImageEvictPolicy[]).map((value) => (
-                  <DropdownMenuItem
-                    key={value}
-                    className={cn(
-                      'my-0.5 cursor-pointer',
-                      evictChatModel === value && 'bg-secondary-foreground/8'
-                    )}
-                    onClick={() => setEvictChatModel(value)}
-                  >
-                    {evictLabel(value)}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <SettingsChoice
+              label={t('settings:media.evictChat')}
+              value={evictChatModel}
+              options={(['whenNeeded', 'always'] as ImageEvictPolicy[]).map((value) => ({
+                value,
+                label: evictLabel(value),
+              }))}
+              onChange={setEvictChatModel}
+            />
           }
         />
       </Card>

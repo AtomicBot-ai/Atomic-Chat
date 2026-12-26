@@ -4,25 +4,17 @@ import {
   shortModelName,
 } from '@/lib/downloadFormat'
 import { quantFromModelId } from '@/lib/telemetry'
+import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import {
-  IconCpu,
-  IconDownload,
-  IconPlayerPause,
-  IconPlayerPlay,
-  IconX,
-} from '@tabler/icons-react'
+import { DownloadActions } from './DownloadActions'
+import { Cpu, Download } from '@/components/icons/downloads'
 
 import './download-panel.css'
 import type { SharedDraftProgress } from '@/hooks/useDownloadStore'
 
 //* The first-run strip's teal: the same activity colour as the setup screen.
 export const DOWNLOAD_PROGRESS_INDICATOR = 'bg-[var(--dl-progress)]'
-
-/** The strip's round control: 32px, a hairline ring, the icon in teal. */
-const ROUND_BUTTON =
-  'grid size-8 cursor-pointer place-items-center rounded-full border border-[var(--dl-icon-line)] text-[var(--dl-strong)] transition-colors hover:bg-[var(--dl-icon-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dl-progress)]'
 
 /** Status while a transfer has no bytes to report — see `useDownloadStore`. */
 export type DownloadRowStage = {
@@ -56,9 +48,14 @@ export type DownloadRowProps = {
    * has simply not started, for the full ~60s the ladders take.
    */
   stage?: DownloadRowStage
+  queued?: boolean
   paused?: boolean
   /** Pause/resume is offered only for resumable (GGUF) transfers. */
   pausable?: boolean
+  ready?: boolean
+  failure?: 'network' | 'disk'
+  onUse?: () => void
+  onRetry?: () => void
   onOpen?: () => void
   onPause?: () => void
   onResume?: () => void
@@ -88,9 +85,10 @@ export function DownloadProgressRow({
   total,
   bytesPerSecond,
   stage,
+  queued,
   paused,
   pausable,
-  onOpen,
+  onOpen, ready, failure, onUse, onRetry,
   onPause,
   onResume,
   onCancel,
@@ -108,14 +106,20 @@ export function DownloadProgressRow({
     (quant && !label.toLowerCase().includes(quant.toLowerCase()) ? quant : null)
   // The panel is narrow: a running transfer's line is its size and estimate,
   // the icon, the bar and Pause already say it is downloading.
-  const line = formatDownloadStatusLine(
-    t,
-    { current, total, bytesPerSecond, stage, paused },
-    { runningWord: false }
-  )
-  const preparing = !paused && isStrataPreparation(stage)
-  const percent = total > 0 && !preparing ? Math.round(progress * 100) : null
-  const barPercent = Math.min(100, Math.max(0, Math.round(progress * 100)))
+  const line = ready ? t('downloads:queue.ready')
+    : failure ? t('downloads:queue.' + failure)
+    : queued
+    ? t('onboarding:download.queued')
+    : formatDownloadStatusLine(
+        t,
+        { current, total, bytesPerSecond, stage, paused },
+        { runningWord: false }
+      )
+  const preparing = !paused && (isStrataPreparation(stage) || stage?.kind === 'installing')
+  const percent =
+    total > 0 && !preparing && Number.isFinite(progress)
+      ? Math.min(100, Math.max(0, Math.round(progress * 100)))
+      : null
   const reconnecting =
     !paused && (stage?.kind === 'stalled' || stage?.kind === 'retrying')
 
@@ -129,19 +133,26 @@ export function DownloadProgressRow({
       <div className="flex items-center gap-3 px-4 py-3">
         <span className="flex shrink-0 text-[var(--dl-strong)]">
           {engine ? (
-            <IconCpu size={18} aria-hidden data-icon="engine" />
+            <Cpu size={18} aria-hidden data-icon="engine" />
           ) : (
-            <IconDownload size={18} aria-hidden />
+            <Download size={18} aria-hidden />
           )}
         </span>
         <div className="min-w-0 flex-1">
           {onOpen ? (
-            <button type="button" onClick={onOpen} title={label}
-              className="block max-w-full truncate text-left text-xs font-semibold text-[var(--dl-title)] hover:underline">
+            <button
+              type="button"
+              onClick={onOpen}
+              title={label}
+              className="block max-w-full truncate text-left text-xs font-semibold text-[var(--dl-title)] hover:underline"
+            >
               {label}
             </button>
           ) : (
-            <p className="truncate text-xs font-semibold text-[var(--dl-title)]" title={id}>
+            <p
+              className="truncate text-xs font-semibold text-[var(--dl-title)]"
+              title={id}
+            >
               {label}
               {quantApart && (
                 <span className="font-normal text-[var(--dl-text)]">
@@ -167,60 +178,23 @@ export function DownloadProgressRow({
             {percent}%
           </b>
         )}
-        <div className="flex shrink-0 items-center gap-1.5">
-          {pausable &&
-            (paused ? (
-              <button
-                type="button"
-                className={ROUND_BUTTON}
-                onClick={onResume}
-                aria-label={t('common:resumeDownload')}
-              >
-                <IconPlayerPlay size={15} aria-hidden />
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={ROUND_BUTTON}
-                onClick={onPause}
-                aria-label={t('common:pauseDownload')}
-              >
-                <IconPlayerPause size={15} aria-hidden />
-              </button>
-            ))}
-          {onCancel && (
-          <button
-            type="button"
-            className={ROUND_BUTTON}
-            onClick={onCancel}
-            aria-label={t('common:cancelDownload')}
-          >
-            <IconX size={15} aria-hidden />
-          </button>
-          )}
-        </div>
+        <DownloadActions {...{ ready, onUse, onRetry, pausable, paused, onPause, onResume, onCancel }} />
       </div>
 
-      {/* The strip's hairline, filled by width as on the setup screen: a
-          translated fill would sit outside the row it is clipped by. */}
-      <div
-        role="progressbar"
+      {!ready && !failure && <Progress
+        value={percent}
         aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={preparing ? undefined : barPercent}
-        aria-valuetext={preparing ? line : `${barPercent}%`}
+        aria-valuetext={percent === null ? line : `${percent}%`}
         className="h-[3px] bg-[var(--dl-track)]"
-      >
-        <i
-          data-slot="progress-indicator"
-          className={cn(
-            'block h-full transition-[width] duration-500 motion-reduce:transition-none',
-            DOWNLOAD_PROGRESS_INDICATOR
-          )}
-          style={{ width: `${preparing ? 0 : barPercent}%` }}
-        />
-      </div>
+        indicatorClassName={cn(
+          DOWNLOAD_PROGRESS_INDICATOR,
+          'rounded-full transition-[transform,background-color] duration-500 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none',
+          percent === null &&
+            !paused &&
+            stage?.kind !== 'splash-confirmation' &&
+            'dl-progress-sweep'
+        )}
+      />}
     </li>
   )
 }

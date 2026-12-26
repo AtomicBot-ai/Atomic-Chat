@@ -17,6 +17,7 @@ import { Route as DownloadsRouteImport } from './routes/downloads'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as VideosIndexRouteImport } from './routes/videos/index'
 import { Route as SkillsIndexRouteImport } from './routes/skills/index'
+import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as LaunchIndexRouteImport } from './routes/launch/index'
 import { Route as ImagesIndexRouteImport } from './routes/images/index'
 import { Route as HubIndexRouteImport } from './routes/hub/index'
@@ -29,6 +30,7 @@ import { Route as AgentIndexRouteImport } from './routes/agent/index'
 import { Route as AccountIndexRouteImport } from './routes/account/index'
 import { Route as ThreadsThreadIdRouteImport } from './routes/threads/$threadId'
 import { Route as SettingsVoiceRouteImport } from './routes/settings/voice'
+import { Route as SettingsStorageRouteImport } from './routes/settings/storage'
 import { Route as SettingsShortcutsRouteImport } from './routes/settings/shortcuts'
 import { Route as SettingsRemoteLanRouteImport } from './routes/settings/remote-lan'
 import { Route as SettingsPrivacyRouteImport } from './routes/settings/privacy'
@@ -41,8 +43,12 @@ import { Route as SettingsHttpsProxyRouteImport } from './routes/settings/https-
 import { Route as SettingsHardwareRouteImport } from './routes/settings/hardware'
 import { Route as SettingsGeneralRouteImport } from './routes/settings/general'
 import { Route as SettingsExtensionsRouteImport } from './routes/settings/extensions'
+import { Route as SettingsConnectionsRouteImport } from './routes/settings/connections'
+import { Route as SettingsChatHistoryRouteImport } from './routes/settings/chat-history'
 import { Route as SettingsAttachmentsRouteImport } from './routes/settings/attachments'
 import { Route as SettingsAssistantRouteImport } from './routes/settings/assistant'
+import { Route as SettingsAccountRouteImport } from './routes/settings/account'
+import { Route as SettingsAboutRouteImport } from './routes/settings/about'
 import { Route as ProjectProjectIdRouteImport } from './routes/project/$projectId'
 import { Route as LocalApiServerLogsRouteImport } from './routes/local-api-server/logs'
 import { Route as ImagesWorkflowRouteImport } from './routes/images/$workflow'
@@ -53,7 +59,9 @@ import { Route as ApiActivityRouteImport } from './routes/api/activity'
 import { Route as AgentThreadIdRouteImport } from './routes/agent/$threadId'
 import { Route as AccountRemoteRouteImport } from './routes/account/remote'
 import { Route as SettingsProvidersIndexRouteImport } from './routes/settings/providers/index'
+import { Route as SettingsAccountIndexRouteImport } from './routes/settings/account/index'
 import { Route as SettingsProvidersProviderNameRouteImport } from './routes/settings/providers/$providerName'
+import { Route as SettingsAccountRemoteRouteImport } from './routes/settings/account/remote'
 
 const SystemMonitorRoute = SystemMonitorRouteImport.update({
   id: '/system-monitor',
@@ -93,6 +101,11 @@ const VideosIndexRoute = VideosIndexRouteImport.update({
 const SkillsIndexRoute = SkillsIndexRouteImport.update({
   id: '/skills/',
   path: '/skills/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsIndexRoute = SettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LaunchIndexRoute = LaunchIndexRouteImport.update({
@@ -155,6 +168,11 @@ const SettingsVoiceRoute = SettingsVoiceRouteImport.update({
   path: '/settings/voice',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsStorageRoute = SettingsStorageRouteImport.update({
+  id: '/settings/storage',
+  path: '/settings/storage',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsShortcutsRoute = SettingsShortcutsRouteImport.update({
   id: '/settings/shortcuts',
   path: '/settings/shortcuts',
@@ -215,6 +233,16 @@ const SettingsExtensionsRoute = SettingsExtensionsRouteImport.update({
   path: '/settings/extensions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsConnectionsRoute = SettingsConnectionsRouteImport.update({
+  id: '/settings/connections',
+  path: '/settings/connections',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsChatHistoryRoute = SettingsChatHistoryRouteImport.update({
+  id: '/settings/chat-history',
+  path: '/settings/chat-history',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsAttachmentsRoute = SettingsAttachmentsRouteImport.update({
   id: '/settings/attachments',
   path: '/settings/attachments',
@@ -223,6 +251,16 @@ const SettingsAttachmentsRoute = SettingsAttachmentsRouteImport.update({
 const SettingsAssistantRoute = SettingsAssistantRouteImport.update({
   id: '/settings/assistant',
   path: '/settings/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsAccountRoute = SettingsAccountRouteImport.update({
+  id: '/settings/account',
+  path: '/settings/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsAboutRoute = SettingsAboutRouteImport.update({
+  id: '/settings/about',
+  path: '/settings/about',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectProjectIdRoute = ProjectProjectIdRouteImport.update({
@@ -275,12 +313,22 @@ const SettingsProvidersIndexRoute = SettingsProvidersIndexRouteImport.update({
   path: '/settings/providers/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsAccountIndexRoute = SettingsAccountIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SettingsAccountRoute,
+} as any)
 const SettingsProvidersProviderNameRoute =
   SettingsProvidersProviderNameRouteImport.update({
     id: '/settings/providers/$providerName',
     path: '/settings/providers/$providerName',
     getParentRoute: () => rootRouteImport,
   } as any)
+const SettingsAccountRemoteRoute = SettingsAccountRemoteRouteImport.update({
+  id: '/remote',
+  path: '/remote',
+  getParentRoute: () => SettingsAccountRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -298,8 +346,12 @@ export interface FileRoutesByFullPath {
   '/images/$workflow': typeof ImagesWorkflowRoute
   '/local-api-server/logs': typeof LocalApiServerLogsRoute
   '/project/$projectId': typeof ProjectProjectIdRoute
+  '/settings/about': typeof SettingsAboutRoute
+  '/settings/account': typeof SettingsAccountRouteWithChildren
   '/settings/assistant': typeof SettingsAssistantRoute
   '/settings/attachments': typeof SettingsAttachmentsRoute
+  '/settings/chat-history': typeof SettingsChatHistoryRoute
+  '/settings/connections': typeof SettingsConnectionsRoute
   '/settings/extensions': typeof SettingsExtensionsRoute
   '/settings/general': typeof SettingsGeneralRoute
   '/settings/hardware': typeof SettingsHardwareRoute
@@ -312,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/remote-lan': typeof SettingsRemoteLanRoute
   '/settings/shortcuts': typeof SettingsShortcutsRoute
+  '/settings/storage': typeof SettingsStorageRoute
   '/settings/voice': typeof SettingsVoiceRoute
   '/threads/$threadId': typeof ThreadsThreadIdRoute
   '/account/': typeof AccountIndexRoute
@@ -324,9 +377,12 @@ export interface FileRoutesByFullPath {
   '/hub/': typeof HubIndexRoute
   '/images/': typeof ImagesIndexRoute
   '/launch/': typeof LaunchIndexRoute
+  '/settings/': typeof SettingsIndexRoute
   '/skills/': typeof SkillsIndexRoute
   '/videos/': typeof VideosIndexRoute
+  '/settings/account/remote': typeof SettingsAccountRemoteRoute
   '/settings/providers/$providerName': typeof SettingsProvidersProviderNameRoute
+  '/settings/account/': typeof SettingsAccountIndexRoute
   '/settings/providers/': typeof SettingsProvidersIndexRoute
 }
 export interface FileRoutesByTo {
@@ -345,8 +401,11 @@ export interface FileRoutesByTo {
   '/images/$workflow': typeof ImagesWorkflowRoute
   '/local-api-server/logs': typeof LocalApiServerLogsRoute
   '/project/$projectId': typeof ProjectProjectIdRoute
+  '/settings/about': typeof SettingsAboutRoute
   '/settings/assistant': typeof SettingsAssistantRoute
   '/settings/attachments': typeof SettingsAttachmentsRoute
+  '/settings/chat-history': typeof SettingsChatHistoryRoute
+  '/settings/connections': typeof SettingsConnectionsRoute
   '/settings/extensions': typeof SettingsExtensionsRoute
   '/settings/general': typeof SettingsGeneralRoute
   '/settings/hardware': typeof SettingsHardwareRoute
@@ -359,6 +418,7 @@ export interface FileRoutesByTo {
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/remote-lan': typeof SettingsRemoteLanRoute
   '/settings/shortcuts': typeof SettingsShortcutsRoute
+  '/settings/storage': typeof SettingsStorageRoute
   '/settings/voice': typeof SettingsVoiceRoute
   '/threads/$threadId': typeof ThreadsThreadIdRoute
   '/account': typeof AccountIndexRoute
@@ -371,9 +431,12 @@ export interface FileRoutesByTo {
   '/hub': typeof HubIndexRoute
   '/images': typeof ImagesIndexRoute
   '/launch': typeof LaunchIndexRoute
+  '/settings': typeof SettingsIndexRoute
   '/skills': typeof SkillsIndexRoute
   '/videos': typeof VideosIndexRoute
+  '/settings/account/remote': typeof SettingsAccountRemoteRoute
   '/settings/providers/$providerName': typeof SettingsProvidersProviderNameRoute
+  '/settings/account': typeof SettingsAccountIndexRoute
   '/settings/providers': typeof SettingsProvidersIndexRoute
 }
 export interface FileRoutesById {
@@ -393,8 +456,12 @@ export interface FileRoutesById {
   '/images/$workflow': typeof ImagesWorkflowRoute
   '/local-api-server/logs': typeof LocalApiServerLogsRoute
   '/project/$projectId': typeof ProjectProjectIdRoute
+  '/settings/about': typeof SettingsAboutRoute
+  '/settings/account': typeof SettingsAccountRouteWithChildren
   '/settings/assistant': typeof SettingsAssistantRoute
   '/settings/attachments': typeof SettingsAttachmentsRoute
+  '/settings/chat-history': typeof SettingsChatHistoryRoute
+  '/settings/connections': typeof SettingsConnectionsRoute
   '/settings/extensions': typeof SettingsExtensionsRoute
   '/settings/general': typeof SettingsGeneralRoute
   '/settings/hardware': typeof SettingsHardwareRoute
@@ -407,6 +474,7 @@ export interface FileRoutesById {
   '/settings/privacy': typeof SettingsPrivacyRoute
   '/settings/remote-lan': typeof SettingsRemoteLanRoute
   '/settings/shortcuts': typeof SettingsShortcutsRoute
+  '/settings/storage': typeof SettingsStorageRoute
   '/settings/voice': typeof SettingsVoiceRoute
   '/threads/$threadId': typeof ThreadsThreadIdRoute
   '/account/': typeof AccountIndexRoute
@@ -419,9 +487,12 @@ export interface FileRoutesById {
   '/hub/': typeof HubIndexRoute
   '/images/': typeof ImagesIndexRoute
   '/launch/': typeof LaunchIndexRoute
+  '/settings/': typeof SettingsIndexRoute
   '/skills/': typeof SkillsIndexRoute
   '/videos/': typeof VideosIndexRoute
+  '/settings/account/remote': typeof SettingsAccountRemoteRoute
   '/settings/providers/$providerName': typeof SettingsProvidersProviderNameRoute
+  '/settings/account/': typeof SettingsAccountIndexRoute
   '/settings/providers/': typeof SettingsProvidersIndexRoute
 }
 export interface FileRouteTypes {
@@ -442,8 +513,12 @@ export interface FileRouteTypes {
     | '/images/$workflow'
     | '/local-api-server/logs'
     | '/project/$projectId'
+    | '/settings/about'
+    | '/settings/account'
     | '/settings/assistant'
     | '/settings/attachments'
+    | '/settings/chat-history'
+    | '/settings/connections'
     | '/settings/extensions'
     | '/settings/general'
     | '/settings/hardware'
@@ -456,6 +531,7 @@ export interface FileRouteTypes {
     | '/settings/privacy'
     | '/settings/remote-lan'
     | '/settings/shortcuts'
+    | '/settings/storage'
     | '/settings/voice'
     | '/threads/$threadId'
     | '/account/'
@@ -468,9 +544,12 @@ export interface FileRouteTypes {
     | '/hub/'
     | '/images/'
     | '/launch/'
+    | '/settings/'
     | '/skills/'
     | '/videos/'
+    | '/settings/account/remote'
     | '/settings/providers/$providerName'
+    | '/settings/account/'
     | '/settings/providers/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -489,8 +568,11 @@ export interface FileRouteTypes {
     | '/images/$workflow'
     | '/local-api-server/logs'
     | '/project/$projectId'
+    | '/settings/about'
     | '/settings/assistant'
     | '/settings/attachments'
+    | '/settings/chat-history'
+    | '/settings/connections'
     | '/settings/extensions'
     | '/settings/general'
     | '/settings/hardware'
@@ -503,6 +585,7 @@ export interface FileRouteTypes {
     | '/settings/privacy'
     | '/settings/remote-lan'
     | '/settings/shortcuts'
+    | '/settings/storage'
     | '/settings/voice'
     | '/threads/$threadId'
     | '/account'
@@ -515,9 +598,12 @@ export interface FileRouteTypes {
     | '/hub'
     | '/images'
     | '/launch'
+    | '/settings'
     | '/skills'
     | '/videos'
+    | '/settings/account/remote'
     | '/settings/providers/$providerName'
+    | '/settings/account'
     | '/settings/providers'
   id:
     | '__root__'
@@ -536,8 +622,12 @@ export interface FileRouteTypes {
     | '/images/$workflow'
     | '/local-api-server/logs'
     | '/project/$projectId'
+    | '/settings/about'
+    | '/settings/account'
     | '/settings/assistant'
     | '/settings/attachments'
+    | '/settings/chat-history'
+    | '/settings/connections'
     | '/settings/extensions'
     | '/settings/general'
     | '/settings/hardware'
@@ -550,6 +640,7 @@ export interface FileRouteTypes {
     | '/settings/privacy'
     | '/settings/remote-lan'
     | '/settings/shortcuts'
+    | '/settings/storage'
     | '/settings/voice'
     | '/threads/$threadId'
     | '/account/'
@@ -562,9 +653,12 @@ export interface FileRouteTypes {
     | '/hub/'
     | '/images/'
     | '/launch/'
+    | '/settings/'
     | '/skills/'
     | '/videos/'
+    | '/settings/account/remote'
     | '/settings/providers/$providerName'
+    | '/settings/account/'
     | '/settings/providers/'
   fileRoutesById: FileRoutesById
 }
@@ -584,8 +678,12 @@ export interface RootRouteChildren {
   ImagesWorkflowRoute: typeof ImagesWorkflowRoute
   LocalApiServerLogsRoute: typeof LocalApiServerLogsRoute
   ProjectProjectIdRoute: typeof ProjectProjectIdRoute
+  SettingsAboutRoute: typeof SettingsAboutRoute
+  SettingsAccountRoute: typeof SettingsAccountRouteWithChildren
   SettingsAssistantRoute: typeof SettingsAssistantRoute
   SettingsAttachmentsRoute: typeof SettingsAttachmentsRoute
+  SettingsChatHistoryRoute: typeof SettingsChatHistoryRoute
+  SettingsConnectionsRoute: typeof SettingsConnectionsRoute
   SettingsExtensionsRoute: typeof SettingsExtensionsRoute
   SettingsGeneralRoute: typeof SettingsGeneralRoute
   SettingsHardwareRoute: typeof SettingsHardwareRoute
@@ -598,6 +696,7 @@ export interface RootRouteChildren {
   SettingsPrivacyRoute: typeof SettingsPrivacyRoute
   SettingsRemoteLanRoute: typeof SettingsRemoteLanRoute
   SettingsShortcutsRoute: typeof SettingsShortcutsRoute
+  SettingsStorageRoute: typeof SettingsStorageRoute
   SettingsVoiceRoute: typeof SettingsVoiceRoute
   ThreadsThreadIdRoute: typeof ThreadsThreadIdRoute
   AccountIndexRoute: typeof AccountIndexRoute
@@ -610,6 +709,7 @@ export interface RootRouteChildren {
   HubIndexRoute: typeof HubIndexRoute
   ImagesIndexRoute: typeof ImagesIndexRoute
   LaunchIndexRoute: typeof LaunchIndexRoute
+  SettingsIndexRoute: typeof SettingsIndexRoute
   SkillsIndexRoute: typeof SkillsIndexRoute
   VideosIndexRoute: typeof VideosIndexRoute
   SettingsProvidersProviderNameRoute: typeof SettingsProvidersProviderNameRoute
@@ -672,6 +772,13 @@ declare module '@tanstack/react-router' {
       path: '/skills'
       fullPath: '/skills/'
       preLoaderRoute: typeof SkillsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/': {
+      id: '/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SettingsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/launch/': {
@@ -758,6 +865,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsVoiceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/storage': {
+      id: '/settings/storage'
+      path: '/settings/storage'
+      fullPath: '/settings/storage'
+      preLoaderRoute: typeof SettingsStorageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/shortcuts': {
       id: '/settings/shortcuts'
       path: '/settings/shortcuts'
@@ -842,6 +956,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsExtensionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/connections': {
+      id: '/settings/connections'
+      path: '/settings/connections'
+      fullPath: '/settings/connections'
+      preLoaderRoute: typeof SettingsConnectionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/chat-history': {
+      id: '/settings/chat-history'
+      path: '/settings/chat-history'
+      fullPath: '/settings/chat-history'
+      preLoaderRoute: typeof SettingsChatHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/attachments': {
       id: '/settings/attachments'
       path: '/settings/attachments'
@@ -854,6 +982,20 @@ declare module '@tanstack/react-router' {
       path: '/settings/assistant'
       fullPath: '/settings/assistant'
       preLoaderRoute: typeof SettingsAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/account': {
+      id: '/settings/account'
+      path: '/settings/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof SettingsAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/about': {
+      id: '/settings/about'
+      path: '/settings/about'
+      fullPath: '/settings/about'
+      preLoaderRoute: typeof SettingsAboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/project/$projectId': {
@@ -926,6 +1068,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsProvidersIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/account/': {
+      id: '/settings/account/'
+      path: '/'
+      fullPath: '/settings/account/'
+      preLoaderRoute: typeof SettingsAccountIndexRouteImport
+      parentRoute: typeof SettingsAccountRoute
+    }
     '/settings/providers/$providerName': {
       id: '/settings/providers/$providerName'
       path: '/settings/providers/$providerName'
@@ -933,8 +1082,29 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsProvidersProviderNameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/account/remote': {
+      id: '/settings/account/remote'
+      path: '/remote'
+      fullPath: '/settings/account/remote'
+      preLoaderRoute: typeof SettingsAccountRemoteRouteImport
+      parentRoute: typeof SettingsAccountRoute
+    }
   }
 }
+
+interface SettingsAccountRouteChildren {
+  SettingsAccountRemoteRoute: typeof SettingsAccountRemoteRoute
+  SettingsAccountIndexRoute: typeof SettingsAccountIndexRoute
+}
+
+const SettingsAccountRouteChildren: SettingsAccountRouteChildren = {
+  SettingsAccountRemoteRoute: SettingsAccountRemoteRoute,
+  SettingsAccountIndexRoute: SettingsAccountIndexRoute,
+}
+
+const SettingsAccountRouteWithChildren = SettingsAccountRoute._addFileChildren(
+  SettingsAccountRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -952,8 +1122,12 @@ const rootRouteChildren: RootRouteChildren = {
   ImagesWorkflowRoute: ImagesWorkflowRoute,
   LocalApiServerLogsRoute: LocalApiServerLogsRoute,
   ProjectProjectIdRoute: ProjectProjectIdRoute,
+  SettingsAboutRoute: SettingsAboutRoute,
+  SettingsAccountRoute: SettingsAccountRouteWithChildren,
   SettingsAssistantRoute: SettingsAssistantRoute,
   SettingsAttachmentsRoute: SettingsAttachmentsRoute,
+  SettingsChatHistoryRoute: SettingsChatHistoryRoute,
+  SettingsConnectionsRoute: SettingsConnectionsRoute,
   SettingsExtensionsRoute: SettingsExtensionsRoute,
   SettingsGeneralRoute: SettingsGeneralRoute,
   SettingsHardwareRoute: SettingsHardwareRoute,
@@ -966,6 +1140,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsPrivacyRoute: SettingsPrivacyRoute,
   SettingsRemoteLanRoute: SettingsRemoteLanRoute,
   SettingsShortcutsRoute: SettingsShortcutsRoute,
+  SettingsStorageRoute: SettingsStorageRoute,
   SettingsVoiceRoute: SettingsVoiceRoute,
   ThreadsThreadIdRoute: ThreadsThreadIdRoute,
   AccountIndexRoute: AccountIndexRoute,
@@ -978,6 +1153,7 @@ const rootRouteChildren: RootRouteChildren = {
   HubIndexRoute: HubIndexRoute,
   ImagesIndexRoute: ImagesIndexRoute,
   LaunchIndexRoute: LaunchIndexRoute,
+  SettingsIndexRoute: SettingsIndexRoute,
   SkillsIndexRoute: SkillsIndexRoute,
   VideosIndexRoute: VideosIndexRoute,
   SettingsProvidersProviderNameRoute: SettingsProvidersProviderNameRoute,

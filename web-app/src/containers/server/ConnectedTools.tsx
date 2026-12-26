@@ -1,20 +1,6 @@
-import { useNavigate } from '@tanstack/react-router'
-import { invoke } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
-import { LoaderCircle, Network } from 'lucide-react'
-import { useState } from 'react'
-import { toast } from 'sonner'
-
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { route } from '@/constants/routes'
+import { LoaderCircle, Network } from '@/components/icons/lucide'
+import { useRef, useState } from 'react'
 import {
   INTEGRATION_AGENTS,
   type IntegrationAgent,
@@ -24,18 +10,17 @@ import { StatusDot } from '@/containers/api/ApiStatusIndicators'
 import { useAgentActions } from '@/hooks/useAgentActions'
 import { useAgentStatus } from '@/hooks/useAgentStatus'
 import { useAppState } from '@/hooks/useAppState'
-import { useServerSetup } from '@/hooks/useServerSetup'
+import { useServerSetup, type SetupGuideEntry } from '@/hooks/useServerSetup'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import type { AgentState } from '@/lib/agent-status'
 import { useLaunchStore } from '@/stores/launch-store'
 
 import { ServerButton } from './ServerPageParts'
-
-/**
- * Tools whose setup Atomic Chat can undo, and the command that does it.
- * Codex runs on a profile Atomic Chat owns, so disconnecting deletes it (and
- * anything an earlier release left in Codex's shared config.toml).
- */
+import { ServerSetupGuide } from './ServerSetupGuide'
+import {
+  ServerDisconnectDialog,
+  type DisconnectTarget,
+} from './ServerDisconnectDialog'
 
 /** A listed tool's state, as this list words it. */
 const STATE_LABEL: Record<AgentState, string> = {
@@ -46,9 +31,6 @@ const STATE_LABEL: Record<AgentState, string> = {
   opened: 'api:connected.opened',
   connected: 'api:connected.connected',
 }
-
-/** The row Disconnect asks about: one tool, or the custom application. */
-type Disconnecting = { agent: IntegrationAgent } | { endpoint: true }
 
 /**
  * Server → Connections, "Connected tools": what was set up through Atomic
@@ -63,15 +45,22 @@ type Disconnecting = { agent: IntegrationAgent } | { endpoint: true }
  */
 export function ConnectedTools() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const configured = useServerSetup((state) => state.configuredAgents)
   const endpointConfigured = useServerSetup((state) => state.endpointConfigured)
-  const { openGuide, forgetAgent, forgetEndpoint } = useServerSetup.getState()
   const running = useAppState((state) => state.serverStatus === 'running')
   const phase = useLaunchStore((state) => state.phase)
   const { connect } = useAgentActions()
   const statusOf = useAgentStatus()
-  const [disconnecting, setDisconnecting] = useState<Disconnecting | null>(null)
+  const [disconnecting, setDisconnecting] = useState<DisconnectTarget | null>(
+    null
+  )
+  const [guide, setGuide] = useState<SetupGuideEntry | null>(null)
+  const addConnectionButton = useRef<HTMLButtonElement>(null)
+
+  const closeAddConnection = () => {
+    setGuide(null)
+    addConnectionButton.current?.focus()
+  }
 
   const tools = configured.flatMap(({ id }) =>
     INTEGRATION_AGENTS.filter((agent) => agent.id === id)
@@ -88,49 +77,14 @@ export function ConnectedTools() {
     return { ...status, label: t(STATE_LABEL[status.state]) }
   }
 
-  const remove = async (agent: IntegrationAgent) => {
-    // Every tool whose config Atomic Chat writes has its undo
-    // (`disconnect_agent`); an editor set up by hand has nothing of ours.
-    if (agent.configurable) {
-      try {
-        await invoke('disconnect_agent', { agentId: agent.id })
-      } catch (err) {
-        toast.error(t('api:connected.disconnectFailed', { name: agent.name }), {
-          description: err instanceof Error ? err.message : String(err),
-          duration: 15000,
-        })
-        return
-      }
-    }
-    forgetAgent(agent.id)
-  }
-
-  const confirmDisconnect = () => {
-    const target = disconnecting
-    setDisconnecting(null)
-    if (!target) return
-    if ('agent' in target) void remove(target.agent)
-    else forgetEndpoint()
-  }
-
-  const disconnectName =
-    disconnecting && 'agent' in disconnecting
-      ? disconnecting.agent.name
-      : t('api:connected.endpoint')
-  const undoes =
-    disconnecting !== null &&
-    'agent' in disconnecting &&
-    disconnecting.agent.configurable
-
   return (
     <section className="sp-panel" aria-label={t('api:connected.title')}>
       <div className="sp-row">
         <h2>{t('api:connected.title')}</h2>
         <ServerButton
-          onClick={() => {
-            openGuide({ path: 'choose' })
-            void navigate({ to: route.api.index })
-          }}
+          ref={addConnectionButton}
+          aria-expanded={guide !== null}
+          onClick={() => setGuide((current) => current ?? { path: 'choose' })}
         >
           {t('api:connected.add')}
         </ServerButton>
@@ -216,33 +170,12 @@ export function ConnectedTools() {
         <p>{t('api:connected.empty')}</p>
       )}
 
-      <Dialog
-        open={disconnecting !== null}
-        onOpenChange={(open) => {
-          if (!open) setDisconnecting(null)
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {t('api:connected.disconnectTitle', { name: disconnectName })}
-            </DialogTitle>
-            <DialogDescription>
-              {undoes
-                ? t('api:connected.disconnectHint')
-                : t('api:connected.forgetHint')}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setDisconnecting(null)}>
-              {t('api:connected.cancel')}
-            </Button>
-            <Button variant="destructive" onClick={confirmDisconnect}>
-              {t('api:connected.disconnectAction')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {guide && <ServerSetupGuide entry={guide} onClose={closeAddConnection} />}
+
+      <ServerDisconnectDialog
+        target={disconnecting}
+        onClose={() => setDisconnecting(null)}
+      />
     </section>
   )
 }

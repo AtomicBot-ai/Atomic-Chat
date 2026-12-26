@@ -1,3 +1,8 @@
+import { useDownloadStore } from '@/hooks/useDownloadStore'
+import {
+  installManagedModel,
+  managedDownloadId,
+} from '@/services/managed-models/models'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { getServiceHub } from '@/hooks/useServiceHub'
@@ -42,7 +47,27 @@ export async function installOnboardingEngine(
   const current = () => useOnboardingStore.getState().engineSetup === task
   try {
     const { hardwareModel: entry, install: build, id } = option
-    if (entry) {
+    if (option.managedRevision && choice) {
+      const repository = choice.modelId
+      const task = managedDownloadId(repository)
+      const downloads = useDownloadStore.getState()
+      downloads.clearResumableDownload(task)
+      downloads.setDownloadOrigin(task, repository, 'onboarding')
+      downloads.addLocalDownloadingModel(task)
+      try {
+        await installManagedModel({
+          engineId: id,
+          repository,
+          revision: option.managedRevision,
+          token: useGeneralSetting.getState().huggingfaceToken || undefined,
+        })
+        const providers = await getServiceHub().providers().getProviders()
+        if (!current()) return
+        useModelProvider.getState().setProviders(providers)
+      } finally {
+        downloads.removeLocalDownloadingModel(task)
+      }
+    } else if (entry) {
       const result = await prepareHardwareModel(
         entry,
         getServiceHub(),

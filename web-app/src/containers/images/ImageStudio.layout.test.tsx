@@ -38,6 +38,7 @@ import { useImageGenerationStore } from '@/stores/image-generation-store'
 import { ImageModelSelector } from './ImageModelSelector'
 import { ImageModelPicker } from './ImageModelPicker'
 import { ImagePromptForm } from './ImagePromptForm'
+import { MediaStudioFrame } from './MediaStudio'
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
@@ -125,6 +126,49 @@ describe('Image studio form geometry', () => {
     setTheme('light')
     await seedImageStudio()
   })
+
+  it.each([320, 680, 681, 1024])(
+    'fits the image controls to a %i px workspace and keeps Steps editable',
+    async (width) => {
+      await page.viewport(1280, 800)
+      setFontSize(width === 320 ? XL_FONT_SIZE : DEFAULT_FONT_SIZE)
+      render(
+        withTranslations(
+          <div className="app-shell" style={{ width }}>
+            <MediaStudioFrame testId="studio">
+              <aside className="media-studio-controls">
+                <ImagePromptForm />
+              </aside>
+              <section className="media-studio-results" data-testid="canvas" />
+            </MediaStudioFrame>
+          </div>
+        )
+      )
+      await act(async () => settle())
+      const root = screen.getByTestId('studio')
+      const controls = screen.getByTestId('image-form-scroller')
+      const form = controls.getBoundingClientRect()
+      const canvas = screen.getByTestId('canvas').getBoundingClientRect()
+      expectNoHorizontalOverflow(root)
+      if (width <= 680) {
+        expect(canvas.top).toBeGreaterThanOrEqual(form.bottom - 1)
+        expect(getComputedStyle(controls).overflowY).toBe('visible')
+        expect(root.scrollHeight).toBeGreaterThan(root.clientHeight)
+      } else {
+        expect(canvas.left).toBeCloseTo(form.right, 0)
+        expect(form.width).toBe(width === 681 ? 320 : 380)
+      }
+      for (const id of ['image-workflow-select', 'image-models-toggle', 'image-generate']) {
+        expect(screen.getByTestId(id).getBoundingClientRect().height).toBe(36)
+      }
+      const slider = screen.getByRole('slider', { name: 'Steps' })
+      fireEvent.keyDown(slider, { key: 'Home' })
+      const min = Number(slider.getAttribute('aria-valuemin'))
+      fireEvent.keyDown(slider, { key: 'ArrowRight' })
+      expect(useImageForm.getState().steps).toBe(min + 1)
+      expect(document.getElementById('image-steps')).toHaveValue(min + 1)
+    }
+  )
 
   it('keeps Generate and Stop in the exact same compact slot', async () => {
     render(
@@ -462,11 +506,13 @@ describe('Image model page-row geometry', () => {
   })
 
   it.each([
-    { fontSize: DEFAULT_FONT_SIZE, theme: 'light' as const },
-    { fontSize: XL_FONT_SIZE, theme: 'dark' as const },
+    { width: 1024, fontSize: DEFAULT_FONT_SIZE, theme: 'light' as const },
+    { width: 1024, fontSize: XL_FONT_SIZE, theme: 'dark' as const },
+    { width: 320, fontSize: DEFAULT_FONT_SIZE, theme: 'light' as const },
   ])(
-    'shows the fit and the whole size of the longest quant on its card in the open picker at 1024/$fontSize/$theme',
-    async ({ fontSize, theme }) => {
+    'shows the fit and the whole size of the longest quant on its card in the open picker at $width/$fontSize/$theme',
+    async ({ width, fontSize, theme }) => {
+      await page.viewport(width, 800)
       setFontSize(fontSize)
       setTheme(theme)
       // Worst-case copy from the catalog: its longest quant labels, with a
@@ -531,13 +577,13 @@ describe('Image model page-row geometry', () => {
         expect(badge).toBeVisible()
         expectOneLine(sizeText)
         expect(sizeText.scrollWidth).toBeLessThanOrEqual(sizeText.clientWidth)
-        expect(badge.getBoundingClientRect().left).toBeGreaterThanOrEqual(
-          trigger.getBoundingClientRect().right
-        )
-        expect(download.getBoundingClientRect().left).toBeGreaterThanOrEqual(
-          sizeText.getBoundingClientRect().right
-        )
-        expect(download.getBoundingClientRect().width).toBe(96)
+        const badgeRect = badge.getBoundingClientRect()
+        const triggerRect = trigger.getBoundingClientRect()
+        const downloadRect = download.getBoundingClientRect()
+        const sizeRect = sizeText.getBoundingClientRect()
+        expect(badgeRect.left >= triggerRect.right || badgeRect.top >= triggerRect.bottom).toBe(true)
+        expect(downloadRect.left >= sizeRect.right || downloadRect.top >= sizeRect.bottom).toBe(true)
+        expect(downloadRect.width).toBe(96)
         expectNoHorizontalOverflow(family)
       }
       expectNoHorizontalOverflow(panel)

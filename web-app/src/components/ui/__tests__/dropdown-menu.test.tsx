@@ -538,8 +538,8 @@ describe('DropdownMenu Components', () => {
       await waitFor(() => {
         const separator = document.querySelector('[data-slot="dropdown-menu-separator"]')
         expect(separator).toBeInTheDocument()
-        expect(separator).toHaveClass('h-px')
-        expect(separator).toHaveClass('bg-border')
+        expect(separator).toHaveClass('my-1', 'h-0')
+        expect(separator).not.toHaveClass('bg-border')
       })
     })
 

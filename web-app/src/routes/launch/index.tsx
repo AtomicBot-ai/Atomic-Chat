@@ -4,13 +4,13 @@ import { invoke } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { toast } from 'sonner'
 import {
-  IconChevronDown,
-  IconCopy,
-  IconExternalLink,
-  IconFolder,
-  IconLoader2,
-  IconTerminal2,
-} from '@tabler/icons-react'
+  ChevronDown,
+  Copy,
+  RoundedOpenInWindow,
+  RoundedFolder,
+  RefreshCircle,
+  Terminal,
+} from '@/components/icons/setup'
 import { route } from '@/constants/routes'
 import { queuedCapture } from '@/lib/telemetry-queue'
 import {
@@ -452,7 +452,7 @@ function LaunchPage() {
               size="sm"
               onClick={() => openUrl(agent.docsUrl)}
             >
-              <IconExternalLink size={14} className="text-muted-foreground" />
+              <RoundedOpenInWindow size={14} className="text-muted-foreground" />
               {t('launch:docs')}
             </Button>
             <Button
@@ -461,7 +461,7 @@ function LaunchPage() {
               className="gap-1.5"
               onClick={() => handleCopySettings(agent)}
             >
-              <IconCopy size={14} />
+              <Copy size={14} />
               {t('launch:copySettings')}
             </Button>
             <Button
@@ -470,7 +470,7 @@ function LaunchPage() {
               onClick={() => handleLaunchEditor(agent)}
               disabled={isBusy}
             >
-              {isBusy && <IconLoader2 size={14} className="animate-spin" />}
+              {isBusy && <RefreshCircle size={14} className="motion-safe:animate-spin" />}
               {t('launch:enable')}
             </Button>
           </div>
@@ -503,9 +503,9 @@ function LaunchPage() {
               }))
             }
           >
-            <IconTerminal2 size={14} />
+            <Terminal size={14} />
             {t('launch:manualSetup')}
-            <IconChevronDown
+            <ChevronDown
               size={14}
               className={cn(
                 'transition-transform',
@@ -566,7 +566,7 @@ function LaunchPage() {
               size="sm"
               onClick={() => openUrl(agent.docsUrl)}
             >
-              <IconExternalLink size={14} className="text-muted-foreground" />
+              <RoundedOpenInWindow size={14} className="text-muted-foreground" />
               {t('launch:docs')}
             </Button>
             {agent.configurable && (
@@ -578,16 +578,16 @@ function LaunchPage() {
               >
                 {runPhase === 'installing' ? (
                   <>
-                    <IconLoader2
+                    <RefreshCircle
                       size={14}
-                      className="pointer-events-none animate-spin"
+                      className="pointer-events-none motion-safe:animate-spin"
                     />
                     <InstallingLabel />
                   </>
                 ) : (
                   <>
                     {runPhase === 'configuring' && isSpinning && (
-                      <IconLoader2 size={14} className="animate-spin" />
+                      <RefreshCircle size={14} className="motion-safe:animate-spin" />
                     )}
                     {t('launch:enable')}
                   </>
@@ -615,11 +615,11 @@ function LaunchPage() {
               }))
             }
           >
-            <IconFolder size={14} />
+            <RoundedFolder size={14} />
             {customPaths[agent.id]
               ? t('launch:customPathSet')
               : t('launch:setCustomPath')}
-            <IconChevronDown
+            <ChevronDown
               size={14}
               className={cn(
                 'transition-transform',
@@ -646,9 +646,9 @@ function LaunchPage() {
                 }))
               }
             >
-              <IconTerminal2 size={14} />
+              <Terminal size={14} />
               {t('launch:installLog')}
-              <IconChevronDown
+              <ChevronDown
                 size={14}
                 className={cn(
                   'transition-transform',

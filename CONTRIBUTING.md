@@ -231,6 +231,14 @@ contract test.
 
 ## Code Standards
 
+### Source provenance
+
+Implement features from documented behavior, public interfaces and tests.
+Do not copy, translate or adapt third-party code without reviewing its license
+for the intended distribution. Preserve required notices. For independent
+replacements, keep the implementation work separate from source comparisons.
+Record provenance in the review and investigate candidate findings before merging.
+
 ### TypeScript/JavaScript
 - TypeScript required (we're not animals)
 - ESLint + Prettier

@@ -1,6 +1,8 @@
+import { SetupChoices } from './SetupChoices'
 import { useEffect, useRef, useState } from 'react'
 import { EngineManager } from '@janhq/core'
-import { ArrowRight, Check, Laptop, Sparkles } from 'lucide-react'
+import { Laptop, Sparkles } from '@/components/icons/lucide'
+import { ArrowRight, Check } from '@/components/icons/setup'
 import { toast } from 'sonner'
 
 import { modelSourceLabel } from '@/components/ModelSourceBadge'
@@ -23,7 +25,7 @@ import { cancelDownload } from '@/lib/downloadCancellation'
 import { extractModelErrorMessage } from '@/lib/modelErrorMessage'
 import { isAtomicEngineFile } from '@/lib/hub-model-engines'
 import { estimatedMemoryGb } from '@/lib/model-card'
-import { HUGGINGFACE_LOGO_SRC } from '@/lib/model-logo'
+import { HUGGINGFACE_LOGO_SRC, modelFamilyLogoSrc } from '@/lib/model-logo'
 import {
   buildRecommendedImpressions,
   captureRecommendedModelsShown,
@@ -39,6 +41,13 @@ import { cn, formatBytes, getProviderTitle } from '@/lib/utils'
 import { useOnboardingStore } from '@/stores/onboarding-store'
 
 import { useModelOptions, type ModelOption } from '../useModelOptions'
+import { DeviceModels } from '../DeviceModels'
+import { SimpleCards } from '../SimpleCards'
+import { flashNextProfiles } from '@/lib/onboarding/flash-next'
+import {
+  localCopy,
+  simpleRecommendations,
+} from '@/lib/onboarding/recommendation-cards'
 import type { StepProps } from './types'
 
 /** Paths already handed to an engine this session, so none goes twice. */
@@ -87,7 +96,20 @@ function OptionIcon({ option }: { option: ModelOption }) {
     (option.kind === 'download' && option.source === 'huggingface'
       ? HUGGINGFACE_LOGO_SRC
       : null)
-  if (src) return <FamilyLogoMark src={src} className="ob-model-logo" />
+  // The logo may be an image or a CSS mask. Keep the existing fallback
+  // visible until the asset loads, including offline or failed requests.
+  const [loaded, setLoaded] = useState<string>()
+  useEffect(() => {
+    if (!src) return
+    const image = new Image()
+    image.onload = () => setLoaded(src)
+    image.src = src
+    return () => {
+      image.onload = null
+    }
+  }, [src])
+  if (src && loaded === src)
+    return <FamilyLogoMark src={src} className="ob-model-logo" />
   return option.kind === 'download' ? (
     <Sparkles size={20} aria-hidden="true" />
   ) : (
@@ -103,7 +125,11 @@ function OptionIcon({ option }: { option: ModelOption }) {
  * starts the download — it carries on through the next steps — or takes the
  * model already here.
  */
-export function ModelStep({ next }: Pick<StepProps, 'next'>) {
+export function ModelStep({
+  next,
+  onAdvanced,
+}: Pick<StepProps, 'next'> & { onAdvanced?: () => void }) {
+  const simple = !!onAdvanced
   const { t } = useTranslation()
   const serviceHub = useServiceHub()
   const [checking, setChecking] = useState(false)
@@ -117,10 +143,12 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
       ? null
       : savedKey
   const options = useModelOptions({
-    keepRecommendation: pickedKey !== null || choice !== null,
+    simple,
+    keepRecommendation: pickedKey !== null || (!simple && choice !== null),
   })
   const { guardWontFit, confirmation } = useConfirmWontFitDownload()
   const providers = useModelProvider((state) => state.providers)
+  const profiles = simple ? flashNextProfiles(options.profile) : undefined
   const { models: availableHardware, matchingWeights } = useHardwareModels(
     [
       ...options.onDevice,
@@ -134,7 +162,8 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
             ? (options.profile.dedicatedVramMib ?? options.profile.vramMib)
             : 0)) *
           1024 ** 2
-      : null
+      : null,
+    profiles
   )
   const hardwareOptions: Extract<ModelOption, { kind: 'hardware' }>[] =
     availableHardware.map(
@@ -142,7 +171,7 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
         const { id, name, bytes } = hardwareModelInfo(entry)
         const installed = providers
           .find((p) => p.provider === entry.provider)
-          ?.models.some((m) => m.id === id)
+          ?.models.some((m) => m.id === id && !m.missing)
         return {
           kind: 'hardware',
           entry,
@@ -150,7 +179,10 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
           title: name,
           provider: entry.provider,
           matchIds: [id],
-          iconSrc: null,
+          iconSrc:
+            entry.provider === 'strata' && entry.simplePick
+              ? modelFamilyLogoSrc(name)
+              : null,
           installed: !!installed,
           detail: getProviderTitle(entry.provider),
           bytes,
@@ -167,13 +199,35 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
             list.findIndex((other) => other.provider === option.provider) ===
               index || option.key === pickedKey
         )
-  const all = [
-    ...nativeLocal,
-    ...options.onDevice,
-    ...nativePicks,
-    ...options.recommended,
-    ...options.huggingFace,
-  ]
+  const local = [...nativeLocal, ...options.onDevice].filter(
+    // MLX also registers the SNAC audio codec from the Hugging Face cache.
+    (item) =>
+      item.provider !== 'mlx' ||
+      !item.matchIds.some((id) => /(?:^|\/)snac[-_]24khz$/i.test(id))
+  )
+  const cards = simpleRecommendations(
+    options.recommended,
+    options.editions ?? [],
+    hardwareOptions.find(
+      ({ entry }) =>
+        entry.provider === 'strata' &&
+        entry.simplePick &&
+        profiles?.includes(entry.descriptor.variant_id)
+    ),
+    pickedKey
+  )
+  const simpleOptions = cards.strata
+    ? [...cards.options, cards.strata]
+    : cards.options
+  const all = simple
+    ? [...simpleOptions, ...local]
+    : [
+        ...nativeLocal,
+        ...options.onDevice,
+        ...nativePicks,
+        ...options.recommended,
+        ...options.huggingFace,
+      ]
   const chosenKey = choice
     ? all.find(
         (option) =>
@@ -181,9 +235,15 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
           option.matchIds.some((id) => choice.matchIds.includes(id))
       )?.key
     : undefined
-  const selected = pickedKey
+  const picked = pickedKey
     ? all.find((option) => option.key === pickedKey)
-    : (all.find((option) => option.key === chosenKey) ?? all[0])
+    : simple
+      ? all[0]
+      : (all.find((option) => option.key === chosenKey) ?? all[0])
+  const selected =
+    simple && picked?.kind === 'download'
+      ? (localCopy(picked, local) ?? picked)
+      : picked
   const unavailableSelection = pickedKey !== null && !selected
 
   // Detected models land in the library whichever way the step is left.
@@ -215,14 +275,14 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
     if (shownRef.current) return
     shownRef.current = true
     captureSetupScreenShown({
-      recommendedCount: options.recommended.length,
+      recommendedCount: cards.recommended.length + Number(!!cards.strata),
       rendered: true,
       hardwareTier: options.tier,
       hardwareTierResolved: options.tierReady,
       hardwareTierResolvedMs: options.tierResolvedMs,
       memoryKind: options.profile?.memoryKind ?? null,
       memoryBudgetMib: options.profile?.budgetMib ?? null,
-      primaryModelId: options.recommended[0]?.taskId ?? null,
+      primaryModelId: cards.recommended[0]?.taskId ?? null,
       detectedLocalModelsCount: options.detected.length,
       detectedSources: [
         ...new Set(
@@ -248,10 +308,13 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
       if (options.tierFinal) screenShownRef.current?.()
     }
     const fresh = buildRecommendedImpressions({
-      pending: options.recommended.map((option) => ({
-        startId: option.taskId,
-        model: option.catalog,
-      })),
+      pending: [
+        ...cards.recommended.map((option) => ({
+          startId: option.taskId,
+          model: option.catalog,
+        })),
+        ...(cards.strata ? [{ startId: cards.strata.matchIds[0] }] : []),
+      ],
       installed: options.library.flatMap((option) =>
         option.kind === 'library'
           ? [{ startId: option.modelId, provider: option.provider }]
@@ -269,7 +332,7 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
       return true
     })
     if (fresh.length > 0) captureRecommendedModelsShown(fresh)
-  }, [options])
+  }, [options, cards.recommended, cards.strata])
 
   const takeLocal = (
     option: Extract<ModelOption, { kind: 'scan' | 'library' }>
@@ -324,7 +387,7 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
         (selected.kind === 'download' &&
           store.choice.modelId === selected.taskId)) &&
       store.choice.matchIds.some((id) => selected.matchIds.includes(id))
-    if (alreadyChosen) {
+    if (!simple && alreadyChosen) {
       next('continue')
       return
     }
@@ -351,6 +414,7 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
     }
     const weight = weightOf(selected)
     const pending =
+      !simple &&
       !options.profile?.sparkMemory &&
       weight &&
       (selected.provider === 'llamacpp-upstream' ||
@@ -421,10 +485,11 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
         },
         () => {
           const download = { ...selected, provider: target.provider }
-          if (!matching.length) startOnboardingDownload(download, serviceHub)
+          if (!simple && !matching.length)
+            startOnboardingDownload(download, serviceHub)
           useOnboardingStore.getState().choose({
             source: 'download',
-            ...(matching.length && {
+            ...((simple || matching.length) && {
               hardwareModels: matching,
               ...(target.prismBuild !== null && { pendingDownload: download }),
             }),
@@ -456,8 +521,8 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
     next('use_model')
   }
 
-  const row = (option: ModelOption) => {
-    const checked = option.key === selected?.key
+  const row = (option: ModelOption, tabStop: boolean) => {
+    const checked = option.key === picked?.key
     const meta =
       option.kind === 'hardware' ? (
         <small className="ob-model-meta">
@@ -508,6 +573,7 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
         key={option.key}
         type="button"
         role="radio"
+        tabIndex={tabStop ? 0 : -1}
         aria-checked={checked}
         className="ob-model"
         onClick={() => {
@@ -541,9 +607,10 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
       <h2 className="ob-model-section-title" id={id}>
         {title}
       </h2>
-      <div className="ob-model-list" role="radiogroup" aria-labelledby={id}>
-        {rows.map(row)}
-      </div>
+      <SetupChoices role="radiogroup" aria-labelledby={id}>
+        {rows.map((option, index) => row(option, option.key === picked?.key ||
+          (index === 0 && !rows.some(item => item.key === picked?.key))))}
+      </SetupChoices>
     </section>
   )
 
@@ -561,6 +628,79 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
   ]
     .filter(Boolean)
     .join(' · ')
+
+  if (onAdvanced) {
+    const downloadSize =
+      selected?.kind === 'download'
+        ? selected.sizeLabel
+        : selected?.kind === 'hardware' && !selected.installed
+          ? formatBytes(selected.bytes ?? 0)
+          : undefined
+    return (
+      <>
+        <h1 tabIndex={-1}>{t('onboarding:model.title')}</h1>
+        <p className="ob-lead">
+          {[t('onboarding:model.recommended'), deviceLine]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+        {!options.ready ? (
+          <p role="status">{t('common:loading')}</p>
+        ) : (
+          <>
+            {options.recommended.length > 0 ? (
+              <SimpleCards
+                recommendations={cards.options}
+                strata={cards.strata}
+                local={local}
+                selected={picked}
+                icon={(option) => <OptionIcon option={option} />}
+              />
+            ) : (
+              <p role="status">
+                {t(
+                  options.catalogLoading
+                    ? 'common:loading'
+                    : 'onboarding:model.noRecommendations'
+                )}
+              </p>
+            )}
+            <DeviceModels
+              models={local}
+              picked={picked}
+              icon={(option) => <OptionIcon option={option} />}
+            />
+            {unavailableSelection && (
+              <p role="alert">{t('hub:fastflowlm.selectionUnavailable')}</p>
+            )}
+            {selected && (
+              <button
+                type="button"
+                className="ob-primary ob-start"
+                disabled={checking}
+                onClick={proceed}
+              >
+                {selected.kind === 'download' || downloadSize
+                  ? [t('hub:download'), downloadSize]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : t('hub:useModel')}
+              </button>
+            )}
+          </>
+        )}
+        <button
+          type="button"
+          className="ob-text ob-advanced-link"
+          disabled={checking}
+          onClick={onAdvanced}
+        >
+          {t('onboarding:advancedSetup')}
+        </button>
+        <ConfirmWontFitDownload {...confirmation} />
+      </>
+    )
+  }
 
   const continueLabel = !selected
     ? t('onboarding:model.continueWithout')
@@ -660,7 +800,7 @@ export function ModelStep({ next }: Pick<StepProps, 'next'>) {
               disabled={unavailableSelection || checking}
               onClick={proceed}
             >
-              {continueLabel}
+              <span className="truncate">{continueLabel}</span>
               <ArrowRight size={17} aria-hidden="true" />
             </button>
           </div>

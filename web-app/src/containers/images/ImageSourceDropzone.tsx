@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react'
-import { IconPhoto, IconPhotoPlus, IconX } from '@tabler/icons-react'
+import { IconPhoto, IconPhotoPlus, IconX } from '@/components/icons/tabler'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -81,7 +81,8 @@ export const ImageSourceDropzone = memo(function ImageSourceDropzone({
   if (path && url) {
     return (
       <div
-        className={cn('relative overflow-hidden rounded-2xl border border-border bg-secondary/40', className)}
+        className={cn('relative overflow-hidden rounded-2xl bg-(--chat-input-fill)', className)}
+        data-media-dropzone
         data-testid={testId}
       >
         <img
@@ -121,6 +122,7 @@ export const ImageSourceDropzone = memo(function ImageSourceDropzone({
           'flex min-h-36 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-secondary/30 px-4 py-6 text-sm text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60',
           dragOver && 'border-primary bg-primary/5 text-foreground'
         )}
+        data-media-dropzone
         data-testid={testId}
       >
         <IconPhotoPlus size={24} stroke={1.5} />

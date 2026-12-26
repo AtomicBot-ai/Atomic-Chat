@@ -2,10 +2,10 @@ import { createFileRoute } from '@tanstack/react-router'
 import { route } from '@/constants/routes'
 import { useState } from 'react'
 
+import { ChatPreferences } from '@/containers/ChatPreferences'
 import { useAssistant } from '@/hooks/useAssistant'
 
-import HeaderPage from '@/containers/HeaderPage'
-import { IconCirclePlus, IconPencil, IconTrash } from '@tabler/icons-react'
+import { IconCirclePlus, IconPencil, IconTrash } from '@/components/icons/tabler'
 import AddEditAssistant from '@/containers/dialogs/AddEditAssistant'
 import { DeleteAssistantDialog } from '@/containers/dialogs'
 import { AvatarEmoji } from '@/containers/AvatarEmoji'
@@ -19,7 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { ChevronsUpDown } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const Route = createFileRoute(route.settings.assistant as any)({
@@ -63,11 +63,10 @@ function AssistantContent() {
 
   return (
     <div className="flex flex-col h-svh w-full">
-      <HeaderPage>
-        <div className={cn("flex items-center justify-between w-full mr-2 pr-3", !IS_MACOS && "pr-30")}>
-          <span className="font-medium text-base font-studio">
-            {t('common:settings')}
-          </span>
+      <div className="flex h-[calc(100%-var(--page-header-height))]">
+        <div className="flex size-full">
+          <div className="flex flex-col gap-4 p-4 pt-4 w-full overflow-y-auto">
+            <ChatPreferences />
           <Button
             onClick={() => {
               setEditingKey(null)
@@ -75,16 +74,11 @@ function AssistantContent() {
             }}
             size="sm"
             variant="outline"
-            className="relative z-50"
+            className="self-start"
           >
             <IconCirclePlus size={16} />
             {t('assistants:addAssistant')}
           </Button>
-        </div>
-      </HeaderPage>
-      <div className="flex h-[calc(100%-var(--page-header-height))]">
-        <div className="flex size-full">
-          <div className="flex flex-col gap-4 p-4 pt-4 w-full overflow-y-auto">
             {/* Default Assistant */}
             <Card>
               <CardItem
@@ -95,7 +89,7 @@ function AssistantContent() {
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" size="sm" className="justify-between">
                         <span className="truncate">{defaultAssistant?.name ?? '—'}</span>
-                        <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground ml-2" />
+                        <ChevronDown className="size-4 shrink-0 text-muted-foreground ml-2" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-40 max-h-80">

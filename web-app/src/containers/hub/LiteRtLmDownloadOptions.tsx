@@ -1,5 +1,6 @@
+import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useNavigate } from '@tanstack/react-router'
-import { IconX } from '@tabler/icons-react'
+import { IconX } from '@/components/icons/tabler'
 import { useCallback, useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -219,7 +220,7 @@ function GatedNotice({ repo }: { repo: string }) {
       <a className="break-all underline" href={url} target="_blank" rel="noreferrer">
         {repo}
       </a>
-      <Button size="sm" variant="outline" onClick={() => navigate({ to: route.settings.general })}>
+      <Button size="sm" variant="outline" onClick={() => navigate({ to: route.settings.storage })}>
         {t('hub:liteRtLm.setToken')}
       </Button>
     </div>
@@ -264,6 +265,34 @@ function Action({
   const navigate = useNavigate()
   const toProviderPage = () => navigate(engineSettingsLink(PROVIDER))
 
+  const setup = useHubSetup()
+  if (setup) {
+    const allowed =
+      downloaded ||
+      (!!verdict &&
+        'verdict' in verdict &&
+        [
+          'ok',
+          'engine-not-installed',
+          'accelerator-not-prepared',
+          'requires-newer-engine',
+          'engine-update-required',
+        ].includes(verdict.verdict))
+    return (
+      <Button
+        size="sm"
+        disabled={!allowed || (!downloaded && fields.gated && !token)}
+        onClick={() =>
+          setup.hardware(
+            { provider: PROVIDER, model: fields, variant },
+            downloaded
+          )
+        }
+      >
+        {t(downloaded ? 'hub:useModel' : 'hub:download')}
+      </Button>
+    )
+  }
   if (downloaded) return <NewChatButton modelId={variant.id} />
   if (!verdict || 'error' in verdict) return null
   if (verdict.verdict === 'engine-not-installed') {
@@ -421,7 +450,19 @@ function NewChatButton({ modelId }: { modelId: string }) {
   const navigate = useNavigate()
   const serviceHub = useServiceHub()
 
+  const setup = useHubSetup()
   const newChat = useCallback(() => {
+    if (setup)
+      return setup.pick({
+        choice: {
+          source: 'library',
+          modelId,
+          provider: PROVIDER,
+          matchIds: [modelId],
+          title: modelId,
+        },
+        engines: [{ id: PROVIDER, description: PROVIDER }],
+      })
     useModelProvider.getState().selectModelProvider(PROVIDER, modelId)
     switchToModel({ modelId, providerName: PROVIDER, serviceHub }).catch((error) => {
       console.error('[LiteRtLmDownloadOptions] switchToModel failed:', error)
@@ -431,7 +472,7 @@ function NewChatButton({ modelId }: { modelId: string }) {
       params: {},
       search: { threadModel: { id: modelId, provider: PROVIDER } },
     })
-  }, [modelId, navigate, serviceHub])
+  }, [modelId, navigate, serviceHub, setup])
 
   return (
     <Button size="sm" onClick={newChat}>

@@ -1,0 +1,55 @@
+@font-face {
+  font-family: 'Overused Grotesk';
+  src: url('/fonts/overused-grotesk/OverusedGrotesk-VF.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+html[data-swiss-font] {
+  --font-sans:
+    'Overused Grotesk', -apple-system, BlinkMacSystemFont, system-ui,
+    'AtomicEmoji', sans-serif;
+  --font-studio: var(--font-sans);
+}
+html[data-swiss-font] body {
+  font-family: var(--font-sans);
+  font-kerning: normal;
+  font-feature-settings:
+    'cv05' var(--swiss-alternate-a, 0),
+    'ss09' var(--swiss-alternate-asterisk, 0);
+  letter-spacing: 0.012em;
+  word-spacing: 0.045em;
+}
+html[data-swiss-font] :is(button, input, select, textarea) {
+  word-spacing: inherit;
+}
+html[data-swiss-alternate-a] {
+  --swiss-alternate-a: 1;
+}
+html[data-swiss-alternate-asterisk] {
+  --swiss-alternate-asterisk: 1;
+}
+html[data-swiss-font] .settings-page-title {
+  letter-spacing: -0.012em;
+}
+html[data-swiss-font] .chat-start .chat-introduction h1 {
+  letter-spacing: -0.018em;
+  word-spacing: 0.05em;
+}
+html[data-swiss-font] :is(.chat-thread .markdown, .chat-user-bubble) {
+  letter-spacing: 0.008em;
+  word-spacing: 0.05em;
+  line-height: 1.6;
+}
+html[data-swiss-font] .chat-thread .markdown {
+  --markdown-leading: 1.6em;
+}
+html[data-swiss-font] .chat-thread .markdown :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 500;
+  letter-spacing: -0.006em;
+}
+html[data-swiss-font] :is(pre, code, kbd, samp, .font-mono) {
+  font-feature-settings: normal;
+  letter-spacing: normal;
+  word-spacing: normal;
+}

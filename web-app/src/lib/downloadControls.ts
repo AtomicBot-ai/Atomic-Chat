@@ -36,7 +36,13 @@ export function isSplashTransferStage(stage?: string): boolean {
   return !stage || !['splash-queued', 'splash-preparing', 'splash-publishing', 'splash-confirmation'].includes(stage)
 }
 
+export function downloadActions(id: string, stage?: string) {
+  const canCancel = stage !== 'splash-publishing' && stage !== 'installing'
+  return { canCancel, pausable: canCancel && stage !== 'splash-confirmation' && isPausableDownload(id) }
+}
+
 export function isPausableDownload(id: string): boolean {
+  if (useDownloadStore.getState().mlxDownloads?.has(id)) return false
   if (isSplashJobTask(id)) {
     const stage = useDownloadStore.getState().downloads[id]?.stage?.kind
     return isSplashTransferStage(stage)

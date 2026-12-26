@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { IconLoader, IconRefresh } from '@tabler/icons-react'
+import { RefreshCircle, Refresh } from '@/components/icons/providers'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import Capabilities from '@/containers/Capabilities'
@@ -88,12 +88,12 @@ export function CloudModelsCard({
                 disabled={refreshing}
               >
                 {refreshing ? (
-                  <IconLoader
+                  <RefreshCircle
                     size={16}
                     className="animate-spin text-muted-foreground"
                   />
                 ) : (
-                  <IconRefresh size={16} className="text-muted-foreground" />
+                  <Refresh size={16} className="text-muted-foreground" />
                 )}
                 <span>
                   {refreshing

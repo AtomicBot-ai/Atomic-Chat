@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { IconPlayerPlay, IconX } from '@tabler/icons-react'
+import { IconPlayerPlay, IconX } from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import { useTranslation } from '@/i18n/react-i18next-compat'

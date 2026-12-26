@@ -26,7 +26,7 @@ describe('interface reset and the persisted theme', () => {
     ).toBe('auto')
     await useTheme.persist.rehydrate()
     expect(useTheme.getState().activeTheme).toBe('auto')
-    expect(useInterfaceSettings.getState().fontSize).toBe('13px')
+    expect(useInterfaceSettings.getState().fontSize).toBe('16px')
   })
 
   it('rejects a failed native reset without claiming the theme changed', async () => {

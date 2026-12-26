@@ -1,0 +1,94 @@
+.scheduled-ui {
+  --control-height: 34px;
+  --control-height-large: 38px;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+.scheduled-ui.management-page {
+  --workspace-surface: #f8f8f8;
+  background: var(--workspace-surface);
+}
+
+.dark .scheduled-ui.management-page {
+  --workspace-surface: #1c1c1e;
+}
+
+.scheduled-ui :is(.management-title, .font-studio) {
+  font-family: inherit;
+}
+
+.scheduled-ui [data-variant='secondary'] {
+  border: none;
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--foreground);
+  box-shadow: none;
+}
+
+.scheduled-ui [data-variant='secondary']:hover:enabled {
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.scheduled-ui :is(button, input, textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.scheduled-ui [data-slot='dialog-close'] {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--management-field);
+}
+
+.scheduled-menu.composer-menu {
+  max-height: min(22rem, var(--radix-dropdown-menu-content-available-height));
+  overflow: auto;
+  padding: 6px;
+  border-radius: 16px;
+}
+
+.scheduled-menu [role='menuitem'] {
+  flex-shrink: 0;
+  border-radius: 10px;
+  min-height: 32px;
+}
+
+.scheduled-page [data-page-header] {
+  height: auto;
+  min-height: var(--page-header-height);
+  padding-block: 6px;
+}
+
+.scheduled-page {
+  container: scheduled / inline-size;
+}
+
+.scheduled-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 16px;
+  padding-inline: 16px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+@container scheduled (max-width: 640px) {
+  .scheduled-search {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .scheduled-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .scheduled-columns[aria-hidden] {
+    display: none;
+  }
+  .scheduled-columns [data-column-label] {
+    display: inline;
+  }
+}

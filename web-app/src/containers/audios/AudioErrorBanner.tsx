@@ -1,7 +1,6 @@
 import { memo } from 'react'
-import { IconAlertTriangle, IconX } from '@tabler/icons-react'
-
 import { Button } from '@/components/ui/button'
+import { MediaNotice } from '@/containers/images/MediaNotice'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { describeAudioError, type AudioErrorAction } from '@/lib/audio/errors'
 import type { AudioErrorBody } from '@/services/audio/types'
@@ -28,44 +27,31 @@ export const AudioErrorBanner = memo(function AudioErrorBanner({
   const { action } = described
 
   return (
-    <div
-      role="alert"
+    <MediaNotice
+      tone="error"
       data-testid="audio-error-banner"
       data-code={error.code}
-      className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3"
+      title={t(described.titleKey)}
+      description={t(described.bodyKey)}
+      dismiss={{ label: t('common:close'), onClick: onDismiss }}
+      actions={
+        action && (
+          <Button type="button" size="xs" onClick={() => onAction(action)}>
+            {t(`audios:errors.actions.${action}`)}
+          </Button>
+        )
+      }
     >
-      <IconAlertTriangle
-        size={18}
-        className="mt-0.5 shrink-0 text-destructive"
-      />
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-sm font-medium">{t(described.titleKey)}</p>
-        <p className="text-xs text-muted-foreground">{t(described.bodyKey)}</p>
-        {described.showsDetails && error.details && (
-          <p className="text-xs break-words text-muted-foreground">
+      {described.showsDetails && error.details && (
+        <details className="pt-1.5 text-xs text-muted-foreground">
+          <summary className="cursor-pointer">
+            {t('chat:turnRecovery.details')}
+          </summary>
+          <pre className="mt-1.5 max-h-44 overflow-auto rounded-xl bg-foreground/5 px-3 py-2 wrap-anywhere whitespace-pre-wrap">
             {error.details}
-          </p>
-        )}
-        {action && (
-          <div className="pt-1">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => onAction(action)}
-            >
-              {t(`audios:errors.actions.${action}`)}
-            </Button>
-          </div>
-        )}
-      </div>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label={t('common:close')}
-        onClick={onDismiss}
-      >
-        <IconX size={14} />
-      </Button>
-    </div>
+          </pre>
+        </details>
+      )}
+    </MediaNotice>
   )
 })

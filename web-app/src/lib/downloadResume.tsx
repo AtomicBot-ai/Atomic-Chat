@@ -3,7 +3,7 @@ import { isFastFlowLmDownloadId } from '@/lib/fastflowlm/download-id'
 import { isStrataTaskId, resumeStrata } from '@/services/strata/install'
 import { isSplashJobTask, resumeSplashJob } from '@/services/splash/install'
 import { resumeFastFlowLmDownload } from '@/services/fastflowlm/install'
-import { IconCheck } from '@tabler/icons-react'
+import { IconCheck } from '@/components/icons/tabler'
 import { toast } from 'sonner'
 
 import { useDownloadStore } from '@/hooks/useDownloadStore'

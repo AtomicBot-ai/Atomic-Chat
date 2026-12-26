@@ -92,7 +92,7 @@ describe('desktop input typography after a narrow-window launch', () => {
       expect(inputs.length).toBeGreaterThan(1)
       for (const input of inputs) {
         expect(parseFloat(getComputedStyle(input).fontSize)).toBeCloseTo(
-          parseFloat(fontSize) * 0.875
+          parseFloat(fontSize) * 0.8125
         )
       }
       expectNoHorizontalOverflow(container)

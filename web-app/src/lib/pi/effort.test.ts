@@ -28,6 +28,20 @@ it('uses the saved slider position, including Off and Max, for a local task', ()
   expect(max.fields.max).toEqual({})
 })
 
+it('disables unconditional thinking for a local llama.cpp task', () => {
+  useGeneralSetting.setState({ disableReasoning: true, reasoningBudget: 'low' })
+  const effort = piEffort('llamacpp', {
+    id: 'LFM2.5',
+    reasoning: { supportsThinking: true, canDisable: false },
+  })
+  expect(effort.level).toBe('off')
+  expect(effort.fields.off).toEqual({
+    reasoning_budget_tokens: 0,
+    reasoning_budget_message: '',
+  })
+  expect(effort.fields.low).toEqual({ reasoning_budget_tokens: 256 })
+})
+
 it('uses only the effort values the selected model can express', () => {
   const restricted: Model = {
     ...model,

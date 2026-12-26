@@ -1,3 +1,7 @@
+import { useOnboardingStore } from '@/stores/onboarding-store'
+import { AUDIO_ENGINE_ID } from '@/services/audio/types'
+import { diffusionDownloadTaskId } from '@/lib/diffusion/models'
+import { getProviderTitle } from '@/lib/utils'
 import { showDownloadAccessError } from '@/lib/downloadAccessError'
 import { isStrataTaskId } from '@/services/strata/install'
 import { collectUnusedSplashDrafts, isSplashJobTask, listSplashJobs, splashJobIdFromTask, splashJobTask, type SplashJob } from '@/services/splash/install'
@@ -43,7 +47,10 @@ import {
 import { queuedCapture } from '@/lib/telemetry-queue'
 import { captureHandledError } from '@/lib/sentry'
 import { resumeDownload } from '@/lib/downloadResume'
-import { isPausableDownload, pauseDownload } from '@/lib/downloadControls'
+import { useDownloadResultRows } from '@/containers/downloads/useDownloadResultRows'
+import { ggufMatchIds, mlxMatchIds } from '@/lib/onboarding/jobs'
+import { recordFailure, recordReady } from '@/hooks/useDownloadResults'
+import { downloadActions, pauseDownload } from '@/lib/downloadControls'
 import { engineDownloadLabel } from '@/lib/engineDownloadLabel'
 import { bindInterruptedDownloads } from '@/lib/interrupted-downloads'
 import {
@@ -190,6 +197,15 @@ function notifyDownloadFinished(
   if (!ran && !(id in downloads) && !localDownloadingModels.has(id)) return
   const downloadType = (state as unknown as { downloadType?: string })
     .downloadType
+  if (downloadKind(id, downloadType) === 'model') {
+    const origin = downloadOriginByModelId[id]
+    const owner = origin?.includes('/') ? origin.split('/')[0] : undefined
+    const store = useDownloadStore.getState()
+    const ids = store.mlxDownloads?.has(id)
+      ? mlxMatchIds(owner, id)
+      : ggufMatchIds(owner, id)
+    recordReady(id, ids[1])
+  }
   const notification = describeFinishedDownload(
     id,
     downloadType,
@@ -221,6 +237,10 @@ export function DownloadManagement({
 } = {}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { rows: resultRows, error: selectionError } = useDownloadResultRows()
+  useEffect(() => {
+    if (selectionError) toast.error(selectionError)
+  }, [selectionError])
   useEffect(() => {
     if (typeof IS_TAURI === 'undefined' || !IS_TAURI) return
     const unlisten = listen<string>('atomic-modelscope-fallback', ({ payload }) => {
@@ -477,6 +497,9 @@ export function DownloadManagement({
         state.size?.total,
         sharedDraft
       )
+      if (state.size?.total && state.size.transferred >= state.size.total && engineDownloadLabel(state.modelId)) {
+        updateStage(state.modelId, { kind: 'installing', attempt: 0, maxAttempts: 0 })
+      }
     },
     [updateProgress, updateStage]
   )
@@ -491,7 +514,9 @@ export function DownloadManagement({
       }
       const err = anyState?.error || ''
       // Read before the row is removed below; the terminal event reports it.
-      const transfer = useDownloadStore.getState().downloads[state.modelId]
+      const store = useDownloadStore.getState()
+      const transfer = store.downloads[state.modelId]
+      const params = store.resumeParams?.[state.modelId]
 
       // The Rust downloader opens the "verifying…" toast itself and never
       // closes it. A failure that lands after it (disk error while hashing, a
@@ -547,6 +572,19 @@ export function DownloadManagement({
         return
       }
 
+      // Some extensions report errors only via the event. Keep the exact
+      // request, excluding credentials, after the active transfer is removed.
+      if (params) {
+        const { modelPath, mmprojPath, skipVerification, provider, modelSha256,
+          modelSize, mmprojSha256, mmprojSize } = params
+        recordFailure(state.modelId, err, {
+          kind: 'model', path: modelPath, projector: mmprojPath,
+          origin: store.downloadOriginByModelId[state.modelId],
+          resume: true, skipVerification: skipVerification ?? true,
+          options: { provider, modelSha256, modelSize, mmprojSha256, mmprojSize },
+        })
+      }
+
       // ATO-113: report genuine download failures to Sentry with zero-PII tags
       // (classification enums + http status only; the raw error string carries
       // URLs/tokens and is scrubbed by beforeSend before leaving the device).
@@ -578,7 +616,7 @@ export function DownloadManagement({
             'This model requires a Hugging Face access token. Add your token in Settings and retry.',
           action: {
             label: 'Open Settings',
-            onClick: () => navigate({ to: route.settings.general }),
+            onClick: () => navigate({ to: route.settings.storage }),
           },
         })
         return
@@ -592,7 +630,7 @@ export function DownloadManagement({
             'You have been rate-limited. Adding a token can increase rate limits. Please try again later.',
           action: {
             label: 'Open Settings',
-            onClick: () => navigate({ to: route.settings.general }),
+            onClick: () => navigate({ to: route.settings.storage }),
           },
         })
         return
@@ -625,7 +663,7 @@ export function DownloadManagement({
           duration: 30000,
           action: {
             label: t('common:toast.downloadWontFit.changeFolder'),
-            onClick: () => navigate({ to: route.settings.general }),
+            onClick: () => navigate({ to: route.settings.storage }),
           },
         })
         return
@@ -659,7 +697,7 @@ export function DownloadManagement({
           ...(diskReason === 'disk_full' && {
             action: {
               label: t('common:toast.downloadWontFit.changeFolder'),
-              onClick: () => navigate({ to: route.settings.general }),
+              onClick: () => navigate({ to: route.settings.storage }),
             },
           }),
         })
@@ -738,6 +776,9 @@ export function DownloadManagement({
         return
       }
       console.debug('onModelValidationStarted', event)
+      if (useDownloadStore.getState().downloads[event.modelId]) {
+        updateStage(event.modelId, { kind: 'installing', attempt: 0, maxAttempts: 0 })
+      }
 
       const diffusion = describeDiffusionDownloadToast(
         event.modelId,
@@ -775,7 +816,7 @@ export function DownloadManagement({
         duration: Infinity,
       })
     },
-    [t, imageCatalog]
+    [t, imageCatalog, updateStage]
   )
 
   const onModelValidationFailed = useCallback(
@@ -1034,6 +1075,14 @@ export function DownloadManagement({
     [serviceHub]
   )
 
+  const engineSetup = useOnboardingStore((s) => s.engineSetup)
+  const pending = useOnboardingStore((s) => s.choice?.pendingDownload)
+  const installingAudio = useAudioGenerationStore((s) => s.engineInstall?.inFlight)
+  const mediaJob = useOnboardingStore((s) =>
+    s.jobs.find(
+      (j) => j.kind !== 'chat' && (j.phase === 'queued' || j.phase === 'running')
+    )
+  )
   const panelItems = useMemo<DownloadRowProps[]>(() => {
     const rows: DownloadRowProps[] = []
 
@@ -1041,6 +1090,7 @@ export function DownloadManagement({
       // An engine build reads as the engine and its release, not its task id.
       const engine = engineDownloadLabel(download.id)
       const splashJob = splashJobIdFromTask(download.id)
+      const actions = downloadActions(download.id, download.stage?.kind)
       rows.push({
         ...download,
         ...(engine && {
@@ -1053,15 +1103,49 @@ export function DownloadManagement({
           search: { provider: 'splash', splashJob },
         }) }),
         paused: pausedDownloads.has(download.id),
-        pausable: download.stage?.kind !== 'splash-confirmation' && isPausableDownload(download.id),
+        pausable: actions.pausable,
         onPause: () => handlePauseDownload(download),
         onResume: () => handleResumeDownload(download),
-        onCancel: download.stage?.kind === 'splash-publishing' ? undefined : () => handleCancelDownload(download),
+        onCancel: actions.canCancel ? () => handleCancelDownload(download) : undefined,
       })
     }
 
+    // The dependency can hold a model before its first transfer event.
+    // These are view-only rows. Never register them as real downloads.
+    const showEngine = (provider: string) => {
+      const name = getProviderTitle(provider)
+      if (!rows.some((r) => r.kind === 'engine' && r.name === name))
+        rows.push({
+          kind: 'engine',
+          id: 'setup-engine-' + provider,
+          name,
+          progress: 0,
+          current: 0,
+          total: 0,
+        })
+    }
+    const showQueued = (id: string, name: string) => {
+      if (!rows.some((r) => r.id === id))
+        rows.push({ id, name, queued: true, progress: 0, current: 0, total: 0 })
+    }
+    if (engineSetup?.status === 'running' && engineSetup.option.install) {
+      showEngine(engineSetup.option.id)
+      if (pending) showQueued(pending.taskId, pending.title)
+    }
+    if (mediaJob?.artifactId) {
+      const id = diffusionDownloadTaskId(mediaJob.artifactId)
+      if (mediaJob.taskId !== id) {
+        showEngine('sd-cpp')
+        if (mediaJob.modelTitle) showQueued(id, mediaJob.modelTitle)
+      }
+    }
+    if (mediaJob?.kind === 'audio' && installingAudio) showEngine(AUDIO_ENGINE_ID)
     return rows
   }, [
+    engineSetup,
+    pending,
+    mediaJob,
+    installingAudio,
     downloadProcesses,
     pausedDownloads,
     handlePauseDownload,
@@ -1070,14 +1154,15 @@ export function DownloadManagement({
     navigate,
   ])
 
-  const visibleItems = useMemo(
-    () => (hidePanel ? [] : panelItems),
-    [hidePanel, panelItems]
-  )
+  const visibleItems = hidePanel ? [] : [
+    ...panelItems,
+    ...resultRows.filter((result) => !panelItems.some((item) => item.id === result.id)),
+  ]
 
   return (
     <DownloadPanel
       items={visibleItems}
+      onViewAll={() => void navigate({ to: route.downloads })}
       onCollapsedChange={onPanelCollapsedChange}
     />
   )

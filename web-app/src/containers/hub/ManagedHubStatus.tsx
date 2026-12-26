@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { Loader } from 'lucide-react'
+import { Loader } from '@/components/icons/lucide'
 
 import { Button } from '@/components/ui/button'
 import { engineSettingsLink } from '@/lib/engine-settings-link'

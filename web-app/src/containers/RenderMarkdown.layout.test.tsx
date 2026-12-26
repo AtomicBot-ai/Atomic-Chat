@@ -248,3 +248,42 @@ describe('message body leading', () => {
     }
   )
 })
+
+describe('chat task list layout', () => {
+  it.each(['16px', '20px'])(
+    'centers checkboxes on the first text line at %s',
+    async (fontSize) => {
+      await page.viewport(480, 800)
+      setFontSize(fontSize)
+      const longLabel = 'An item with a description that wraps. '
+        .repeat(5)
+        .trim()
+      const content = [
+        `- [x] ${longLabel}\n- [ ] Short item`,
+        `- [ ] ${longLabel}\n\n  A second paragraph.\n\n- [x] Short item`,
+      ].join('\n\n---\n\n')
+      const { getAllByRole } = render(
+        <div className="chat-thread w-[280px]">
+          <RenderMarkdown
+            taskScope={{ threadId: 'tasks', part: 'sample' }}
+            content={content}
+            isAnimating={false}
+          />
+        </div>
+      )
+      const checkboxes = getAllByRole('checkbox')
+      expect(checkboxes).toHaveLength(4)
+      expect(checkboxes[0].parentElement?.tagName).toBe('LI')
+      expect(checkboxes[2].parentElement?.tagName).toBe('P')
+      for (const checkbox of checkboxes) {
+        const line = checkbox.parentElement!
+        const lineHeight = parseFloat(getComputedStyle(line).lineHeight)
+        const marker = checkbox.getBoundingClientRect()
+        expect(marker.top + marker.height / 2).toBeCloseTo(
+          line.getBoundingClientRect().top + lineHeight / 2,
+          0
+        )
+      }
+    }
+  )
+})

@@ -14,7 +14,8 @@ type Host = { id: HardwareModel['provider']; installed: string[] }
 export function useHardwareModels(
   weights: HardwareRecommendationRequest['weights'],
   freeBytes: number | null,
-  memoryBytes: number | null
+  memoryBytes: number | null,
+  flashNext?: readonly string[]
 ) {
   const hasToken = useGeneralSetting((state) => !!state.huggingfaceToken)
   const hosts = useModelProvider((state) =>
@@ -60,6 +61,7 @@ export function useHardwareModels(
         hasToken,
         freeBytes,
         memoryBytes,
+        flashNext,
       }).catch(() => [])
       requests.set(id, result)
       void result.then((models) => {
@@ -69,7 +71,7 @@ export function useHardwareModels(
     return () => {
       current = false
     }
-  }, [hosts, files, freeBytes, memoryBytes, hasToken])
+  }, [hosts, files, freeBytes, memoryBytes, hasToken, flashNext])
 
   const models = (JSON.parse(hosts) as Host[]).flatMap(
     ({ id }) => results[id] ?? []

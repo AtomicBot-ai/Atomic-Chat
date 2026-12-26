@@ -298,7 +298,7 @@ describe('AgentApprovalModeSelect', () => {
       // the three-line Auto row and read as "flown up".
       expect(row).toHaveClass('items-center')
       expect(row).not.toHaveClass('items-start')
-      const icons = row.querySelectorAll('svg')
+      const icons = Array.from(row.children).filter(child => child.localName === 'svg')
       expect(icons).toHaveLength(2) // the mode icon and the checkmark
       for (const icon of icons) expect(icon).not.toHaveClass('mt-0.5')
     }

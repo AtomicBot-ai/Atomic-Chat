@@ -1,7 +1,19 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState, useRef, useMemo, useCallback, memo } from 'react'
+import { scrollFade } from '@/components/ui/scroll-fade'
+import { ComposerBulb } from '@/components/icons/composer'
+import { Search } from '@/components/icons/lucide'
+import {
+  Fragment,
+  useEffect,
+  useState,
+  useRef,
+  useMemo,
+  useCallback,
+  memo,
+} from 'react'
 import {
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
@@ -18,14 +30,7 @@ import {
   ModelSourceBadge,
   modelSourceLabel,
 } from '@/components/ModelSourceBadge'
-import {
-  IconChevronDown,
-  IconChevronLeft,
-  IconChevronRight,
-  IconLoader2,
-  IconSettings,
-  IconX,
-} from '@tabler/icons-react'
+import { IconChevronDown, IconChevronLeft, IconChevronRight, IconLoader2, IconSettings, IconX } from '@/components/icons/tabler'
 import { Button } from '@/components/ui/button'
 import { drafters } from '@/services/drafters'
 import ReasoningEffortPanel from '@/containers/ReasoningEffortPanel'
@@ -57,7 +62,10 @@ import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useSidebarDocked } from '@/components/ui/sidebar'
 import { useRunSettingsPanel } from '@/stores/run-settings-panel-store'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
-import { formatDownloadReadout, isStrataPreparation } from '@/lib/downloadFormat'
+import {
+  formatDownloadReadout,
+  isStrataPreparation,
+} from '@/lib/downloadFormat'
 import { isStrataTaskId } from '@/services/strata/install'
 import { cancelDownload } from '@/lib/downloadCancellation'
 import { isPausableDownload } from '@/lib/downloadControls'
@@ -193,14 +201,10 @@ function PickerModelOption({
     >
       <span
         aria-hidden="true"
-        className={cn(
-          'flex size-4.5 shrink-0 items-center justify-center rounded-full border',
-          selected ? 'border-blue-500' : 'border-muted-foreground/40'
-        )}
+        className="atomic-radio"
+        data-state={selected ? 'checked' : 'unchecked'}
         data-testid={`model-selection-${item.value}`}
-      >
-        {selected && <span className="size-2 rounded-full bg-blue-500" />}
-      </span>
+      />
       {showProvider && (
         <div className="shrink-0">
           <ProvidersAvatar provider={item.provider} />
@@ -247,15 +251,24 @@ const setLastUsedModel = (provider: string, model: string) => {
 // llamacpp library every time.
 const visionProbeCache = new Map<string, boolean>()
 
+function composerModelLabel(name: string) {
+  const characters = Array.from(name)
+  return characters.length > 6
+    ? characters.slice(0, 6).join('').trimEnd() + '…'
+    : name
+}
+
 type DropdownModelProviderProps = {
+  showFullName?: boolean
+  onChooseAgentModel?: () => void
   className?: string
   compact?: boolean
+  standardLayout?: boolean
 }
 
 /**
- * What the panel shows. `main` is the model row with the effort slider under
- * it; `models` is the searchable list the row leads to. With nothing selected
- * yet the row would only say "Select a model", so the list opens straight away.
+ * The standard composer opens directly on search, with a second trigger for
+ * the effort panel. Embedded composers keep a single settings entry point.
  */
 type PickerView = 'main' | 'models'
 
@@ -318,7 +331,7 @@ function PendingModelDownload({
     <section
       aria-label={t('onboarding-handoff:picker.section')}
       data-testid="model-picker-pending"
-      className="shrink-0 border-b p-3 text-xs"
+      className="shrink-0 p-3 text-xs"
     >
       <div className="flex min-w-0 items-center justify-between gap-3">
         <strong className="truncate text-sm font-medium" title={job.title}>
@@ -365,8 +378,11 @@ function PendingModelDownload({
 }
 
 const DropdownModelProvider = memo(function DropdownModelProvider({
+  showFullName = false,
+  onChooseAgentModel,
   className,
   compact: compactOverride,
+  standardLayout = false,
 }: DropdownModelProviderProps) {
   const providers = useModelProvider((state) => state.providers)
   const getProviderByName = useModelProvider((state) => state.getProviderByName)
@@ -386,7 +402,9 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
   const { favoriteModels } = useFavoriteModel()
   const serviceHub = useServiceHub()
   const downloads = useDownloadStore((state) => state.downloads)
-  const downloadNames = useDownloadStore((state) => state.downloadOriginByModelId)
+  const downloadNames = useDownloadStore(
+    (state) => state.downloadOriginByModelId
+  )
   const localDownloadingModels = useDownloadStore(
     (state) => state.localDownloadingModels
   )
@@ -405,10 +423,17 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
   const [open, setOpen] = useState(false)
   const [searchValue, setSearchValue] = useState('')
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const effortTriggerRef = useRef<HTMLButtonElement>(null)
+  const returnFocusToEffort = useRef(false)
   const [view, setView] = useState<PickerView>(() =>
-    selectedModel?.id ? 'main' : 'models'
+    !standardLayout && selectedModel?.id ? 'main' : 'models'
   )
-  const { levelLabel: effortLabel } = useReasoningEffort()
+  const { levelLabel: effortLabel, levels } = useReasoningEffort()
+  const hasEffort = standardLayout && levels.length > 0
+  const effortTitle = t('common:reasoningEffort.title')
+  const effortName = t('common:reasoningEffort.ariaLabel', {
+    level: effortLabel ?? t('common:reasoningEffort.off'),
+  })
   // The pill holds its level while the panel is open: the slider inside
   // changes it on every step, and a label that follows makes the pill under
   // the panel twitch — and, since the panel hangs off the pill, the panel
@@ -732,11 +757,11 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
           setSearchValue('')
         })
       } else {
-        // Every opening starts from the model row; the list is a step in.
-        setView(selectedModel?.id ? 'main' : 'models')
+        returnFocusToEffort.current = false
+        setView(!standardLayout && selectedModel?.id ? 'main' : 'models')
       }
     },
-    [selectedModel?.id]
+    [selectedModel?.id, standardLayout]
   )
 
   // The search field takes focus whenever the list comes into view — on an
@@ -1017,92 +1042,144 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
 
   if (!providers.length) return null
 
+  const shortName = standardLayout && selectedModel?.id && !showFullName
+    ? composerModelLabel(displayModel)
+    : displayModel
+  const Anchor = standardLayout ? PopoverAnchor : Fragment
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      {/* The composer pill: the model, with the reasoning level as its
-          subtitle. Its selected width is fixed and the panel anchors to its
-          right edge so the mic and Send beside it hold still. The status dot
-          (ATO-530) sits in the pill but outside the trigger — it is a button
-          of its own, and a button cannot live inside another. */}
-      <div
-        data-testid="model-picker-pill-shell"
-        className={cn(
-          'inline-flex h-7 shrink-0 overflow-hidden rounded-full',
-          pending
-            ? 'w-44'
-            : compact && selectedModel?.id
-              ? 'w-20'
-              : selectedModel?.id
-                ? 'w-[10.5rem]'
-                : 'w-32',
-          className
-        )}
-      >
-        <div className="inline-flex h-7 w-full min-w-0 items-center rounded-full border bg-secondary/40 text-xs transition-colors duration-200 hover:bg-secondary/70">
-          {!pending && <ActiveModelIndicator className="ml-1.5" />}
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              title={pendingName ?? selectedModel?.id ?? displayModel}
-              aria-label={pendingName ?? (compact ? displayModel : undefined)}
-              data-test-id="model-picker-trigger"
-              className={cn(
-                'inline-flex h-full min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-1.5',
-                // Inset: the shell clips to its rounded edge, so a ring drawn
-                // outside the trigger would be cut away and keyboard focus
-                // would vanish from the pill.
-                'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
-              )}
-            >
-              {pending && (
-                <IconLoader2
-                  aria-hidden="true"
+      <Anchor {...(standardLayout && { asChild: true })}>
+        <div
+          data-testid="model-picker-pill-shell"
+          data-compact={standardLayout ? compact : undefined}
+          className={cn(
+            'inline-flex h-7 shrink-0 overflow-hidden rounded-full',
+            standardLayout
+              ? compact
+                ? 'w-[var(--compact-model-width,84px)]'
+                : 'w-auto max-w-[208px]'
+              : pending
+                ? 'w-44'
+                : compact && selectedModel?.id
+                  ? 'w-20'
+                  : selectedModel?.id
+                    ? 'w-[10.5rem]'
+                    : 'w-32',
+            className
+          )}
+        >
+          <div className="inline-flex h-7 w-full min-w-0 items-center rounded-full bg-secondary/40 text-xs transition-colors duration-200 hover:bg-secondary/70">
+            {!pending && (
+              <ActiveModelIndicator
+                dot={standardLayout}
+                className={standardLayout ? 'composer-model-status' : 'ml-1.5'}
+              />
+            )}
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                title={
+                  pendingName ??
+                  (standardLayout ? detailDisplayModel : selectedModel?.id ?? displayModel)
+                }
+                aria-label={
+                  pendingName ?? (compact || standardLayout ? displayModel : undefined)
+                }
+                data-test-id="model-picker-trigger"
+                onClick={(event) => {
+                  if (standardLayout && open && view === 'main') {
+                    event.preventDefault()
+                    returnFocusToEffort.current = false
+                    setView('models')
+                  }
+                }}
+                className={cn(
+                  'inline-flex h-full min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-1.5',
+                  // Inset: the shell clips to its rounded edge, so a ring drawn
+                  // outside the trigger would be cut away and keyboard focus
+                  // would vanish from the pill.
+                  'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+                )}
+              >
+                {pending && (
+                  <IconLoader2
+                    aria-hidden="true"
+                    size={14}
+                    data-testid="model-picker-pending-spinner"
+                    className={cn(
+                      'shrink-0 text-muted-foreground',
+                      pendingStatus === 'downloading' &&
+                        'animate-spin motion-reduce:animate-none'
+                    )}
+                  />
+                )}
+                {!standardLayout && provider && (
+                  <div className="shrink-0">
+                    <ProvidersAvatar provider={provider} className="size-4" />
+                  </div>
+                )}
+                {(standardLayout || !compact || !selectedModel?.id) && (
+                  <span
+                    key={pending ? 'pending' : displayModel}
+                    className={cn(
+                      'truncate font-medium animate-in fade-in-0 duration-150',
+                      !selectedModel?.id && 'text-muted-foreground',
+                      pending && 'tabular-nums'
+                    )}
+                  >
+                    {pendingLabel ?? shortName}
+                  </span>
+                )}
+                {!standardLayout && settledEffortLabel && (
+                  <span
+                    className={cn(
+                      'text-muted-foreground',
+                      compact ? 'truncate' : 'shrink-0'
+                    )}
+                    title={compact ? settledEffortLabel : undefined}
+                  >
+                    {settledEffortLabel}
+                  </span>
+                )}
+                <IconChevronDown
                   size={14}
-                  data-testid="model-picker-pending-spinner"
                   className={cn(
-                    'shrink-0 text-muted-foreground',
-                    pendingStatus === 'downloading' &&
-                      'animate-spin motion-reduce:animate-none'
+                    'text-muted-foreground shrink-0 transition-transform duration-200 ease-out',
+                    open && 'rotate-180'
                   )}
                 />
-              )}
-              {provider && (
-                <div className="shrink-0">
-                  <ProvidersAvatar provider={provider} className="size-4" />
-                </div>
-              )}
-              {(!compact || !selectedModel?.id) && (
-                <span
-                  key={pending ? 'pending' : displayModel}
-                  className={cn(
-                    'truncate font-medium animate-in fade-in-0 duration-150',
-                    !selectedModel?.id && 'text-muted-foreground',
-                    pending && 'tabular-nums'
-                  )}
-                >
-                  {pendingLabel ?? displayModel}
-                </span>
-              )}
-              {settledEffortLabel && (
-                <span className="text-muted-foreground shrink-0">
-                  {settledEffortLabel}
-                </span>
-              )}
-              <IconChevronDown
-                size={14}
-                className={cn(
-                  'text-muted-foreground shrink-0 transition-transform duration-200 ease-out',
-                  open && 'rotate-180'
-                )}
-              />
-            </button>
-          </PopoverTrigger>
+              </button>
+            </PopoverTrigger>
+            {hasEffort && !compact && (
+              <button
+                type="button"
+                ref={effortTriggerRef}
+                data-testid="composer-effort-trigger"
+                aria-label={effortName}
+                aria-haspopup="dialog"
+                aria-expanded={open && view === 'main'}
+                title={effortName}
+                className="flex h-full min-w-0 max-w-[48%] shrink-0 items-center gap-1 rounded-lg px-2 text-muted-foreground hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                onClick={() => {
+                  returnFocusToEffort.current = true
+                  if (open && view === 'main') return onOpenChange(false)
+                  setView('main')
+                  setOpen(true)
+                }}
+              >
+                <ComposerBulb className="shrink-0" />
+                <span className="truncate">{effortLabel ?? effortTitle}</span>
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      </Anchor>
 
       <PopoverContent
+        callout={standardLayout}
         className={cn(
-          'w-70 p-0 backdrop-blur-2xl bg-background/95 border',
+          'w-70 p-0',
+          standardLayout && 'composer-model-menu',
           // The download section sits above either view; the models view
           // then takes the height that is left.
           pendingDownload && 'flex flex-col',
@@ -1111,30 +1188,52 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
           view === 'models' &&
             cn(
               'w-[min(22rem,calc(100dvw-2rem))] max-h-[var(--radix-popover-content-available-height)] overflow-hidden',
-              pickerEmpty &&
-                !searchValue.trim() &&
-                activeDownloads.length === 0
+              pickerEmpty && !searchValue.trim() && activeDownloads.length === 0
                 ? 'max-h-[min(22rem,var(--radix-popover-content-available-height))]'
                 : 'h-[min(22rem,var(--radix-popover-content-available-height))]'
             )
         )}
         align="end"
         side="bottom"
-        sideOffset={8}
+        sideOffset={standardLayout ? 3 : 8}
+        arrowPadding={standardLayout ? 20 : undefined}
         avoidCollisions
         collisionPadding={16}
+        onInteractOutside={(event) => {
+          if (
+            event.target instanceof Node &&
+            effortTriggerRef.current?.contains(event.target)
+          ) {
+            event.preventDefault()
+          } else {
+            returnFocusToEffort.current = false
+          }
+        }}
+        onCloseAutoFocus={(event) => {
+          if (returnFocusToEffort.current && effortTriggerRef.current) {
+            event.preventDefault()
+            effortTriggerRef.current.focus()
+          }
+          returnFocusToEffort.current = false
+        }}
       >
         {pendingDownload && <PendingModelDownload pending={pendingDownload} />}
         {view === 'main' ? (
-          <div className="flex min-w-0 flex-col p-3">
+          <div className="model-effort-panel atomic-menu-list model-menu-effort-section flex min-w-0 flex-col">
             {/* The model row: what is selected, and the way into the list. */}
             <button
               type="button"
               aria-label={t('common:changeModel')}
               data-test-id="model-picker-change"
               onClick={() => setView('models')}
-              className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm py-1.5 text-left text-sm transition-colors duration-200 hover:bg-secondary/40"
+              className="atomic-menu-row flex w-full min-w-0 cursor-pointer items-center gap-2 px-2 text-left text-sm"
             >
+              {standardLayout && (
+                <IconChevronLeft
+                  size={16}
+                  className="shrink-0 text-muted-foreground"
+                />
+              )}
               {provider && (
                 <div className="shrink-0">
                   <ProvidersAvatar provider={provider} />
@@ -1143,7 +1242,7 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
               <span
                 title={detailDisplayModel}
                 className={cn(
-                  'min-w-0 flex-1 truncate font-medium',
+                  'min-w-0 flex-1 truncate font-normal',
                   !selectedModel?.id && 'text-muted-foreground'
                 )}
               >
@@ -1156,13 +1255,18 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
                 contextSize={getContextSize()}
                 className="shrink-0"
               />
-              <IconChevronRight
-                size={16}
-                className="text-muted-foreground ml-auto shrink-0"
-              />
+              {!standardLayout && (
+                <IconChevronRight
+                  size={16}
+                  className="ml-auto shrink-0 text-muted-foreground"
+                />
+              )}
             </button>
             {/* Mounted with the panel, so a fresh open always starts settled. */}
-            <ReasoningEffortPanel className="mt-2 min-w-0 border-t pt-3" />
+            <ReasoningEffortPanel
+              showToggle={standardLayout}
+              className="model-menu-effort min-w-0 mx-2 py-2"
+            />
           </div>
         ) : (
           <div
@@ -1175,38 +1279,58 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
                   : 'size-full'
             )}
           >
-            {/* Search input, with the way back to the model row. */}
-            <div className="relative flex shrink-0 items-center gap-1 p-1.5 border-b">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label={t('common:back')}
-                onClick={() => setView('main')}
-              >
-                <IconChevronLeft size={16} className="text-muted-foreground" />
-              </Button>
-              <input
-                ref={searchInputRef}
-                value={searchValue}
-                onChange={(e) => setSearchValue(e.target.value)}
-                placeholder={t('common:searchModels')}
-                className="min-w-0 flex-1 pr-6 text-sm font-normal outline-0"
-              />
-              {searchValue.length > 0 && (
-                <div className="absolute right-2 top-0 bottom-0 flex items-center justify-center">
-                  <IconX
+            <div className="flex shrink-0 items-center gap-2 px-2 pt-2 pb-1">
+              {!standardLayout && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={t('common:back')}
+                  onClick={() => setView('main')}
+                >
+                  <IconChevronLeft
                     size={16}
-                    className="text-muted-foreground cursor-pointer"
-                    onClick={onClearSearch}
+                    className="text-muted-foreground"
                   />
-                </div>
+                </Button>
+              )}
+              <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full bg-muted/70 px-2.5 focus-within:bg-muted">
+                <Search size={15} className="shrink-0 text-muted-foreground" />
+                <input
+                  ref={searchInputRef}
+                  value={searchValue}
+                  onChange={(e) => setSearchValue(e.target.value)}
+                  placeholder={t('common:searchModels')}
+                  aria-label={t('common:searchModels')}
+                  className="min-w-0 flex-1 text-sm font-normal outline-0"
+                />
+                {searchValue.length > 0 && (
+                  <button
+                    type="button"
+                    aria-label={t('hub:clearSearch')}
+                    onClick={onClearSearch}
+                  >
+                    <IconX size={14} className="text-muted-foreground" />
+                  </button>
+                )}
+              </div>
+              {hasEffort && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="max-w-[45%]"
+                  aria-label={t('common:reasoningEffort.title')}
+                  onClick={() => setView('main')}
+                >
+                  <span className="truncate">{effortLabel ?? effortTitle}</span>
+                </Button>
               )}
             </div>
 
             {/* Model list. With nothing to pick it fills the panel's fixed
                 height and scrolls inside it. */}
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div ref={scrollFade} className="menu-scroll-fade min-h-0 flex-1 overflow-y-auto">
               <div className={cn(!pickerEmpty && 'py-1')}>
                 {activeDownloads.length > 0 && (
                   <div
@@ -1242,7 +1366,8 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
                             <div
                               className={cn(
                                 'text-xs text-muted-foreground',
-                                !isStrataPreparation(download.stage) && 'truncate'
+                                !isStrataPreparation(download.stage) &&
+                                  'truncate'
                               )}
                               title={status}
                             >
@@ -1293,99 +1418,89 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
                   </div>
                 )}
 
-                {/* Divider between favorites and regular providers */}
-                {favoriteItems.length > 0 && (
-                  <div className="border-b mx-2"></div>
-                )}
-
                 {/* Regular provider sections */}
                 {Object.entries(groupedItems).map(([providerKey, models]) => {
-                    const providerInfo = providers.find(
-                      (p) => p.provider === providerKey
-                    )
+                  const providerInfo = providers.find(
+                    (p) => p.provider === providerKey
+                  )
 
-                    if (!providerInfo) return null
+                  if (!providerInfo) return null
 
-                    return (
-                      <div
-                        key={providerKey}
-                        className="bg-secondary/30 first:mt-0 rounded-sm my-1.5 mx-1.5 first:mb-0 py-1"
-                      >
-                        {/* Provider header */}
-                        <div className="flex items-center justify-between gap-3 px-2 py-1">
-                          {/* `min-w-0` lets long engine titles ellipsise instead
+                  return (
+                    <div
+                      key={providerKey}
+                      className="model-provider-group bg-secondary/30 first:mt-0 rounded-sm my-1.5 mx-1.5 first:mb-0 py-1"
+                    >
+                      {/* Provider header */}
+                      <div className="flex items-center justify-between gap-3 px-2 py-1">
+                        {/* `min-w-0` lets long engine titles ellipsise instead
                               of wrapping and pushing the status or gear away. */}
-                          <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                            <ProvidersAvatar
-                              provider={providerInfo}
-                              className="size-4.5 shrink-0"
-                            />
-                            <span
-                              className="text-sm font-medium text-muted-foreground min-w-0 truncate"
-                              title={getProviderTitle(providerInfo.provider)}
-                            >
-                              {getProviderTitle(providerInfo.provider)}
-                            </span>
-                            {providerInfo.provider === selectedProvider && (
-                              <span className="size-2 rounded-full bg-green-500 shrink-0" />
-                            )}
-                          </div>
-
-                          <button
-                            type="button"
-                            data-test-id={`provider-settings-${providerInfo.provider}`}
-                            aria-label={t(
-                              'common:modelPicker.providerSettings',
-                              {
-                                provider: getProviderTitle(
-                                  providerInfo.provider
-                                ),
-                              }
-                            )}
-                            className="size-6 shrink-0 cursor-pointer flex items-center justify-center rounded-sm bg-transparent transition-colors duration-200 ease-in-out hover:bg-secondary-foreground/8 focus-visible:bg-secondary-foreground/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              // A local engine's settings unfold on its row in
-                              // Models Hub → Inference engines; a cloud
-                              // provider's old route forwards to /cloud.
-                              if (isLocalEngineProvider(providerInfo)) {
-                                navigate(
-                                  engineSettingsLink(providerInfo.provider)
-                                )
-                              } else {
-                                navigate({
-                                  to: route.settings.providers,
-                                  params: {
-                                    providerName: providerInfo.provider,
-                                  },
-                                })
-                              }
-                              setOpen(false)
-                            }}
+                        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                          <ProvidersAvatar
+                            provider={providerInfo}
+                            className="size-4.5 shrink-0"
+                          />
+                          <span
+                            className="text-sm font-medium text-muted-foreground min-w-0 truncate"
+                            title={getProviderTitle(providerInfo.provider)}
                           >
-                            <IconSettings
-                              size={16}
-                              className="text-muted-foreground"
-                            />
-                          </button>
+                            {getProviderTitle(providerInfo.provider)}
+                          </span>
+                          {providerInfo.provider === selectedProvider && (
+                            <span className="size-2 rounded-full bg-green-500 shrink-0" />
+                          )}
                         </div>
 
-                        {/* Models for this provider */}
-                        {models.map((searchableModel) => (
-                          <PickerModelOption
-                            key={searchableModel.value}
-                            item={searchableModel}
-                            selected={
-                              selectedModel?.id === searchableModel.model.id &&
-                              selectedProvider ===
-                                searchableModel.provider.provider
+                        <button
+                          type="button"
+                          data-test-id={`provider-settings-${providerInfo.provider}`}
+                          aria-label={t('common:modelPicker.providerSettings', {
+                            provider: getProviderTitle(providerInfo.provider),
+                          })}
+                          className="size-6 shrink-0 cursor-pointer flex items-center justify-center rounded-sm bg-transparent transition-colors duration-200 ease-in-out hover:bg-secondary-foreground/8 focus-visible:bg-secondary-foreground/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            // A local engine's settings unfold on its row in
+                            // Models Hub → Inference engines; a cloud
+                            // provider's old route forwards to /cloud.
+                            if (isLocalEngineProvider(providerInfo)) {
+                              navigate(
+                                engineSettingsLink(providerInfo.provider)
+                              )
+                            } else {
+                              navigate({
+                                to: route.settings.providers,
+                                params: {
+                                  providerName: providerInfo.provider,
+                                },
+                              })
                             }
-                            selectedClassName="bg-secondary/60 hover:bg-secondary/60"
-                            onSelect={handleSelect}
+                            setOpen(false)
+                          }}
+                        >
+                          <IconSettings
+                            size={16}
+                            className="text-muted-foreground"
                           />
-                        ))}
+                        </button>
                       </div>
-                    )
+
+                      {/* Models for this provider */}
+                      {models.map((searchableModel) => (
+                        <PickerModelOption
+                          key={searchableModel.value}
+                          item={searchableModel}
+                          selected={
+                            selectedModel?.id === searchableModel.model.id &&
+                            selectedProvider ===
+                              searchableModel.provider.provider
+                          }
+                          selectedClassName="bg-secondary/60 hover:bg-secondary/60"
+                          onSelect={handleSelect}
+                        />
+                      ))}
+                    </div>
+                  )
                 })}
 
                 {pickerEmpty || Object.keys(groupedItems).length === 0 ? (
@@ -1393,6 +1508,21 @@ const DropdownModelProvider = memo(function DropdownModelProvider({
                 ) : null}
               </div>
             </div>
+            {onChooseAgentModel && (
+              <div className="shrink-0 px-2 pt-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start"
+                  onClick={() => {
+                    onOpenChange(false)
+                    requestAnimationFrame(onChooseAgentModel)
+                  }}
+                >
+                  {t('hub:agent.title')}
+                </Button>
+              </div>
+            )}
             <HuggingFaceAction
               onClick={() => {
                 setOpen(false)

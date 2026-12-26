@@ -1,4 +1,4 @@
-import { IconX } from '@tabler/icons-react'
+import { IconFileText, IconX } from '@/components/icons/tabler'
 import {
   Tooltip,
   TooltipContent,
@@ -59,6 +59,7 @@ const pickAttachmentIconSrc = (params: {
 
 export type AttachmentChipProps = {
   name: string
+  compact?: boolean
   fileType?: string
   mimeType?: string
   size?: number
@@ -75,6 +76,7 @@ export type AttachmentChipProps = {
 
 export const AttachmentChip = ({
   name,
+  compact = false,
   fileType,
   mimeType,
   size,
@@ -114,7 +116,8 @@ export const AttachmentChip = ({
               : undefined
           }
           className={cn(
-            'group/chip relative flex items-center gap-3 pl-2 py-1.5 rounded-2xl w-[220px] transition-colors',
+            'group/chip relative flex max-w-full items-center pl-2 py-1.5 rounded-2xl w-[220px] transition-colors',
+            compact ? 'gap-2' : 'gap-3',
             showRemove ? 'pr-7' : 'pr-3',
             !hasError && 'bg-muted/50 hover:bg-muted',
             hasError && 'bg-destructive/10 hover:bg-destructive/15',
@@ -123,13 +126,18 @@ export const AttachmentChip = ({
             className
           )}
         >
-          <div className="relative shrink-0 size-9 flex items-center justify-center">
+          <div
+            className={cn(
+              'relative flex shrink-0 items-center justify-center',
+              compact ? 'size-6' : 'size-9'
+            )}
+          >
             {isProcessing ? (
               <img
                 src={`${ATTACHMENT_ICON_BASE}/spinner.svg`}
                 alt=""
                 aria-hidden="true"
-                className="size-7 animate-spin"
+                className={cn('animate-spin', compact ? 'size-5' : 'size-7')}
               />
             ) : hasError ? (
               <>
@@ -138,7 +146,7 @@ export const AttachmentChip = ({
                   alt=""
                   aria-hidden="true"
                   className={cn(
-                    'size-7',
+                    compact ? 'size-5' : 'size-7',
                     showRetry && 'group-hover/chip:hidden'
                   )}
                 />
@@ -161,12 +169,17 @@ export const AttachmentChip = ({
                   </button>
                 )}
               </>
+            ) : compact ? (
+              <IconFileText
+                className="size-6 text-muted-foreground"
+                aria-hidden
+              />
             ) : (
               <img
                 src={fileIconSrc}
                 alt=""
                 aria-hidden="true"
-                className="h-9 w-auto max-w-9 object-contain"
+                className="h-full w-auto max-w-full object-contain"
               />
             )}
           </div>

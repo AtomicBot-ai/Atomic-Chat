@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/dialog'
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden'
 import { Button } from '@/components/ui/button'
-import { IconExternalLink, IconLoader2 } from '@tabler/icons-react'
+import { IconExternalLink, IconLoader2 } from '@/components/icons/tabler'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useCallback } from 'react'
 import { openUrl } from '@tauri-apps/plugin-opener'

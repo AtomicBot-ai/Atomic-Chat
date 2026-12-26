@@ -38,7 +38,11 @@ import type {
 } from '@/services/foundry-local/types'
 import { fetchGeniexList } from '@/services/geniex/curated'
 import { checkGeniexModel, geniexAccelerators } from '@/services/geniex/core'
-import type { GeniexHubModel, GeniexHubVariant } from '@/services/geniex/types'
+import type {
+  GeniexDevice,
+  GeniexHubModel,
+  GeniexHubVariant,
+} from '@/services/geniex/types'
 import { LITERT_LM_NPUS } from '@/services/litert-lm/types'
 import { fetchLiteRtLmList } from '@/services/litert-lm/curated'
 import {
@@ -51,13 +55,23 @@ import type {
   LiteRtLmHubVariant,
 } from '@/services/litert-lm/types'
 import { fetchStrataCatalog } from '@/services/strata/catalog'
+import { flashNextDiskBytes } from './flash-next'
 import { checkStrataModel } from '@/services/strata/core'
 
 export type HardwareModel =
   | SplashChoice
-  | { provider: 'strata'; descriptor: StrataModelDescriptor }
+  | {
+      provider: 'strata'
+      descriptor: StrataModelDescriptor
+      simplePick?: boolean
+    }
   | { provider: 'fastflowlm'; descriptor: FastFlowLmDefinition }
-  | { provider: 'geniex'; model: GeniexHubModel; variant?: GeniexHubVariant }
+  | {
+      provider: 'geniex'
+      model: GeniexHubModel
+      device?: GeniexDevice
+      variant?: GeniexHubVariant
+    }
   | {
       provider: 'litert-lm'
       model: LiteRtLmHubModel
@@ -245,7 +259,7 @@ export function checkHardwareModel(entry: HardwareModel, installed = false) {
       )
     case 'geniex':
       return checkGeniexModel({
-        device: 'npu',
+        device: entry.device ?? 'npu',
         plugin: entry.variant ? 'qairt' : 'llama_cpp',
         ...(entry.variant && {
           chip: entry.variant.chip,
@@ -254,13 +268,13 @@ export function checkHardwareModel(entry: HardwareModel, installed = false) {
       })
     case 'litert-lm':
       return checkLiteRtLmModel({
-        backend: 'npu',
-        npu: entry.variant.npu,
+        backend: entry.variant.backend,
+        ...(entry.variant.npu && { npu: entry.variant.npu }),
         min_runtime_version: entry.variant.min_runtime_version,
       })
     case 'foundry-local':
       return checkFoundryLocalVariant({
-        device: 'npu',
+        device: entry.variant.device,
         execution_provider: entry.variant.execution_provider,
       })
   }
@@ -459,6 +473,7 @@ export async function hardwareChoiceAvailable(
 
 export type HardwareRecommendationRequest = {
   installed: string[]
+  flashNext?: readonly string[]
   hasToken?: boolean
   weights: {
     url: string
@@ -478,6 +493,8 @@ export async function discoverHardwareModels(
   const backend = build.active?.backend_id ?? build.host_backend_id
   if (!backend || (provider === 'splash' && !build.host_backend_id)) return []
   const models = await candidates(provider, backend, request.weights)
+  if (provider === 'strata' && request.flashNext)
+    return simpleStrataModels(models, build, backend, request)
   const checked: HardwareModel[] = []
   let hasRecommendation = false
   for (const model of models) {
@@ -523,6 +540,54 @@ export async function discoverHardwareModels(
       checked.push(model)
       if (!local) hasRecommendation = true
     }
+  }
+  return checked
+}
+
+async function simpleStrataModels(
+  models: HardwareModel[],
+  build: BuildCatalog,
+  backend: string,
+  request: HardwareRecommendationRequest
+) {
+  const profiles = /^(windows|linux)-x64-cuda(12|13)$/.test(backend)
+    ? (request.flashNext ?? [])
+    : []
+  const entries = models.filter(
+    (model): model is Extract<HardwareModel, { provider: 'strata' }> =>
+      model.provider === 'strata'
+  )
+  const local = entries.filter(({ descriptor }) =>
+    request.installed.includes(descriptor.variant_id)
+  )
+  const picks = profiles.flatMap((id) =>
+    entries.filter(
+      ({ descriptor }) =>
+        descriptor.family === 'qwen38' && descriptor.variant_id === id
+    )
+  )
+  // Keep every installed model available in the local list. Prefer an
+  // existing compatible Flash Next before suggesting another large transfer.
+  const checked: HardwareModel[] = []
+  let picked = false
+  for (const entry of new Set([...local, ...picks])) {
+    const installed = local.includes(entry)
+    if (!installed && (picked || (gated(entry) && !request.hasToken))) continue
+    const check = await checkHardwareModel(entry, installed).catch(() => null)
+    if (!check || !canPrepare(check.verdict, 'strata', build)) continue
+    if (!installed && check.verdict !== 'ok') {
+      if (
+        build.host_backend_id !== backend ||
+        request.freeBytes === null ||
+        request.freeBytes <
+          flashNextDiskBytes(entry.descriptor) +
+            (build.host_download_bytes ?? 0)
+      )
+        continue
+    }
+    const simplePick = !picked && picks.includes(entry)
+    checked.push(simplePick ? { ...entry, simplePick } : entry)
+    if (simplePick) picked = true
   }
   return checked
 }

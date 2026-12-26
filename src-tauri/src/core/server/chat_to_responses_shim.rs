@@ -38,16 +38,18 @@ fn new_call_id() -> String {
     format!("call_{}", Uuid::new_v4().simple())
 }
 
-/// A call id the Responses API will accept, preserving the original when it
-/// already fits. An over-long id is truncated with a digest tail so two
-/// different ids can never collapse onto one.
+/// Match Core’s byte budget even when an identifier contains multibyte characters.
 pub fn responses_call_id(value: &str) -> String {
     if value.len() <= MAX_CALL_ID_LEN {
-        return value.to_string();
+        return value.to_owned();
     }
-    let digest = Sha256::digest(value.as_bytes());
-    let hex: String = digest.iter().take(16).map(|b| format!("{b:02x}")).collect();
-    format!("{}_{hex}", &value[..31])
+    let digest = format!("{:x}", Sha256::digest(value.as_bytes()));
+    let suffix = &digest[..32];
+    let mut cut = MAX_CALL_ID_LEN - suffix.len() - 1;
+    while !value.is_char_boundary(cut) {
+        cut -= 1;
+    }
+    format!("{}_{suffix}", &value[..cut])
 }
 
 /// Convert a Chat Completions request body into a Responses request body.
@@ -305,43 +307,80 @@ pub fn chat_tool_to_responses(tool: &Value) -> Option<Value> {
     Some(Value::Object(out))
 }
 
-/// Prepare a private copy for Responses. Only schema positions enter the work list.
-/// A literal in an example or default can have a "type" key of its own.
 pub fn normalize_function_schema(schema: Option<&Value>) -> Value {
-    let mut parameters = schema.cloned().unwrap_or_default();
-    let mut pending = vec![&mut parameters];
-    while let Some(value) = pending.pop() {
-        let Value::Object(fields) = value else {
-            *value = json!({"type": "object", "properties": {}});
+    // Traverse both literal data and schemas iteratively. Cloning the entire
+    // input first would still recurse through every nested array and object.
+    #[derive(Clone, Copy)]
+    enum Role {
+        Schema,
+        NamedSchemas,
+        SchemaList,
+        Literal,
+    }
+
+    use Role::*;
+    let mut result = Value::Null;
+    let mut work = vec![(schema.unwrap_or(&Value::Null), &mut result, Schema)];
+    while let Some((source, dest, role)) = work.pop() {
+        if matches!(role, Schema) && !source.is_object() {
+            *dest = json!({"type": "object", "properties": {}});
             continue;
-        };
-
-        let accepts_object = fields.get("type").is_some_and(|kind| {
-            kind == "object"
-                || kind
-                    .as_array()
-                    .is_some_and(|types| types.iter().any(|t| t == "object"))
-        });
-        if accepts_object && !fields.get("properties").is_some_and(Value::is_object) {
-            fields.insert("properties".into(), Value::Object(Map::new()));
         }
-
-        for (keyword, child) in fields {
-            match (keyword.as_str(), child) {
-                ("definitions" | "$defs" | "properties", Value::Object(named)) => {
-                    pending.extend(named.values_mut());
+        match source {
+            Value::Object(input) => {
+                // Populate the keys before borrowing mutable child slots.
+                let mut fields: Map<String, Value> =
+                    input.keys().map(|k| (k.clone(), Value::Null)).collect();
+                let kind = &source["type"];
+                let needs_properties = matches!(role, Schema)
+                    && (kind == "object"
+                        || kind
+                            .as_array()
+                            .is_some_and(|types| types.iter().any(|t| t == "object")))
+                    && !source["properties"].is_object();
+                if needs_properties {
+                    fields.insert("properties".into(), json!({}));
                 }
-                ("prefixItems" | "allOf" | "anyOf" | "oneOf", Value::Array(list)) => {
-                    pending.extend(list);
+                *dest = Value::Object(fields);
+                for (key, slot) in dest.as_object_mut().unwrap() {
+                    if needs_properties && key == "properties" {
+                        continue;
+                    }
+                    let child = &input[key];
+                    let next = match (role, key.as_str()) {
+                        (NamedSchemas, _) => Schema,
+                        (Schema, "properties" | "definitions" | "$defs") if child.is_object() => {
+                            NamedSchemas
+                        }
+                        (Schema, "prefixItems" | "allOf" | "anyOf" | "oneOf")
+                            if child.is_array() =>
+                        {
+                            SchemaList
+                        }
+                        (Schema, "not" | "additionalProperties" | "items") if child.is_object() => {
+                            Schema
+                        }
+                        _ => Literal,
+                    };
+                    work.push((child, slot, next));
                 }
-                ("additionalProperties" | "not" | "items", single) if single.is_object() => {
-                    pending.push(single);
-                }
-                _ => {}
             }
+            Value::Array(values) => {
+                let next = if matches!(role, SchemaList) {
+                    Schema
+                } else {
+                    Literal
+                };
+                *dest = Value::Array(vec![Value::Null; values.len()]);
+                let slots = dest.as_array_mut().unwrap();
+                for (child, slot) in values.iter().zip(slots) {
+                    work.push((child, slot, next));
+                }
+            }
+            primitive => *dest = primitive.clone(),
         }
     }
-    parameters
+    result
 }
 
 pub fn chat_tool_choice_to_responses(tc: &Value) -> Value {

@@ -1,5 +1,45 @@
 {
+  "quote": {
+    "ask": "Poser une question sur ce passage",
+    "remove": "Retirer la citation"
+  },
+  "find": {
+    "title": "Rechercher dans la discussion",
+    "placeholder": "Rechercher dans la discussion",
+    "previous": "Résultat précédent",
+    "next": "Résultat suivant",
+    "close": "Fermer la recherche"
+  },
+  "tabs": {
+    "label": "Discussions ouvertes",
+    "moveEarlier": "Déplacer l’onglet vers le début",
+    "moveLater": "Déplacer l’onglet vers la fin",
+    "closeSingle": "Fermer l’onglet",
+    "close": "Fermer l’onglet « {{title}} »",
+    "closePane": "Fermer le volet",
+    "dropLeft": "Ouvrir à gauche",
+    "dropRight": "Ouvrir à droite",
+    "historyUnavailable": "Impossible de charger cette conversation."
+  },
   "scheduled": {
+    "reviewSchedule": "Vérifier la planification",
+    "confirmSchedule": "Confirmer la planification",
+    "createSchedule": "Créer la planification",
+    "backToEdit": "Modifier",
+    "approvedPlan": "Plan approuvé",
+    "planRemoved": "Les instructions ont changé. Le plan précédent ne sera plus utilisé.",
+    "manualAccess": "En mode manuel, l’agent peut attendre votre accord avant d’utiliser des outils.",
+    "originalReport": "Rapport initial",
+    "previousRun": "Dernière exécution",
+    "report": "Rapport",
+    "viewReport": "Voir le rapport",
+    "loadingReport": "Chargement du rapport…",
+    "reportUnavailable": "Impossible d’ouvrir ce rapport.",
+    "backToHistory": "Retour à l’historique",
+    "lostFolder": "Dossier de travail indisponible",
+    "chooseToRetry": "Choisissez un dossier de travail pour relancer cette tâche.",
+    "chooseFolder": "Choisir un dossier",
+    "retryFolder": "Enregistrer et réessayer",
     "title": "Tâches planifiées",
     "task": "Tâche",
     "name": "Nom de la tâche",
@@ -112,6 +152,21 @@
     "skipQuestions": "Tout passer",
     "questionSkipped": "Question passée",
     "composerActions": "Actions du chat",
+    "attached": "Joint",
+    "created": "Créé",
+    "updated": "Mis à jour",
+    "saved": "Enregistré",
+    "editPlan": "Modifier le plan",
+    "continueEditing": "Continuer la modification",
+    "saveChanges": "Enregistrer les modifications",
+    "planSkipped": "Plan ignoré.",
+    "reviewAgain": "Réexaminer le plan",
+    "existingFiles": "Déjà sur le disque — {{names}}. Écrire dans ces fichiers remplacera leur contenu.",
+    "overwriteWarning": "Un fichier existant sera écrasé.",
+    "fileChanged": "Ce fichier a été modifié sur le disque.",
+    "fileUnavailable": "Ce fichier a été déplacé, supprimé ou est inaccessible.",
+    "reloadFile": "Recharger le fichier",
+    "textAttachmentError": "Joignez des fichiers texte UTF-8 lisibles de 512 Ko au total maximum.",
     "openPlan": "Ouvrir le plan dans le panneau latéral",
     "returnPlan": "Ramener le plan dans la conversation",
     "downloadPlan": "Télécharger en Markdown",
@@ -142,7 +197,17 @@
     "projectHistory": "Discussions et tâches",
     "projectEmpty": "Aucune discussion ni tâche pour le moment",
     "folder": "Choisir un dossier de travail",
-    "imageOnly": "Cet agent accepte les images en pièces jointes.",
+    "taskPlaceholder": "Confiez une tâche à l’agent…",
+    "examples": "Exemples",
+    "summarizeFolder": "Résumer un dossier",
+    "summaryPrompt": "Résume ce dossier et mets en évidence les fichiers importants.",
+    "reviewWeek": "Examiner les changements de la semaine",
+    "weeklyPrompt": "Examine les changements de cette semaine et enregistre un résumé dans weekly-review.md.",
+    "research": "Explorer un sujet",
+    "researchTopic": "l’effet de la semaine de quatre jours sur la productivité",
+    "researchPrompt": "Cherche sur le web trois études récentes sur {{topic}}. Compare leurs conclusions et donne un lien vers chaque étude.",
+    "unsupportedDraftFiles": "L’agent accepte les images et les fichiers texte. Retirez les autres pièces jointes ou passez au Chat.",
+    "imageOnly": "L’agent accepte les images et les fichiers texte (TXT, Markdown, CSV, TSV, JSON).",
     "splashContext": "Réglez le contexte du modèle Splash sur au moins {{minimum}} jetons, rechargez le modèle et réessayez.",
     "fastFlowLmContext": "Réglez le contexte du modèle FastFlowLM sur au moins {{minimum}} jetons, rechargez le modèle et réessayez.",
     "sessionContextTooShort": "Le modèle actif dispose d’un contexte de {{current}} jetons. L’agent a besoin d’au moins {{minimum}} jetons.",
@@ -175,6 +240,56 @@
     "retry": "Réessayer"
   },
   "welcome": "Bonjour, comment allez-vous ?",
+  "moreMessageActions": "Autres actions sur le message",
+  "confirmMessageDeletion": "Supprimer ce message ? Cette action est irréversible.",
+  "agentHeadings": {
+    "delegate": "Confier une tâche à l’<agent>agent</agent>",
+    "start": "Par quoi l’<agent>agent</agent> doit-il commencer ?",
+    "check": "Que doit vérifier l’<agent>agent</agent> ?",
+    "prepare": "Que doit préparer l’<agent>agent</agent> ?",
+    "plan": "Que doit planifier l’<agent>agent</agent> ?",
+    "project": "<agent>Agent</agent> · {{name}}"
+  },
+  "homeHeadings": {
+    "local": "On papote en local ?",
+    "privacy": "À vous la main",
+    "offline": "On se parle hors ligne ?",
+    "mind": "À quoi pensez-vous ?",
+    "explore": "Que souhaitez-vous explorer ?",
+    "morning": {
+      "welcome": "Bonjour",
+      "start": "À quoi pensez-vous ce matin ?",
+      "ideas": "Par où commencer ce matin ?"
+    },
+    "afternoon": {
+      "welcome": "Bon après-midi",
+      "start": "À quoi pensez-vous cet après-midi ?",
+      "ideas": "Sur quoi travaille-t-on cet après-midi ?"
+    },
+    "evening": {
+      "welcome": "Bonsoir",
+      "start": "À quoi pensez-vous ce soir ?",
+      "ideas": "Que va-t-on explorer ce soir ?"
+    },
+    "night": {
+      "welcome": "Encore debout ?",
+      "start": "À quoi pensez-vous cette nuit ?",
+      "ideas": "Sur quoi travaille-t-on cette nuit ?"
+    },
+    "extra": {
+      "thinkLocal": "Pensons local",
+      "localTime": "Heure locale ?",
+      "cloudsCanWait": "Le cloud peut attendre",
+      "roomToThink": "Un instant pour réfléchir ?",
+      "smallTalk": "Petite discussion en local",
+      "momentOffline": "Une pause hors ligne ?",
+      "yourSpace": "Votre espace de réflexion",
+      "localIdeas": "Des idées bien de chez vous ?",
+      "noCloud": "Pas de cloud ? Aucun souci",
+      "keepItLocal": "Restons en local"
+    }
+  },
+  "homeHeading": "Que pouvons-nous résoudre ensemble ?",
   "description": "Comment puis-je vous aider aujourd'hui ?",
   "temporaryChat": "Discussion temporaire",
   "temporaryChatDescription": "Commencez une conversation temporaire qui ne sera pas sauvegardée dans votre historique de discussion.",
@@ -377,6 +492,7 @@
     }
   },
   "workspacePreview": {
+    "code": "Code",
     "generating": "L'aperçu sera disponible à la fin de la génération."
   },
   "agentMode": {
@@ -435,6 +551,16 @@
     "resolveFailed": "Impossible d'envoyer la décision d'accès au dossier."
   },
   "agentWorkspace": {
+    "unavailable": "Dossier inaccessible",
+    "hidePreview": "Masquer l’aperçu",
+    "readWrite": "Agent · Lecture et écriture",
+    "readOnly": "Agent · Lecture seule",
+    "private": "Visible uniquement par vous",
+    "chooseLocalFolder": "Choisir un dossier local",
+    "changeLocalFolder": "Changer de dossier",
+    "folderUnavailable": "Impossible d’ouvrir ce dossier. Sélectionnez-le à nouveau ou choisissez-en un autre.",
+    "emptyFolder": "Dossier vide",
+    "browseLocalFiles": "Parcourez vos fichiers locaux ici. Ils ne sont ni ajoutés aux documents du projet ni partagés avec l’agent.",
     "workingDirectory": "Dossier de travail",
     "clearSelection": "Retirer le dossier sélectionné",
     "choose": "Choisir un dossier",
@@ -449,13 +575,19 @@
     "folderOptions": "Options du dossier",
     "allowEditing": "Modifiable",
     "makeViewOnly": "Lecture seule",
-    "removeFolder": "Retirer de l'agent"
+    "removeFolder": "Retirer de l'agent",
+    "openFiles": "Ouvrir le panneau des fichiers",
+    "closeFiles": "Masquer les fichiers",
+    "expandFolder": "Développer {{name}}",
+    "collapseFolder": "Réduire {{name}}",
+    "directoryUnavailable": "Impossible de charger ce dossier. Actualisez la liste et réessayez."
   },
   "runSettings": {
+    "openInModels": "Ouvrir dans Modèles",
     "temperature": "Température",
-    "title": "Paramètres d'exécution",
-    "open": "Ouvrir les paramètres d'exécution",
-    "close": "Fermer les paramètres d'exécution",
+    "title": "Paramètres de l’assistant",
+    "open": "Ouvrir les paramètres de l’assistant",
+    "close": "Fermer les paramètres de l’assistant",
     "model": "Modèle",
     "advancedSettings": "Paramètres avancés",
     "advancedSettingsHint": "Options appliquées au chargement. Les modifier redémarre le modèle s'il est en cours d'exécution.",
@@ -463,7 +595,10 @@
     "resetSampling": "Rétablir les valeurs par défaut",
     "resetSuccess": "Paramètres du modèle réinitialisés",
     "resetSuccessDescription": "Les paramètres d'échantillonnage ont été rétablis à leurs valeurs par défaut.",
-    "resetModel": "Rétablir les paramètres par défaut du modèle"
+    "resetModel": "Rétablir les paramètres par défaut du modèle",
+    "assistant": "Assistant",
+    "assistantScope": "Les instructions et les paramètres d’échantillonnage sont enregistrés pour cet assistant.",
+    "modelScope": "Les changements s’appliquent au modèle local sélectionné."
   },
   "agentErrors": {
     "audioUnsupported": "Le mode agent ne prend pas en charge les pièces jointes audio.",
@@ -499,9 +634,32 @@
     "agent": "Discussion Agent"
   },
   "composer": {
+    "add": "Ajouter",
+    "file": "Fichier",
+    "webSearch": "Rechercher sur le Web",
+    "disableWebSearch": "Désactiver la recherche Web",
+    "disableReasoning": "Désactiver le raisonnement",
+    "reasoningRequired": "Ce modèle utilise toujours le raisonnement",
+    "searchNotConfigured": "Connectez un moteur de recherche dans les paramètres",
+    "searchUnsupported": "Choisissez un modèle compatible avec les outils",
     "attachFiles": "Joindre des fichiers",
     "supportedFiles": "Fichiers pris en charge",
     "attachFailed": "Impossible de joindre les fichiers"
+  },
+  "results": {
+    "title": "Résultats",
+    "open": "Ouvrir les résultats",
+    "close": "Fermer les résultats",
+    "outputs": "Créés dans cette conversation",
+    "inputs": "Utilisés dans cette conversation",
+    "code": "Extrait de code",
+    "file": "Fichier",
+    "image": "Image",
+    "download": "Télécharger",
+    "expand": "Ouvrir l’aperçu",
+    "downloadFailed": "Impossible de télécharger le fichier",
+    "openLink": "Ouvrir le lien",
+    "linkFailed": "Impossible d’ouvrir le lien"
   },
   "attachmentPreview": {
     "open": "Ouvrir",
@@ -513,6 +671,7 @@
     "missing": "Ce fichier ne se trouve plus à l'emplacement {{path}}.",
     "unplayable": "Ce format multimédia ne peut pas être lu ici.",
     "truncated": "Affichage des premiers {{size}} du fichier.",
+    "simplified": "Aperçu simplifié. Ouvrez le fichier pour voir sa mise en page d’origine.",
     "extracted": "Texte extrait du document. Ouvrez le fichier pour voir sa mise en page d'origine.",
     "noText": "Aucun texte n'a pu être extrait de ce document.",
     "videoModelNote": "Le modèle ne peut pas regarder les vidéos : il ne voit que le nom du fichier."

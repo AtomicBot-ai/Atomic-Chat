@@ -16,6 +16,45 @@ Object.assign(navigator, {
 })
 
 describe('RenderMarkdown', () => {
+  it('keeps each chat task independently editable across message remounts', () => {
+    const content =
+      '- [ ] **Review**\n\nAnother list\n\n- [ ] Review\n\n- [x] Done'
+    const first = render(
+      <RenderMarkdown
+        content={content}
+        taskScope={{ threadId: 'tasks', part: 'task-message-0' }}
+      />
+    )
+    const [edited, other, checked] = first.getAllByRole('checkbox')
+    expect(edited).toHaveAccessibleName('Review')
+    expect(edited).toBeEnabled()
+    expect(checked).toBeChecked()
+    fireEvent.click(edited)
+    fireEvent.click(checked)
+    expect(other).not.toBeChecked()
+    first.unmount()
+
+    const second = render(
+      <RenderMarkdown
+        content={content}
+        taskScope={{ threadId: 'tasks', part: 'task-message-0' }}
+      />
+    )
+    const tasks = second.getAllByRole('checkbox')
+    expect(tasks[0]).toBeChecked()
+    expect(tasks[1]).not.toBeChecked()
+    expect(tasks[2]).not.toBeChecked()
+    second.rerender(
+      <RenderMarkdown
+        content={content}
+        taskScope={{ threadId: 'tasks', part: 'different-message-0' }}
+      />
+    )
+    expect(second.getAllByRole('checkbox')[0]).not.toBeChecked()
+    second.rerender(<RenderMarkdown content={content} />)
+    expect(second.getAllByRole('checkbox')[0]).toBeDisabled()
+  })
+
   it('repairs whitespace just inside strong markers', () => {
     const { container } = render(
       <RenderMarkdown content="** uncensored-ai-models.pdf **" />

@@ -9,7 +9,7 @@ import {
   IconPuzzle,
   IconWaveSine,
   type IconProps,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { MediaModeSelect } from '@/containers/images/MediaModeSelect'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import type { HubCategory } from '@/lib/hub-media'

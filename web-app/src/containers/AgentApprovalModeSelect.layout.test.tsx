@@ -40,11 +40,13 @@ async function openMenu({
   fontSize,
   theme,
   mode,
+  standardLayout = false,
 }: {
   width: number
   fontSize: string
   theme: Theme
   mode: AgentApprovalMode
+  standardLayout?: boolean
 }) {
   await page.viewport(width, 800)
   setFontSize(fontSize)
@@ -55,6 +57,7 @@ async function openMenu({
     <div style={{ marginLeft: width >= 1024 ? 256 : 0, padding: 16 }}>
       <div style={{ paddingTop: 600 }}>
         <AgentApprovalModeSelect
+          standardLayout={standardLayout}
           mode={mode}
           onChange={() => {}}
           menuTitle={copy.menuTitle}
@@ -139,7 +142,7 @@ describe('Approval menu geometry (Chromium)', () => {
           index === 0 ? copy.manualDescription : copy.skipDescription
         )
         const textBlock = title.parentElement!
-        const [icon, check] = row.querySelectorAll('svg')
+        const [icon, check] = row.querySelectorAll(':scope > svg')
         expect(icon).toBeDefined()
         expect(check).toBeDefined()
         expectOneLine(title)
@@ -176,14 +179,15 @@ describe('Approval menu geometry (Chromium)', () => {
       expectSameWidth([...rows, toggle])
       const toggleTitle = within(toggle).getByText(chat.agentMode.menuItem)
       expectOneLine(toggleTitle)
-      const toggleIcon = toggle.querySelector('svg')!
+      const toggleIcon = toggle.querySelector(':scope > svg')!
       const toggleSwitch = toggle.querySelector<HTMLElement>(
         '[data-state="checked"]'
       )!
       expect(toggleIcon.getBoundingClientRect().left).toBe(iconLefts[0])
       expect(toggleIcon.getBoundingClientRect().width).toBe(16)
       expect(toggleSwitch.getBoundingClientRect().right).toBeCloseTo(
-        rows[0].querySelectorAll('svg')[1].getBoundingClientRect().right,
+        rows[0].querySelectorAll(':scope > svg')[1].getBoundingClientRect()
+          .right,
         0
       )
       expectVerticallyCentered(toggleIcon, toggleTitle.parentElement!)
@@ -196,3 +200,35 @@ describe('Approval menu geometry (Chromium)', () => {
     }
   )
 })
+
+it.each([
+  ['light', 'manual'],
+  ['light', 'skip'],
+  ['dark', 'manual'],
+  ['dark', 'skip'],
+] as const)(
+  'keeps the selected label, icon and description in sync on hover in %s / %s',
+  async (theme, mode) => {
+    const { menu } = await openMenu({
+      width: 1280,
+      fontSize: '16px',
+      theme,
+      mode,
+      standardLayout: true,
+    })
+    const row = menu.querySelector<HTMLElement>('[data-selected="true"]')!
+    const label = row.querySelector('span.text-sm')!
+    const colors = () =>
+      [label, row.querySelector('.text-xs')!, row.querySelector('svg')!].map(
+        (e) => getComputedStyle(e).color
+      )
+    const original = colors()
+    expect(new Set(original).size).toBe(1)
+    await userEvent.hover(row)
+    await settle(menu)
+    expect(row).toHaveAttribute('data-highlighted')
+    expect(colors()).toEqual(original)
+    await userEvent.keyboard('{Escape}')
+    await settle()
+  }
+)

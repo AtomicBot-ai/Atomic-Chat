@@ -66,6 +66,7 @@ vi.mock('@/lib/telemetry-queue', () => ({ queuedCapture: vi.fn() }))
 vi.mock('@/lib/sentry', () => ({ captureHandledError: vi.fn() }))
 
 import { DownloadManagement } from '../DownloadManegement'
+import { useDownloadResults } from '@/hooks/useDownloadResults'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 
 /** `diffusionBackendTaskId(tag, backendId)` for the fork's 883 build on Apple Silicon. */
@@ -89,6 +90,7 @@ describe('DownloadManagement — the media engine install (task 5.3)', () => {
 
   beforeEach(() => {
     handlers.clear()
+    useDownloadResults.setState({ results: [] })
     transfer.cancelTransfer.mockClear()
     core.cancelEngineBuildDownload.mockClear()
     abortDownload.mockClear()
@@ -124,6 +126,50 @@ describe('DownloadManagement — the media engine install (task 5.3)', () => {
 
     expect(screen.getByTestId(`row-${TASK}`)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'pause' })).not.toBeInTheDocument()
+  })
+
+  it('retains the selected quant for an event-only error without retaining credentials', () => {
+    const modelId = 'owner/model-Q5_K_M'
+    const modelPath = 'owner/model/selected.Q5_K_M.gguf'
+    const store = useDownloadStore.getState()
+    store.setResumeParams(modelId, { modelPath, hfToken: 'fixture', provider: 'llamacpp-upstream' })
+    store.setDownloadOrigin(modelId, 'owner/model')
+    render(<DownloadManagement />)
+    act(() => emit(DownloadEvent.onFileDownloadError, {
+      modelId, error: 'Offline', downloadType: 'Model',
+    }))
+    expect(useDownloadStore.getState().resumeParams[modelId]).toBeUndefined()
+    const failure = useDownloadResults.getState().results[0]?.failure
+    expect(failure).toMatchObject({
+      reason: 'network',
+      target: {
+        path: modelPath, origin: 'owner/model', resume: true,
+        options: { provider: 'llamacpp-upstream' },
+      },
+    })
+    expect(failure?.target).not.toHaveProperty('options.hfToken')
+  })
+
+  it('cancels only the model and keeps the simultaneous engine update through installation', () => {
+    render(<DownloadManagement />)
+    const engine = 'engine-update-mlx-v1'
+    const model = 'owner/model-Q4_K_M'
+    const update = (modelId: string, transferred: number) => act(() =>
+      emit(DownloadEvent.onFileDownloadUpdate, {
+        modelId, percent: transferred / 100, size: { transferred, total: 100 },
+        downloadType: modelId === model ? 'Model' : 'Backend',
+      })
+    )
+    update(engine, 82)
+    update(model, 20)
+    fireEvent.click(screen.getByTestId('row-' + model).querySelector('button:last-child')!)
+    expect(abortDownload).toHaveBeenCalledWith(model)
+    expect(core.cancelEngineBuildDownload).not.toHaveBeenCalled()
+    expect(useDownloadStore.getState().downloads[engine].current).toBe(82)
+    update(engine, 100)
+    expect(useDownloadStore.getState().downloads[engine].stage?.kind).toBe('installing')
+    act(() => emit(DownloadEvent.onFileDownloadSuccess, { modelId: engine, downloadType: 'Backend' }))
+    expect(screen.queryByTestId('row-' + engine)).toBeNull()
   })
 
   it('cancels the download in the core under the same id, and the row ends as cancelled, not failed', () => {

@@ -94,15 +94,16 @@ describe('useApiServerLog', () => {
     expect(entryById('r0')).toBeUndefined()
   })
 
-  it('auto-selects the first arrival exactly once and never follows the head', () => {
+  it('does not select requests as they arrive', () => {
     store().applyBatch([{ t: 'start', entry: request('a') }])
-    expect(store().selectedId).toBe('a')
+    expect(store().selectedId).toBeNull()
     store().applyBatch([{ t: 'start', entry: request('b') }])
-    expect(store().selectedId).toBe('a')
+    expect(store().selectedId).toBeNull()
   })
 
   it('clears the selection when the selected entry is evicted', () => {
     store().applyBatch([{ t: 'start', entry: request('a') }])
+    store().select('a')
     expect(store().selectedId).toBe('a')
     store().applyBatch(
       Array.from({ length: MAX_LOG_ENTRIES }, (_, i) => ({
@@ -126,6 +127,7 @@ describe('useApiServerLog', () => {
 
   it('clear empties the log and the selection', () => {
     store().applyBatch([{ t: 'start', entry: request('a') }])
+    store().select('a')
     store().clear()
     expect(store().entries).toEqual([])
     expect(store().selectedId).toBeNull()
@@ -138,7 +140,10 @@ describe('useApiServerLog', () => {
     expect(store().hydrated).toBe(true)
     expect(store().feedUnavailable).toBe(false)
     expect(store().droppedEvents).toBe(3)
-    expect(store().selectedId).toBe('a')
+    expect(store().selectedId).toBeNull()
+    store().select('b')
+    store().hydrate([request('b'), request('c')])
+    expect(store().selectedId).toBe('b')
   })
 
   it('applyBatch on an empty op list does not touch state', () => {

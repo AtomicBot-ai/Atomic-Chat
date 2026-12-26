@@ -18,7 +18,12 @@ import type {
  */
 export type OnboardingPhase = 'idle' | 'active' | 'handedOff' | 'finished'
 
-export type OnboardingDestination = 'chat' | 'endpoint' | 'agents'
+export type StudioDestination = 'images' | 'video' | 'audio' | 'provider'
+export type OnboardingDestination =
+  | 'chat'
+  | 'endpoint'
+  | 'agents'
+  | StudioDestination
 
 /** How the chat model was found: offered, in the library, on disk, built in. */
 export type OnboardingChoiceSource = 'download' | 'library' | 'scan' | 'builtin'
@@ -175,7 +180,10 @@ export const useOnboardingStore = create<OnboardingState>()(
         set({
           phase: 'handedOff',
           destination,
-          guide: destination === 'chat' ? null : { path: destination, hint: 0 },
+          guide:
+            destination === 'endpoint' || destination === 'agents'
+              ? { path: destination, hint: 0 }
+              : null,
           panelDismissed: false,
         }),
       reopen: () =>

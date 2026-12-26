@@ -211,13 +211,13 @@ export async function preflightDownloadDiskSpace(
 }
 
 /**
- * Open Settings → General, where the data folder is moved. Clicks an app link
+ * Open Settings → Models & storage, where the data folder is moved. Clicks an app link
  * so the router's internal-navigation handler takes it, from code that has no
  * router of its own.
  */
-export function openGeneralSettings(): void {
+export function openStorageSettings(): void {
   const link = document.createElement('a')
-  link.href = route.settings.general
+  link.href = route.settings.storage
   link.style.display = 'none'
   document.body.appendChild(link)
   link.click()
@@ -274,7 +274,7 @@ export function showDownloadRefusalToast(
     duration: 15000,
     action: {
       label: i18n.t('common:toast.downloadWontFit.changeFolder'),
-      onClick: openGeneralSettings,
+      onClick: openStorageSettings,
     },
   })
 }

@@ -176,6 +176,7 @@ export type InventoryDownload = {
   /** What the downloader does while it has no bytes to report. */
   stage?: DownloadProgressProps['stage']
   paused: boolean
+  bytesPerSecond?: number
 }
 
 export type InventoryItem = {
@@ -725,6 +726,7 @@ export function downloadItems(sources: DownloadSources): InventoryItem[] {
         current: entry.current ?? 0,
         total: entry.total ?? 0,
         progress: entry.progress ?? 0,
+        bytesPerSecond: entry.speed?.bytesPerSecond,
         ...(entry.stage ? { stage: entry.stage } : {}),
         paused: sources.pausedDownloads.has(id),
       },

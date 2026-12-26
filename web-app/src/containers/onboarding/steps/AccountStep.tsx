@@ -5,7 +5,7 @@ import {
   Loader2,
   MonitorSmartphone,
   Smartphone,
-} from 'lucide-react'
+} from '@/components/icons/lucide'
 
 import { AccountAvatar } from '@/containers/account/AccountAvatar'
 import { GoogleSignInButton } from '@/containers/account/GoogleSignInButton'

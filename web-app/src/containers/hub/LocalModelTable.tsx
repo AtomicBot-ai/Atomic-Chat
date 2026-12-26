@@ -1,5 +1,14 @@
-import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpDown, ChevronRight, Heart } from 'lucide-react'
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react'
+import { useHubTableWindow } from './useHubTableWindow'
+import { ArrowUpDown, ChevronRight, Heart } from '@/components/icons/lucide'
 import { ModelLogo } from '@/containers/ModelLogo'
 import { FitBadge } from '@/containers/hub/FitBadge'
 import { ModelDetailPanel } from '@/containers/hub/ModelDetailPanel'
@@ -17,6 +26,7 @@ import {
 import { hubEngineLabel, type HubEngineId } from '@/lib/hub-model-engines'
 import {
   hubModelFacts,
+  hubSupportsTools,
   hubModelName,
   hubRepoId,
   hubSortValue,
@@ -95,15 +105,14 @@ export type LocalModelTableProps = {
   availableEngines: ReadonlySet<HubEngineId>
   /** The model ids of the rows on screen, in list order, whenever they change. */
   onVisibleRowsChange?: (modelIds: string[]) => void
+  /** Virtualize against the Hub's existing scroll region, without a nested scrollbar. */
+  scrollElementRef?: RefObject<HTMLDivElement | null>
+  initialScrollOffset?: number
   /**
    * Whether the end of the list (its last few rows) is on screen. Reported `false` the moment
    * the rows change, before anything is measured, so a parent never pages on a stale reading.
    */
   onEndVisibleChange?: (visible: boolean) => void
-}
-
-function revealModelRow(row: HTMLTableRowElement | null) {
-  row?.scrollIntoView({ block: 'start', inline: 'nearest' })
 }
 
 type Row = LocalModelTableItem & {
@@ -120,7 +129,13 @@ type Row = LocalModelTableItem & {
 
 /** Where Hugging Face's parameter count is asked for: a name that carries none. */
 const needsHubParams = (model: CatalogModel, facts: HubModelFacts) =>
-  !facts.params && !model.splashLibrary && !model.strata && !model.is_managed && !foundryLocalOf(model) && !liteRtLmOf(model) && !geniexOf(model)
+  !facts.params &&
+  !model.splashLibrary &&
+  !model.strata &&
+  !model.is_managed &&
+  !foundryLocalOf(model) &&
+  !liteRtLmOf(model) &&
+  !geniexOf(model)
 
 /**
  * Whose repository a row is, when the row is named after the repository: four uploads of one
@@ -131,7 +146,14 @@ const repoOwner = (
   model: CatalogModel,
   pick: StaffPick | undefined
 ): string | undefined => {
-  if (model.strata || pick?.title || foundryLocalOf(model) || liteRtLmOf(model) || geniexOf(model)) return undefined
+  if (
+    model.strata ||
+    pick?.title ||
+    foundryLocalOf(model) ||
+    liteRtLmOf(model) ||
+    geniexOf(model)
+  )
+    return undefined
   const repo = hubRepoId(model)
   const slash = repo.indexOf('/')
   return slash > 0 ? repo.slice(0, slash) : undefined
@@ -156,8 +178,8 @@ const awaitsCard = (item: LocalModelTableItem) =>
  * column (unknown values last either way), and one row open at a time with its facts and
  * download options in place of its summary.
  *
- * Every row is rendered. Which rows are on screen is read with an `IntersectionObserver`: the
- * rows the parent fetches sizes for, and the end of the list, where it asks for the next page.
+ * IntersectionObserver distinguishes visible models from overscan and the open card.
+ * Only visible models request metadata or trigger the next page.
  */
 export function LocalModelTable({
   onFindLoras,
@@ -173,10 +195,13 @@ export function LocalModelTable({
   availableEngines,
   onVisibleRowsChange,
   onEndVisibleChange,
+  scrollElementRef,
+  initialScrollOffset = 0,
 }: LocalModelTableProps) {
   const { t } = useTranslation()
   const liked = useModelLikes((state) => state.liked)
   const toggleLike = useModelLikes((state) => state.toggle)
+  const [technical, setTechnical] = useState(false)
   const [sort, setSort] = useState<{
     column: HubSortableColumn
     direction: 1 | -1
@@ -244,9 +269,11 @@ export function LocalModelTable({
         model,
         name: hubModelName(model, item.pick),
         facts,
-        formatLabel: formatLabel ?? (item.unserved
-          ? SAFETENSORS_FORMAT_LABEL
-          : HUB_FORMAT_LABELS[facts.format]),
+        formatLabel:
+          formatLabel ??
+          (item.unserved
+            ? SAFETENSORS_FORMAT_LABEL
+            : HUB_FORMAT_LABELS[facts.format]),
         engines,
         // Until Hugging Face answers, rather than a "—" that turns into a number.
         paramsLoading: needsParams && !(repo in hubParams),
@@ -284,11 +311,49 @@ export function LocalModelTable({
     splashSelected,
   ])
 
-  // The rows on screen are measured again only when the rows themselves change
-  // (a page arrives, a sort, a row opens), not when a size fills in.
-  const rowIds = useMemo(
-    () => rows.map((row) => row.model.model_name).join('\n'),
+  const entries = useMemo(
+    () =>
+      rows.flatMap((row, index) => {
+        const section =
+          row.section &&
+          (index === 0 || rows[index - 1].section !== row.section)
+        const model = { row, heading: false, key: row.model.model_name, index }
+        return section
+          ? [
+              {
+                row,
+                heading: true,
+                index,
+                key: `section:${index}:${row.section}`,
+              },
+              model,
+            ]
+          : [model]
+      }),
     [rows]
+  )
+  const { windowRows, measureRef } = useHubTableWindow({
+    entries,
+    bodyRef,
+    scrollElementRef,
+    initialScrollOffset,
+    selected,
+    revealSelected,
+  })
+  const rowIds = windowRows
+    .flatMap((item) =>
+      typeof item === 'number' && !entries[item].heading
+        ? [entries[item].key]
+        : []
+    )
+    .join('\n')
+  const nearEndKey = rows
+    .slice(-PREFETCH_ROWS)
+    .map((row) => row.model.model_name)
+    .join('\n')
+  const nearEndIds = useMemo(
+    () => new Set(nearEndKey.split('\n')),
+    [nearEndKey]
   )
   useEffect(() => {
     // Whatever was measured belongs to the rows before this change.
@@ -299,7 +364,6 @@ export function LocalModelTable({
       body.querySelectorAll<HTMLElement>('[data-model-row]')
     )
     if (elements.length === 0) return
-    const nearEnd = elements[Math.max(0, elements.length - PREFETCH_ROWS)]
     const visible = new Set<HTMLElement>()
     let frame = 0
     const flush = () => {
@@ -318,10 +382,12 @@ export function LocalModelTable({
         const element = entry.target as HTMLElement
         if (entry.isIntersecting) visible.add(element)
         else visible.delete(element)
-        if (element === nearEnd) {
-          onEndVisibleChangeRef.current?.(entry.isIntersecting)
-        }
       }
+      onEndVisibleChangeRef.current?.(
+        Array.from(visible).some((element) =>
+          nearEndIds.has(element.dataset.modelRow ?? '')
+        )
+      )
       if (!frame) frame = requestAnimationFrame(flush)
     })
     for (const element of elements) observer.observe(element)
@@ -329,12 +395,20 @@ export function LocalModelTable({
       observer.disconnect()
       if (frame) cancelAnimationFrame(frame)
     }
-  }, [rowIds, selected])
+  }, [rowIds, selected, nearEndIds])
 
   return (
     <div className="local-models-responsive w-full min-w-0">
       <div className="mb-2 flex items-center justify-between gap-3 text-xs text-muted-foreground">
         <span>{t('hub:table.count', { count: items.length })}</span>
+        <button
+          type="button"
+          className="ml-auto cursor-pointer rounded-full px-2 py-1 hover:bg-muted hover:text-foreground"
+          aria-pressed={technical}
+          onClick={() => setTechnical(!technical)}
+        >
+          {t(technical ? 'hub:hideTechnical' : 'hub:showTechnical')}
+        </button>
         {sort && (
           <button
             type="button"
@@ -345,12 +419,14 @@ export function LocalModelTable({
           </button>
         )}
       </div>
-      <div className="local-model-table-frame rounded-lg border border-border">
+      <div className="local-model-table-frame">
         <table
+          data-technical={technical}
           className="local-model-table w-full text-left text-xs"
           aria-label={t('hub:table.label')}
+          aria-rowcount={entries.length + 1}
         >
-          <thead className="bg-secondary/40 text-muted-foreground">
+          <thead className="text-muted-foreground">
             <tr>
               {columns.map((column) => (
                 <th
@@ -399,75 +475,88 @@ export function LocalModelTable({
             </tr>
           </thead>
           <tbody ref={bodyRef}>
-            {rows.map((row, index) => {
+            {windowRows.map((item) => {
+              if (typeof item !== 'number') {
+                return (
+                  <tr
+                    key={item.key}
+                    aria-hidden="true"
+                    role="presentation"
+                    style={{ height: item.height }}
+                  />
+                )
+              }
+              const { row, heading, key, index } = entries[item]
               const id = row.model.model_name
-              const heading =
-                row.section &&
-                (index === 0 || rows[index - 1].section !== row.section)
-              const isLiked = liked.includes(id)
-              return (
-                <Fragment key={id}>
-                  {heading && (
-                    <tr className="local-model-group border-t border-border first:border-t-0">
-                      <th
-                        colSpan={COLUMNS.length}
-                        scope="colgroup"
-                        className="px-3 pb-2 pt-4"
-                      >
-                        <h2 className="text-base font-semibold text-foreground">
-                          {row.section}
-                        </h2>
-                      </th>
-                    </tr>
-                  )}
-                  {selected === id ? (
-                    <tr
-                      ref={revealSelected ? revealModelRow : undefined}
-                      data-model-row={id}
-                      className="local-model-expanded"
+              if (heading)
+                return (
+                  <tr
+                    key={key}
+                    ref={measureRef}
+                    data-index={item}
+                    aria-rowindex={item + 2}
+                    className="local-model-group"
+                  >
+                    <th
+                      colSpan={COLUMNS.length}
+                      scope="colgroup"
+                      className="px-3 pb-2 pt-4"
                     >
-                      <td
-                        colSpan={COLUMNS.length}
-                        className="border-t border-border bg-secondary/10"
-                      >
-                        <ModelDetailPanel
-                          atomicSelected={atomicSelected}
-                          splashSelected={splashSelected}
-                          onFindLoras={onFindLoras}
-                          onFindDspark={onFindDspark}
-                          model={row.model}
-                          onStrataVariantChange={
-                            row.model.strataVariants
-                              ? (variant) => selectQuant(id, variant)
-                              : undefined
-                          }
-                          name={row.name}
-                          pickIcon={row.pick?.icon}
-                          facts={row.facts}
-                          formatLabel={row.formatLabel}
-                          unserved={row.unserved}
-                          paramsLoading={row.paramsLoading}
-                          cardLoading={row.cardLoading}
-                          engines={row.engines}
-                          budgetBytes={budgetBytes}
-                          liked={isLiked}
-                          onToggleLike={() => toggleLike(id)}
-                          onCollapse={() => onSelect(null)}
-                        />
-                      </td>
-                    </tr>
-                  ) : (
-                    <SummaryRow
-                      row={row}
-                      liked={isLiked}
-                      onToggleLike={toggleLike}
-                      onExpand={onSelect}
-                      onQuantChange={
-                        format === 'strata' ? selectQuant : undefined
+                      <h2 className="text-base font-semibold text-foreground">
+                        {row.section}
+                      </h2>
+                    </th>
+                  </tr>
+                )
+              const isLiked = liked.includes(id)
+              return selected === id ? (
+                <tr
+                  key={key}
+                  ref={measureRef}
+                  data-index={item}
+                  aria-rowindex={item + 2}
+                  data-model-row={id}
+                  className="local-model-expanded"
+                >
+                  <td colSpan={COLUMNS.length} className="bg-background/65">
+                    <ModelDetailPanel
+                      atomicSelected={atomicSelected}
+                      splashSelected={splashSelected}
+                      onFindLoras={onFindLoras}
+                      onFindDspark={onFindDspark}
+                      onStrataVariantChange={
+                        row.model.strataVariants
+                          ? (variant) => selectQuant(id, variant)
+                          : undefined
                       }
+                      model={row.model}
+                      name={row.name}
+                      pickIcon={row.pick?.icon}
+                      facts={row.facts}
+                      formatLabel={row.formatLabel}
+                      unserved={row.unserved}
+                      paramsLoading={row.paramsLoading}
+                      cardLoading={row.cardLoading}
+                      engines={row.engines}
+                      budgetBytes={budgetBytes}
+                      liked={isLiked}
+                      onToggleLike={() => toggleLike(id)}
+                      onCollapse={() => onSelect(null)}
                     />
-                  )}
-                </Fragment>
+                  </td>
+                </tr>
+              ) : (
+                <SummaryRow
+                  key={key}
+                  row={row}
+                  liked={isLiked}
+                  onToggleLike={toggleLike}
+                  onExpand={onSelect}
+                  onQuantChange={format === 'strata' ? selectQuant : undefined}
+                  measureRef={measureRef}
+                  striped={index % 2 === 1}
+                  virtualIndex={item}
+                />
               )
             })}
           </tbody>
@@ -505,11 +594,14 @@ function SortLabel({ label, active }: { label: string; active: boolean }) {
 }
 
 type SummaryRowProps = {
+  measureRef?: (node: HTMLTableRowElement | null) => void
+  striped: boolean
+  virtualIndex: number
   row: Row
   liked: boolean
   onToggleLike: (id: string) => void
-  onExpand: (id: string) => void
   onQuantChange?: (modelId: string, variantId: string) => void
+  onExpand: (id: string) => void
 }
 
 const SummaryRow = memo(function SummaryRow({
@@ -518,6 +610,9 @@ const SummaryRow = memo(function SummaryRow({
   onToggleLike,
   onExpand,
   onQuantChange,
+  measureRef,
+  striped,
+  virtualIndex,
 }: SummaryRowProps) {
   const { t } = useTranslation()
   const {
@@ -538,14 +633,24 @@ const SummaryRow = memo(function SummaryRow({
   const geniex = geniexOf(model)
   const unknown = t('hub:table.unknown')
   const engineText = engines.map(hubEngineLabel).join(', ')
-  const verdictInCard = !!model.strata || model.is_managed || !!foundry || !!liteRt || !!geniex
+  const verdictInCard =
+    !!model.strata || model.is_managed || !!foundry || !!liteRt || !!geniex
   const owner = repoOwner(model, pick)
+  const tools = hubSupportsTools({ model, pick })
+  const purpose = pick?.summary || (pick?.description_key && t(pick.description_key)) ||
+    t(pick?.categories?.includes('coding') ? 'hub:codePurpose'
+      : pick?.categories?.includes('vision') ? 'hub:visionPurpose'
+      : tools ? 'hub:toolsPurpose' : 'hub:recEverydayUse')
 
   return (
     <tr
+      ref={measureRef}
+      data-striped={striped || undefined}
+      data-index={virtualIndex}
+      aria-rowindex={virtualIndex + 2}
       data-model-row={id}
       data-source={fromHuggingFace ? 'huggingface' : 'recommended'}
-      className="local-model-summary border-t border-border hover:bg-secondary/30"
+      className="local-model-summary"
     >
       <td className="p-2">
         <div className="min-w-0 flex-1">
@@ -567,7 +672,7 @@ const SummaryRow = memo(function SummaryRow({
               className="model-row-logo size-7 shrink-0 rounded-md"
             />
             <span className="min-w-0 flex-1 font-medium">
-              {name}
+              <span className="model-row-name">{name}</span>
               {fromHuggingFace && (
                 <img
                   src="/images/model-provider/huggingface.svg"
@@ -599,6 +704,14 @@ const SummaryRow = memo(function SummaryRow({
                   {t('hub:geniex.notVerified')}
                 </span>
               )}
+              <span className="model-purpose mt-1 block truncate text-xs font-normal text-muted-foreground" title={purpose}>
+                {purpose}
+              </span>
+              {tools && (
+                <span className="model-purpose mt-0.5 block text-[11px] font-normal text-muted-foreground">
+                  {t('hub:supportsTools')}
+                </span>
+              )}
               <span className="model-inline-meta mt-1 text-[10px] font-normal text-muted-foreground">
                 {paramsLoading && !facts.params ? (
                   <PendingValue className="h-2.5 w-6" />
@@ -617,10 +730,19 @@ const SummaryRow = memo(function SummaryRow({
               variants={model.strataVariants}
               selectedId={model.strata.variant_id}
               onChange={(variant) => onQuantChange(id, variant)}
-              className="mb-1 max-w-64"
+              className="model-quant-details mb-1 max-w-64"
             />
           )}
         </div>
+        <button
+          type="button"
+          className="model-options shrink-0 rounded-full bg-muted px-3 py-1.5 font-medium hover:bg-foreground/10"
+          aria-expanded={false}
+          aria-label={t('hub:optionsFor', { name })}
+          onClick={() => onExpand(id)}
+        >
+          {t('hub:options')}
+        </button>
         <button
           type="button"
           aria-label={t(liked ? 'hub:table.unlike' : 'hub:table.like', {
@@ -628,7 +750,7 @@ const SummaryRow = memo(function SummaryRow({
           })}
           aria-pressed={liked}
           onClick={() => onToggleLike(id)}
-          className="model-like cursor-pointer rounded-md p-1.5 text-muted-foreground hover:text-rose-400"
+          className="model-like cursor-pointer rounded-full p-1.5 text-muted-foreground hover:text-rose-400"
         >
           <Heart
             size={14}
@@ -645,7 +767,7 @@ const SummaryRow = memo(function SummaryRow({
           {facts.capabilities.map((capability) => (
             <span
               key={capability.label}
-              className="rounded border border-border px-1 py-0.5 text-[10px]"
+              className="rounded-md bg-foreground/[.055] px-1.5 py-0.5 text-[10px]"
             >
               {capability.label}
             </span>
@@ -668,7 +790,10 @@ const SummaryRow = memo(function SummaryRow({
             {t('hub:strata.insufficientDisk')}
           </span>
         ) : facts.fit ? (
-          <FitBadge fit={facts.fit} className="px-1.5 py-0.5 text-[10px]" />
+          <FitBadge
+            fit={facts.fit}
+            className="model-row-fit px-2 py-0.5 text-[11px]"
+          />
         ) : verdictInCard ? (
           t('hub:table.deviceInCard')
         ) : cardLoading ? (
@@ -710,6 +835,10 @@ function sameSummary(
     a.paramsLoading === b.paramsLoading &&
     a.cardLoading === b.cardLoading &&
     a.engines.join() === b.engines.join() &&
+    previous.striped === next.striped &&
+    previous.virtualIndex === next.virtualIndex &&
+    previous.measureRef === next.measureRef &&
+    previous.onQuantChange === next.onQuantChange &&
     previous.liked === next.liked &&
     previous.onToggleLike === next.onToggleLike &&
     previous.onExpand === next.onExpand

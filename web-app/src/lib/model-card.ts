@@ -37,18 +37,12 @@ export const HARDWARE_FIT: Record<
   },
 }
 
-/**
- * Outlined-tinted pill palette for the fit badge, in the same canon as the
- * capability badges: a light pill in light theme, a muted dark one with light
- * text in dark theme, so the badge survives both without losing its colour.
- */
+// Keep streaming distinct from the three memory estimates.
 export const FIT_BADGE_CLASS: Record<QuantFit, string> = {
-  streaming:
-    'border border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950/45 dark:text-sky-200',
-  ok: 'border border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/45 dark:text-emerald-200',
-  maybe:
-    'border border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/45 dark:text-amber-200',
-  no: 'border border-red-200 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950/45 dark:text-red-200',
+  streaming: 'bg-sky-500/10 text-sky-900 dark:text-sky-200',
+  ok: 'bg-blue-500/10 text-blue-700 dark:text-blue-300',
+  maybe: 'bg-amber-500/10 text-amber-900 dark:text-amber-200',
+  no: 'bg-red-500/10 text-red-900 dark:text-red-200',
 }
 
 const SIZE_UNIT_BYTES: Record<string, number> = {
@@ -265,9 +259,7 @@ export type Capability = {
   className: string
 }
 
-//* Outlined-tinted palette with light + dark variants — the same convention as
-//* FIT_BADGE_CLASS: a light pill in the light theme and a muted dark one with light
-//* text in dark. Each capability keeps its color (amber/blue/fuchsia/teal).
+// Capability badges retain a distinct color in each theme.
 const CAP_COLORS = {
   vision:
     'border border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/45 dark:text-amber-200',
@@ -330,7 +322,7 @@ export function deriveCapabilities(
   ) {
     caps.push({ label: 'Vision', className: CAP_COLORS.vision })
   }
-  if (model.tools || /function[- ]?calling|tool[- ]?use|\btools\b/.test(hay)) {
+  if (model.tools) {
     caps.push({ label: 'Tool Use', className: CAP_COLORS.tool })
   }
   if (/reasoning|thinking|chain[- ]of[- ]thought|\br1\b/.test(hay)) {

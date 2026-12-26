@@ -116,7 +116,8 @@ describe('HoverCard Components', () => {
       expect(content.className).toContain('bg-popover')
       expect(content.className).toContain('text-popover-foreground')
       expect(content.className).toContain('rounded-md')
-      expect(content.className).toContain('border')
+      expect(content.className).not.toContain('border')
+      expect(content.className).toContain('atomic-menu-motion')
       expect(content.className).toContain('shadow-md')
     })
 

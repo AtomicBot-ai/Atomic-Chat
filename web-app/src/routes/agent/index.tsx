@@ -5,6 +5,7 @@ import { ConversationHome } from '@/components/ConversationHome'
 import { useThreads } from '@/hooks/useThreads'
 import { AGENT_HOME_DRAFT, resetStandaloneDraft } from '@/lib/pi/navigation'
 import { currentDesktopPlatform } from '@/constants/integrations'
+import { enteringAgentFromComposer } from '@/lib/pi/composer-switch'
 import { TaskComposer } from '@/containers/TaskComposer'
 
 import { returningFromPackageCatalog } from '@/stores/pi-packages'
@@ -13,7 +14,12 @@ export const Route = createFileRoute('/agent/')({
   beforeLoad: () => {
     if (!currentDesktopPlatform()) throw redirect({ to: '/' })
   },
-  onEnter: () => { if (!returningFromPackageCatalog()) { resetStandaloneDraft(); usePackageSelection.getState().clearChat(AGENT_HOME_DRAFT) } },
+  onEnter: () => {
+    if (!returningFromPackageCatalog() && !enteringAgentFromComposer()) {
+      resetStandaloneDraft()
+      usePackageSelection.getState().clearChat(AGENT_HOME_DRAFT)
+    }
+  },
   component: AgentHome,
 })
 function AgentHome() {

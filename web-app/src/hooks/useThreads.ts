@@ -1,8 +1,11 @@
+import { saveTaskMarks } from '@/lib/chat-task-marks'
+import { useConversationLayout } from '@/stores/conversation-layout-store'
 import { create } from 'zustand'
 import { ulid } from 'ulidx'
 import { getServiceHub } from '@/hooks/useServiceHub'
 import { Fzf } from 'fzf'
 import { TEMPORARY_CHAT_ID } from '@/constants/chat'
+import type { AgentWorkspaceRoot } from '@/types/agent'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { usePrompt } from '@/hooks/usePrompt'
 import { ExtensionManager } from '@/lib/extension'
@@ -18,6 +21,11 @@ type ThreadState = {
   currentThreadId?: string
   getCurrentThread: () => Thread | undefined
   addPersistedThread: (thread: Thread) => void
+  addPersistedThreads: (
+    threads: Thread[],
+    organized?: Record<string, NonNullable<Thread['metadata']>['project']>,
+    linked?: Record<string, AgentWorkspaceRoot>
+  ) => void
   setThreads: (threads: Thread[]) => void
   getFavoriteThreads: () => Thread[]
   getThreadById: (threadId: string) => Thread | undefined
@@ -105,9 +113,29 @@ const cleanupVectorDB = async (threadId: string) => {
 export const useThreads = create<ThreadState>()((set, get) => ({
   threads: {},
   searchIndex: null,
-  addPersistedThread: (thread) =>
+  addPersistedThread: (thread) => get().addPersistedThreads([thread]),
+  addPersistedThreads: (incoming, organized = {}, linked = {}) =>
     set((state) => {
-      const threads = { [thread.id]: thread, ...state.threads }
+      const threads = {
+        ...Object.fromEntries(incoming.map((thread) => [thread.id, thread])),
+        ...state.threads,
+      }
+      for (const [id, project] of Object.entries(organized)) {
+        const thread = threads[id]
+        if (!thread || !project) continue
+        const metadata = { ...thread.metadata }
+        metadata.project ??= project
+        const root = linked[id]
+        if (
+          root &&
+          metadata.agent?.cwd === '' &&
+          metadata.project.id === project.id
+        ) {
+          metadata.agent = { ...metadata.agent, cwd: root.path }
+          metadata.piAllowed = []
+        }
+        threads[id] = { ...thread, metadata }
+      }
       return { threads, searchIndex: buildSearchIndex(threads) }
     }),
   setThreads: (threads) => {
@@ -140,6 +168,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
       },
       {} as Record<string, Thread>
     )
+    useConversationLayout.getState().retain(threadMap)
     set({
       threads: threadMap,
       searchIndex: buildSearchIndex(threadMap),
@@ -214,10 +243,12 @@ export const useThreads = create<ThreadState>()((set, get) => ({
       // A deleted chat's unsent draft goes with it, from memory and disk.
       setAgentInputStatus(threadId)
       usePrompt.getState().clearDraft(threadId)
+      saveTaskMarks(threadId, {})
       // Clean up vector DB collection
       cleanupVectorDB(threadId)
       getServiceHub().threads().deleteThread(threadId)
 
+      useConversationLayout.getState().retain(remainingThreads)
       return {
         threads: remainingThreads,
         searchIndex: buildSearchIndex(remainingThreads),
@@ -248,6 +279,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
         useThreadReadStatus.getState().removeThread(threadId)
         setAgentInputStatus(threadId)
         usePrompt.getState().clearDraft(threadId)
+        saveTaskMarks(threadId, {})
         cleanupVectorDB(threadId)
         getServiceHub().threads().deleteThread(threadId)
       })
@@ -261,6 +293,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
         {} as Record<string, Thread>
       )
 
+      useConversationLayout.getState().retain(remainingThreads)
       return {
         threads: remainingThreads,
         searchIndex: buildSearchIndex(remainingThreads),
@@ -277,10 +310,12 @@ export const useThreads = create<ThreadState>()((set, get) => ({
         useThreadReadStatus.getState().removeThread(threadId)
         setAgentInputStatus(threadId)
         usePrompt.getState().clearDraft(threadId)
+        saveTaskMarks(threadId, {})
         cleanupVectorDB(threadId)
         getServiceHub().threads().deleteThread(threadId)
       })
 
+      useConversationLayout.getState().retain({})
       return {
         threads: {},
         currentThreadId: undefined,
@@ -306,6 +341,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
         useThreadReadStatus.getState().removeThread(threadId)
         setAgentInputStatus(threadId)
         usePrompt.getState().clearDraft(threadId)
+        saveTaskMarks(threadId, {})
         cleanupVectorDB(threadId)
         getServiceHub().threads().deleteThread(threadId)
       })
@@ -321,6 +357,7 @@ export const useThreads = create<ThreadState>()((set, get) => ({
           {} as Record<string, Thread>
         )
 
+      useConversationLayout.getState().retain(remainingThreads)
       return {
         threads: remainingThreads,
         searchIndex: buildSearchIndex(remainingThreads),

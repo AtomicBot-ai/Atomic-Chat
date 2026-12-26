@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { IconDevices } from '@tabler/icons-react'
+import { IconDevices } from '@/components/icons/tabler'
 
 import { route } from '@/constants/routes'
 import {

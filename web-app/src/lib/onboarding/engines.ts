@@ -20,19 +20,25 @@ export type FirstRunEngine =
   | 'atomic-prism'
   | 'mlx'
   | 'atomic-engine'
+  | 'vllm'
+  | 'sglang'
+  | 'tensorrt-llm'
   | HardwareModel['provider']
 export type EngineOption = {
   id: FirstRunEngine
   description:
+    | 'managed'
     | 'bundled'
     | 'gpu'
     | 'prism'
     | 'mlx'
     | 'atomic'
     | HardwareModel['provider']
+  managedRevision?: string
   hardwareModel?: HardwareModel
   /** A validated build for this host. MLX uses the managed engine installer. */
   install?: string
+  downloadBytes?: number
   hardware?: string
 }
 export function fitsBundledEngine(choice: OnboardingChoice | null) {

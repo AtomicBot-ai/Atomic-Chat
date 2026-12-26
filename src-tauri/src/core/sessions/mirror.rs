@@ -30,9 +30,8 @@ use crate::core::server::proxy::model_ids_match;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CoreSession {
     /// The backend's host process id, or `None` for a session that has none: control protocol 2
-    /// runs `tensorrt-llm` in a container, which the core reports with `pid: null`. Nothing in the
-    /// app kills or probes a process by this; it is carried only so the webview sees what the core
-    /// said.
+    /// runs `tensorrt-llm` in a container, which the core reports with `pid: null`. The resource
+    /// panel can sample a host process while its session is current.
     pub pid: Option<u32>,
     pub port: i32,
     pub model_id: String,

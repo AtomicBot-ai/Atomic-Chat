@@ -1,3 +1,5 @@
+import { Switch } from '@/components/ui/switch'
+import { settingsSectionSearch } from '@/lib/settings-navigation'
 import { createFileRoute } from '@tanstack/react-router'
 import { route } from '@/constants/routes'
 import {
@@ -7,11 +9,11 @@ import {
   ServerSettingRow,
 } from '@/containers/server/ServerPageParts'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { EyeOff, Eye } from 'lucide-react'
+import { EyeOff, Eye } from '@/components/icons/lucide'
 import { useCallback, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { toast } from 'sonner'
-import { IconLoader } from '@tabler/icons-react'
+import { IconLoader } from '@/components/icons/tabler'
 import { useProxyConfig } from '@/hooks/useProxyConfig'
 
 /** Mirrors `ProxyTestResult` in `src-tauri/src/core/downloads/commands.rs`. */
@@ -33,6 +35,7 @@ type ProxyTestResult = {
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const Route = createFileRoute(route.settings.https_proxy as any)({
+  validateSearch: settingsSectionSearch,
   component: HTTPSProxyContent,
 })
 
@@ -157,15 +160,14 @@ function HTTPSProxyContent() {
   ])
 
   return (
-    <ServerPage title={t('common:https_proxy')}>
+    <ServerPage className="management-page" compact title={t('common:https_proxy')}>
       <section className="sp-panel" aria-label={t('settings:httpsProxy.proxy')}>
         <div className="sp-row">
           <h2>{t('settings:httpsProxy.proxy')}</h2>
-          <input
-            type="checkbox"
+          <Switch
             aria-label={t('settings:httpsProxy.proxy')}
             checked={proxyEnabled}
-            onChange={(event) => toggleProxy(event.target.checked)}
+            onCheckedChange={(checked) => toggleProxy(checked)}
           />
         </div>
         <div className="mb-[18px] grid gap-[18px]">
@@ -217,6 +219,9 @@ function HTTPSProxyContent() {
                 />
                 <button
                   type="button"
+                  aria-label={t(showPassword
+                    ? 'settings:httpsProxy.hidePassword'
+                    : 'settings:httpsProxy.showPassword')}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-foreground/70 hover:bg-foreground/5"
                 >
@@ -242,11 +247,10 @@ function HTTPSProxyContent() {
           title={t('settings:httpsProxy.ignoreSsl')}
           description={t('settings:httpsProxy.ignoreSslDesc')}
         >
-          <input
-            type="checkbox"
+          <Switch
             aria-label={t('settings:httpsProxy.ignoreSsl')}
             checked={proxyIgnoreSSL}
-            onChange={(event) => setProxyIgnoreSSL(event.target.checked)}
+            onCheckedChange={(checked) => setProxyIgnoreSSL(checked)}
           />
         </ServerSettingRow>
       </section>

@@ -196,6 +196,20 @@ describe('AccountPage', () => {
     )
   })
 
+  it('cancels from the save button and restores focus without changing the profile', async () => {
+    const user = userEvent.setup()
+    await renderPage({ signedIn: true, user: ada })
+    const trigger = () => screen.getByRole('button', { name: 'Edit display name' })
+    await user.click(await screen.findByRole('button', {name:'Edit display name'}))
+    const input = screen.getByRole('textbox',{name:'Display name'})
+    await user.clear(input)
+    await user.tab()
+    expect(screen.getByRole('button', {name:'Save'})).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(trigger()).toHaveFocus()
+    expect(account.updateProfile).not.toHaveBeenCalled()
+  })
+
   it('renames the account in place', async () => {
     const user = userEvent.setup()
     await renderPage({ signedIn: true, user: ada })

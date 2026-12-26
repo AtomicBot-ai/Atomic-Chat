@@ -55,6 +55,7 @@ export function startOnboardingDownload(
     key: 'chat',
     kind: 'chat',
     title: option.title,
+    download: option,
     taskId: option.taskId,
     totalBytes: option.sizeBytes,
     phase: 'running',

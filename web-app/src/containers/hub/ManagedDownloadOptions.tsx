@@ -1,3 +1,5 @@
+import type { EngineOption } from '@/lib/onboarding/engines'
+import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useNavigate } from '@tanstack/react-router'
 import { useMemo, type RefObject } from 'react'
 
@@ -36,6 +38,7 @@ export function ManagedDownloadOptions({
   sectionRef?: RefObject<HTMLElement | null>
 }) {
   const { t } = useTranslation()
+  const setup = useHubSetup()
   const verdicts = useManagedVerdicts(model)
   // Downloaded already: every managed provider lists it under its repository.
   const providers = useModelProvider((store) => store.providers)
@@ -49,6 +52,17 @@ export function ManagedDownloadOptions({
     [providers, model.model_name]
   )
   const ready = verdicts.filter((entry) => entry.hub.state === 'ready')
+  const options = ready.flatMap<EngineOption>(({ engine: { id }, verdict }) => {
+    if (id !== 'vllm' && id !== 'sglang' && id !== 'tensorrt-llm') return []
+    if (verdict?.kind !== 'ok') return []
+    return [
+      {
+        id,
+        description: 'managed',
+        managedRevision: installed ? undefined : verdict.meta.revision,
+      },
+    ]
+  })
   const downloadVia = ready.find((entry) => entry.verdict?.kind === 'ok')
   // A chat needs an installed engine that does not refuse the model; the delete needs none.
   const chatEngines = ready
@@ -64,7 +78,33 @@ export function ManagedDownloadOptions({
             <EngineRow key={entry.engine.id} entry={entry} />
           ))}
         </div>
-        {installed ? (
+        {setup ? (
+          <Button
+            size="sm"
+            disabled={!options.length || ready.some((row) => row.checking)}
+            onClick={() => {
+              const modelId = installed?.modelId ?? model.model_name
+              setup.pick({
+                choice: {
+                  modelId,
+                  title: model.model_name,
+                  provider: options[0].id,
+                  source: installed ? 'library' : 'download',
+                  matchIds: [modelId],
+                },
+                engines: options,
+              })
+            }}
+          >
+            {t(
+              options.length > 1
+                ? 'onboarding:continue'
+                : installed
+                  ? 'hub:useModel'
+                  : 'hub:download'
+            )}
+          </Button>
+        ) : installed ? (
           <ManagedInstalledActions
             modelId={installed.modelId}
             provider={installed.provider}

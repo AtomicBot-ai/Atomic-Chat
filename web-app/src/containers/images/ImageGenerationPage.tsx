@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { IconLoader2, IconPhoto } from '@tabler/icons-react'
+import { IconLoader2, IconPhoto } from '@/components/icons/tabler'
 import { toast } from 'sonner'
 
 import { route } from '@/constants/routes'
@@ -39,11 +39,8 @@ type ImageGenerationPageProps = {
 }
 
 /**
- * The form carries the model picker beside the prompt; below the header a
- * settings column (or the setup card until the engine is installed) sits
- * beside the canvas, split by one structural border — the same frame as the Model hub. The
- * error banner sits above the canvas, outside the scrolling grid and never
- * over the picture: its tint is translucent, and text on a photo is unreadable.
+ * The error banner sits above the canvas, outside the scrolling gallery.
+ * Until the engine is installed the setup card takes the form's place.
  */
 export const ImageGenerationPage = memo(function ImageGenerationPage({
   workflow,
@@ -202,7 +199,7 @@ export const ImageGenerationPage = memo(function ImageGenerationPage({
 
   if (onboarding) {
     return (
-      <div className="flex h-svh w-full flex-col">
+      <div className="media-studio flex w-full flex-col">
         <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-4">
           <ImageErrorBanner
             error={lastError}
@@ -223,7 +220,7 @@ export const ImageGenerationPage = memo(function ImageGenerationPage({
 
   return (
     <MediaStudioFrame testId="image-generation-page">
-      <aside className="col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col border-r border-border">
+      <aside className="media-studio-controls">
         {studioReady ? (
           <ImagePromptForm
             modelsOpen={modelsOpen}
@@ -236,7 +233,7 @@ export const ImageGenerationPage = memo(function ImageGenerationPage({
         )}
       </aside>
 
-      <section className="relative col-start-2 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden">
+      <section className="media-studio-results">
         {lastError && (
           <div className="shrink-0 px-6 pt-3">
             <ImageErrorBanner
@@ -265,6 +262,7 @@ export const ImageGenerationPage = memo(function ImageGenerationPage({
           // gallery takes the rest.
           <div
             className="flex min-h-0 min-w-0 flex-1 flex-col [container-type:size]"
+            data-media-results-content
             data-testid="image-media-pane"
           >
             <div
@@ -287,7 +285,7 @@ export const ImageGenerationPage = memo(function ImageGenerationPage({
                 />
               )}
             </div>
-            <div className="flex min-h-0 flex-1 flex-col border-t border-border/60">
+            <div className="flex min-h-0 flex-1 flex-col">
               <div className="flex shrink-0 items-center gap-2 px-6 py-2 text-xs text-muted-foreground">
                 <IconPhoto size={14} />
                 {/* A bare number: the i18n layer has no plural forms. */}

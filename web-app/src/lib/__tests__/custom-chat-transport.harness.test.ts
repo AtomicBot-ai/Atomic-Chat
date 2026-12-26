@@ -787,17 +787,22 @@ describe('CustomChatTransport reasoning override', () => {
     expect(override).toEqual({ reasoning_effort: 'low' })
   })
 
-  it('caps an always-thinking local model at Low when global reasoning is off', async () => {
-    const override = await captureReasoningOverride({
-      provider: 'llamacpp',
-      reasoning: { supportsThinking: true, canDisable: false },
-      disableReasoning: true,
-      reasoningBudget: 'high',
-    })
-
-    expect(override?.reasoning_budget_tokens).toBe(256)
-    expect(override?.chat_template_kwargs).toBeUndefined()
-  })
+  it.each(['llamacpp', 'llamacpp-upstream'])(
+    'closes an unconditional thinking block with a zero budget on %s',
+    async (provider) => {
+      const options = {
+        provider,
+        reasoning: { supportsThinking: true, canDisable: false },
+        reasoningBudget: 'low' as const,
+      }
+      expect(
+        await captureReasoningOverride({ ...options, disableReasoning: true })
+      ).toEqual({ reasoning_budget_tokens: 0, reasoning_budget_message: '' })
+      expect(
+        await captureReasoningOverride({ ...options, disableReasoning: false })
+      ).toEqual({ reasoning_budget_tokens: 256 })
+    }
+  )
 
   it('passes no override at all when the model has no thinking phase', async () => {
     const override = await captureReasoningOverride({

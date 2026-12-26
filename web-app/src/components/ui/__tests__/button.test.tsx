@@ -28,23 +28,24 @@ describe('Button', () => {
 
     const button = screen.getByRole('button')
     expect(button).toHaveClass(
-      'bg-destructive',
-      'text-white',
-      'hover:bg-destructive/90'
+      'bg-accent/60',
+      'text-destructive',
+      'hover:bg-accent',
+      'dark:bg-accent/50',
+      'dark:hover:bg-accent/80'
     )
   })
 
-  it('renders secondary actions as outlined buttons in both themes', () => {
+  it('renders secondary actions with neutral fills in both themes', () => {
     render(<Button variant="secondary">Secondary Button</Button>)
 
     const button = screen.getByRole('button')
     expect(button).toHaveClass(
-      'border',
-      'bg-background',
-      'dark:border-input',
-      'dark:bg-input/30'
+      'bg-accent/60',
+      'dark:bg-accent/50',
+      'hover:bg-accent'
     )
-    expect(button).not.toHaveClass('bg-neutral-200', 'dark:bg-secondary')
+    expect(button).not.toHaveClass('border')
   })
 
   it('applies link variant classes', () => {
@@ -58,32 +59,28 @@ describe('Button', () => {
     render(<Button>Default Size</Button>)
 
     const button = screen.getByRole('button')
-    expect(button).toHaveClass(
-      'h-[var(--control-height,1.75rem)]',
-      'px-4',
-      'py-2'
-    )
+    expect(button).toHaveClass('h-10', 'px-3.5', 'py-2.5')
   })
 
   it('applies small size classes', () => {
     render(<Button size="sm">Small Button</Button>)
 
     const button = screen.getByRole('button')
-    expect(button).toHaveClass('h-[var(--control-height,1.75rem)]', 'px-3')
+    expect(button).toHaveClass('h-9', 'px-3')
   })
 
   it('applies large size classes', () => {
     render(<Button size="lg">Large Button</Button>)
 
     const button = screen.getByRole('button')
-    expect(button).toHaveClass('h-[var(--control-height-large,2rem)]', 'px-6')
+    expect(button).toHaveClass('h-11', 'px-4')
   })
 
   it('applies icon size classes', () => {
     render(<Button size="icon">Icon</Button>)
 
     const button = screen.getByRole('button')
-    expect(button).toHaveClass('size-[var(--control-height,1.75rem)]')
+    expect(button).toHaveClass('size-9')
   })
 
   it('handles click events', async () => {
@@ -169,8 +166,8 @@ describe('Button', () => {
     )
 
     const button = screen.getByRole('button')
-    expect(button).toHaveClass('bg-destructive', 'text-white') // destructive variant
-    expect(button).toHaveClass('h-[var(--control-height-large,2rem)]', 'px-6') // large size
+    expect(button).toHaveClass('bg-accent/60', 'text-destructive') // destructive variant
+    expect(button).toHaveClass('h-11', 'px-4') // large size
   })
 
   it('handles keyboard events', () => {

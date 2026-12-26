@@ -27,7 +27,7 @@ import {
   IconAlertTriangle,
   IconEye,
   IconEyeOff,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 
 // Types
 type AuthMode = 'token' | 'password' | 'none'

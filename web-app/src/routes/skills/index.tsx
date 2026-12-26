@@ -12,8 +12,14 @@ import {
   IconRefresh,
   IconTrash,
   IconUpload,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { toast } from 'sonner'
+import { matchesSkill } from '@/containers/agentSkillSlash'
+import { Input } from '@/components/ui/input'
+import { useAppState } from '@/hooks/useAppState'
+import { useTaskSkills } from '@/hooks/useTaskSkills'
+import type { SecureEnvironment } from '@/services/chat-exec/types'
+import { useToolAvailable } from '@/hooks/useToolAvailable'
 import HeaderPage from '@/containers/HeaderPage'
 import { AgentSkillCreateDialog } from '@/containers/AgentSkillCreateDialog'
 import { AgentSkillEditDialog } from '@/containers/AgentSkillEditDialog'
@@ -65,7 +71,26 @@ const SKILLS_LAYOUT: ListDetailGeometry = {
   detailMeasureEm: 36,
 }
 
-export function SkillsPage() {
+export function SkillsPage({
+  embedded,
+  initialQuery = '',
+  onUse,
+  scope,
+  planning = false,
+  environment,
+}: {
+  embedded?: boolean
+  initialQuery?: string
+  onUse?: (skill: AgentSkill) => void
+  scope?: string
+  planning?: boolean
+  environment?: SecureEnvironment
+} = {}) {
+  const [query, setQuery] = useState(initialQuery)
+  const muted = useToolAvailable((state) =>
+    scope ? state.mutedSkills[scope] : undefined
+  )
+
   const { t } = useTranslation()
   const navigate = useNavigate()
   const {
@@ -82,6 +107,24 @@ export function SkillsPage() {
     update,
     exportSkill,
   } = useAgentSkills()
+  const tools = useAppState((state) => state.tools)
+  const resolved = useTaskSkills(skills, scope, planning, environment, tools)
+  // The main switches edit the app registry. Only the task actions use the
+  // narrower set, which accounts for this project's connectors and Plan.
+  const byName = new Map(resolved.map((skill) => [skill.name, skill]))
+  const current = selected && (byName.get(selected.name) ?? selected)
+  const visibleSkills = skills.filter((skill) => matchesSkill(skill, query))
+  const initialSelection = useRef(initialQuery)
+  useEffect(() => {
+    if (loading || !initialSelection.current) return
+    const target = skills.find((item) => item.name === initialSelection.current)
+    initialSelection.current = ''
+    if (target) {
+      setOpenedName(target.name)
+      void select(target.name)
+    }
+  }, [loading, select, skills])
+
   const [deleteName, setDeleteName] = useState<string | null>(null)
   const [editOpen, setEditOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
@@ -160,6 +203,11 @@ export function SkillsPage() {
   }
 
   const tryInChat = (name: string) => {
+    if (onUse) {
+      const skill = skills.find((item) => item.name === name)
+      if (skill) onUse(skill)
+      return
+    }
     void navigate({
       to: route.home,
       search: { agentSkill: name },
@@ -180,7 +228,8 @@ export function SkillsPage() {
     <div
       ref={pageRef}
       className={cn(
-        'grid h-svh w-full grid-rows-[auto_minmax(0,1fr)]',
+        'grid w-full grid-rows-[auto_minmax(0,1fr)]',
+        embedded ? 'h-full' : 'h-svh',
         stacked ? 'grid-cols-1' : 'grid-cols-[minmax(260px,360px)_1fr]'
       )}
     >
@@ -233,10 +282,30 @@ export function SkillsPage() {
             tabIndex={-1}
             className="min-h-0 overflow-y-auto p-3 outline-none"
           >
+            {scope && (
+              <p className="mb-1 text-xs text-muted-foreground">
+                {t('common:taskTools.appScope')}
+              </p>
+            )}
+            {embedded && (
+              <Input
+                type="search"
+                className="mb-2"
+                placeholder={t('common:taskTools.search')}
+                aria-label={t('common:taskTools.search')}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            )}
             {error && (
               <div className="mb-3 rounded-md border border-destructive/40 p-3 text-sm text-destructive">
                 {error}
               </div>
+            )}
+            {!loading && skills.length > 0 && !visibleSkills.length && (
+              <p className="p-3 text-sm text-muted-foreground">
+                {t('common:taskTools.empty')}
+              </p>
             )}
             {!loading && skills.length === 0 && (
               <p className="p-3 text-sm text-muted-foreground">
@@ -244,8 +313,8 @@ export function SkillsPage() {
               </p>
             )}
             <div className="space-y-2">
-              {skills.map((skill) => {
-                const canTry = canTrySkill(skill)
+              {visibleSkills.map((skill) => {
+                const canTry = canTrySkill(byName.get(skill.name) ?? skill)
                 return (
                   <div
                     key={skill.name}
@@ -275,6 +344,18 @@ export function SkillsPage() {
                         {skill.error || skill.description}
                       </p>
                     </button>
+                    {onUse && canTry && (
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={t('common:taskTools.use', {
+                          name: skill.name,
+                        })}
+                        onClick={() => onUse(skill)}
+                      >
+                        <IconMessage />
+                      </Button>
+                    )}
                     <Switch
                       checked={skill.enabled}
                       disabled={Boolean(skill.error)}
@@ -334,7 +415,7 @@ export function SkillsPage() {
             />
             <SkillActionsMenu
               skill={selected}
-              canTry={canTrySkill(selected)}
+              canTry={canTrySkill(current ?? selected)}
               onDownload={() => void download(selected.name)}
               onTry={() => tryInChat(selected.name)}
               onEdit={() => setEditOpen(true)}
@@ -357,12 +438,44 @@ export function SkillsPage() {
             </p>
           ) : (
             <div className="flex min-h-full flex-col gap-2">
-              {selected.unavailableReasons.length > 0 && (
+              <div className="space-y-1 px-1 text-sm text-muted-foreground wrap-anywhere">
+                <p>
+                  {t(
+                    selected.reserved
+                      ? 'common:taskTools.bundled'
+                      : 'common:taskTools.local'
+                  )}{' '}
+                  · /{selected.name}
+                </p>
+                {[...selected.requiresTools, ...selected.requiresScripts]
+                  .length > 0 && (
+                  <p>
+                    {t('common:taskTools.requires')}{' '}
+                    {selected.requiresTools
+                      .concat(selected.requiresScripts)
+                      .join(', ')}
+                  </p>
+                )}
+                {scope && selected.enabled && (
+                  <label className="flex items-center gap-2">
+                    <Switch
+                      checked={!muted?.includes(selected.name)}
+                      onCheckedChange={(enabled) =>
+                        useToolAvailable
+                          .getState()
+                          .setSkillMuted(scope, selected.name, !enabled)
+                      }
+                    />
+                    {t('common:taskTools.scope')}
+                  </label>
+                )}
+              </div>
+              {(current ?? selected).unavailableReasons.length > 0 && (
                 <section className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-4 text-sm">
                   <h2 className="mb-2 font-medium">
                     {t('common:skillUnavailable')}
                   </h2>
-                  {selected.unavailableReasons.join('\n')}
+                  {(current ?? selected).unavailableReasons.join('\n')}
                 </section>
               )}
               {selected.error && (

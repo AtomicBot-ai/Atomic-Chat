@@ -1,0 +1,214 @@
+.chat-thread {
+  --column-width: min(48rem, calc(100% - clamp(16px, 100vw - 640px, 20%)));
+  font-size: var(--text-body);
+}
+
+.thread-composer {
+  width: var(--column-width);
+}
+
+.thread-messages {
+  /* Match the composer's 2px outer inset before the message padding. */
+  width: calc(var(--column-width) - 4px);
+  min-width: 0;
+}
+
+.chat-thread [data-message-role] {
+  line-height: 1.5;
+}
+
+.chat-thread [data-message-role='user'] {
+  margin-bottom: 20px;
+}
+
+.chat-thread .chat-user-bubble {
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: color-mix(
+    in srgb,
+    var(--foreground) var(--field-tint),
+    var(--home-canvas)
+  );
+  overflow-wrap: anywhere;
+}
+
+.chat-thread .markdown {
+  --markdown-leading: 1.55em;
+  font-size: inherit;
+}
+
+.chat-thread .markdown :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 1em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  margin-block: 1em 0.25em;
+}
+
+.chat-thread .markdown :is(h1, h2) {
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+.chat-thread .markdown h1 {
+  font-size: 1.5em;
+}
+.chat-thread .markdown h2 {
+  font-size: 1.25em;
+}
+.chat-thread .markdown h3 {
+  font-size: 1.125em;
+}
+.chat-thread .markdown > :first-child {
+  margin-top: 0;
+}
+.chat-thread .markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.chat-thread
+  [data-message-role]
+  > :is([data-message-toolbar], [data-testid='assistant-message-actions']) {
+  margin-top: 8px;
+}
+
+.chat-thread [data-message-toolbar] {
+  gap: 0;
+  min-height: 32px;
+}
+
+.chat-thread [data-message-toolbar] .message-copy {
+  width: auto;
+  max-width: 12rem;
+  padding-inline: 8px;
+  gap: 5px;
+  font-size: calc(var(--home-type) * 0.6875);
+  font-weight: 400;
+}
+
+.chat-thread [data-message-toolbar] .message-copy::after {
+  content: attr(aria-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-thread [data-message-toolbar] button > svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .chat-thread [data-message-toolbar] {
+    transition: opacity 120ms;
+  }
+  .chat-thread
+    :is(
+      [data-message-role='user'],
+      [data-message-role='assistant']:not([data-last-message])
+    ):not(:hover, :focus-within)
+    [data-message-toolbar]:not(:has([data-state='open'])) {
+    opacity: 0;
+  }
+}
+
+.composer-plus-menu {
+  width: min(15rem, calc(100vw - 24px));
+}
+
+.chat-action-menu {
+  min-width: min(12rem, calc(100vw - 24px));
+  border-radius: 14px;
+  padding: 5px;
+  box-shadow: 0 4px 20px rgb(0 0 0 / 10%);
+  font-family: var(--font-sans);
+}
+
+.chat-action-menu [role^='menuitem'] {
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: var(--text-sm);
+  gap: 10px;
+}
+
+.composer-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 9rem;
+  height: 28px;
+  padding: 0 9px;
+  gap: 6px;
+  border-radius: 999px;
+  font-size: calc(var(--home-type) * 0.75);
+  color: var(--color-blue-600);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.dark .composer-chip {
+  color: var(--color-blue-400);
+}
+
+.workspace-tree-row {
+  display: flex;
+  min-width: 0;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 9px;
+  text-align: start;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.workspace-tree-row:is(:hover, [aria-current='true']) {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.workspace-tree-row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.workspace-tree-chevron {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.workspace-tree-row[aria-expanded='true'] > .workspace-tree-chevron {
+  rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-tree-chevron {
+    transition: rotate 150ms ease-out;
+  }
+}
+
+.composer-chip:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.composer-chip:enabled:hover {
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.composer-chip svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.composer-chip svg:last-child:not(:only-child) {
+  width: 12px;
+  height: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-thread [data-message-toolbar] {
+    transition: none;
+  }
+}

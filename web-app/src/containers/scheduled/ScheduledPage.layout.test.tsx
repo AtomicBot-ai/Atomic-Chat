@@ -8,6 +8,7 @@ import {
 } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { page } from '@vitest/browser/context'
+import i18n from '@/i18n/setup'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   expectNoHorizontalOverflow,
@@ -17,14 +18,21 @@ import {
   settle,
   withTranslations,
 } from '@/test/layout'
-import { schedules, useSchedules, type Draft } from '@/lib/scheduled/store'
+import {
+  schedules,
+  useSchedules,
+  readReport,
+  type Draft,
+} from '@/lib/scheduled/store'
 import { ScheduledNavRow } from '@/components/left-sidebar/ScheduledNavRow'
 import { SidebarMenu, SidebarProvider } from '@/components/ui/sidebar'
 import { useThreads } from '@/hooks/useThreads'
 import { useThreadReadStatus } from '@/stores/thread-read-store'
 import { ScheduledPage } from './ScheduledPage'
+import { resolveAgentWorkspaceRoot } from '@/services/agent/tauri'
 import { seedServiceHub } from '@/test/service-hub'
 import { MessageItem } from '../MessageItem'
+import { TaskEditor } from './TaskEditor'
 import { ScheduleCard } from './ScheduleCard'
 
 vi.mock('@tanstack/react-router', async (load) => ({
@@ -34,9 +42,14 @@ vi.mock('@tanstack/react-router', async (load) => ({
     <a href={to} {...props} />
   ),
 }))
+vi.mock('@/services/agent/tauri', async (load) => ({
+  ...(await load<typeof import('@/services/agent/tauri')>()),
+  resolveAgentWorkspaceRoot: vi.fn(),
+}))
 vi.mock('@/lib/scheduled/store', async (load) => ({
   ...(await load<typeof import('@/lib/scheduled/store')>()),
   schedules: vi.fn(),
+  readReport: vi.fn(),
   preview: async () => Date.now() + 10000,
 }))
 vi.mock('@/lib/scheduled/proposal', () => ({
@@ -153,7 +166,7 @@ it('keeps the Scheduled indicator until every unread run chat is read', async ()
 })
 
 for (const width of [1024, 1280])
-  for (const size of ['13px', '20px'])
+  for (const size of ['13px', '16px', '20px'])
     for (const theme of ['light', 'dark'] as const) {
       it(
         'keeps task actions visible at ' + width + ' ' + size + ' ' + theme,
@@ -189,7 +202,19 @@ for (const width of [1024, 1280])
           await act(async () => {
             await settle()
           })
-          expectNoHorizontalOverflow(screen.getByRole('main'))
+          const main = screen.getByRole('main')
+          expectNoHorizontalOverflow(main)
+          if (size === '16px') {
+            for (const element of [
+              main,
+              within(main).getByRole('searchbox'),
+              within(main).getByText(draft.title),
+            ]) {
+              expect(getComputedStyle(element).fontSize).toBe('13px')
+            }
+            expect(getComputedStyle(within(main).getByText(draft.prompt)).fontSize)
+              .toBe('12px')
+          }
           const link = screen.getByRole('link', { name: /Scheduled/ })
           expectNoHorizontalOverflow(link)
           for (const text of ['Scheduled', draft.title]) {
@@ -206,6 +231,11 @@ for (const width of [1024, 1280])
           )
           fireEvent.click(screen.getByRole('button', { name: 'Add' }))
           const dialog = await screen.findByRole('dialog')
+          for (const key of ['local', 'catchUp', 'autoHint']) {
+            expect(dialog).not.toHaveTextContent(
+              i18n.t('chat:scheduled.' + key)
+            )
+          }
           fireEvent.click(
             screen.getByRole('button', { name: 'Advanced settings' })
           )
@@ -214,6 +244,24 @@ for (const width of [1024, 1280])
           })
           expectNoHorizontalOverflow(dialog)
           expect(dialog.getBoundingClientRect().bottom).toBeLessThanOrEqual(800)
+          fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Review schedule' })
+          )
+          const review = await screen.findByRole('dialog', {
+            name: 'Confirm schedule',
+          })
+          await settle(review)
+          expectNoHorizontalOverflow(review)
+          for (const key of ['local', 'catchUp', 'autoHint'])
+            expect(review).toHaveTextContent(i18n.t('chat:scheduled.' + key))
+          expect(review).toHaveTextContent(draft.schedule.zone)
+          expect(review).toHaveTextContent(draft.cwd)
+          expect(review).toHaveTextContent(draft.model)
+          expect(
+            within(review)
+              .getByRole('button', { name: 'Create schedule' })
+              .getBoundingClientRect().bottom
+          ).toBeLessThanOrEqual(800)
         }
       )
     }
@@ -260,5 +308,341 @@ it('only saves the proposed schedule when the user confirms the card', async () 
     receipt: 'confirm',
     revision: undefined,
     taskId: undefined,
+  })
+})
+
+it.each([
+  ['Morning briefing', ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']],
+  ['Weekly project review', ['Fri']],
+] as const)(
+  'opens %s as an editable draft without saving',
+  async (title, days) => {
+    await page.viewport(1024, 800)
+    useSchedules.setState({ loaded: true, tasks: [], receipts: {} })
+    vi.mocked(schedules).mockClear()
+    render(withTranslations(<ScheduledPage />))
+    await settle()
+    expectNoHorizontalOverflow(screen.getByRole('main'))
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(title) }))
+    const dialog = await screen.findByRole('dialog')
+    await act(async () => {
+      await settle(dialog)
+    })
+    expectNoHorizontalOverflow(dialog)
+    expect(within(dialog).getByLabelText('Task name')).toHaveValue(title)
+    expect(within(dialog).getByLabelText('Time')).toHaveValue('09:00')
+    expect(within(dialog).getByLabelText('Interval')).toHaveValue(1)
+    const week = within(dialog).getByRole('group', { name: 'Days of the week' })
+    expect(
+      within(week)
+        .getAllByRole('button', { pressed: true })
+        .map((button) => button.textContent)
+    ).toEqual(days)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await act(async () => {
+      await settle()
+    })
+    expect(schedules).not.toHaveBeenCalled()
+  }
+)
+
+it('keeps task actions accessible when the list stacks and the filter changes', async () => {
+  await page.viewport(540, 720)
+  setTheme('dark')
+  setFontSize('20px')
+  const active = {
+    id: 'active',
+    revision: 1,
+    next: Date.now(),
+    draft,
+    runs: [],
+    paused: false,
+  }
+  const paused = {
+    ...active,
+    id: 'paused',
+    next: null,
+    paused: true,
+    draft: { ...draft, title: 'Weekly review' },
+  }
+  useSchedules.setState({ loaded: true, tasks: [active, paused] })
+  render(withTranslations(<ScheduledPage />))
+  await settle()
+  const main = screen.getByRole('main')
+  expectNoHorizontalOverflow(main)
+  const actions = screen.getAllByRole('button', { name: 'Task actions' })
+  expect(actions[0].getBoundingClientRect().left).toBeCloseTo(
+    actions[1].getBoundingClientRect().left
+  )
+  fireEvent.keyDown(screen.getByRole('button', { name: /Filter tasks/ }), {
+    key: 'Enter',
+  })
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Paused' }))
+  await act(async () => {
+    await settle()
+  })
+  expect(screen.queryByText(draft.title)).toBeNull()
+  expect(screen.getByText('Weekly review')).toBeVisible()
+  fireEvent.change(screen.getByRole('searchbox'), {
+    target: { value: 'not present' },
+  })
+  expect(screen.getByText('No matching tasks')).toBeVisible()
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } })
+  fireEvent.click(screen.getByText('Weekly review'))
+  const details = await screen.findByRole('dialog')
+  await act(async () => {
+    await settle(details)
+  })
+  expectNoHorizontalOverflow(details)
+  expect(within(details).getByRole('button', { name: 'Run now' })).toBeVisible()
+})
+
+it.each([
+  ['13px', 'light'],
+  ['20px', 'dark'],
+] as const)(
+  'opens advanced settings in view from a paused task at %s in %s mode',
+  async (size, theme) => {
+    await page.viewport(1024, 720)
+    setFontSize(size)
+    setTheme(theme)
+    const task = {
+      id: 'paused',
+      revision: 3,
+      next: null,
+      draft,
+      paused: true,
+      runs: [],
+    }
+    useSchedules.setState({ loaded: true, tasks: [task] })
+    vi.mocked(schedules).mockClear()
+    render(withTranslations(<ScheduledPage />))
+    fireEvent.click(screen.getByText(draft.title))
+    const details = await screen.findByRole('dialog')
+    await act(async () => {
+      await settle(details)
+    })
+    expectNoHorizontalOverflow(details)
+    const name = 'Advanced settings'
+    fireEvent.click(within(details).getByRole('button', { name }))
+    const heading = await screen.findByRole('button', { name, expanded: true })
+    const editor = screen.getByRole('dialog')
+    await act(async () => {
+      await settle(editor)
+    })
+    expectNoHorizontalOverflow(editor)
+    expect(heading).toHaveFocus()
+    const body = heading.parentElement!.getBoundingClientRect()
+    expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      body.top - 1
+    )
+    expect(
+      within(editor).getByText('Model').getBoundingClientRect().bottom
+    ).toBeLessThanOrEqual(body.bottom)
+    expect(within(editor).getByLabelText('Task name')).toHaveValue(draft.title)
+    expect(
+      within(editor).getByRole('button', { name: 'Review schedule' })
+    ).toBeVisible()
+    expect(schedules).not.toHaveBeenCalled()
+  }
+)
+
+it('fits translated task controls and the time zone menu at Extra Large', async () => {
+  await page.viewport(1024, 720)
+  setFontSize('20px')
+  await i18n.changeLanguage('ru')
+  try {
+    useSchedules.setState({ loaded: true, tasks: [] })
+    render(withTranslations(<ScheduledView />))
+    await settle()
+    expectNoHorizontalOverflow(screen.getByRole('main'))
+    fireEvent.click(
+      screen.getByRole('button', { name: /Обзор проекта за неделю/ })
+    )
+    const dialog = await screen.findByRole('dialog')
+    await act(async () => {
+      await settle(dialog)
+    })
+    expectNoHorizontalOverflow(dialog)
+    const save = within(dialog).getByRole('button', {
+      name: 'Проверить расписание',
+    })
+    expect(save.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      dialog.getBoundingClientRect().bottom
+    )
+    fireEvent.keyDown(
+      within(dialog).getByRole('button', { name: 'Часовой пояс' }),
+      { key: 'Enter' }
+    )
+    const menu = await screen.findByRole('menu')
+    await act(async () => {
+      await settle(menu)
+    })
+    expectNoHorizontalOverflow(menu)
+    expect(menu.scrollHeight).toBeGreaterThan(menu.clientHeight)
+    expect(menu.getBoundingClientRect().bottom).toBeLessThanOrEqual(720)
+  } finally {
+    await i18n.changeLanguage('en')
+  }
+})
+
+it('reviews the approved plan and only saves the schedule after confirmation', async () => {
+  await page.viewport(1024, 720)
+  useSchedules.setState({ loaded: true, tasks: [] })
+  vi.mocked(schedules)
+    .mockClear()
+    .mockResolvedValueOnce({ tasks: [], receipts: {} })
+  render(
+    withTranslations(
+      <TaskEditor
+        initial={{
+          ...draft,
+          prompt: 'Write the report',
+          approvedPlan: 'Edited steps',
+          auto: false,
+        }}
+        close={vi.fn()}
+      />
+    )
+  )
+  const editor = await screen.findByRole('dialog')
+  await settle(editor)
+  expect(
+    within(editor).getByRole('textbox', { name: 'Instructions for the agent…' })
+  ).toHaveValue('Write the report')
+  fireEvent.click(
+    within(editor).getByRole('button', { name: 'Review schedule' })
+  )
+  const review = await screen.findByRole('dialog', { name: 'Confirm schedule' })
+  expect(review).toHaveTextContent('Edited steps')
+  expect(schedules).not.toHaveBeenCalled()
+  fireEvent.click(within(review).getByRole('button', { name: 'Back to edit' }))
+  const prompt = await screen.findByRole('textbox', {
+    name: 'Instructions for the agent…',
+  })
+  fireEvent.change(prompt, { target: { value: 'Do something else' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Review schedule' }))
+  expect(screen.getByRole('dialog')).not.toHaveTextContent('Edited steps')
+  expect(schedules).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Back to edit' }))
+  fireEvent.change(
+    screen.getByRole('textbox', { name: 'Instructions for the agent…' }),
+    { target: { value: 'Write the report' } }
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Review schedule' }))
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Create schedule' }))
+  })
+  expect(schedules).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      kind: 'save',
+      draft: expect.objectContaining({
+        prompt: 'Write the report',
+        approvedPlan: 'Edited steps',
+        auto: false,
+      }),
+    })
+  )
+})
+
+it('opens each version by run ID on a paused task with a shared chat', async () => {
+  await page.viewport(540, 720)
+  setFontSize('20px')
+  setTheme('dark')
+  seedServiceHub()
+  const runs = ['latest', 'original'].map((id, index) => ({
+    id,
+    original: index === 1,
+    hasReport: true,
+    threadId: 'same',
+    due: 1000 - index,
+    status: 'completed' as const,
+    manual: false,
+  }))
+  useThreads.setState({
+    threads: { same: { id: 'same', title: 'Shared', updated: 1 } },
+  })
+  useSchedules.setState({
+    loaded: true,
+    tasks: [{ id: 'one', revision: 2, draft, paused: true, next: null, runs }],
+  })
+  vi.mocked(readReport).mockImplementation(async (id) => ({
+    text: 'Saved reply',
+    files: [{ name: 'report.md', content: id + ' version' }],
+  }))
+  render(withTranslations(<ScheduledPage />))
+  fireEvent.click(screen.getByText(draft.title))
+  for (const [index, run] of runs.entries()) {
+    const details = await screen.findByRole('dialog')
+    await settle(details)
+    expectNoHorizontalOverflow(details)
+    fireEvent.click(
+      within(details).getAllByRole('button', { name: 'View report' })[index]
+    )
+    expect(await screen.findByText(run.id + ' version')).toBeVisible()
+    expectNoHorizontalOverflow(screen.getByRole('dialog'))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to history' }))
+  }
+})
+
+it('requires a separate retry after choosing a replacement folder', async () => {
+  await page.viewport(540, 720)
+  setFontSize('20px')
+  const open = vi
+    .fn()
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce('/alias')
+  seedServiceHub({ dialog: { open, save: vi.fn() } })
+  vi.mocked(resolveAgentWorkspaceRoot).mockResolvedValueOnce({
+    path: '/replacement',
+    rootId: 'root',
+    name: 'replacement',
+  })
+  const failed = {
+    id: 'failed',
+    status: 'failed' as const,
+    due: 123,
+    manual: false,
+    folderUnavailable: true,
+  }
+  useSchedules.setState({
+    loaded: true,
+    tasks: [
+      {
+        id: 'one',
+        revision: 4,
+        draft,
+        paused: false,
+        next: null,
+        runs: [failed],
+      },
+    ],
+  })
+  vi.mocked(schedules).mockClear()
+  render(withTranslations(<ScheduledPage />))
+  fireEvent.click(screen.getByText(draft.title))
+  const details = await screen.findByRole('dialog')
+  const choose = within(details).getByRole('button', { name: 'Choose folder' })
+  await act(async () => fireEvent.click(choose))
+  expect(
+    within(details).queryByRole('button', { name: 'Save and retry' })
+  ).toBeNull()
+  await act(async () => fireEvent.click(choose))
+  expect(within(details).getByText('/replacement')).toBeVisible()
+  expect(schedules).not.toHaveBeenCalled()
+  await settle(details)
+  expectNoHorizontalOverflow(details)
+  await act(async () =>
+    fireEvent.click(
+      within(details).getByRole('button', { name: 'Save and retry' })
+    )
+  )
+  expect(schedules).toHaveBeenCalledExactlyOnceWith({
+    kind: 'retryFolder',
+    runId: 'failed',
+    revision: 4,
+    taskId: 'one',
+    cwd: '/replacement',
   })
 })

@@ -68,7 +68,7 @@ describe('HTTPS proxy page', () => {
     renderPage()
 
     await user.click(
-      screen.getByRole('checkbox', { name: 'settings:httpsProxy.proxy' })
+      screen.getByRole('switch', { name: 'settings:httpsProxy.proxy' })
     )
     await user.type(
       screen.getByLabelText('settings:httpsProxy.proxyUrl'),
@@ -81,7 +81,7 @@ describe('HTTPS proxy page', () => {
       'localhost'
     )
     await user.click(
-      screen.getByRole('checkbox', { name: 'settings:httpsProxy.ignoreSsl' })
+      screen.getByRole('switch', { name: 'settings:httpsProxy.ignoreSsl' })
     )
 
     expect(useProxyConfig.getState()).toMatchObject({

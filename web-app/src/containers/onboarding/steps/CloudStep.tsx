@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Check, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Check, ShieldCheck } from '@/components/icons/lucide'
 import { toast } from 'sonner'
 
 import ProvidersAvatar from '@/containers/ProvidersAvatar'

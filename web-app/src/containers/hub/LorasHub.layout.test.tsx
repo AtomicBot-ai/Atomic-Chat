@@ -14,6 +14,7 @@ import i18n from '@/i18n/setup'
 import {
   DEFAULT_FONT_SIZE,
   expectNoHorizontalOverflow,
+  expectOneLine,
   setFontSize,
   setTheme,
   settle,
@@ -242,5 +243,39 @@ it('explains an empty diffusion base list and lets the user cancel', async () =>
   fireEvent.click(dialog.getByRole('button', { name: i18n.t('common:cancel') }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(save).not.toHaveBeenCalled()
+  view.unmount()
+})
+
+it('keeps the adapter size and cancel action visible alongside download progress', async () => {
+  await page.viewport(1024, 800)
+  setTheme('dark')
+  setFontSize(XL_FONT_SIZE)
+  vi.spyOn(loras, 'list').mockResolvedValue({
+    files: [],
+    downloads: [{ taskId: 'lora:' + row.sha256, percent: 100 }],
+  })
+  vi.spyOn(loras, 'search').mockResolvedValue({
+    results: [{ ...row, size: 12.5 * 1024 ** 3 }],
+    partial: false,
+  })
+  const cancel = vi.spyOn(loras, 'cancel').mockResolvedValue(undefined)
+  const view = render(
+    withTranslations(
+      <div style={{ width: 580 }}>
+        <LorasHub />
+      </div>
+    )
+  )
+  const item = await screen.findByRole('listitem')
+  await settle()
+  expectNoHorizontalOverflow(item)
+  expectOneLine(within(item).getByText('12.50 GB'))
+  expectOneLine(within(item).getByText('100%'))
+  const button = within(item).getByRole('button', {
+    name: i18n.t('hub:drafters.cancel'),
+  })
+  expect(button).toBeEnabled()
+  fireEvent.click(button)
+  expect(cancel).toHaveBeenCalledWith(row.sha256)
   view.unmount()
 })

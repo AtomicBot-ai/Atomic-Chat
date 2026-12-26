@@ -1,4 +1,9 @@
 {
+  "advancedSetup": "Advanced setup",
+  "simpleSetup": "Back to simple setup",
+  "missingQuant": "This file is no longer available. Choose another quantization.",
+  "noEngine": "No compatible engine is available for this file.",
+  "recommendedEngine": "Recommended",
   "back": "Back",
   "skipSetup": "Skip setup",
   "continue": "Continue",
@@ -21,6 +26,7 @@
     "resume": "Resume download"
   },
   "model": {
+    "flashNext": "Run a model with over 100 billion parameters on your PC.",
     "hardwareModels": "Recommended for your accelerator",
     "title": "Choose a model",
     "onDevice": "On this device",

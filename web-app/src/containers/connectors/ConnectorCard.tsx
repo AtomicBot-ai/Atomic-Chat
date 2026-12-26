@@ -5,7 +5,7 @@ import {
   IconPencil,
   IconTool,
   IconTrash,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import type { MCPConnector } from '@/constants/mcp-connectors'
 import type { MCPServerConfig } from '@/hooks/useMCPServers'
 import type { MCPServerStatus } from '@/services/mcp/types'

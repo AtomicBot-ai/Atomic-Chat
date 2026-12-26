@@ -7,6 +7,7 @@ import {
   sendAgent,
 } from '@/stores/pi-agent-store'
 import { useAgentMode } from '@/hooks/useAgentMode'
+import { resolveAgentWorkspaceRoot } from '@/services/agent/tauri'
 import { startScheduler } from './runner'
 import type { Change, Task } from './store'
 
@@ -18,6 +19,9 @@ const fixture = vi.hoisted(() => ({
   },
 }))
 
+vi.mock('@/services/agent/tauri', () => ({
+  resolveAgentWorkspaceRoot: vi.fn(),
+}))
 vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({ label: 'main' }),
 }))
@@ -229,5 +233,33 @@ it('fails a missing model without falling back to another provider', async () =>
   task.draft.model = 'removed'
   stop = startScheduler()
   await vi.waitFor(() => expect(task.runs[0].status).toBe('failed'))
+  expect(sendAgent).not.toHaveBeenCalled()
+})
+
+it('archives the full final reply in fresh chats without feeding it into the next run', async () => {
+  task.draft.newChat = true
+  task.threadId = null
+  task.runs[0] = { ...task.runs[0], status: 'running', threadId: 'report' }
+  const text = 'report '.repeat(400).trim()
+  vi.mocked(reconnectAgent).mockImplementation(async () => view(true, false))
+  stop = startScheduler()
+  await vi.waitFor(() => expect(reconnectAgent).toHaveBeenCalled())
+  view(false, false)
+  usePiStore.getState().threads.report.messages[0].parts = [
+    { type: 'text', text },
+  ]
+  await vi.waitFor(() => expect(task.runs[0].status).toBe('completed'))
+  expect(changes.at(-1)).toMatchObject({ report: { text, files: [] } })
+  expect(task.lastResult).toBeUndefined()
+})
+
+it('marks a missing working folder before sending any prompt', async () => {
+  vi.mocked(resolveAgentWorkspaceRoot).mockRejectedValueOnce(Error('missing'))
+  stop = startScheduler()
+  await vi.waitFor(() => expect(task.runs[0].status).toBe('failed'))
+  expect(changes.at(-1)).toMatchObject({
+    folderUnavailable: true,
+    report: undefined,
+  })
   expect(sendAgent).not.toHaveBeenCalled()
 })

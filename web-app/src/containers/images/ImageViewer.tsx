@@ -1,15 +1,7 @@
 import { memo, useCallback, useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { convertFileSrc } from '@tauri-apps/api/core'
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconDeviceFloppy,
-  IconFolderOpen,
-  IconPhoto,
-  IconPhotoUp,
-  IconTrash,
-} from '@tabler/icons-react'
+import { IconChevronLeft, IconChevronRight, IconDeviceFloppy, IconFolderOpen, IconPhoto, IconPhotoUp, IconTrash } from '@/components/icons/tabler'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -287,7 +279,7 @@ export const ImageViewer = memo(function ImageViewer({
       {/* The actions for the open image, on their own row right under it
           rather than over it. On a narrow canvas the labels fold away and the
           icons stay. */}
-      <div className="flex min-w-0 items-center justify-center gap-0.5 [&_button>span]:hidden @[32rem]:[&_button>span]:inline">
+      <div data-media-preview-toolbar className="flex min-w-0 items-center justify-center gap-0.5 [&_button>span]:hidden @[32rem]:[&_button>span]:inline">
         <ImageRecipePopover
           recipe={item.recipe}
           modelDiffers={modelDiffers}

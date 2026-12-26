@@ -1,5 +1,6 @@
+import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useNavigate } from '@tanstack/react-router'
-import { IconExternalLink, IconLoader2 } from '@tabler/icons-react'
+import { IconExternalLink, IconLoader2 } from '@/components/icons/tabler'
 import { Button } from '@/components/ui/button'
 import DecisionModelCard from '@/containers/DecisionModelCard'
 import { ModelLogo } from '@/containers/ModelLogo'
@@ -98,7 +99,10 @@ function ModelPanel({
       ? t('settings:decision.multilingual')
       : model.languages.toUpperCase()
 
-  const openProvider = () => {
+  const setup = useHubSetup()
+  const openProvider = (download = false) => {
+    if (setup)
+      return setup.open('provider', { providerName: model.engine, download })
     void navigate({
       to: route.settings.providers,
       params: { providerName: model.engine },
@@ -152,7 +156,11 @@ function ModelPanel({
             <DownloadSize model={model} />
           </span>
           <span className="ml-auto flex shrink-0 items-center">
-            <DecisionModelCard model={model} onOpen={openProvider} />
+            <DecisionModelCard
+              model={model}
+              onOpen={() => openProvider()}
+              onDownloadStarted={setup ? () => openProvider(true) : undefined}
+            />
           </span>
         </div>
         {readiness.kind === 'needs_update' && (

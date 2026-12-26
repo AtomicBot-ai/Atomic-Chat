@@ -50,10 +50,14 @@ export function useLocalApiServerControl() {
   const [isModelLoading, setIsModelLoading] = useState(false)
 
   const refreshStatus = useCallback(async () => {
+    const before = useAppState.getState().serverStatus
+    if (before === 'pending') return
     try {
       const running = await serviceHub.app().getServerStatus()
+      // A newer start or stop takes priority over an in-flight status read.
+      if (useAppState.getState().serverStatus !== before) return
+      setServerStatus(running ? 'running' : 'stopped')
       if (running) {
-        setServerStatus('running')
         await hydrateActiveModelsForRunningServer(serviceHub.models())
       }
     } catch (error) {

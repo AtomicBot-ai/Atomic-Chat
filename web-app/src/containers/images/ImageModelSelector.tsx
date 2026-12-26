@@ -5,7 +5,7 @@ import {
   IconCircleCheckFilled,
   IconPlayerPlay,
   IconTrash,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -530,6 +530,7 @@ function FamilyBlock({ family, quants, modality }: FamilyBlockProps) {
         'rounded-lg px-2.5 py-2 transition-colors duration-150 ease-out hover:bg-secondary/50',
         artifact.loaded && 'bg-secondary/70 hover:bg-secondary/70'
       )}
+      data-selected={artifact.loaded || undefined}
       data-testid={`family-${family.id}`}
       data-artifact-id={id}
     >
@@ -557,7 +558,7 @@ function FamilyBlock({ family, quants, modality }: FamilyBlockProps) {
       </div>
 
       <div
-        className="mt-3 flex min-w-0 items-center gap-1.5 pl-9"
+        className="mt-3 flex min-w-0 flex-wrap items-center gap-1.5 pl-9"
         data-testid={`artifact-${id}`}
         data-compact-row="true"
       >
@@ -637,14 +638,14 @@ function FamilyBlock({ family, quants, modality }: FamilyBlockProps) {
           <span className="min-w-0 flex-1" />
         ) : (
           <span
-            className="flex min-w-0 flex-1 items-center gap-1.5"
+            className="flex min-w-0 flex-auto flex-wrap items-center gap-1.5"
             data-testid="image-model-download-meta"
           >
             <FitBadge
               fit={artifact.fit}
               className="shrink-0 px-2 py-0.5 text-[10px]"
             />
-            <span className="min-w-0 truncate whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">
+            <span className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">
               {t('images:model.sizeGb', { size: gb(artifact.totalBytes) })}
             </span>
           </span>
@@ -654,7 +655,7 @@ function FamilyBlock({ family, quants, modality }: FamilyBlockProps) {
           <ImageArtifactDownloadButton
             artifact={artifact}
             variant="primary"
-            className="h-7 w-24 shrink-0 justify-center px-2"
+            className="ms-auto h-7 w-24 shrink-0 justify-center px-2"
             onRequestDownload={downloadCurrentQuant}
           />
         )}
@@ -785,11 +786,11 @@ function AvailableQuantRow({
   return (
     <QuantDownloadRow artifact={artifact} option={option}>
       <QuantLabel label={option.label} />
-      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+      <div className="flex min-w-0 flex-auto flex-wrap items-center gap-1.5">
         <FitBadge fit={fit} className="shrink-0 px-2 py-0.5 text-[10px]" />
         {/* The download plan's size, as on the card: an optional file (a
             vision projector) is not counted. */}
-        <span className="min-w-0 truncate whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">
+        <span className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">
           {t('images:model.sizeGb', { size: gb(artifact.totalBytes) })}
         </span>
       </div>
@@ -838,7 +839,7 @@ function QuantDownloadRow({
 
   return (
     <DropdownMenuItem
-      className="min-h-10 min-w-0 gap-2 py-1.5"
+      className="min-h-10 min-w-0 flex-wrap gap-2 py-1.5"
       data-testid={`quant-${artifact.id}`}
       aria-label={`${actionLabel} ${option.label}`}
       onSelect={(event) => {
@@ -849,7 +850,7 @@ function QuantDownloadRow({
       {children}
       <span
         className={cn(
-          'relative inline-flex h-7 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full px-2 text-xs font-medium',
+          'relative ms-auto inline-flex h-7 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full px-2 text-xs font-medium',
           artifact.downloading
             ? 'border bg-background text-foreground shadow-xs dark:bg-input/30 dark:border-input'
             : 'bg-primary text-primary-foreground'

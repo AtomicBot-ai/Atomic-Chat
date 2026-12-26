@@ -1,4 +1,4 @@
-import { MessageCircle, Server } from 'lucide-react'
+import { MessageCircle, Server } from '@/components/icons/lucide'
 
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useTranslation } from '@/i18n/react-i18next-compat'

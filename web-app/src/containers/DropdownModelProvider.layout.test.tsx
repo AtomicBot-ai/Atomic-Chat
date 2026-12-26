@@ -108,18 +108,18 @@ function checkContents(panel: HTMLElement) {
     .getByRole('slider')
     .closest<HTMLElement>('[data-orientation="horizontal"].touch-none')!
   expectSameWidth([effort, track])
-  // Consistent 16 px horizontal insets for explanatory text and the scale.
+  // Consistent 12 px horizontal insets for explanatory text and the scale.
   const bounds = panel.getBoundingClientRect()
   for (const element of [effort]) {
     const box = element.getBoundingClientRect()
     const style = getComputedStyle(element)
     expect(box.left + parseFloat(style.paddingLeft) - bounds.left).toBeCloseTo(
-      13,
+      12,
       0
     )
     expect(
       bounds.right - box.right + parseFloat(style.paddingRight)
-    ).toBeCloseTo(13, 0)
+    ).toBeCloseTo(12, 0)
   }
   expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toBe('Off')
 }
@@ -146,6 +146,91 @@ describe('composer model settings popover geometry', () => {
     useLeftPanel.setState({ open: true })
     useRunSettingsPanel.setState({ isOpen: false })
   })
+
+  it.each([
+    ['Qwen3.5 4B', 'Qwen3.…'],
+    ['Mistral Large', 'Mistra…'],
+    ['Gemma', 'Gemma'],
+    ['Qwen 4', 'Qwen 4'],
+  ])('shortens %s only on the composer trigger', async (displayName, label) => {
+    const selectedModel = { ...model, displayName }
+    useModelProvider.setState({ selectedModel })
+    useAppState.setState({ activeModels: [selectedModel.id] })
+    render(
+      withTranslations(
+        <div className="chat-home">
+          <div className="home-controls">
+            <DropdownModelProvider standardLayout className="home-model" />
+          </div>
+        </div>
+      )
+    )
+    await act(async () => settle())
+    const trigger = screen.getByRole('button', { name: displayName })
+    expect(trigger.textContent).toBe(label)
+    expect(trigger).toHaveAttribute(
+      'title',
+      qualifiedModelDisplayName(selectedModel)
+    )
+    expect(trigger.querySelector('img,div')).toBeNull()
+    const status = screen.getByTestId('active-model-indicator')
+    expect(status).toHaveAttribute('data-status', 'ready')
+    const name = trigger.querySelector('span')!.getBoundingClientRect()
+    expect(name.left - status.getBoundingClientRect().right).toBeCloseTo(6, 0)
+    expect(status.querySelector('span')!.getBoundingClientRect().width).toBe(6)
+    expectNoHorizontalOverflow(screen.getByTestId('model-picker-pill-shell'))
+  })
+
+  it.each([false, true])(
+    'opens search first and keeps effort reachable (compact %s)',
+    async (compact) => {
+      await page.viewport(compact ? 360 : 1280, 800)
+      setFontSize(compact ? '20px' : '13px')
+      render(
+        withTranslations(
+          <main className="chat-thread flex h-screen items-end justify-end">
+            <DropdownModelProvider
+              className="home-model"
+              standardLayout
+              compact={compact}
+            />
+          </main>
+        )
+      )
+      const trigger = document.querySelector<HTMLElement>(
+        '[data-test-id="model-picker-trigger"]'
+      )!
+      fireEvent.click(trigger)
+      const panel = await screen.findByRole('dialog')
+      await act(async () => settle())
+      expect(
+        screen.getByRole('textbox', { name: 'Search models...' })
+      ).toHaveFocus()
+      expectNoHorizontalOverflow(panel)
+      expectNoHorizontalOverflow(document.body)
+      fireEvent.click(screen.getByRole('button', { name: 'Effort' }))
+      expect(await screen.findByRole('slider')).toHaveAttribute(
+        'aria-valuetext',
+        'Off'
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Change model' }))
+      expect(await screen.findByRole('textbox')).toBeVisible()
+      fireEvent.keyDown(panel, { key: 'Escape' })
+      await act(async () => settle())
+      if (compact) {
+        expect(screen.queryByTestId('composer-effort-trigger')).toBeNull()
+      } else {
+        const effort = screen.getByTestId('composer-effort-trigger')
+        fireEvent.click(effort)
+        const slider = await screen.findByRole('slider')
+        fireEvent.keyDown(slider, { key: 'End' })
+        expect(slider.getAttribute('aria-valuetext')).not.toBe('Off')
+        fireEvent.keyDown(slider, { key: 'Escape' })
+        await act(async () => settle())
+        expect(effort).toHaveFocus()
+      }
+    }
+  )
 
   for (const width of [1024, 1280]) {
     for (const font of ['16px', '18px', '20px']) {
@@ -199,12 +284,12 @@ describe('composer model settings popover geometry', () => {
   })
 
   it('owns vertical scrolling in a short viewport', async () => {
-    await page.viewport(1024, 200)
+    await page.viewport(1024, 160)
     setFontSize('20px')
     const panel = await openPanel()
     const box = panel.getBoundingClientRect()
     expect(box.top).toBeGreaterThanOrEqual(16)
-    expect(box.bottom).toBeLessThanOrEqual(184)
+    expect(box.bottom).toBeLessThanOrEqual(144)
     expect(getComputedStyle(panel).overflowY).toBe('auto')
     expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight)
     expectNoHorizontalOverflow(panel)

@@ -3,6 +3,7 @@ import { page } from '@vitest/browser/context'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UIMessage } from 'ai'
 import { MessageItem } from './MessageItem'
+import { messageToUi } from '@/lib/pi/protocol'
 import {
   Conversation,
   ConversationContent,
@@ -25,6 +26,42 @@ vi.mock('@/hooks/useModelProvider', () => ({
 }))
 
 beforeEach(() => seedServiceHub())
+
+it('renders one plan card between the surrounding Markdown paragraphs', async () => {
+  const message = messageToUi(
+    {
+      role: 'assistant',
+      timestamp: 1,
+      atomicPlanning: true,
+      stopReason: 'stop',
+      content:
+        'Project reviewed.\n\n<proposed_plan>\n# Move to VPS\n</proposed_plan>\n\nOne caveat.',
+    },
+    'ready'
+  )!
+  const { container } = render(
+    withTranslations(
+      <MessageItem
+        message={message}
+        planPreviewId="plan:task:1"
+        isFirstMessage={false}
+        isLastMessage
+        status="ready"
+        hideActions
+      />
+    )
+  )
+  await settle()
+  const card = screen.getByRole('region', { name: 'Plan' })
+  expect(card).toHaveTextContent('Move to VPS')
+  expect(container.textContent).not.toContain('proposed_plan')
+  expect(
+    screen.getByText('Project reviewed.').getBoundingClientRect().bottom
+  ).toBeLessThan(card.getBoundingClientRect().top)
+  expect(
+    screen.getByText('One caveat.').getBoundingClientRect().top
+  ).toBeGreaterThan(card.getBoundingClientRect().bottom)
+})
 
 const longText =
   '**Original reasoning**\n\n' +
@@ -81,6 +118,61 @@ const cases = [1024, 1280].flatMap((width) =>
   ['16px', '20px'].flatMap((fontSize) =>
     (['light', 'dark'] as const).map((theme) => ({ width, fontSize, theme }))
   )
+)
+
+it.each(cases)(
+  'keeps file links readable at $width / $fontSize / $theme',
+  async ({ width, fontSize, theme }) => {
+    await page.viewport(width, 720)
+    setTheme(theme)
+    setFontSize(fontSize)
+    const name = 'onboarding'.repeat(20) + '.md'
+    const { container } = render(
+      withTranslations(
+        <div style={{ marginLeft: 256, padding: 24 }}>
+          <MessageItem
+            agentFiles={{
+              threadId: 'task',
+              docked: true,
+              workspace: {
+                primaryRoot: {
+                  rootId: 'work',
+                  path: '/work',
+                  name: 'work',
+                  canEdit: true,
+                },
+                externalRoots: [],
+              },
+            }}
+            message={{
+              id: 'notes',
+              role: 'assistant',
+              parts: [
+                {
+                  type: 'text',
+                  text: `Updated the [project rules](AGENTS.md) and [${name}](${name}).`,
+                },
+              ],
+            }}
+            isFirstMessage={false}
+            isLastMessage
+            status="ready"
+            hideActions
+            isAnimating={false}
+          />
+        </div>
+      )
+    )
+    await settle()
+    const link = screen.getByRole('link', { name: 'project rules' })
+    const icon = link.querySelector('svg')!.getBoundingClientRect()
+    expect(icon.width).toBeGreaterThan(10)
+    expect(icon.height).toBeLessThanOrEqual(link.getBoundingClientRect().height)
+    expect(
+      screen.getByRole('link', { name }).getBoundingClientRect().height
+    ).toBeGreaterThan(link.getBoundingClientRect().height)
+    expectNoHorizontalOverflow(container)
+  }
 )
 
 function viewport(container: HTMLElement) {
@@ -242,7 +334,7 @@ describe('Live reasoning geometry (Chromium)', () => {
 
         for (const trigger of [thinking, activity]) {
           const chevron = trigger.querySelector(
-            '.lucide-chevron-down, .lucide-chevron-right'
+            '[data-iconoir="nav-arrow-down"], [data-iconoir="nav-arrow-right"]'
           )
           if (!chevron) continue // No disclosure before the first tool exists.
           const summary = chevron.previousElementSibling as HTMLElement
@@ -314,7 +406,7 @@ describe('Live reasoning geometry (Chromium)', () => {
       await frame()
     })
 
-    for (const selector of ['.lucide-chevron-down', '.lucide-chevron-right']) {
+    for (const selector of ['[data-iconoir="nav-arrow-down"]', '[data-iconoir="nav-arrow-right"]']) {
       const chevron = container.querySelector<SVGElement>(selector)!
       const summary = chevron.previousElementSibling as HTMLElement
       const wrapper = chevron.parentElement!

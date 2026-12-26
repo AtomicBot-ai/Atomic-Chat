@@ -8,6 +8,8 @@ export interface ThreadFolder {
   name: string
   updated_at: number
   assistantId?: string
+  /** Digest of the source directory. Never grants access to that directory. */
+  importedWorkspace?: string
 }
 
 export interface ProjectsService {
@@ -15,6 +17,10 @@ export interface ProjectsService {
    * Get all projects/folders
    */
   getProjects(): Promise<ThreadFolder[]>
+
+  ensureImportedProjects(
+    workspaces: { key: string; name: string }[]
+  ): Promise<ThreadFolder[]>
 
   /**
    * Add a new project/folder

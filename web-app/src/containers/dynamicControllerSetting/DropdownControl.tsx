@@ -7,7 +7,7 @@ import {
 
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { ChevronsUpDown } from 'lucide-react'
+import { ChevronsUpDown } from '@/components/icons/lucide'
 
 // Dropdown component
 type DropdownControlProps = {

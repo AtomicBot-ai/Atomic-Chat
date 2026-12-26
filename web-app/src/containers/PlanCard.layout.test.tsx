@@ -11,50 +11,61 @@ import {
   withTranslations,
 } from '@/test/layout'
 import { useWorkspacePreviewStore } from '@/stores/workspace-preview-store'
+import { TaskCard } from './TaskDocument'
+import { PlanReviewProvider } from './PlanReview'
 import { PlanCard } from './PlanCard'
 
 it.each([
   [1024, DEFAULT_FONT_SIZE, 'light'],
   [1280, XL_FONT_SIZE, 'dark'],
+  [1440, XL_FONT_SIZE, 'light'],
 ] as const)(
-  'clips the inline plan and restores its height after closing at %s px',
+  'keeps plan actions and long document names inside a narrow thread at %s px',
   async (width, fontSize, theme) => {
     await page.viewport(width, 800)
     setFontSize(fontSize)
     setTheme(theme)
     useWorkspacePreviewStore.getState().reset()
+    const name = 'international-weekly-review-'.repeat(10) + '.md'
     const markdown =
-      (theme === 'light'
-        ? '# Shipping checklist'
-        : 'Review the shipping checklist.') +
-      '\n\n' +
-      Array.from(
-        { length: 20 },
-        (_, i) => `${i + 1}. Verify the Markdown export.`
-      ).join('\n')
+      '# Shipping checklist\n\nVerify the Markdown export.\n\n' +
+      'Long step. '.repeat(60)
     render(
       withTranslations(
-        <div style={{ width: 'min(28rem, 100%)' }}>
-          <PlanCard id="plan:task:1" markdown={markdown} />
+        <div style={{ width: 310, marginLeft: 256 }}>
+          <PlanReviewProvider
+            threadId="task"
+            activeId="plan:task:1"
+            locked={false}
+            hasInput={false}
+            execute={() => {}}
+          >
+            <PlanCard id="plan:task:1" markdown={markdown} />
+            <TaskCard
+              name={name}
+              source="attached"
+              size={1025}
+              open={() => {}}
+            />
+            <TaskCard name={name} source="created" open={() => {}} />
+          </PlanReviewProvider>
         </div>
       )
     )
     await settle()
     const card = screen.getByRole('region', { name: 'Plan' })
-    const height = card.getBoundingClientRect().height
     expectNoHorizontalOverflow(card)
-    const body = card.querySelector('.markdown')!
-    expect(body.getBoundingClientRect().bottom).toBeGreaterThan(
-      card.getBoundingClientRect().bottom
-    )
-    const lead = body.querySelector(theme === 'light' ? 'h1' : 'p')!
-    const item = body.querySelector('li')!
-    expect(parseFloat(getComputedStyle(lead).fontSize)).toBeGreaterThan(
-      parseFloat(getComputedStyle(item).fontSize)
-    )
-    const bounds = card.getBoundingClientRect()
+    expect(card).toHaveTextContent('Shipping checklist')
+    expect(card).toHaveTextContent('Verify the Markdown export.')
+    expect(card).not.toHaveTextContent('Long step')
+    for (const button of screen.getAllByRole('button')) {
+      expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(566)
+    }
+    const summary = screen
+      .getByText('Verify the Markdown export.')
+      .getBoundingClientRect()
     const previewTarget = document
-      .elementFromPoint(bounds.left + bounds.width / 2, bounds.bottom - 12)
+      .elementFromPoint(summary.left + 5, summary.top + 5)
       ?.closest('button')
     expect(previewTarget).toBe(
       screen.getByRole('button', { name: 'Open plan in side panel' })
@@ -69,9 +80,9 @@ it.each([
       ).toBe(button)
     }
     fireEvent.click(previewTarget!)
-    expect(card.getBoundingClientRect().height).toBeLessThan(height / 2)
+    expect(screen.queryByRole('button', { name: 'Execute plan' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Return plan to chat' }))
     await settle()
-    expect(card.getBoundingClientRect().height).toBeCloseTo(height)
+    expect(screen.getByRole('button', { name: 'Execute plan' })).toBeVisible()
   }
 )

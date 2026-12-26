@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useMemo, useState } from 'react'
 
+import { dismissResult, recordFailure } from '@/hooks/useDownloadResults'
 import { engineSettingsLink } from '@/lib/engine-settings-link'
 import {
   ENGINE_UPDATE_ORDER,
@@ -57,10 +58,18 @@ export async function installEngineUpdate(
     await useImageGenerationStore.getState().updateEngine()
     return
   }
-  await updateEngineWithProgress(offer.provider, {
-    taskId: engineUpdateTaskId(offer.provider, offer.targetVersion),
-    backend: offer.targetBackend,
-  })
+  const taskId = engineUpdateTaskId(offer.provider, offer.targetVersion)
+  dismissResult(taskId)
+  try {
+    await updateEngineWithProgress(offer.provider, {
+      taskId,
+      backend: offer.targetBackend,
+    })
+  } catch (error) {
+    const message = (error as { message?: string } | null)?.message
+    recordFailure(taskId, message ?? String(error), { kind: 'engine', offer })
+    throw error
+  }
 }
 
 export interface EngineUpdateState {

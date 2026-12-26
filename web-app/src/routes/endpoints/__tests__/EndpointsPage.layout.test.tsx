@@ -114,7 +114,7 @@ const CASES = [1024, 1280].flatMap((width) =>
 async function renderPage() {
   const view = render(
     withTranslations(
-      <div className="flex h-[900px] w-full overflow-hidden">
+      <div className="app-shell flex w-full [--window-titlebar-height:42px]">
         <aside className="w-[316px] shrink-0">Sidebar</aside>
         <main data-testid="page" className="min-w-0 flex-1">
           <EndpointsPage />
@@ -162,6 +162,8 @@ describe('Custom Endpoint page geometry', () => {
       const rows = screen.getAllByRole('article')
       expect(rows).toHaveLength(4)
       for (const row of rows) {
+        expect(getComputedStyle(row).borderWidth).toBe('0px')
+        expect(getComputedStyle(row).borderRadius).toBe('14px')
         // Name and address truncate rather than push the actions away.
         expectOneLine(row.querySelector('h2') as HTMLElement)
         expectOneLine(row.querySelector('h2 + p') as HTMLElement)

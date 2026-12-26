@@ -284,7 +284,7 @@ function AttachmentsSettings() {
                 description={t('settings:attachments.maxImageSizeDesc')}
                 actions={
                   <select
-                    className="border-input bg-background rounded-md border px-2 py-1 text-sm"
+                    className="bg-muted rounded-md px-2 py-1 text-sm"
                     value={maxImageSizePx}
                     onChange={(e) => setMaxImageSizePx(Number(e.target.value))}
                   >

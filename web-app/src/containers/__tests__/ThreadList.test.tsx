@@ -247,11 +247,8 @@ describe('ThreadList active highlight', () => {
     const activeCard = screen.getByText('Second chat').closest('a')
     const inactiveCard = screen.getByText('First chat').closest('a')
 
-    // Selected card gets the full `bg-secondary` accent (the project's
-    // selected convention); match the exact token so the base
-    // `dark:bg-secondary/20` doesn't give a false positive.
-    expect(activeCard?.className.split(' ')).toContain('bg-secondary')
-    expect(inactiveCard?.className.split(' ')).not.toContain('bg-secondary')
+    expect(activeCard).toHaveAttribute('aria-current', 'page')
+    expect(inactiveCard).not.toHaveAttribute('aria-current')
   })
 
   it('does not hydrate messages for history rows', async () => {

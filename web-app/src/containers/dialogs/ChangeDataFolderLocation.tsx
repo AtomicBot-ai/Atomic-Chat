@@ -10,7 +10,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { IconFolder } from '@tabler/icons-react'
+import { IconFolder } from '@/components/icons/tabler'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import {
   selectEnvironment,

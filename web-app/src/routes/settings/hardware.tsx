@@ -3,16 +3,16 @@ import { route } from '@/constants/routes'
 import HeaderPage from '@/containers/HeaderPage'
 import { Card, CardItem } from '@/containers/Card'
 import { Switch } from '@/components/ui/switch'
-import { Progress } from '@/components/ui/progress'
+import { UsageMeter } from '@/containers/UsageMeter'
+import { memoryUsageInMiB } from '@/lib/memory-usage'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useHardware } from '@/hooks/useHardware'
 import { useLlamacppDevices } from '@/hooks/useLlamacppDevices'
 import { useEffect, useState } from 'react'
-import { IconDeviceDesktopAnalytics } from '@tabler/icons-react'
+import { IconDeviceDesktopAnalytics } from '@/components/icons/tabler'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import type { HardwareData, SystemUsage } from '@/services/hardware/types'
 import { cn, formatMegaBytes, LOCAL_LLAMACPP_PROVIDER } from '@/lib/utils'
-import { toNumber } from '@/utils/number'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { syncActiveModelsFromEngines } from '@/utils/activeModelsSync'
 import { Button } from '@/components/ui/button'
@@ -36,9 +36,6 @@ const OS_DISPLAY_NAMES: Record<string, string> = {
 
 const osDisplayName = (osType: string): string =>
   OS_DISPLAY_NAMES[osType?.toLowerCase()] ?? osType
-
-/** A usage readout, as the row shows it and as its meter announces it. */
-const formatPercent = (value: number) => `${value.toFixed(2)}%`
 
 function HardwareContent() {
   const { t } = useTranslation()
@@ -160,8 +157,13 @@ function HardwareContent() {
   // One number per meter feeds the bar, its accessible value and the
   // readout, so assistive tech reads the percentage the row shows.
   const cpuPercent = systemUsage.cpu
-  const memoryPercent =
-    toNumber(systemUsage.used_memory / hardwareData.total_memory) * 100
+  const total = hardwareData.total_memory
+  const memory = memoryUsageInMiB(total, systemUsage)
+  const memoryPercent = memory ? (memory.used / memory.total) * 100 : null
+  const osName = osDisplayName(hardwareData.os_type ?? '')
+  const legacyVersion = hardwareData.os_name?.trim()
+  const osVersion = hardwareData.os?.version?.trim() ||
+    (legacyVersion?.toLowerCase() !== osName.toLowerCase() && legacyVersion) || '—'
 
   return (
     <div className="flex flex-col h-svh w-full">
@@ -195,7 +197,7 @@ function HardwareContent() {
                   title={t('settings:hardware.name')}
                   actions={
                     <span className="text-foreground">
-                      {osDisplayName(hardwareData.os_type)}
+                      {osName}
                     </span>
                   }
                 />
@@ -203,7 +205,7 @@ function HardwareContent() {
                   title={t('settings:hardware.version')}
                   actions={
                     <span className="text-foreground">
-                      {hardwareData.os_name}
+                      {osVersion}
                     </span>
                   }
                 />
@@ -249,21 +251,7 @@ function HardwareContent() {
                 <CardItem
                   title={t('settings:hardware.usage')}
                   actions={
-                    <div className="flex items-center gap-2">
-                      {cpuPercent > 0 && (
-                        <>
-                          <Progress
-                            value={cpuPercent}
-                            aria-label={t('system-monitor:cpuUsage')}
-                            getValueLabel={() => formatPercent(cpuPercent)}
-                            className="h-2 w-10 border"
-                          />
-                          <span className="text-foreground">
-                            {formatPercent(cpuPercent)}
-                          </span>
-                        </>
-                      )}
-                    </div>
+                    <UsageMeter label={t('system-monitor:cpuUsage')} value={cpuPercent} />
                   }
                 />
               </Card>
@@ -274,7 +262,7 @@ function HardwareContent() {
                   title={t('settings:hardware.totalRam')}
                   actions={
                     <span className="text-foreground">
-                      {formatMegaBytes(hardwareData.total_memory)}
+                      {total > 0 ? formatMegaBytes(total) : '—'}
                     </span>
                   }
                 />
@@ -282,30 +270,14 @@ function HardwareContent() {
                   title={t('settings:hardware.availableRam')}
                   actions={
                     <span className="text-foreground">
-                      {formatMegaBytes(
-                        hardwareData.total_memory - systemUsage.used_memory
-                      )}
+                      {memory ? formatMegaBytes(memory.total - memory.used) : '—'}
                     </span>
                   }
                 />
                 <CardItem
                   title={t('settings:hardware.usage')}
                   actions={
-                    <div className="flex items-center gap-2">
-                      {hardwareData.total_memory > 0 && (
-                        <>
-                          <Progress
-                            value={memoryPercent}
-                            aria-label={t('system-monitor:memoryUsage')}
-                            getValueLabel={() => formatPercent(memoryPercent)}
-                            className="h-2 w-10 border"
-                          />
-                          <span className="text-foreground">
-                            {formatPercent(memoryPercent)}
-                          </span>
-                        </>
-                      )}
-                    </div>
+                    <UsageMeter label={t('system-monitor:memoryUsage')} value={memoryPercent} />
                   }
                 />
               </Card>

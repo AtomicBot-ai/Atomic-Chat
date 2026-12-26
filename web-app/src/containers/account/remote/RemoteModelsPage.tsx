@@ -32,8 +32,10 @@ export function RemoteModelsPage() {
 
   if (!status.signedIn) {
     return (
-      <Card title={t('account:remote.signedOutTitle')}>
-        <p className="-mt-1.5 mb-3">{t('account:remote.signedOutDesc')}</p>
+      <Card grouped title={t('account:remote.signedOutTitle')}>
+        <p className="account-section-description">
+          {t('account:remote.signedOutDesc')}
+        </p>
         <AccountSignIn variant="rows" onSignedIn={setStatus} />
       </Card>
     )

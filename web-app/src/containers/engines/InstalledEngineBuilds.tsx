@@ -114,7 +114,7 @@ export function InstalledEngineBuilds({
       <div className="text-xs font-medium text-muted-foreground">
         {t('settings:engineBuilds.title')}
       </div>
-      <ul className="flex flex-col divide-y divide-border rounded-md border">
+      <ul className="engine-build-list flex flex-col divide-y divide-border rounded-md border">
         {versions.builds.map((build) => {
           const working = busy === key(build)
           return (
@@ -134,7 +134,7 @@ export function InstalledEngineBuilds({
                   {t(`settings:engineBuilds.origin.${build.origin}`)}
                 </span>
                 {build.active && (
-                  <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[11px] text-emerald-600 dark:text-emerald-400">
+                  <span className="engine-build-active rounded bg-emerald-500/10 px-1.5 py-0.5 text-[11px] text-emerald-600 dark:text-emerald-400">
                     {t('settings:engineBuilds.active')}
                   </span>
                 )}
@@ -189,7 +189,7 @@ export function InstalledEngineBuilds({
         </p>
       )}
       {error && (
-        <p role="alert" className="text-[11px] text-destructive">
+        <p role="alert" className="text-[11px] break-words text-destructive">
           {error}
         </p>
       )}
@@ -199,7 +199,7 @@ export function InstalledEngineBuilds({
           if (!open) setConfirming(null)
         }}
       >
-        <DialogContent>
+        <DialogContent className="provider-dialog">
           <DialogHeader>
             <DialogTitle>
               {t('settings:engineBuilds.confirmRemoveTitle')}

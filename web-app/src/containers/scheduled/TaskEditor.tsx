@@ -1,7 +1,9 @@
-import { useState } from 'react'
-import { ChevronDown, FolderOpen, X } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ChevronDown, RoundedFolder } from '@/components/icons/setup'
+import { X } from '@/components/icons/downloads'
+import { Scheduled } from '@/components/icons/Scheduled'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogTitle } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { AgentApprovalModeSelect } from '@/containers/AgentApprovalModeSelect'
@@ -18,39 +20,47 @@ import {
   schedules,
   useSchedules,
   type Draft,
+  type InitialReport,
   type Schedule,
 } from '@/lib/scheduled/store'
-import { Picker, Row } from './shared'
+import { Picker, Row, ScheduleDialogContent } from './shared'
 import { useLabels, useNext } from './use-schedule'
 
-const group = 'divide-y rounded-2xl border min-w-0'
+const group = 'management-panel min-w-0 py-1'
 const zones = Intl.supportedValuesOf?.('timeZone') ?? ['UTC']
 const workdays = [1, 2, 3, 4, 5]
 
 export type EditorProps = {
   initial: Draft
-  close: () => void
+  initialReport?: InitialReport
+  close: (created?: string) => void
   taskId?: string
   revision?: number
   receipt?: string
+  openAdvanced?: boolean
 }
 
 export function TaskEditor({
   initial,
+  initialReport,
   close,
   taskId,
   revision,
   receipt,
+  openAdvanced = false,
 }: EditorProps) {
   const [d, set] = useState(initial)
-  const [advanced, expand] = useState(!initial.model)
+  const [review, setReview] = useState(false)
+  const unchanged = d.prompt.trim() === initial.prompt.trim()
+  const approvedPlan = unchanged ? initial.approvedPlan : undefined
+  const [advanced, expand] = useState(openAdvanced || !initial.model)
+  const advancedButton = useRef<HTMLButtonElement>(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const { label: l, stamp, day } = useLabels()
+  const { label: l, stamp, day, summary } = useLabels()
   const { t } = useTranslation('chat')
-  const linkedId = useSchedules(
-    (st) => st.tasks.find((t) => t.id === taskId)?.threadId
-  )
+  const linked = useSchedules((st) => st.tasks.find((t) => t.id === taskId))
+  const linkedId = linked?.threadId
   const missingThread = useThreads((st) => !!linkedId && !st.threads[linkedId])
   const s = d.schedule
   const next = useNext(s)
@@ -104,7 +114,9 @@ export function TaskEditor({
     if (!next || !chosen || !d.prompt.trim() || saving) return
     setSaving(true)
     try {
-      await schedules({
+      const book = await schedules({
+        expectedNext: next,
+        initialReport,
         kind: 'save',
         resetThread: !!linkedId && !!missingThread,
         taskId,
@@ -112,15 +124,101 @@ export function TaskEditor({
         receipt,
         draft: {
           ...d,
+          approvedPlan,
           title: d.title.trim() || d.prompt.trim().slice(0, 80),
           prompt: d.prompt.trim(),
         },
       })
-      close()
+      close(initialReport ? book.tasks.at(-1)?.id : undefined)
     } catch (e) {
       setError(String(e))
       setSaving(false)
     }
+  }
+  if (review) {
+    const back = () => {
+      setError('')
+      setReview(false)
+    }
+    const folder = secure
+      ? (secure.folders.find((f) => f.canEdit) ?? secure.folders[0])?.path
+      : d.cwd
+    return (
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open && !saving) back()
+        }}
+      >
+        <ScheduleDialogContent
+          key="review"
+          className="!max-w-[min(530px,90vw)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-0 gap-0"
+        >
+          <DialogTitle className="management-title pl-6 pr-14 pt-5 pb-4">
+            {l('confirmSchedule')}
+          </DialogTitle>
+          <div className="grid gap-3 min-w-0 overflow-y-auto overscroll-contain px-6 text-sm">
+            {d.title.trim() && (
+              <h3 className="font-semibold">{d.title.trim()}</h3>
+            )}
+            <p className="whitespace-pre-wrap">{d.prompt.trim()}</p>
+            {approvedPlan && (
+              <details>
+                <summary className="cursor-pointer font-medium">
+                  {l('approvedPlan')}
+                </summary>
+                <p className="mt-2 whitespace-pre-wrap">{approvedPlan}</p>
+              </details>
+            )}
+            {!unchanged && initial.approvedPlan && (
+              <p className="text-muted-foreground">{l('planRemoved')}</p>
+            )}
+            <dl className="management-panel grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-3 gap-y-2 p-4 [&_dt]:text-muted-foreground [&_dd]:text-right">
+              <dt>{l('repeat')}</dt>
+              <dd className="font-medium">{summary(s)}</dd>
+              <dt>{l('next')}</dt>
+              <dd>
+                {linked?.paused && <span>{l('paused')} · </span>}
+                {next ? stamp(next, s.zone) : l('invalid')} · {s.zone}
+              </dd>
+              <dt>{l('folder')}</dt>
+              <dd>{folder || l('default')}</dd>
+              <dt>{l('model')}</dt>
+              <dd>
+                {d.model} · {d.provider}
+              </dd>
+              <dt>{l('access')}</dt>
+              <dd>
+                {t(d.auto ? 'agentApprovals.skip' : 'agentApprovals.manual')} ·{' '}
+                {l(d.newChat ? 'fresh' : 'shared')}
+              </dd>
+            </dl>
+            <p>{l(d.auto ? 'autoHint' : 'manualAccess')}</p>
+            <p className="text-muted-foreground">
+              {l('local')} {l('catchUp')}
+            </p>
+          </div>
+          <div className="px-6 py-4 max-h-[35vh] overflow-y-auto space-y-2">
+            {(!chosen || error) && (
+              <p role="alert" className="text-destructive text-sm">
+                {error || l('unavailable')}
+              </p>
+            )}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="secondary" disabled={saving} onClick={back}>
+                {l('backToEdit')}
+              </Button>
+              <Button
+                disabled={saving || !chosen || !next}
+                onClick={() => void save()}
+              >
+                {l(taskId ? 'update' : 'createSchedule')}
+              </Button>
+            </div>
+          </div>
+        </ScheduleDialogContent>
+      </Dialog>
+    )
   }
   return (
     <Dialog
@@ -129,26 +227,35 @@ export function TaskEditor({
         if (!v && !saving) close()
       }}
     >
-      <DialogContent className="!max-w-[min(42rem,calc(100vw-2rem))] rounded-3xl grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-0 gap-0">
-        <DialogTitle className="px-6 pt-5 pb-4">
+      <ScheduleDialogContent
+        className="!max-w-[min(600px,calc(100vw-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-0 gap-0"
+        onOpenAutoFocus={(event) => {
+          if (!openAdvanced || !advancedButton.current) return
+          event.preventDefault()
+          advancedButton.current.focus({ preventScroll: true })
+          advancedButton.current.scrollIntoView({ block: 'start' })
+        }}
+      >
+        <DialogTitle className="management-title flex items-center gap-2 pl-6 pr-14 pt-5 pb-4">
+          <Scheduled size={21} className="shrink-0" />
           {taskId ? l('edit') + ' · ' + l('task') : l('when')}
         </DialogTitle>
-        <div className="overflow-y-auto min-w-0 space-y-3 px-6 py-1 text-sm">
+        <div className="overflow-y-auto overscroll-contain min-w-0 space-y-3 px-6 py-1 text-sm">
           <div className={group}>
             <input
               value={d.title}
               onChange={(e) => patch({ title: e.target.value })}
               placeholder={l('name')}
               aria-label={l('name')}
-              className="w-full min-w-0 px-4 py-3 bg-transparent font-medium outline-none"
+              className="w-full min-w-0 px-4 pt-2.5 pb-2 bg-transparent font-medium rounded-xl placeholder:text-muted-foreground"
             />
             <Textarea
-              autoFocus
+              autoFocus={!openAdvanced}
               aria-label={l('prompt')}
               placeholder={l('prompt')}
               value={d.prompt}
               onChange={(e) => patch({ prompt: e.target.value })}
-              className="min-h-24 max-h-52 !border-0 shadow-none px-4 py-3 rounded-b-2xl"
+              className="min-h-24 max-h-52 resize-none border-0 shadow-none px-4 pt-1 pb-3 rounded-xl dark:bg-transparent focus-visible:ring-0"
             />
           </div>
           <div className={group}>
@@ -182,7 +289,7 @@ export function TaskEditor({
             {s.frequency !== 'once' && (
               <Row title={l('step')}>
                 <input
-                  className="bg-muted rounded-lg w-20 text-right px-2 py-1"
+                  className="bg-background rounded-lg w-20 text-right px-2 py-1 tabular-nums"
                   aria-label={l('step')}
                   type="number"
                   min={1}
@@ -196,7 +303,7 @@ export function TaskEditor({
             )}
             {s.frequency === 'weekly' && (
               <div
-                className="flex flex-wrap gap-1 px-4 py-2"
+                className="grid grid-cols-[repeat(auto-fit,minmax(3.2em,1fr))] gap-1 px-3 py-1"
                 role="group"
                 aria-label={l('days')}
               >
@@ -207,6 +314,7 @@ export function TaskEditor({
                       key={n}
                       size="sm"
                       variant={on ? 'default' : 'ghost'}
+                      className="min-w-0 px-1"
                       aria-pressed={on}
                       onClick={() =>
                         calendar({
@@ -226,7 +334,7 @@ export function TaskEditor({
               <input
                 aria-label={l('date')}
                 type="date"
-                className="min-w-0 bg-transparent text-muted-foreground"
+                className="min-w-0 bg-transparent text-muted-foreground text-right tabular-nums"
                 value={s.date}
                 onChange={(e) => calendar({ date: e.target.value })}
               />
@@ -235,7 +343,7 @@ export function TaskEditor({
               <input
                 type="time"
                 aria-label={l('time')}
-                className="min-w-0 bg-transparent text-muted-foreground"
+                className="min-w-0 bg-transparent text-muted-foreground text-right tabular-nums"
                 value={s.time}
                 onChange={(e) => calendar({ time: e.target.value })}
               />
@@ -252,8 +360,9 @@ export function TaskEditor({
             </Row>
           </div>
           <Button
+            ref={advancedButton}
             variant="ghost"
-            className="text-muted-foreground"
+            className="w-full justify-between px-1 text-muted-foreground"
             aria-expanded={advanced}
             onClick={() => expand(!advanced)}
           >
@@ -323,7 +432,7 @@ export function TaskEditor({
                       variant="ghost"
                       onClick={() => void selectFolder()}
                     >
-                      <FolderOpen />
+                      <RoundedFolder />
                       <span className="truncate">{d.cwd || l('default')}</span>
                     </Button>
                     {d.cwd && (
@@ -341,6 +450,7 @@ export function TaskEditor({
               )}
               <Row title={l('access')}>
                 <AgentApprovalModeSelect
+                  standardLayout
                   mode={d.auto ? 'skip' : 'manual'}
                   onChange={(v) => patch({ auto: v === 'skip' })}
                   menuTitle={t('agentApprovals.menuTitle')}
@@ -373,21 +483,15 @@ export function TaskEditor({
               </Row>
             </div>
           )}
-          <p className="text-xs text-muted-foreground">
-            {l('local')} {l('catchUp')}
-          </p>
         </div>
-        <div className="px-6 py-4 min-w-0 space-y-2">
+        <div className="px-6 py-4 min-w-0 max-h-[35vh] overflow-y-auto space-y-2">
           {error && (
-            <p role="alert" className="break-words text-destructive text-sm">
+            <p role="alert" className="wrap-anywhere text-destructive text-sm">
               {error}
             </p>
           )}
-          {d.auto && (
-            <p className="text-xs text-muted-foreground">{l('autoHint')}</p>
-          )}
           <div className="flex gap-2 items-center flex-wrap">
-            <div className="mr-auto min-w-0 text-xs text-muted-foreground">
+            <div className="mr-auto min-w-0 flex-1 basis-44 text-xs text-muted-foreground">
               {!chosen
                 ? l('unavailable')
                 : next === null
@@ -398,23 +502,30 @@ export function TaskEditor({
                       </>
                     )}
               {chosen && (
-                <div className="truncate max-w-[16rem]">
+                <div className="truncate" title={d.model}>
                   {d.model} · {d.auto ? 'Auto' : 'Manual'}
                 </div>
               )}
             </div>
-            <Button variant="secondary" disabled={saving} onClick={close}>
+            <Button
+              variant="secondary"
+              disabled={saving}
+              onClick={() => close()}
+            >
               {l('cancel')}
             </Button>
             <Button
               disabled={saving || !d.prompt.trim() || !chosen || !next}
-              onClick={() => void save()}
+              onClick={() => {
+                setError('')
+                setReview(true)
+              }}
             >
-              {l(taskId ? 'save' : 'create')}
+              {l('reviewSchedule')}
             </Button>
           </div>
         </div>
-      </DialogContent>
+      </ScheduleDialogContent>
     </Dialog>
   )
 }

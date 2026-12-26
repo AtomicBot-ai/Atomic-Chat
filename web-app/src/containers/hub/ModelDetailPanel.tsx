@@ -1,6 +1,7 @@
+import { useHubSetup } from '@/containers/onboarding/SetupContext'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { ChevronDown, Heart } from 'lucide-react'
-import { IconDownload, IconHeart } from '@tabler/icons-react'
+import { ChevronDown, Heart } from '@/components/icons/lucide'
+import { IconDownload, IconHeart } from '@/components/icons/tabler'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -183,12 +184,22 @@ export function ModelDetailPanel({
     ...(hasAtomic ? [{ mode: 'atomic-engine', label: hubEngineLabel('atomic-engine') } as const] : []),
     ...(hasSplash ? [{ mode: 'splash', label: hubEngineLabel('splash') } as const] : []),
   ]
-  const canChooseEngine = engineOptions.length > 1 && !model.splashLibrary && !unserved
-  const filter = splashSelected ? 'splash' : atomicSelected ? 'atomic-engine' : 'standard'
-  const choice = canChooseEngine && engineChoice?.filter === filter ? engineChoice.mode : filter
-  const activeEngine = hasSplash && (model.splashLibrary || unserved)
-    ? engineOptions.find(({ mode }) => mode === 'splash')
-    : engineOptions.find(({ mode }) => mode === choice) ?? engineOptions[0]
+  const setup = useHubSetup()
+  const canChooseEngine =
+    !setup && engineOptions.length > 1 && !model.splashLibrary && !unserved
+  const filter = splashSelected
+    ? 'splash'
+    : atomicSelected
+      ? 'atomic-engine'
+      : 'standard'
+  const choice =
+    canChooseEngine && engineChoice?.filter === filter
+      ? engineChoice.mode
+      : filter
+  const activeEngine =
+    hasSplash && (model.splashLibrary || unserved)
+      ? engineOptions.find(({ mode }) => mode === 'splash')
+      : (engineOptions.find(({ mode }) => mode === choice) ?? engineOptions[0])
   const mode = activeEngine?.mode ?? 'standard'
   const showAtomic = mode === 'atomic-engine'
   const showSplash = mode === 'splash'
@@ -475,7 +486,7 @@ export function ModelDetailPanel({
           </p>
         ) : model.splashLibrary ? null : (
           <DownloadOptionsSelect
-            key={mode}
+            key={setup ? mode + model.model_name : mode}
             atomicAvailable={showAtomic}
             atomicSelected={showAtomic}
             model={downloadModel}

@@ -2,9 +2,19 @@
  * Default Hardware Service - Generic implementation with minimal returns
  */
 
-import type { HardwareData, SystemUsage, DeviceList, HardwareService } from './types'
+import type {
+  HardwareData,
+  SystemUsage,
+  DeviceList,
+  HardwareService,
+  ModelProcessMemory,
+} from './types'
 
 export class DefaultHardwareService implements HardwareService {
+  async getModelProcessMemory(): Promise<ModelProcessMemory[]> {
+    return []
+  }
+
   async getHardwareInfo(): Promise<HardwareData | null> {
     return null
   }

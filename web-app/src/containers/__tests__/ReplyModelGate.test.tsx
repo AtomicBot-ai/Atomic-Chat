@@ -31,7 +31,7 @@ const mocks = vi.hoisted(() => ({
   switchToModel: vi.fn(() => Promise.resolve()),
   navigate: vi.fn(),
   capture: vi.fn(),
-  pullModelWithMetadata: vi.fn(),
+  pullModelWithMetadata: vi.fn().mockResolvedValue(undefined),
   abortDownload: vi.fn(() => Promise.resolve()),
   fetchHuggingFaceRepo: vi.fn(),
   convertHfRepoToCatalogModel: vi.fn(),

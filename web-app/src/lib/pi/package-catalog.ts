@@ -150,6 +150,17 @@ export async function npmManifest(
   return {
     name,
     version: manifest.version as string,
+    publisher:
+      typeof manifest._npmUser?.name === 'string'
+        ? manifest._npmUser.name
+        : undefined,
+    resources: resourceTypes.flatMap((kind) =>
+      Array.isArray(manifest.pi?.[kind])
+        ? (manifest.pi[kind] as unknown[]).filter(
+            (path): path is string => typeof path === 'string'
+          )
+        : []
+    ),
     kinds: declared
       ? resourceTypes.filter((k) => manifest.pi?.[k]?.length)
       : null,
@@ -157,5 +168,5 @@ export async function npmManifest(
 }
 
 export async function packageManifest(p: CatalogPackage, signal: AbortSignal) {
-  return (await npmManifest(p.name, p.version, signal)).kinds
+  return npmManifest(p.name, p.version, signal)
 }

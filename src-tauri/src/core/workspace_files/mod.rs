@@ -84,14 +84,18 @@ pub async fn agent_workspace_root<R: Runtime>(
         }
         (path, _) => resolve_working_dir(path, &data_folder).await?,
     };
-    Ok(AgentWorkspaceRoot {
-        root_id: root_id_for_path(&root),
+    Ok(workspace_root(&root))
+}
+
+pub(crate) fn workspace_root(root: &Path) -> AgentWorkspaceRoot {
+    AgentWorkspaceRoot {
+        root_id: root_id_for_path(root),
         path: root.to_string_lossy().into_owned(),
         name: root
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_else(|| root.to_string_lossy().into_owned()),
-    })
+    }
 }
 
 #[tauri::command]

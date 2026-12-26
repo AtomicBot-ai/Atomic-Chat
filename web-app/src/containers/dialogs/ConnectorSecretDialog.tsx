@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { IconExternalLink, IconLoader2 } from '@tabler/icons-react'
+import { IconExternalLink, IconLoader2 } from '@/components/icons/tabler'
 import {
   Dialog,
   DialogContent,

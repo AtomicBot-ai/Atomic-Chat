@@ -121,6 +121,7 @@ pub fn run() {
         core::filesystem::commands::readdir_sync,
         core::filesystem::commands::read_file_sync,
         core::filesystem::commands::read_file_chunk,
+        core::filesystem::preview::preview_package,
         core::filesystem::commands::get_os_home_dir,
         core::filesystem::commands::get_env_vars,
         core::filesystem::commands::create_symlink,
@@ -232,6 +233,7 @@ pub fn run() {
         core::pi_agent::packages::pi_packages_install,
         core::pi_agent::packages::pi_packages_remove,
         core::scheduled_tasks::scheduled_tasks,
+        core::scheduled_tasks::reports::scheduled_report,
         core::scheduled_tasks::calendar::scheduled_preview,
         core::pi_agent::pi_agent_status,
         core::pi_agent::pi_agent_start,
@@ -292,6 +294,8 @@ pub fn run() {
         core::account::remote::commands::account_remote_disconnect,
         core::account::remote::commands::account_remote_remove_host,
         // Threads
+        core::threads::agent_history::list_agent_chats,
+        core::threads::agent_history::import_agent_chats,
         core::threads::commands::list_threads,
         core::threads::commands::create_thread,
         core::threads::commands::modify_thread,
@@ -325,6 +329,8 @@ pub fn run() {
         core::artifact::clear_artifact_html,
         // Tray status (desktop only runtime behaviour; the symbol exists on mobile as a no-op)
         core::tray_status::update_tray_status,
+        shutdown::window::set_quit_confirmation,
+        shutdown::window::answer_quit_confirmation,
         // Telemetry (ATO-113): consent sync + zero-PII context tags for Sentry
         core::telemetry::commands::set_telemetry_consent,
         core::telemetry::commands::set_telemetry_context,
@@ -332,6 +338,7 @@ pub fn run() {
         // Where a model is served. One answer for the webview, whoever owns the session.
         core::sessions::resolve_local_session,
         core::sessions::list_local_sessions,
+        core::sessions::memory::model_process_memory,
         // atomic-chat-core: one call for the whole control API, its status and
         // its snapshot. Desktop only — the core is a native
         // process the mobile targets do not ship.
@@ -789,7 +796,7 @@ pub fn run() {
             RunEvent::ExitRequested { code, api, .. } => {
                 log::info!("Application exit requested");
                 #[cfg(desktop)]
-                if shutdown::defer_exit(app, code) {
+                if shutdown::window::prompt(app, code) || shutdown::defer_exit(app, code) {
                     api.prevent_exit();
                 }
             }

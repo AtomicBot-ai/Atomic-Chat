@@ -1,0 +1,142 @@
+.ds-review .ds-shell {
+  overflow: auto;
+  padding: clamp(20px, 5vw, 56px) 20px;
+  background: color-mix(in srgb, var(--foreground) 4%, var(--background));
+}
+.ds-page {
+  width: min(100%, 980px);
+  margin-inline: auto;
+}
+.ds-head,
+.ds-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ds-head {
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.ds-head .sidebar-wordmark {
+  width: 136px;
+  margin-bottom: 18px;
+}
+.ds-head h1 {
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+.ds-theme {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+.ds-theme button[aria-pressed='true'] {
+  background: var(--background);
+}
+.ds-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.ds-grid section {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  border-radius: var(--radius-surface);
+  background: var(--background);
+}
+.ds-grid h2 {
+  font-size: var(--font-size-base);
+  font-weight: 550;
+  letter-spacing: -0.015em;
+}
+.ds-grid output {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.ds-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ds-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-end: 6px;
+  cursor: pointer;
+}
+.ds-search {
+  position: relative;
+}
+.ds-search > svg {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+@media (max-width: 820px) {
+  .ds-grid {
+    grid-template-columns: 1fr;
+  }
+  .ds-grid section {
+    padding: 18px;
+  }
+}
+.ds-icons {
+  margin-top: 14px;
+  padding: 24px;
+  background: var(--background);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  border-radius: var(--radius-surface);
+}
+.ds-icons h2 {
+  font-size: var(--font-size-base);
+  font-weight: 550;
+}
+.ds-icons code {
+  user-select: text;
+  -webkit-user-select: text;
+  overflow-wrap: anywhere;
+}
+.ds-glyphs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  gap: 4px;
+}
+.ds-glyphs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px 6px;
+  border-radius: 12px;
+}
+.ds-glyphs button:hover,
+.ds-glyphs button[aria-pressed='true'] {
+  background: var(--muted);
+}
+.ds-glyphs button:focus-visible {
+  outline: 2px solid var(--ring);
+}
+.ds-glyphs span {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}

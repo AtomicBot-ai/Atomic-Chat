@@ -1,4 +1,37 @@
 {
+  "runSettings": {
+    "openInModels": "Otwórz w modelach",
+    "title": "Ustawienia asystenta",
+    "open": "Otwórz ustawienia asystenta",
+    "close": "Zamknij ustawienia asystenta",
+    "assistant": "Asystent",
+    "assistantScope": "Instrukcje i ustawienia próbkowania są zapisywane dla tego asystenta.",
+    "modelScope": "Zmiany dotyczą wybranego modelu lokalnego."
+  },
+  "workspacePreview": {
+    "code": "Kod"
+  },
+  "tabs": {
+    "label": "Otwarte czaty",
+    "moveEarlier": "Przesuń kartę w stronę początku",
+    "moveLater": "Przesuń kartę w stronę końca",
+    "closeSingle": "Zamknij kartę",
+    "close": "Zamknij kartę „{{title}}”",
+    "closePane": "Zamknij panel",
+    "dropLeft": "Otwórz po lewej",
+    "dropRight": "Otwórz po prawej",
+    "historyUnavailable": "Nie udało się wczytać rozmowy."
+  },
+  "composer": {
+    "add": "Dodaj",
+    "file": "Plik",
+    "webSearch": "Szukaj w sieci",
+    "disableWebSearch": "Wyłącz wyszukiwanie w sieci",
+    "disableReasoning": "Wyłącz rozumowanie",
+    "reasoningRequired": "Ten model zawsze używa rozumowania",
+    "searchNotConfigured": "Połącz dostawcę wyszukiwania w ustawieniach",
+    "searchUnsupported": "Wybierz model obsługujący narzędzia"
+  },
   "githubStar": {
     "title": "Podoba Ci się Atomic Chat?",
     "description": "Twoja gwiazdka pomoże innym odkryć ten projekt.",
@@ -26,9 +59,37 @@
   },
   "agentWorkspace": {
     "workingDirectory": "Katalog roboczy",
-    "choose": "Wybierz folder"
+    "choose": "Wybierz folder",
+    "projectFiles": "Pliki projektu",
+    "openFiles": "Otwórz panel plików",
+    "closeFiles": "Zamknij panel plików",
+    "expandFolder": "Rozwiń {{name}}",
+    "collapseFolder": "Zwiń {{name}}",
+    "directoryUnavailable": "Nie udało się wczytać folderu. Odśwież listę i spróbuj ponownie."
   },
   "welcome": "Cześć, jak się masz?",
+  "moreMessageActions": "Więcej działań na wiadomości",
+  "confirmMessageDeletion": "Usunąć tę wiadomość? Tej czynności nie można cofnąć.",
+  "agentHeadings": {
+    "delegate": "Zleć zadanie <agent>agentowi</agent>",
+    "start": "Od czego <agent>agent</agent> ma zacząć?",
+    "project": "<agent>Agent</agent> · {{name}}"
+  },
+  "homeHeadings": {
+    "morning": {
+      "welcome": "Dzień dobry"
+    },
+    "afternoon": {
+      "welcome": "Miłego popołudnia"
+    },
+    "evening": {
+      "welcome": "Dobry wieczór"
+    },
+    "night": {
+      "welcome": "Jeszcze nie śpisz?"
+    }
+  },
+  "homeHeading": "Co możemy razem rozwiązać?",
   "description": "Jak mogę Ci pomóc?",
   "status": {
     "empty": "Nie znaleziono czatów"

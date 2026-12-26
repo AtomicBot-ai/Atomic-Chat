@@ -4,7 +4,7 @@ import {
   IconMicrophone,
   IconMusic,
   IconWaveSine,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 
 import {
   Collapsible,
@@ -115,7 +115,8 @@ export const AudioPromptForm = memo(function AudioPromptForm({
       data-testid="audio-prompt-form"
     >
       <div
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto px-6 pt-4 pb-4 [scrollbar-gutter:stable]"
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5 [scrollbar-gutter:stable]"
+        data-media-form-scroller
         data-testid="audio-form-scroller"
       >
         <div className="flex flex-col gap-4">
@@ -314,15 +315,15 @@ export const AudioPromptForm = memo(function AudioPromptForm({
         <Collapsible
           open={advancedOpen}
           onOpenChange={setAdvancedOpen}
-          className="mt-1 border-t border-border/60 pt-3"
+          className="mt-1"
         >
           <CollapsibleTrigger asChild>
             <button
               type="button"
-              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-secondary/60"
+              className="flex min-h-9 w-full items-center gap-2 rounded-xl bg-secondary/50 px-3 py-2 text-left transition-colors hover:bg-secondary"
               data-testid="audio-advanced-toggle"
             >
-              <span className="min-w-0 flex-1 text-xs font-medium">
+              <span className="min-w-0 flex-1 text-sm font-medium">
                 {t('audios:form.advanced')}
               </span>
               <IconChevronDown

@@ -46,15 +46,16 @@ export function useKeyboardShortcut({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Check if we're on an excluded route
-      if (excludeRoutes.includes(pathname)) {
-        // console.warn('Excluded route, not executing shortcut')
-        return
-      }
+      if (e.isComposing || excludeRoutes.includes(pathname)) return
 
+      // Command shortcuts keep working with a non-Latin keyboard layout.
+      const letterCodeMatches =
+        (effectiveMetaKey || effectiveCtrlKey) &&
+        /^[a-z]$/i.test(key) &&
+        e.code === `Key${key.toUpperCase()}`
       // Check if the key combination matches
       if (
-        e.key.toLowerCase() === key.toLowerCase() &&
+        (e.key.toLowerCase() === key.toLowerCase() || letterCodeMatches) &&
         e.metaKey === effectiveMetaKey &&
         e.ctrlKey === effectiveCtrlKey &&
         e.altKey === altKey &&

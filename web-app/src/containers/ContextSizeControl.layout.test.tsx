@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { page } from '@vitest/browser/context'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ContextSizeControl } from './ContextSizeControl'
+import { AgentContextSizeControl, ContextSizeControl } from './ContextSizeControl'
 import {
   expectNoHorizontalOverflow,
   setFontSize,
@@ -73,6 +73,29 @@ describe('context-size popover geometry', () => {
     state.managed = false
     state.strata = false
     document.body.innerHTML = ''
+  })
+
+  it.each([
+    [1024, '16px', 'light'],
+    [1024, '20px', 'dark'],
+    [1280, '16px', 'dark'],
+    [1280, '20px', 'light'],
+  ] as const)('clicks Compact history at 14.9%% usage at %ipx / %s / %s', async (width, font, theme) => {
+    await page.viewport(width, 800)
+    setFontSize(font)
+    setTheme(theme)
+    const onCompact = vi.fn()
+    render(withTranslations(
+      <div style={{ position: 'fixed', bottom: 12, right: 180 }}>
+        <AgentContextSizeControl tokens={4890} capacity={32768} busy={false} onCompact={onCompact} />
+      </div>
+    ))
+    await page.getByRole('button', { name: 'Context usage: 14.9%' }).click()
+    const panel = await screen.findByTestId('context-size-popover')
+    await settle(panel)
+    expectNoHorizontalOverflow(panel)
+    await page.getByRole('button', { name: 'Compact history' }).click()
+    expect(onCompact).toHaveBeenCalledOnce()
   })
 
   it.each([[390, '20px'], [1024, '20px'], [1280, '13px']] as const)(

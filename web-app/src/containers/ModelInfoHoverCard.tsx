@@ -4,7 +4,7 @@ import {
   HoverCardTrigger,
 } from '@/components/ui/hover-card'
 import { Button } from '@/components/ui/button'
-import { IconInfoCircle } from '@tabler/icons-react'
+import { IconInfoCircle } from '@/components/icons/tabler'
 import { CatalogModel, ModelQuant } from '@/services/models/types'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 

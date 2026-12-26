@@ -3,7 +3,7 @@ import {
   IconAlertCircle,
   IconChevronRight,
   IconRefresh,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 
 import { Button } from '@/components/ui/button'
 import { LinkifiedText } from '@/components/LinkifiedText'

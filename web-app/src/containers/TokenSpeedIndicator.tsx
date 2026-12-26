@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { useAppState } from '@/hooks/useAppState'
 import { toNumber } from '@/utils/number'
-import { Gauge, WholeWord } from 'lucide-react'
+import { Gauge, WholeWord } from '@/components/icons/lucide'
 
 interface TokenUsage {
   inputTokens?: number

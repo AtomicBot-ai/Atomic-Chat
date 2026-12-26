@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { IconChevronDown, IconMovie, IconPhoto } from '@tabler/icons-react'
+import { IconChevronDown, IconMovie, IconPhoto } from '@/components/icons/tabler'
 
 import {
   Popover,
@@ -112,7 +112,7 @@ export const ImageModelPicker = memo(function ImageModelPicker({
             )}
             <span
               className={cn(
-                'truncate font-medium',
+                'min-w-0 flex-1 truncate text-left font-medium',
                 !showArtifact && !remote && 'text-muted-foreground'
               )}
             >
@@ -133,11 +133,8 @@ export const ImageModelPicker = memo(function ImageModelPicker({
         <PopoverContent
           align="start"
           sideOffset={6}
-          // A heavier shadow than the default: the panel opens over the form,
-          // which is the same white, and must read as lifted off it. 400 px
-          // holds a card row of the longest quant, a fit badge, a two-digit
-          // GB size and the Download slot without cutting the size.
-          className="max-h-[min(60vh,480px)] w-[400px] max-w-[calc(100vw-2rem)] origin-[var(--radix-popover-content-transform-origin)] overflow-y-auto rounded-xl border bg-background/95 p-1.5 shadow-xl backdrop-blur-2xl"
+          collisionPadding={12}
+          className="media-model-menu p-1.5 max-h-[min(60vh,480px,var(--radix-popover-content-available-height))] w-[400px] min-w-0 max-w-[min(calc(100vw-2rem),var(--radix-popover-content-available-width))] overflow-y-auto border-0"
         >
           <ImageModelSelector
             variant="page"

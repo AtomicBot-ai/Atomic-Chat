@@ -144,19 +144,30 @@ describe('ContextSizeControl — Compact history', () => {
     expect(useAppState.getState().contextActivity.phase).toBeNull()
   })
 
-  it('offers task compaction inside the gauge when pi has enough history', () => {
+  it('allows manual task compaction at 4.9K and explains unavailable states', () => {
     const onCompact = vi.fn()
-    const props = { capacity: 100_000, tokens: 5_000, busy: false, onCompact }
+    const props = { capacity: 32_768, tokens: 4_890, busy: false, onCompact }
     const { rerender } = render(<AgentContextSizeControl {...props} />)
     const button = { name: 'chat:contextCompaction.compact' }
     expect(screen.queryByRole('button', button)).toBeNull()
     openPopover()
+    fireEvent.click(screen.getByRole('button', button))
+    expect(onCompact).toHaveBeenCalledOnce()
+    rerender(<AgentContextSizeControl {...props} busy compacting />)
+    expect(screen.getByText('chat:pi.compaction_start')).toBeInTheDocument()
+    expect(screen.getByRole('button', button)).toBeDisabled()
+    rerender(<AgentContextSizeControl {...props} tokens={null} />)
+    expect(screen.getByText('chat:pi.usagePending')).toBeInTheDocument()
+    expect(screen.getByRole('button', button)).toBeDisabled()
+    rerender(<AgentContextSizeControl {...props} tokens={0} />)
+    expect(screen.getByText('chat:contextCompaction.nothing')).toBeInTheDocument()
     expect(screen.getByRole('button', button)).toBeDisabled()
     rerender(<AgentContextSizeControl {...props} tokens={25_000} busy />)
+    expect(screen.getByText('chat:pi.cloneWait')).toBeInTheDocument()
     expect(screen.getByRole('button', button)).toBeDisabled()
     rerender(<AgentContextSizeControl {...props} tokens={25_000} />)
     fireEvent.click(screen.getByRole('button', button))
-    expect(onCompact).toHaveBeenCalledOnce()
+    expect(onCompact).toHaveBeenCalledTimes(2)
   })
 
   it('says so when the summary could not be made', async () => {

@@ -1,6 +1,6 @@
 import { activeSparkProfile } from '@/lib/active-spark'
 import { SparkSettings } from './SparkSettings'
-import { IconSettings } from '@tabler/icons-react'
+import { IconSettings } from '@/components/icons/tabler'
 import debounce from 'lodash.debounce'
 import { useEffect, useMemo } from 'react'
 
@@ -18,10 +18,8 @@ import { useModelProvider } from '@/hooks/useModelProvider'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { cn, getModelDisplayName } from '@/lib/utils'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import {
-  LEGACY_SAMPLING_KEYS,
-  RESTART_REQUIRED_SETTINGS,
-} from '@/lib/model-settings-defaults'
+import { RESTART_REQUIRED_SETTINGS } from '@/lib/model-settings-defaults'
+import { getModelSettingEntries } from '@/lib/model-setting-entries'
 import {
   CTX_LEN_USER_SET_KEY,
   ctxLenUserSetSetting,
@@ -35,7 +33,7 @@ type ModelSettingProps = {
 
 type ModelSettingsListProps = ModelSettingProps & {
   /** Settings already surfaced elsewhere by the host (e.g. `ctx_len`). */
-  excludeKeys?: string[]
+  excludeKeys?: readonly string[]
   className?: string
 }
 
@@ -137,41 +135,11 @@ export function ModelSettingsList({
   const profile = activeSparkProfile(provider.provider, model)
   if (profile)
     return <SparkSettings key={model.id} model={model} profile={profile} />
-  const excluded = new Set(excludeKeys)
 
   return (
     <div className={cn('space-y-8', className)}>
-      {Object.entries(model.settings || {})
-        .reduce<[string, unknown][]>((acc, entry) => {
-          if (entry[0] === 'auto_increase_ctx_len') return acc
-          if (entry[0] === 'ctx_len') {
-            const autoIncrease = Object.entries(model.settings || {}).find(
-              ([k]) => k === 'auto_increase_ctx_len'
-            )
-            if (autoIncrease) acc.push(autoIncrease)
-          }
-          acc.push(entry)
-          return acc
-        }, [])
-        .filter(([key]) => {
-          if (excluded.has(key)) return false
-          // Bookkeeping, not a control.
-          if (key === CTX_LEN_USER_SET_KEY) return false
-          // Sampling lives solely in the Run settings panel. Hide the legacy
-          // load-time sampling controls here so there is exactly one place
-          // to tune sampling. The persisted `model.settings.*` values are
-          // left untouched on disk.
-          if (LEGACY_SAMPLING_KEYS.has(key)) return false
-          // MLX loads with a context size and honours the auto-increase
-          // ladder; nothing else in a model's settings reaches it. The
-          // ladder's checkbox used to be filtered out here, so an MLX user
-          // could not turn it off (ATO-466).
-          if (provider.provider === 'mlx') {
-            return key === 'ctx_len' || key === 'auto_increase_ctx_len'
-          }
-          return true
-        })
-        .map(([key, value]) => {
+      {getModelSettingEntries(model, provider.provider, excludeKeys).map(
+        ([key, value]) => {
           const config = value as ProviderSetting
           return (
             <div key={key} className="space-y-2">
@@ -205,7 +173,8 @@ export function ModelSettingsList({
               </p>
             </div>
           )
-        })}
+        }
+      )}
     </div>
   )
 }

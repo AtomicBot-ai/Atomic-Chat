@@ -1,3 +1,4 @@
+import { startOnboardingDownload } from './start-download'
 import { isFastFlowLmDownloadId } from '@/lib/fastflowlm/download-id'
 /**
  * Pause, Resume and Retry for a first run's downloads, shared by the run's
@@ -82,13 +83,15 @@ export function resumeChatJob(job: OnboardingJob, deps: ControlDeps): boolean {
 }
 
 /**
- * Retry an interrupted chat job, or one a Retry put back in the queue. When
- * it cannot be resumed, `resumeDownload` tells the user to download it again
- * from its card and the run stops waiting for it, so the rest of the queue
- * goes on.
+ * Prefer a byte resume. Restart the exact selection for MLX and after a
+ * relaunch. Only older persisted jobs may lack both sets of parameters.
  */
 export function restartChatJob(job: OnboardingJob, deps: ControlDeps): void {
   if (resumeChatJob(job, deps)) return
+  if (job.download?.taskId === job.taskId) {
+    startOnboardingDownload(job.download, deps.serviceHub)
+    return
+  }
   resumeDownload(downloadOf(job), deps)
   useOnboardingStore.getState().dequeue(job.key)
 }

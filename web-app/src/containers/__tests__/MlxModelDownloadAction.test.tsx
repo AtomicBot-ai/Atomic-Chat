@@ -23,6 +23,7 @@ const mlxEngine = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/mlx-engine', () => mlxEngine)
 
+import { useDownloadResults } from '@/hooks/useDownloadResults'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useMlxEngineInstallStore } from '@/services/engine-builds/mlx'
@@ -40,6 +41,7 @@ const button = () =>
 
 beforeEach(() => {
   vi.clearAllMocks()
+  useDownloadResults.setState({ results: [] })
   localStorage.clear()
   useMlxEngineInstallStore.setState({ installing: false, progress: null })
   useDownloadStore.setState({
@@ -74,6 +76,23 @@ describe('MlxModelDownloadAction', () => {
           'https://huggingface.co/mlx-community/Qwen3-4B-4bit/resolve/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/model.safetensors',
       })
     )
+  })
+
+  it('remembers the exact MLX revision and a resumable request after a transfer failure', async () => {
+    const revision = 'b'.repeat(40)
+    fetchHuggingFaceRepo.mockResolvedValue({
+      sha: revision, siblings: [{ rfilename: 'model.safetensors', size: 4 }],
+    })
+    engine.import.mockRejectedValueOnce(new Error('Connection lost'))
+    render(<MlxModelDownloadAction model={{ ...model, revision }} />)
+    await act(async () => {
+      fireEvent.click(screen.getByText('hub:download'))
+      await mlxEngine.downloadWithMlxEngine.mock.results[0].value
+    })
+    expect(useDownloadResults.getState().results[0]?.failure).toEqual({
+      reason: 'network',
+      target: { kind: 'mlx', repo: model.model_name, resume: true, revision },
+    })
   })
 
   it('holds "New chat" for a downloaded model while the engine it runs on installs', () => {

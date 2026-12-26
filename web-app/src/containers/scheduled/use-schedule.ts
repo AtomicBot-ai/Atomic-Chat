@@ -53,12 +53,22 @@ export function useNext(s: Schedule) {
   const [result, set] = useState<{ schedule: Schedule; next: number | null }>()
   useEffect(() => {
     let alive = true
-    void preview(s)
-      .catch(() => null)
-      .then((next) => {
-        if (alive) set({ schedule: s, next })
-      })
+    let timer: ReturnType<typeof setTimeout>
+    const refresh = () =>
+      void preview(s)
+        .catch(() => null)
+        .then((next) => {
+          if (!alive) return
+          set({ schedule: s, next })
+          if (next)
+            timer = setTimeout(
+              refresh,
+              Math.min(2_147_483_647, Math.max(1000, next - Date.now() + 1))
+            )
+        })
+    refresh()
     return () => {
+      clearTimeout(timer)
       alive = false
     }
   }, [s])

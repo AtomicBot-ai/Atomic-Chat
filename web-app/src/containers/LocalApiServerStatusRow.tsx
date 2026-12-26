@@ -1,4 +1,4 @@
-import { IconArrowRight } from '@tabler/icons-react'
+import { IconArrowRight } from '@/components/icons/tabler'
 import { Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
 

@@ -16,7 +16,7 @@ import {
   IconEye,
   IconCheck,
   IconAlertTriangle,
-} from '@tabler/icons-react'
+} from '@/components/icons/tabler'
 
 type ImportVisionModelDialogProps = {
   provider: ModelProvider

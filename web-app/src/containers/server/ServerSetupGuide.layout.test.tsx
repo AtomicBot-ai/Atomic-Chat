@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -6,6 +6,7 @@ import {
   expectFits,
   expectNoHorizontalOverflow,
   setFontSize,
+  setTheme,
   settle,
   withTranslations,
   XL_FONT_SIZE,
@@ -45,18 +46,21 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
+import { useServerSetup } from '@/hooks/useServerSetup'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { useLaunchStore } from '@/stores/launch-store'
 
+import { ConnectedTools } from './ConnectedTools'
+import { TryRequest } from './TryRequest'
 import { ServerAgents } from './ServerAgents'
 import { ServerSetupGuide } from './ServerSetupGuide'
 
-// Overview's column at a 1024 px window: the window less the 60 px rail,
-// the 256 px sidebar and the page's padding.
-const COLUMN_WIDTH = 676
+// Reserve the rail, sidebar and horizontal page padding.
+const INSETS = 60 + 256 + 32
 
 describe('Overview setup guide and agents', () => {
   beforeEach(() => {
+    useServerSetup.setState({ configuredAgents: [] })
     useLocalApiServer.setState({
       serverHost: '127.0.0.1',
       serverPort: 1337,
@@ -82,23 +86,62 @@ describe('Overview setup guide and agents', () => {
     })
     useLaunchStore.setState({ installed: { 'claude-code': false } })
   })
-  afterEach(() => setFontSize(DEFAULT_FONT_SIZE))
+  afterEach(() => {
+    setFontSize(DEFAULT_FONT_SIZE)
+    setTheme('light')
+  })
 
-  it.each([DEFAULT_FONT_SIZE, XL_FONT_SIZE])(
-    'keeps the review step and the agent cards inside the column (%s)',
-    async (fontSize) => {
+  it('keeps the inline connection guide and missing app actions in the panel at Extra Large', async () => {
+    setFontSize(XL_FONT_SIZE)
+    useServerSetup.setState({ configuredAgents: [{ id: 'zcode', at: 1 }] })
+    useLaunchStore.setState({ installed: { zcode: false } })
+    render(
+      withTranslations(
+        <div className="management-page">
+          <div className="server-page" style={{ width: 1024 - INSETS }}>
+            <ConnectedTools />
+          </div>
+        </div>
+      )
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Add connection' }))
+    fireEvent.click(screen.getByRole('button', { name: /Configure an agent/ }))
+    const panel = screen.getByRole('region', { name: 'Connected tools' })
+    await settle(panel)
+    expectNoHorizontalOverflow(panel)
+    for (const button of screen.getAllByRole('button'))
+      expectFits(button, panel)
+  })
+
+  it.each(
+    [1024, 1280].flatMap((width) =>
+      (['light', 'dark'] as const).flatMap((theme) =>
+        [DEFAULT_FONT_SIZE, XL_FONT_SIZE].map((fontSize) => ({
+          width,
+          theme,
+          fontSize,
+        }))
+      )
+    )
+  )(
+    'fits the endpoint, review step and agent cards at $width px / $theme / $fontSize',
+    async ({ width, theme, fontSize }) => {
+      setTheme(theme)
       setFontSize(fontSize)
       render(
         withTranslations(
-          <div
-            className="server-page server-page-wide"
-            style={{ width: COLUMN_WIDTH }}
-            data-testid="page"
-          >
-            <ServerSetupGuide
-              entry={{ path: 'agent', agentId: 'claude-code' }}
-            />
-            <ServerAgents />
+          <div className="management-page">
+            <div
+              className="server-page server-page-wide"
+              style={{ width: width - INSETS }}
+              data-testid="page"
+            >
+              <TryRequest compact />
+              <ServerSetupGuide
+                entry={{ path: 'agent', agentId: 'claude-code' }}
+              />
+              <ServerAgents />
+            </div>
           </div>
         )
       )
@@ -106,10 +149,18 @@ describe('Overview setup guide and agents', () => {
       await settle(page)
 
       expectNoHorizontalOverflow(page)
+      const endpoint = screen.getByRole('region', { name: 'Local API server' })
+      expectNoHorizontalOverflow(endpoint)
+      expectFits(
+        screen.getByRole('button', { name: 'Send test request' }),
+        endpoint
+      )
+      for (const card of screen.getAllByRole('article'))
+        expectNoHorizontalOverflow(card)
       const configure = screen.getByRole('button', {
         name: /Configure & start/,
       })
-      expect(configure.getBoundingClientRect().height).toBeCloseTo(28, 0)
+      expect(configure.getBoundingClientRect().height).toBeCloseTo(36, 0)
       expectFits(configure, page)
     }
   )
