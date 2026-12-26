@@ -34,7 +34,7 @@
     "voice": "Konuşma tanıma",
     "engine": "Inference motor",
     "partial": "Eksik indirme indir",
-    "draft": "Speculative decoding draft"
+    "draft": "Tahmini çözüm taslağı"
   },
   "unknownSize": "Bu öğenin büyüklüğü bilinmemektedir",
   "remove": "{{name}}",
@@ -43,7 +43,7 @@
   "idCopied": "Model ID kopyalandı",
   "confirm": {
     "title": "{{name}} Çıkarın mı?",
-    "description": "Bu bilgisayardan silinecektir. Daha sonra tekrar indirebilirsin.",
+    "description": "Bu bilgisayardan silinecektir. Daha sonra tekrar indirebilirsiniz.",
     "cancel": "İptal",
     "remove": "Kaldırın"
   },

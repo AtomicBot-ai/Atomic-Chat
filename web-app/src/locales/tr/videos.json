@@ -86,8 +86,8 @@
     "confirm": "Generate her neyse"
   },
   "progress": {
-    "generatingVideo": "Videoyu Gening Video",
-    "finalizingVideo": "Encoding video...",
+    "generatingVideo": "Video üretiliyor",
+    "finalizingVideo": "Video kodlanıyor…",
     "step": "Adım {{step}}/{{total}}",
     "elapsed": "{{seconds}}",
     "phase": {
@@ -95,7 +95,7 @@
       "encoding": "Hızlıca teşvik edin...",
       "sampling": "Sampling...",
       "decoding": "Genişleme çerçeveleri...",
-      "postprocessing": "Encoding video...",
+      "postprocessing": "Video kodlanıyor…",
       "saving": "galeriye kurtarmak...",
       "generating": "Başlangıç...",
       "completed": "Tamam",
@@ -113,7 +113,7 @@
     "title": "Galeri",
     "selectedCount": "{{count}} seçilmiş",
     "loadMore": "Daha fazla yükleme",
-    "tileLabel": "Video {{size}}, {{seconds}}",
+    "tileLabel": "Video {{size}}, {{seconds}} sn",
     "empty": {
       "title": "Henüz video yok",
       "description": "klipler burada onların ayarları ile görünür."

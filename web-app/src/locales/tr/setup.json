@@ -2,7 +2,7 @@
   "downloading": "Downloading...",
   "skip": "Geç",
   "localStep": {
-    "importFailed": "ithal model yapamaz"
+    "importFailed": "Model içe aktarılamadı"
   },
   "backendStep": {
     "title": "GPU için llama.cpp'i",

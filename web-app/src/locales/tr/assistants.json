@@ -56,7 +56,7 @@
   "contextSizeFitOn": "Bu cihazın hafızasına sığmak için motor tarafından Chosen. Onu el ile kurmak için kapatın.",
   "contextSizeFitAtMax": "Bağlam, bu cihazın belleğine sığacak şekilde ayarlanmıştır. Elle ayarlamak için model ayarlarında \"Fit to device memory\" seçeneğini kullanın.",
   "contextSizeDeviceMax": "Bu cihazda {{size}} yukarı",
-  "contextSizeDeviceMaxBelowTrained": "Bu cihazda {{size}}ye kadar; model {{trained}} desteklemektedir.",
+  "contextSizeDeviceMaxBelowTrained": "Bu cihazda en fazla {{size}}; model {{trained}} destekler",
   "paramCategory": {
     "sampling": "Örnekleme",
     "penalties": "Ceza",

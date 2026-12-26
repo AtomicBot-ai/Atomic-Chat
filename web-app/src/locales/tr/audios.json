@@ -55,7 +55,7 @@
       "actionSize": "Yükleme ({{size}})"
     },
     "installing": "Ses motoru yükleyin...",
-    "retry": "Tekrar tekrar kontrol edin"
+    "retry": "Tekrar kontrol edin"
   },
   "form": {
     "text": "Metin",
@@ -115,7 +115,7 @@
   },
   "gallery": {
     "title": "Galeri",
-    "open": "Açık: {{komut istemi}}",
+    "open": "Aç: {{prompt}}",
     "loadMore": "Daha fazlasını göster",
     "empty": {
       "title": "Sesiniz burada görünür",
@@ -128,7 +128,7 @@
     "showInFolder": "klasöründe göster",
     "showFailed": "klasörü açamadı",
     "delete": "Sil",
-    "deleteClip": "Sil: {{komut istemi}}",
+    "deleteClip": "Sil: {{prompt}}",
     "seconds": "{{seconds}}",
     "sampleRate": "{{rate}} kHz",
     "mono": "Mono",
@@ -152,7 +152,7 @@
     "actions": {
       "install": "Motoru yükleyin",
       "chooseModel": "Bir model seçin",
-      "retry": "Tekrar tekrar deneyin"
+      "retry": "Tekrar deneyin"
     },
     "ENGINE_MISSING": {
       "title": "Ses motoru kurulmıyor",
@@ -220,7 +220,7 @@
     },
     "DISK_FULL": {
       "title": "Disk tam dolu",
-      "body": "Biraz uzay, sonra tekrar deneyin."
+      "body": "Biraz yer açın, sonra tekrar deneyin."
     },
     "BACKEND_IN_USE": {
       "title": "Model kullanımdadır",

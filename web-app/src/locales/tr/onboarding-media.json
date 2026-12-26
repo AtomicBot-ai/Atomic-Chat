@@ -22,7 +22,7 @@
   "memory": "~{{size}} GB bellek",
   "caution": "Bu cihazın belleğinin çoğunu kullanın. Diğer uygulamaları kapatın.",
   "queue": {
-    "add": "Add to kuyruk",
+    "add": "Kuyruğa ekle",
     "queued": "Queued · kaldırmak için tıklayın",
     "downloading": "Downloading · kaldırmak için tıklayın",
     "interrupted": "Interrupted · kaldırmak için tıklayın",

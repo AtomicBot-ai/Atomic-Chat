@@ -1,12 +1,12 @@
 {
   "toolApproval": {
-    "title": "Tool Onay Gerekli",
+    "title": "Araç onayı gerekli",
     "description": "Asistan kullanmak istiyor",
     "securityNotice": "Mali araçlar veya konuşma içeriği, yardımcıyı zararlı eylemler denemeye zorlayabilir. Her bir araç, uygulamaroving'den önce dikkatlice aramaktadır.",
     "deny": "Reddet",
     "allowOnce": "Bir kez izin verin",
     "alwaysAllow": "Davranışa İzin Ver",
-    "parameters": "Tool Parametreleri",
+    "parameters": "Araç parametreleri",
     "permissionScope": "İzinler sadece bu sohbete uygulanır.",
     "exec": {
       "commandTitle": "Bu komutu çalıştırın mı?",

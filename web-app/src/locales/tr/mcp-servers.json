@@ -3,7 +3,7 @@
   "addServer": "Sunucu ekle",
   "browserExtension": {
     "connecting": {
-      "checking": "uzatma durumunu kontrol edin..."
+      "checking": "Uzantı durumu kontrol ediliyor…"
     },
     "notInstalled": {
       "title": "Atom Bot tarayıcınızda görevleri tamamlıyor",
@@ -20,7 +20,7 @@
   "connection": "Bağlantı Bağlantısı",
   "connectionLocal": "Bu bilgisayarda",
   "connectionRemote": "Web adresi",
-  "commandLinePlaceholder": "npx -y @modelcontextprotocol/sunucu-filesystem ~ /Documents",
+  "commandLinePlaceholder": "npx -y @modelcontextprotocol/server-filesystem ~/Documents",
   "url": "URL",
   "enterUrl": "https://ör.com/mcp",
   "showAdvanced": "Gelişmiş seçenekleri göster",
@@ -65,7 +65,7 @@
     "errorPaste": "Invalid JSON formatı geçmiş içerik",
     "errorFormat": "Geçersiz JSON formatı",
     "errorServerName": "Sunucu adı gereklidir ve boş olamaz",
-    "errorMissingServerNameKey": "JSON {\"serverName\" olarak yapılandırılmış olmalıdır: {config}} - eksik sunucu adı anahtar",
+    "errorMissingServerNameKey": "JSON şu şekilde yapılandırılmalıdır: {\"serverName\": {config}} — sunucu adı anahtarı eksik",
     "errorInvalidType": "'{{serverName}}' sunucusu için geçersiz tür '{{type}}'. Tür 'stdio', 'http' veya 'sse' olmalıdır.",
     "save": "Kaydet"
   },
@@ -73,7 +73,7 @@
   "title": "MCP Sunucuları",
   "experimental": "Deneysel",
   "editAllJson": "Tüm Sunucuların JSON düzenle",
-  "findMore": "Daha fazla MCP sunucusu bul",
+  "findMore": "Daha fazla MCP sunucusu için",
   "allowPermissions": "Tüm MCP Tool İzinlerine İzin Ver",
   "allowPermissionsDesc": "etkinleştirildiğinde, tüm MCP araç aramaları izin diyalogları göstermeden otomatik olarak onaylanacaktır. Bu ayar, yeni sohbetler dahil olmak üzere tüm konuşmalar için küresel olarak geçerlidir.",
   "noServers": "No MCP sunucuları bulundu",
@@ -84,7 +84,7 @@
   "runtimeSettings": {
     "title": "Runtime Ayarları",
     "description": "Atom Bot'un MCP sunucularını nasıl yönettiği ve yeniden yönetmesi.",
-    "toolCallTimeout": "Tool call timeout (saniyeler)",
+    "toolCallTimeout": "Araç çağrısı zaman aşımı (saniye)",
     "toolCallTimeoutDesc": "zamanlamadan önce bir MCP aracı yanıtını beklemek için maksimum süre."
   },
   "tabs": {

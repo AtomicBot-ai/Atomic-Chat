@@ -11,7 +11,7 @@
   "email": {
     "label": "Daha sonra geri gelmeyi tercih et?",
     "hint": "Bana göre, bu model hazır olduğunda bir e-postaya katılıyorsunuz. Atom Sohbeti bitirmek için indirme için çalıştırın. Adresiniz sadece bu hatırlatma için kullanılır.",
-    "placeholder": "You@system.com",
+    "placeholder": "ornek@ornek.com",
     "submit": "Beni onaylama",
     "done": "Hatırlatma seti. Model hazır olduğunda size e-posta vereceğiz.",
     "saving": "Uyarılarınızı kurtarmak...",

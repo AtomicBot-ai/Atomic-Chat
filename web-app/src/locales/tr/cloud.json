@@ -69,7 +69,7 @@
     "mediaFailed": "{{provider}} ulaşamadı",
     "mediaNoModels": "{{provider}} cevap verdi, ancak modelleri listeledi. Bir modelle başlayın ve tekrar deneyin.",
     "checking": "Checking...",
-    "checkAgain": "Tekrar tekrar kontrol edin",
+    "checkAgain": "Tekrar kontrol edin",
     "saveAnyway": "Her neyse Kurtarın",
     "keyRejected": "{{provider}} bu API anahtarını kabul etmedi.",
     "ownServer": "Bu adres Atomic Chat'in kendi Yerel API sunucusu ({{url}}). ulaşmak istediğiniz sağlayıcının adresini girin.",

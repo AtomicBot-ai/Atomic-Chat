@@ -166,7 +166,7 @@
     "seedPlaceholder": "Rastgele",
     "seedRandom": "Yeni rastgele tohum",
     "seedLock": "Çekin",
-    "seedUnlock": "Unlock the tohum",
+    "seedUnlock": "Tohumu aç",
     "batchSize": "Batch büyüklüğü",
     "runs": "Çalışma",
     "generate": "Genrate",
@@ -199,7 +199,7 @@
     "memoryNone": "GPU üzerinde tutun",
     "memoryGroup": "Offload ağırlıks",
     "memoryModel": "Offload her şeyi",
-    "engineHint": "Hangi former nesillere hizmet eder.",
+    "engineHint": "Üretimi hangi motor gerçekleştirir.",
     "evictChat": "Sohbetten Ücretsiz hafıza",
     "sourceImage": "Kaynak görsel",
     "referenceImage": "Referans imajı",
@@ -238,7 +238,7 @@
     "galleryPickerTitle": "Galeriden seçin",
     "galleryPickerDescription": "Bunu kullanmak için bir görüntü tıklayın.",
     "galleryPickerEmpty": "Henüz galeride görüntüler yok.",
-    "addReferenceFromGallery": "galeriden referans ekleyin"
+    "addReferenceFromGallery": "Galeriden referans ekle"
   },
   "size": {
     "title": "Boyut Boyutu",
@@ -313,7 +313,7 @@
     "fullscreen": "Tüm boyutları görüntüle",
     "restore": "Bu ayarları geri yükleyin",
     "restoreAndLoad": "Geri yükleme ayarları ve model değiştirme",
-    "restored": "Forma restore edilen ayarlar.",
+    "restored": "Ayarlar forma geri yüklendi.",
     "loadOffer": "Bu görüntü farklı bir model kullandı. Şimdi Yükleniyor mu?",
     "copyPrompt": "Hemen kopyala",
     "promptCopied": "Komut istemi kopyalandı",
@@ -353,18 +353,18 @@
   "errors": {
     "actions": {
       "install": "Motoru yükleyin",
-      "updateEngine": "Update motoru ve yenidentry",
+      "updateEngine": "Motoru güncelle ve tekrar dene",
       "download": "Modeli indirin",
       "openSettings": "Açık Medya ayarları",
       "openOutputFolder": "Çıktı klasörü açın",
       "reduceSize": "Deneyin",
       "reduceUpscale": "Daha küçük bir ölçek deneyin",
       "pickSmallerQuant": "Daha küçük bir ölçüm yapın",
-      "retry": "Tekrar tekrar deneyin",
+      "retry": "Tekrar deneyin",
       "openCloud": "Açık Bulut"
     },
     "ENGINE_UPDATE_REQUIRED": {
-      "title": "Media Motor update gerekli",
+      "title": "Medya motoru güncellemesi gerekli",
       "body": "Swen - Image-2.1 yeni bir medya motoruna ihtiyaç duyar. Bu modeli yüklemek için motoru güncelleyin; indirilen model dosyalarınız yeniden kullanılabilir."
     },
     "ENGINE_MISSING": {

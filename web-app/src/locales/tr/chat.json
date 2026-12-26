@@ -174,7 +174,7 @@
     "thinking": "Düşünmeyi Düşünmek",
     "compact": "Kısa Bağlam",
     "clearQueue": "Kuyruğu temizle",
-    "auto_retry_start": "Model talebini yeniden deneyin...",
+    "auto_retry_start": "Model isteği yeniden deneniyor…",
     "compaction_start": "Compacting context...",
     "version": "Pi Versiyonu",
     "commands": "Komutanlar",
@@ -215,7 +215,7 @@
     "loopBody": "Aynı eylem artık ilerleme yapmıyordu, bu yüzden Atom Sohbet onu döngüye izin vermek yerine bıraktı. Tekrar deneyin veya farklı bir yaklaşımı tarif edin.",
     "genericTitle": "Eylem tamamlanmamış olabilir",
     "genericBody": "Model bitmeden önce durduruldu. Tekrar deneyin; Tekrarlanırsa, modeller değiştirin veya isteği daha küçük yapın.",
-    "retry": "Tekrar tekrar deneyin"
+    "retry": "Tekrar deneyin"
   },
   "welcome": "Merhaba, nasılsın?",
   "description": "Bugün size nasıl yardımcı olabilirim?",
@@ -278,9 +278,9 @@
   "activity": {
     "actionErrors": "{{failed}}/{{total}} eylem başarısız",
     "working": "Çalışma...",
-    "completedActions": "Tamamlanan {{count}} eylemleri",
-    "completedActions_one": "Tamamlanan {{count}} eylemi",
-    "completedActions_other": "Tamamlanan {{count}} eylemleri",
+    "completedActions": "Tamamlanan {{count}} eylem",
+    "completedActions_one": "Tamamlanan {{count}} eylem",
+    "completedActions_other": "Tamamlanan {{count}} eylem",
     "reading": "Okuma: {{count}}%",
     "reasoned": "Sebepler",
     "thinking": "Düşünme...",
@@ -350,7 +350,7 @@
         "running": "{{target}} analiz edin...",
         "success": "{{target}} Düzenlendi",
         "error": "{{target}} düzenleyebilir",
-        "denied": "Editing {{target}} reddedildi",
+        "denied": "{{target}} düzenleme reddedildi",
         "skipped": "Kayak aynı düzenlemeyi tekrarladı"
       },
       "write": {
@@ -364,14 +364,14 @@
         "running": "Okuma {{target}}...",
         "success": "Devamını Oku {{target}}",
         "error": "{{target}} okuyamadı",
-        "denied": "Reading {{target}} reddedildi",
+        "denied": "{{target}} okuma reddedildi",
         "skipped": "Skipped Aynı dosyayı tekrarladı"
       },
       "list": {
         "running": "dosyalara bakmak...",
         "success": "dosyalar aracılığıyla dikkat edin",
         "error": "dosyaların göz atamayacağı",
-        "denied": "dosyalara bakmak reddedildi",
+        "denied": "Dosyaları listeleme reddedildi",
         "skipped": "Kayak aynı dosyayı tekrarladı"
       },
       "mkdir": {

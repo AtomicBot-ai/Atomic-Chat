@@ -212,7 +212,7 @@
     "keptOnCancel": "Kayıt durdu. Metin zaten yerleştirildi.",
     "deviceFallback": "Bu mikrofon mevcut değildi, bu yüzden sistem varsayılan kullanılıyor.",
     "errors": {
-      "permission": "Atom Sohbet mikrofonu kullanamaz",
+      "permission": "Atomic Chat mikrofonu kullanamıyor",
       "noDevice": "Hiçbir mikrofon bulunamadı",
       "deviceBusy": "Mikrofon başka bir uygulama tarafından kullanılıyor",
       "deviceDisconnected": "Mikrofon kesildi",
@@ -244,7 +244,7 @@
         "denied": "Mikrofon erişimi reddedildi",
         "deniedHelp": "Yeniden -Gizlilik ayarlarınızda Atom Sohbeti için mikrofonu uygulanabilir.",
         "openSystemSettings": "Açık Sistem Ayarları",
-        "checkAgain": "Tekrar tekrar kontrol edin",
+        "checkAgain": "Tekrar kontrol edin",
         "restartNote": "Mac’te, bunu değiştirerek Atom Sohbeti yeniden başlatmanız gerekebilir.",
         "unsupported": "Bu sistem, mikrofonu uygulamanın dışına taşır.",
         "rowTitle": "Mikrofon",
@@ -337,10 +337,10 @@
   "generateAiResponse": "AI Yanıtı üret",
   "continueAiResponse": "AI Response ile devam et",
   "addModel": {
-    "title": "Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle",
+    "title": "Model Ekle",
     "modelId": "Model Kimliği",
-    "enterModelId": "Model Kimliği ID",
-    "addModel": "Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle Model Ekle",
+    "enterModelId": "Model Kimliği girin",
+    "addModel": "Model Ekle",
     "description": "Sağlayıcıya yeni bir model ekleyin",
     "exploreModels": "Sağlayıcıdan model listesini görün"
   },
@@ -388,7 +388,7 @@
   },
   "toolApproval": {
     "title": "Araç İzin İsteği",
-    "description": "Asistan <strong>{{toolName}}</strong>",
+    "description": "Asistan <strong>{{toolName}}</strong> aracını kullanmak istiyor",
     "securityNotice": "Sadece güvendiğiniz araçlara izin verin. Araçlar sisteminize ve verilere erişebilir.",
     "deny": "Reddet",
     "allowOnce": "Bir kez izin verin",
@@ -467,7 +467,7 @@
     "filesDescription": "PDF'leri, belgeleri veya bu projede referans için diğer metin ekleyin.",
     "uploading": "Indexing...",
     "uploadingHint": "İlk yükleme ayrıca gömülme modelini de indirin. İlerleme indirme panelindedir.",
-    "preparingIndexModel": "Belge indeks modelini indirin",
+    "preparingIndexModel": "Belge dizin modeli indiriliyor",
     "filesLoadFailed": "Projenin dosyalarını yükleyemez",
     "deleteProjectDialog": {
       "title": "Projeyi Sil",
@@ -480,7 +480,7 @@
       "successWithName": "Proje \"{{projectName}}\" silindi başarıyla",
       "successWithoutName": "Proje silindi başarıyla",
       "error": "Projeyi silmek için başarısız oldu. Lütfen tekrar deneyin.",
-      "ariaLabel": "Projeyi {{projectName}} sil"
+      "ariaLabel": "{{projectName}} projesini sil"
     },
     "addProjectDialog": {
       "createTitle": "Yeni Proje Oluşturun",
@@ -493,7 +493,7 @@
       "addAssistant": "Asistan Ekle",
       "createButton": "Oluştur",
       "updateButton": "Güncelle",
-      "alreadyExists": "Proje \"{{projectName}}\" zaten var",
+      "alreadyExists": "\"{{projectName}}\" projesi zaten mevcut",
       "createSuccess": "Proje \"{{projectName}}\" başarıyla oluşturuldu",
       "updateSuccess": "Proje \"{{projectName}}\" başarıyla güncellendi"
     },
@@ -610,7 +610,7 @@
       "description": "İndirilen model \"{{modelId}}\" başarıyla. Dürüstlüğün..."
     },
     "modelValidationFailed": {
-      "title": "Model Validation Kapat",
+      "title": "Model doğrulama başarısız",
       "description": "indirilen model \"{{modelId}}\" başarısız bir bütünleme doğrulaması ve kaldırıldı. Dosya bozulabilir veya tamleştirilebilir."
     },
     "downloadAndVerificationComplete": {
@@ -631,7 +631,7 @@
     },
     "projectAlreadyExists": {
       "title": "Proje zaten mevcut",
-      "description": "Proje \"{{projectName}}\" zaten var"
+      "description": "\"{{projectName}}\" projesi zaten mevcut"
     },
     "projectDeleteFailed": {
       "title": "Silme Başarısız",
@@ -736,13 +736,13 @@
     "empty": "Henüz bağlantı yok",
     "manage": "Bağlantıları Yönetin",
     "toolCount": "{{count}} araçları",
-    "toggleFailed": "{{sunucu}} başlatamaz",
-    "starting": "Başlangıç {{sunucu}}",
-    "stopping": "{{sunucu}} durduruluyor",
+    "toggleFailed": "{{server}} başlatılamadı",
+    "starting": "{{server}} başlatılıyor",
+    "stopping": "{{server}} durduruluyor",
     "connecting": "Connecting...",
     "disconnecting": "Bağlanma...",
-    "ready": "{{sunucu}} hazır",
-    "stopped": "{{sunucu}} kapalı",
+    "ready": "{{server}} hazır",
+    "stopped": "{{server}} kapalı",
     "cost": "{{count}} araçları · ≈{{tokens}} jeton",
     "costShare": "{{count}} araçları · ≈{{tokens}} belirteçler ( bağlamın% {{share}}%)",
     "heavy": "Ağır: Bu araç tanımları tek başına {{share}}% {{ctx}}-token bağlamı her istekte alır.",
@@ -839,7 +839,7 @@
   "toolCostHint": {
     "title": "Araç tanımları {{tokens}} bağlam belirteçleri {{ctx}} alır",
     "body": "Bağlantılı konektörler ({{servers}}) her istek için araç tanımlarını ekler, bu nedenle yerel bir modelden gelen cevaplar yavaşlanır. Bu sohbet için ihtiyaç duymadığınız olanları açın.",
-    "mute": "Bu sohbet için {{sunucu}} kapatın",
+    "mute": "Bu sohbet için {{server}} kapatın",
     "dismiss": "Kapat"
   },
   "cornerCard": {
@@ -862,7 +862,7 @@
     "restartingDetail": "Önceki motor durduruluyor ve bu başladı. Sohbet, takas bitinceye kadar duraklanır.",
     "ready": "{{model}} yüklenir",
     "notLoaded": "Hiçbir model yüklenmez - ilk mesaj bir tane başlayacak",
-    "retry": "Tekrar tekrar deneyin",
+    "retry": "Tekrar deneyin",
     "logs": "Kayıtlar"
   },
   "modelLoad": {
@@ -922,7 +922,7 @@
     "dragToReorder": "Yeniden sipariş için Drag",
     "more": "Daha fazla",
     "moveChat": "Taşı {{title}}",
-    "overview": "Genel Bakış Genel Bakış Genel Bakış Genel Bakış Genel Bakış Genel Bakış Genel Bakış Genel Bakış Genel Bakış Genel Bakış Genel Bakış Genel Bakış Genel Bakış",
+    "overview": "Genel Bakış",
     "agentsAndTools": "Araçlar",
     "installed": "Yükleme",
     "notInstalled": "Hiçbir yükleme",

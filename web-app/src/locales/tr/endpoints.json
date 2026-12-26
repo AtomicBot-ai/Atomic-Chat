@@ -18,7 +18,7 @@
   },
   "actions": {
     "ping": "Ping",
-    "models": "Model modelleri",
+    "models": "Modeller",
     "showModels": "{{name}} modelleri",
     "configure": "{{name}} Yapılandır",
     "remove": "{{name}}"
@@ -26,7 +26,7 @@
   "dialog": {
     "addTitle": "Yeni Uç Nokta Ekle",
     "configureTitle": "Uç noktayı yapılandır",
-    "description": "Bir isim girin ve sunucunun temel URL'si.",
+    "description": "Bir ad ve sunucunun temel URL'sini girin.",
     "name": "Ad",
     "namePlaceholder": "Benim yerel sunucum",
     "nameLocked": "Adım uç noktayı tanımlar ve değiştirilemez.",
@@ -42,13 +42,13 @@
     "saveAnyway": "Her neyse Kurtarın",
     "checking": "Checking...",
     "cancel": "İptal",
-    "save": "Kaydet endpoint"
+    "save": "Uç noktayı kaydet"
   },
   "remove": {
     "title": "{{name}} Çıkarın mı?",
     "description": "Bu son noktayı, modellerini ve konfigürasyonunu ortadan kaldırır.",
     "cancel": "İptal",
-    "confirm": "Take endpoint"
+    "confirm": "Uç noktayı kaldır"
   },
   "managedByAccount": "Hesabınız tarafından yönetildi · Hesap üzerinde kesmek → Uzaktan modeller"
 }

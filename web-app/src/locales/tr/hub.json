@@ -40,8 +40,8 @@
     "find": "taslakları bulun",
     "findFor": "{{model}} için taslakları bulun",
     "search": "Arama taslağı...",
-    "clear": "Ekle model filtre",
-    "empty": "NO DSpark drafters bulundu",
+    "clear": "Model filtresini kaldır",
+    "empty": "DSpark taslağı bulunamadı",
     "emptyFor": "No DSpark drafters {{model}} için bulundu",
     "browse": "Tüm taslaklara göz atın",
     "offline": "Bazı Hugging Face sonuçları mevcut değildir.",
@@ -137,7 +137,7 @@
   "categoryVideo": "Video",
   "categories": "Model türü",
   "searchImagePlaceholder": "Arama görüntü modelleri...",
-  "searchVideoPlaceholder": "Arama video modelleri...",
+  "searchVideoPlaceholder": "Video modelleri ara…",
   "open": "Aç",
   "openInImages": "Görüntülerde Açık",
   "openInVideo": "Videoda Açık",
@@ -209,7 +209,7 @@
       "title": "vLLM bu bilgisayarda henüz kurulamaz",
       "body": "Aşağıda listelenenleri düzeltin, sonra tekrar kontrol edin. vLLM ayarları sayfası her adımda yürür.",
       "openProvider": "vLLM ayarlarını aç",
-      "checkAgain": "Tekrar tekrar kontrol edin"
+      "checkAgain": "Tekrar kontrol edin"
     },
     "blocker": {
       "driver-too-old": "vLLM'nin NVIDIA sürücüsü {{required}} veya yeni olması gerekir; bu bilgisayar {{actual}} vardır.",
@@ -232,7 +232,7 @@
       "title": "SGLang bu bilgisayarda henüz kurulamaz",
       "body": "Aşağıda listelenenleri düzeltin, sonra tekrar kontrol edin. SGLang ayarları sayfası her adımda yürür.",
       "openProvider": "SGLang ayarlarını aç",
-      "checkAgain": "Tekrar tekrar kontrol edin"
+      "checkAgain": "Tekrar kontrol edin"
     },
     "blocker": {
       "driver-too-old": "SGLang'ın NVIDIA sürücüsü {{required}} veya yeni olması gerekir; bu bilgisayar {{actual}} vardır.",
@@ -255,7 +255,7 @@
       "title": "TensorRT -LLM bu bilgisayarda henüz kurulamaz",
       "body": "Aşağıda listelenenleri düzeltin, sonra tekrar kontrol edin. TensorRT-LLM ayarları sayfası her adımda yürür.",
       "openProvider": "Açık TensorRT-LLM ayarları",
-      "checkAgain": "Tekrar tekrar kontrol edin"
+      "checkAgain": "Tekrar kontrol edin"
     },
     "blocker": {
       "driver-too-old": "TensorRT -LLM'nin NVIDIA sürücüsü {{required}} veya yeni olması gerekir; bu bilgisayar {{actual}} vardır.",
@@ -297,7 +297,7 @@
   "embeddingShorterDims": "Kısa vektörler",
   "embeddingShorterDimsNote": "Sunucu tüm {{dims}} değerlerini döndürür. Daha kısa bir süre kullanmak için, her vektörün ilk değerlerini ve uygulamanızda L2-normalleştirin.",
   "embeddingConfiguredContext": "Tartışma",
-  "embeddingContextMax": "Model maksimum: {{tokens}} Jet",
+  "embeddingContextMax": "Model sınırı: {{tokens}} belirteç",
   "embeddingContextIsMax": "Modelin maksimumları",
   "embeddingPooling": "Havuz",
   "embeddingPoolingHint": "Model başladığında sunucu tarafından ayarlanır",
@@ -325,7 +325,7 @@
   "available": "Mevcut kullanılabilir",
   "cpu": "CPU",
   "languages": "Diller",
-  "backbone": "Back Bone",
+  "backbone": "Omurga",
   "prismRequired": "Gereklilikler",
   "prismRequiredHint": "Bu model sadece PrismML'nin llama.cpp üzerinde çalışır. İndir motoru modelle birlikte ayarlar.",
   "prismEngineUpdateRequired": "Bu modelin yeni bir PrismML motoruna ihtiyacı var. Kurulum, mevcut olana bir sonraki yükler.",
@@ -362,7 +362,7 @@
     "runsHere": "Bu bilgisayarda Runs",
     "installEngine": "Createry",
     "updateEngine": "Foundry güncelle",
-    "runtimeRequired": "Foundry Local {{active}} aktiftir. Bu model {{minimum}} veya yeni gerektirir.",
+    "runtimeRequired": "Foundry Local {{active}} etkin. Bu model {{minimum}} veya daha yenisini gerektirir.",
     "noCompatibleUpdate": "Bu bilgisayar için uyumlu Foundry Local güncellemesi mevcut değildir.",
     "prepareAccelerator": "Pilotları hazırlayın",
     "sourceUnavailable": "Foundry Local model kaynağı mevcut değildir."
@@ -422,7 +422,7 @@
     "installEngine": "Taksitli",
     "updateEngine": "{{tag}} Güncelleme",
     "noBuild": "Bu Mac için hiçbir yağmur inşaı mevcut değildir.",
-    "backToHub": "Model Hub",
+    "backToHub": "Model Hub'a dön",
     "recoverSources": "Locate kaynak dosyaları",
     "sourcesMissing": "Pinned kaynak dosyaları eksik.",
     "bindingUnavailable": "Bu ısıtma değişkeni artık yüklü değildir.",
@@ -483,7 +483,7 @@
     "allocatedMemory": "Fashion tarafından tahsis edilen metal hafıza: {{size}}",
     "phase": {
       "queued": "Yüklemek için",
-      "cancelled": "Kurulum iptali iptal edildi",
+      "cancelled": "Kurulum iptal edildi",
       "transferring": "Downloading dosyaları",
       "sharedDraft": "Paylaşılan taslak dosyaları arayın",
       "preparing": "Açıklama ve ısıtma dosyaları hazırlama",
@@ -510,7 +510,7 @@
     "images": "Görüntü girişi",
     "structuredOutput": "Yapılı çıktı",
     "upstreamSupported": "Bu varyant Strata upstream tarafından destekleniyor.",
-    "checking": "uyumluluk kontrol etmek...",
+    "checking": "Uyumluluk kontrol ediliyor…",
     "setToken": "Hugging Face token ayarla",
     "chat": "Yeni sohbet",
     "cancel": "İptal",
@@ -530,7 +530,7 @@
     "install": "İndir",
     "resume": "Hareketten",
     "setup": "FastFlowLM ayarla",
-    "checking": "uyumluluk kontrol etmek...",
+    "checking": "Uyumluluk kontrol ediliyor…",
     "qualification": "Upstream tarafından listelendi; Donanım uyumluluk bu bilgisayara bağlıdır.",
     "installed": "Yükleme",
     "gated": "Model lisansını Hugging Face'de kabul edin ve Ayarlarınızı ekleyin.",

@@ -165,7 +165,7 @@
     "decisionModel": "Karar Modeli",
     "decisionHint": "/v1/systemone ve /v1/router/score adreslerinde sunulur.",
     "none": "Yok",
-    "helperEmpty": "Models Hub'tan indirip burada sunun.",
+    "helperEmpty": "Burada sunmak için Model Hub'dan indirin.",
     "helperTitle": "Gömme ve karar modelleri",
     "helperFailed": "Model başlatılamadı"
   },
@@ -309,7 +309,7 @@
     "continue": "Devam etmeye devam et",
     "configure": "Ayarla & Başlat",
     "helpTitle": "Sunucu ayarlarını nerede değiştiririm?",
-    "helpConfiguration": "Port, API anahtar & sunucu tercihleri",
+    "helpConfiguration": "Bağlantı noktası, API anahtarı ve sunucu tercihleri",
     "helpModel": "araçlarınızı güçlendiren modeli değiştirin",
     "helpRemote": "Başka bir cihazı birbirine bağlayın"
   }
