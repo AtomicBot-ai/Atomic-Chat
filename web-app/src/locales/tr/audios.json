@@ -1,239 +1,239 @@
 {
-    "page":  {
-                 "title":  "Sesler",
-                 "subtitle":  "Konuşma, müzik ve ses efektleri oluşturun."
-             },
-    "mode":  {
-                 "choose":  "Mode Mode Mode",
-                 "speech":  {
-                                "title":  "Konuşma Metinleri",
-                                "hint":  "Bir sesle metin aloud okuyun."
-                            },
-                 "music":  {
-                               "title":  "Müzik çevirisi",
-                               "hint":  "Bir enstrümanal pist oluşturun."
-                           },
-                 "effects":  {
-                                 "title":  "Ses efektleri",
-                                 "hint":  "Bir açıklamadan bir ses oluşturun."
-                             }
-             },
-    "model":  {
-                  "select":  "Ses modeli seç",
-                  "listTitle_speech":  "Konuşma modelleri",
-                  "listTitle_music":  "Müzik modelleri",
-                  "listTitle_effects":  "Ses efektleri modelleri",
-                  "download":  "İndir {{name}}",
-                  "downloadShort":  "İndir",
-                  "downloaded":  "İndirildi",
-                  "remove":  "{{name}} Kaldır",
-                  "removeTitle":  "{{name}} kaldırılsın mı?",
-                  "removeDescription":  "Model dosyası bilgisayardan kaldırılır ve {{size}} boşalır. Kayıtlarınız korunur.",
-                  "removeConfirm":  "Sil",
-                  "downloadFailed":  "{{name}} indirilemedi",
-                  "unavailable":  "Ses engini bu bilgisayarda çalıştırılana kadar dosyalar açılmaz"
-              },
-    "engine":  {
-                   "groupTitle":  "Audio Audio Audio",
-                   "rowDescription":  "Konuşma, müzik ve ses efekti modelleri.",
-                   "coreTooOld":  {
-                                      "title":  "Sesin yeni bir Atom Sohbetine ihtiyacı var",
-                                      "body":  "Uygulamanın bu versiyonundaki motor henüz ses üretemez. Bu sayfayı kullanmak için uygulamayı güncelleyin."
-                                  },
-                   "coreUnreachable":  {
-                                           "title":  "Motor için bekleme",
-                                           "body":  "Uygulamanın motoru henüz cevap vermiyor. Bu sayfa en kısa sürede toplanır."
-                                       },
-                   "noBuild":  {
-                                   "title":  "Bu bilgisayar için ses motoru yok",
-                                   "body":  "Henüz bu bilgisayar için hiçbir ses.cpp inşa yayınlanmadı."
-                               },
-                   "install":  {
-                                   "title":  "Ses motoru yükleyin",
-                                   "body":  "audio.cpp bu bilgisayarda modelleri çalışır.",
-                                   "action":  "Yükleme",
-                                   "actionSize":  "Yükleme ({{size}})"
-                               },
-                   "installing":  "Ses motoru yükleyin...",
-                   "retry":  "Tekrar tekrar kontrol edin"
-               },
-    "form":  {
-                 "text":  "Text Text Text Text",
-                 "textPlaceholder":  "Okumak için metin girin...",
-                 "prompt":  "Prompt",
-                 "promptPlaceholder":  "İstediğin sesi açıklayın...",
-                 "settings":  "Ayarlar",
-                 "reset":  "reset",
-                 "resetHint":  "Ses ayarlarını geri yükleyin. Metininiz kalır.",
-                 "voice":  "Ses Ses",
-                 "voiceDefault":  "Model varsayılan varsayılan",
-                 "voiceDefaultNamed":  "{{voice}} (varsayılan)",
-                 "voiceHint":  "Modelin diğer sesleri burada başlıyorktan sonra görünür.",
-                 "speed":  "Hız Hız Hız Hız",
-                 "speedHint":  "Konuşma oranı. 1 normal hızdır.",
-                 "language":  "Dil",
-                 "languagePlaceholder":  "Metin çevirisi",
-                 "instruct":  "Style Style Style",
-                 "instructHint":  "Ses nasıl ses duyulmalıdır.",
-                 "instructPlaceholder":  "Calm ve sıcak",
-                 "lyrics":  "Şarkı Sözleri",
-                 "lyricsPlaceholder":  "Şarkı söylemek için kelimeler. Bir alet için boş bırakın.",
-                 "duration":  "Süre süresi",
-                 "durationHint":  "Saniyelerdeki kliplerin uzunluğu.",
-                 "tempo":  "Tempo",
-                 "tempoHint":  "Dakikada Beats. Boşluk, modelin seçimine izin verir.",
-                 "auto":  "Auto Auto Auto Auto",
-                 "loop":  "Ring playback",
-                 "advanced":  "Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced Advanced",
-                 "steps":  "Adım Adım Adım Adım Adım Adım Adım Adım Adım Adım Adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım adım",
-                 "stepsHint":  "Daha fazla adım daha uzun sürer. Boş, modelin kendi sayılarını kullanır.",
-                 "negativePrompt":  "kullanmaktan kaçının",
-                 "negativePromptPlaceholder":  "Ne bırakmak...",
-                 "outputFormat":  "Çıkış formatı",
-                 "outputFormatValue":  "WAV",
-                 "disabled":  {
-                                  "coreTooOld":  "Audio, Atom Sohbetinin yeni bir versiyonuna ihtiyaç duyar.",
-                                  "coreUnavailable":  "Motor henüz cevap vermiyor.",
-                                  "noEngine":  "İlk önce ses motoru yükleyin.",
-                                  "noModel":  "İlk önce bir ses modelini indirin.",
-                                  "modelLoading":  "Model başlıyor.",
-                                  "needsVoiceRef":  "Bu model sadece klonlanmış bir seste konuşur, bu sayfa henüz kayıt olamaz. Başka bir model seçin.",
-                                  "emptyPrompt":  "Önce hızlı bir yaz."
-                              }
-             },
-    "progress":  {
-                     "label":  "Ses nesil durumu",
-                     "modelLoading":  "Model Yükleniyor...",
-                     "stopping":  "Durmak...",
-                     "elapsed":  "{{seconds}}",
-                     "phase":  {
-                                   "queued":  "Başlamak için bekleyin...",
-                                   "loading":  "Motora başlayın...",
-                                   "generating":  "Gening...",
-                                   "saving":  "Tasarruf..."
-                               }
-                 },
-    "gallery":  {
-                    "title":  "Gallery Gallery",
-                    "open":  "Açık: {{prompt}}",
-                    "loadMore":  "Daha fazlasını göster",
-                    "empty":  {
-                                  "title":  "Sesiniz burada görünür",
-                                  "description":  "Hızlı bir şekilde girin ve ses yaratır."
-                              },
-                    "emptyNoModel":  "Başlamak için bir ses modeli indirin."
-                },
-    "viewer":  {
-                   "details":  "Detaylar",
-                   "showInFolder":  "klasöründe göster",
-                   "showFailed":  "klasörü açamadı",
-                   "delete":  "Sil",
-                   "deleteClip":  "Sil: {{prompt}}",
-                   "seconds":  "{{seconds}}",
-                   "sampleRate":  "{{rate}} kHz",
-                   "mono":  "Mono",
-                   "stereo":  "Stereo",
-                   "channels":  "{{count}} kanalları",
-                   "voice":  "Ses: {{voice}}",
-                   "seed":  "Tohum: {{seed}}"
-               },
-    "delete":  {
-                   "title":  "Bu klibi delete mi?",
-                   "description":  "Ses dosyası ve tarifi bu bilgisayardan kaldırıldı.",
-                   "confirm":  "Sil",
-                   "failed":  "klipleri silmeyebilir"
-               },
-    "notifications":  {
-                          "readyTitle":  "Ses hazır",
-                          "readyBody":  "Sesiniz tamamlandı.",
-                          "engineReadyBody":  "Ses motoru hazır."
-                      },
-    "errors":  {
-                   "actions":  {
-                                   "install":  "Motoru yükleyin",
-                                   "chooseModel":  "Bir model seçin",
-                                   "retry":  "Tekrar tekrar deneyin"
-                               },
-                   "ENGINE_MISSING":  {
-                                          "title":  "Ses motoru kurulmıyor",
-                                          "body":  "Bu bilgisayarda ses üretmek için onu yükleyin."
-                                      },
-                   "ENGINE_INSTALL_FAILED":  {
-                                                 "title":  "Ses motoru yüklemedi",
-                                                 "body":  "İndirme veya çek başarısız oldu. Tekrar yüklemeye çalışın."
-                                             },
-                   "ENGINE_CRASHED":  {
-                                          "title":  "Ses motoru durdu",
-                                          "body":  "İş sırasında durdu. Tekrar deneyin; motor tekrar kendi başına başlar."
-                                      },
-                   "MODEL_MISSING":  {
-                                         "title":  "Model dosyası eksik",
-                                         "body":  "Modeli listeden tekrar indirin."
-                                     },
-                   "MODEL_LOAD_FAILED":  {
-                                             "title":  "Model başlamadı",
-                                             "body":  "Motor onu yükleyemezdi. Tekrar deneyin veya daha küçük bir model seçin."
-                                         },
-                   "MODEL_INCOMPATIBLE":  {
-                                              "title":  "Bu motor modeli çalıştıramaz",
-                                              "body":  "Başka bir model seçin veya ses motoru güncelleyin."
-                                          },
-                   "MODEL_NOT_LOADED":  {
-                                            "title":  "Model çalışmıyor",
-                                            "body":  "İş başlamadan önce durduruldu. Generate tekrar başlar."
-                                        },
-                   "OUT_OF_MEMORY":  {
-                                         "title":  "Bu model için yeterli hafıza değil",
-                                         "body":  "Diğer modelleri veya uygulamaları kapatın veya daha küçük bir model seçin."
-                                     },
-                   "UNSUPPORTED_BACKEND":  {
-                                               "title":  "Bu bilgisayar ses motoru çalıştıramaz",
-                                               "body":  "Motor inşa etmek bu donanıma sahip değildir."
-                                           },
-                   "UNSUPPORTED_MODE":  {
-                                            "title":  "Başka bir model koşuyor",
-                                            "body":  "Koşu modeli bu tür bir ses yapmaz. Doğru olanı başlatmak için tekrar deneyin."
-                                        },
-                   "INVALID_REQUEST":  {
-                                           "title":  "Bu ayarlar kullanılabilir",
-                                           "body":  "Metin ve ayarları kontrol edin, sonra tekrar deneyin."
-                                       },
-                   "REQUEST_REJECTED":  {
-                                            "title":  "Model bu ayarları reddetti",
-                                            "body":  "Ayarları veya metni değiştirin, sonra tekrar deneyin."
-                                        },
-                   "INVALID_OUTPUT":  {
-                                          "title":  "Motor hiçbir ses geri dönmedi",
-                                          "body":  "Tekrar deneyin veya başka bir tohum deneyin."
-                                      },
-                   "JOB_BUSY":  {
-                                    "title":  "Motor meşgul",
-                                    "body":  "Başka bir iş çalışıyor. Tamamlandığında tekrar deneyin."
-                                },
-                   "JOB_NOT_FOUND":  {
-                                         "title":  "İş gitti",
-                                         "body":  "Motor artık bu işi bilmiyor."
-                                     },
-                   "CANCELLED":  {
-                                     "title":  "Durdu",
-                                     "body":  "İş durduruldu."
-                                 },
-                   "DISK_FULL":  {
-                                     "title":  "Disk tam dolu",
-                                     "body":  "Biraz uzay, sonra tekrar deneyin."
-                                 },
-                   "BACKEND_IN_USE":  {
-                                          "title":  "Model kullanımdadır",
-                                          "body":  "İşi bitirmek için bekleyin, sonra tekrar deneyin."
-                                      },
-                   "INTERNAL":  {
-                                    "title":  "Bir şey ters gitti yanlış bir şey gitti",
-                                    "body":  "Motor beklenmedik bir hata bildirdi. Tekrar deneyin."
-                                }
-               },
-    "setup":  {
-                  "card":  {
-                               "downloadModel":  "Model hazır"
-                           }
-              }
+  "page": {
+    "title": "Sesler",
+    "subtitle": "Konuşma, müzik ve ses efektleri oluşturun."
+  },
+  "mode": {
+    "choose": "Mode",
+    "speech": {
+      "title": "Konuşma Metinleri",
+      "hint": "Bir sesle metin aloud okuyun."
+    },
+    "music": {
+      "title": "Müzik çevirisi",
+      "hint": "Bir enstrümanal pist oluşturun."
+    },
+    "effects": {
+      "title": "Ses efektleri",
+      "hint": "Bir açıklamadan bir ses oluşturun."
+    }
+  },
+  "model": {
+    "select": "Ses modeli seç",
+    "listTitle_speech": "Konuşma modelleri",
+    "listTitle_music": "Müzik modelleri",
+    "listTitle_effects": "Ses efektleri modelleri",
+    "download": "İndir {{name}}",
+    "downloadShort": "İndir",
+    "downloaded": "İndirildi",
+    "remove": "{{name}} Kaldır",
+    "removeTitle": "{{name}} kaldırılsın mı?",
+    "removeDescription": "Model dosyası bilgisayardan kaldırılır ve {{size}} boşalır. Kayıtlarınız korunur.",
+    "removeConfirm": "Sil",
+    "downloadFailed": "{{name}} indirilemedi",
+    "unavailable": "Ses engini bu bilgisayarda çalıştırılana kadar dosyalar açılmaz"
+  },
+  "engine": {
+    "groupTitle": "Audio",
+    "rowDescription": "Konuşma, müzik ve ses efekti modelleri.",
+    "coreTooOld": {
+      "title": "Sesin yeni bir Atom Sohbetine ihtiyacı var",
+      "body": "Uygulamanın bu versiyonundaki motor henüz ses üretemez. Bu sayfayı kullanmak için uygulamayı güncelleyin."
+    },
+    "coreUnreachable": {
+      "title": "Motor için bekleme",
+      "body": "Uygulamanın motoru henüz cevap vermiyor. Bu sayfa en kısa sürede toplanır."
+    },
+    "noBuild": {
+      "title": "Bu bilgisayar için ses motoru yok",
+      "body": "Henüz bu bilgisayar için hiçbir ses.cpp inşa yayınlanmadı."
+    },
+    "install": {
+      "title": "Ses motoru yükleyin",
+      "body": "audio.cpp bu bilgisayarda modelleri çalışır.",
+      "action": "Yükleme",
+      "actionSize": "Yükleme ({{size}})"
+    },
+    "installing": "Ses motoru yükleyin...",
+    "retry": "Tekrar tekrar kontrol edin"
+  },
+  "form": {
+    "text": "Text",
+    "textPlaceholder": "Okumak için metin girin...",
+    "prompt": "Prompt",
+    "promptPlaceholder": "İstediğin sesi açıklayın...",
+    "settings": "Ayarlar",
+    "reset": "reset",
+    "resetHint": "Ses ayarlarını geri yükleyin. Metininiz kalır.",
+    "voice": "Ses",
+    "voiceDefault": "Model varsayılanı",
+    "voiceDefaultNamed": "{{voice}} (varsayılan)",
+    "voiceHint": "Modelin diğer sesleri burada başlıyorktan sonra görünür.",
+    "speed": "Hız",
+    "speedHint": "Konuşma oranı. 1 normal hızdır.",
+    "language": "Dil",
+    "languagePlaceholder": "Metin çevirisi",
+    "instruct": "Style",
+    "instructHint": "Ses nasıl ses duyulmalıdır.",
+    "instructPlaceholder": "Calm ve sıcak",
+    "lyrics": "Şarkı Sözleri",
+    "lyricsPlaceholder": "Şarkı söylemek için kelimeler. Bir alet için boş bırakın.",
+    "duration": "Süre süresi",
+    "durationHint": "Saniyelerdeki kliplerin uzunluğu.",
+    "tempo": "Tempo",
+    "tempoHint": "Dakikada Beats. Boşluk, modelin seçimine izin verir.",
+    "auto": "Auto",
+    "loop": "Ring playback",
+    "advanced": "Advanced",
+    "steps": "Adım",
+    "stepsHint": "Daha fazla adım daha uzun sürer. Boş, modelin kendi sayılarını kullanır.",
+    "negativePrompt": "kullanmaktan kaçının",
+    "negativePromptPlaceholder": "Ne bırakmak...",
+    "outputFormat": "Çıkış formatı",
+    "outputFormatValue": "WAV",
+    "disabled": {
+      "coreTooOld": "Audio, Atom Sohbetinin yeni bir versiyonuna ihtiyaç duyar.",
+      "coreUnavailable": "Motor henüz cevap vermiyor.",
+      "noEngine": "İlk önce ses motoru yükleyin.",
+      "noModel": "İlk önce bir ses modelini indirin.",
+      "modelLoading": "Model başlıyor.",
+      "needsVoiceRef": "Bu model sadece klonlanmış bir seste konuşur, bu sayfa henüz kayıt olamaz. Başka bir model seçin.",
+      "emptyPrompt": "Önce hızlı bir yaz."
+    }
+  },
+  "progress": {
+    "label": "Ses nesil durumu",
+    "modelLoading": "Model Yükleniyor...",
+    "stopping": "Durmak...",
+    "elapsed": "{{seconds}}",
+    "phase": {
+      "queued": "Başlamak için bekleyin...",
+      "loading": "Motora başlayın...",
+      "generating": "Gening...",
+      "saving": "Tasarruf..."
+    }
+  },
+  "gallery": {
+    "title": "Galeri",
+    "open": "Açık: {{prompt}}",
+    "loadMore": "Daha fazlasını göster",
+    "empty": {
+      "title": "Sesiniz burada görünür",
+      "description": "Hızlı bir şekilde girin ve ses yaratır."
+    },
+    "emptyNoModel": "Başlamak için bir ses modeli indirin."
+  },
+  "viewer": {
+    "details": "Detaylar",
+    "showInFolder": "klasöründe göster",
+    "showFailed": "klasörü açamadı",
+    "delete": "Sil",
+    "deleteClip": "Sil: {{prompt}}",
+    "seconds": "{{seconds}}",
+    "sampleRate": "{{rate}} kHz",
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "channels": "{{count}} kanalları",
+    "voice": "Ses: {{voice}}",
+    "seed": "Tohum: {{seed}}"
+  },
+  "delete": {
+    "title": "Bu klibi delete mi?",
+    "description": "Ses dosyası ve tarifi bu bilgisayardan kaldırıldı.",
+    "confirm": "Sil",
+    "failed": "klipleri silmeyebilir"
+  },
+  "notifications": {
+    "readyTitle": "Ses hazır",
+    "readyBody": "Sesiniz tamamlandı.",
+    "engineReadyBody": "Ses motoru hazır."
+  },
+  "errors": {
+    "actions": {
+      "install": "Motoru yükleyin",
+      "chooseModel": "Bir model seçin",
+      "retry": "Tekrar tekrar deneyin"
+    },
+    "ENGINE_MISSING": {
+      "title": "Ses motoru kurulmıyor",
+      "body": "Bu bilgisayarda ses üretmek için onu yükleyin."
+    },
+    "ENGINE_INSTALL_FAILED": {
+      "title": "Ses motoru yüklemedi",
+      "body": "İndirme veya çek başarısız oldu. Tekrar yüklemeye çalışın."
+    },
+    "ENGINE_CRASHED": {
+      "title": "Ses motoru durdu",
+      "body": "İş sırasında durdu. Tekrar deneyin; motor tekrar kendi başına başlar."
+    },
+    "MODEL_MISSING": {
+      "title": "Model dosyası eksik",
+      "body": "Modeli listeden tekrar indirin."
+    },
+    "MODEL_LOAD_FAILED": {
+      "title": "Model başlamadı",
+      "body": "Motor onu yükleyemezdi. Tekrar deneyin veya daha küçük bir model seçin."
+    },
+    "MODEL_INCOMPATIBLE": {
+      "title": "Bu motor modeli çalıştıramaz",
+      "body": "Başka bir model seçin veya ses motoru güncelleyin."
+    },
+    "MODEL_NOT_LOADED": {
+      "title": "Model çalışmıyor",
+      "body": "İş başlamadan önce durduruldu. Generate tekrar başlar."
+    },
+    "OUT_OF_MEMORY": {
+      "title": "Bu model için yeterli hafıza değil",
+      "body": "Diğer modelleri veya uygulamaları kapatın veya daha küçük bir model seçin."
+    },
+    "UNSUPPORTED_BACKEND": {
+      "title": "Bu bilgisayar ses motoru çalıştıramaz",
+      "body": "Motor inşa etmek bu donanıma sahip değildir."
+    },
+    "UNSUPPORTED_MODE": {
+      "title": "Başka bir model koşuyor",
+      "body": "Koşu modeli bu tür bir ses yapmaz. Doğru olanı başlatmak için tekrar deneyin."
+    },
+    "INVALID_REQUEST": {
+      "title": "Bu ayarlar kullanılabilir",
+      "body": "Metin ve ayarları kontrol edin, sonra tekrar deneyin."
+    },
+    "REQUEST_REJECTED": {
+      "title": "Model bu ayarları reddetti",
+      "body": "Ayarları veya metni değiştirin, sonra tekrar deneyin."
+    },
+    "INVALID_OUTPUT": {
+      "title": "Motor hiçbir ses geri dönmedi",
+      "body": "Tekrar deneyin veya başka bir tohum deneyin."
+    },
+    "JOB_BUSY": {
+      "title": "Motor meşgul",
+      "body": "Başka bir iş çalışıyor. Tamamlandığında tekrar deneyin."
+    },
+    "JOB_NOT_FOUND": {
+      "title": "İş gitti",
+      "body": "Motor artık bu işi bilmiyor."
+    },
+    "CANCELLED": {
+      "title": "Durdu",
+      "body": "İş durduruldu."
+    },
+    "DISK_FULL": {
+      "title": "Disk tam dolu",
+      "body": "Biraz uzay, sonra tekrar deneyin."
+    },
+    "BACKEND_IN_USE": {
+      "title": "Model kullanımdadır",
+      "body": "İşi bitirmek için bekleyin, sonra tekrar deneyin."
+    },
+    "INTERNAL": {
+      "title": "Bir şey ters gitti yanlış bir şey gitti",
+      "body": "Motor beklenmedik bir hata bildirdi. Tekrar deneyin."
+    }
+  },
+  "setup": {
+    "card": {
+      "downloadModel": "Model hazır"
+    }
+  }
 }

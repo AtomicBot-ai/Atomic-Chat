@@ -1,99 +1,99 @@
 {
-    "editServer":  "Sunucuyu düzenle",
-    "addServer":  "Sunucu ekle",
-    "browserExtension":  {
-                             "connecting":  {
-                                                "checking":  "uzatma durumunu kontrol edin..."
-                                            },
-                             "notInstalled":  {
-                                                  "title":  "Atom Bot tarayıcınızda görevleri tamamlıyor",
-                                                  "description":  "Atom Bot tarayıcı erişimi vermek için uzatmayı yükleyin",
-                                                  "getExtension":  "Uzantıyı Al"
-                                              }
-                         },
-    "serverName":  "Sunucu adı",
-    "enterServerName":  "Sunucu adı girin",
-    "command":  "Komut",
-    "enterCommand":  "komut girin (uvx veya npx)",
-    "arguments":  "Tartışmalar",
-    "argument":  "arg{{index}}",
-    "connection":  "Bağlantı Bağlantısı",
-    "connectionLocal":  "Bu bilgisayarda",
-    "connectionRemote":  "Web adresi",
-    "commandLinePlaceholder":  "npx -y @modelcontextprotocol/server-filesystem ~ /Documents",
-    "url":  "URL",
-    "enterUrl":  "https://ör.com/mcp",
-    "showAdvanced":  "Gelişmiş seçenekleri göster",
-    "hideAdvanced":  "Hide gelişmiş seçenekler",
-    "headers":  "Başlıklar",
-    "headerName":  "Başlık adı",
-    "headerValue":  "Başlık değeri",
-    "timeout":  "Timeout (saniyeler)",
-    "enterTimeout":  "Saniyede zaman ayırın",
-    "transport":  "İletişim",
-    "transportHttp":  "HTTP ( otomatik olarak SSE\u0027ye geri döner)",
-    "transportSse":  "SSE",
-    "cwd":  "Çalışma rehberi",
-    "enterCwd":  "Seçmeli dizi komut çalışır",
-    "addServerByJson":  "JSON tarafından sunucu ekleyin",
-    "formErrors":  {
-                       "commandRequired":  "Komut gereklidir",
-                       "commandUnterminatedQuote":  "Komut çizgisinin kapalı bir alıntı var",
-                       "commandTrailingBackslash":  "Komut çizgisi eksik bir kaçışla biter",
-                       "commandEnvPrefix":  "Komutanlık yerine gelişmiş seçenekler altında çevre değişkenlerini ayarlayın",
-                       "urlInvalid":  "Geçerli bir URL girin, e.g. https://ör.com/mcp",
-                       "nameExists":  "\"{{name}}\" adında bir sunucu zaten var"
-                   },
-    "envVars":  "Çevre Değişkenleri",
-    "key":  "Anahtar",
-    "value":  "Değer değeri",
-    "save":  "Kaydet",
-    "status":  "Durum durumu",
-    "connected":  "Bağlı",
-    "disconnected":  "Ayrıştırma",
-    "deleteServer":  {
-                         "title":  "MCP Sunucusunu Sil",
-                         "description":  "MCP sunucusu {{serverName}} silmek istediğinizden emin misiniz? Bu eylem geri alınamaz.",
-                         "delete":  "Sil",
-                         "success":  "MCP server {{serverName}} başarıyla silindi"
-                     },
-    "editJson":  {
-                     "title":  "MCP Server için JSON: {{serverName}}",
-                     "titleAll":  "Tüm MCP Servers JSON",
-                     "placeholder":  "JSON yapılandırmasını girin",
-                     "errorParse":  "İlk verileri görmezden gelmeye başarısız oldu",
-                     "errorPaste":  "Invalid JSON formatı geçmiş içerik",
-                     "errorFormat":  "Geçersiz JSON formatı",
-                     "errorServerName":  "Server adı gereklidir ve boş olamaz",
-                     "errorMissingServerNameKey":  "JSON {\"serverName\" olarak yapılandırılmış olmalıdır: {config}} - eksik sunucu adı anahtar",
-                     "errorInvalidType":  "Invalid type \u0027{{type}}\u0027 for server \u0027{{serverName}}. Tip ‘stdio’, ‘http’ veya ‘sse’ olmalıdır.",
-                     "save":  "Kaydet"
-                 },
-    "checkParams":  "Lütfen parametreleri öğreticiye göre kontrol edin.",
-    "title":  "MCP Sunucuları",
-    "experimental":  "Deneysel",
-    "editAllJson":  "Tüm Sunucuların JSON düzenle",
-    "findMore":  "Daha fazla MCP sunucusu bul",
-    "allowPermissions":  "Tüm MCP Tool İzinlerine İzin Ver",
-    "allowPermissionsDesc":  "etkinleştirildiğinde, tüm MCP araç aramaları izin diyalogları göstermeden otomatik olarak onaylanacaktır. Bu ayar, yeni sohbetler dahil olmak üzere tüm konuşmalar için küresel olarak geçerlidir.",
-    "noServers":  "No MCP sunucuları bulundu",
-    "args":  "Argümanlar",
-    "env":  "Değişkenler",
-    "serverStatusActive":  "Server {{serverKey}} başarıyla başarıyla etkinleştirildi",
-    "serverStatusInactive":  "Server {{serverKey}} başarıyla etkinleştirilir",
-    "runtimeSettings":  {
-                            "title":  "Runtime Ayarları",
-                            "description":  "Atom Bot\u0027un MCP sunucularını nasıl yönettiği ve yeniden yönetmesi.",
-                            "toolCallTimeout":  "Tool call timeout (saniyeler)",
-                            "toolCallTimeoutDesc":  "zamanlamadan önce bir MCP aracı yanıtını beklemek için maksimum süre."
-                        },
-    "tabs":  {
-                 "servers":  "Sunucular",
-                 "logs":  "Kayıtlar"
-             },
-    "logs":  {
-                 "allServers":  "Tüm sunucular",
-                 "serverFilterLabel":  "Filtre Tarafından server",
-                 "noLogs":  "No MCP henüz oturum açmaz"
-             }
+  "editServer": "Sunucuyu düzenle",
+  "addServer": "Sunucu ekle",
+  "browserExtension": {
+    "connecting": {
+      "checking": "uzatma durumunu kontrol edin..."
+    },
+    "notInstalled": {
+      "title": "Atom Bot tarayıcınızda görevleri tamamlıyor",
+      "description": "Atom Bot tarayıcı erişimi vermek için uzatmayı yükleyin",
+      "getExtension": "Uzantıyı Al"
+    }
+  },
+  "serverName": "Sunucu adı",
+  "enterServerName": "Sunucu adı girin",
+  "command": "Komut",
+  "enterCommand": "komut girin (uvx veya npx)",
+  "arguments": "Tartışmalar",
+  "argument": "arg{{index}}",
+  "connection": "Bağlantı Bağlantısı",
+  "connectionLocal": "Bu bilgisayarda",
+  "connectionRemote": "Web adresi",
+  "commandLinePlaceholder": "npx -y @modelcontextprotocol/server-filesystem ~ /Documents",
+  "url": "URL",
+  "enterUrl": "https://ör.com/mcp",
+  "showAdvanced": "Gelişmiş seçenekleri göster",
+  "hideAdvanced": "Hide gelişmiş seçenekler",
+  "headers": "Başlıklar",
+  "headerName": "Başlık adı",
+  "headerValue": "Başlık değeri",
+  "timeout": "Timeout (saniyeler)",
+  "enterTimeout": "Saniyede zaman ayırın",
+  "transport": "İletişim",
+  "transportHttp": "HTTP ( otomatik olarak SSE'ye geri döner)",
+  "transportSse": "SSE",
+  "cwd": "Çalışma rehberi",
+  "enterCwd": "Seçmeli dizi komut çalışır",
+  "addServerByJson": "JSON tarafından sunucu ekleyin",
+  "formErrors": {
+    "commandRequired": "Komut gereklidir",
+    "commandUnterminatedQuote": "Komut çizgisinin kapalı bir alıntı var",
+    "commandTrailingBackslash": "Komut çizgisi eksik bir kaçışla biter",
+    "commandEnvPrefix": "Komutanlık yerine gelişmiş seçenekler altında çevre değişkenlerini ayarlayın",
+    "urlInvalid": "Geçerli bir URL girin, e.g. https://ör.com/mcp",
+    "nameExists": "\"{{name}}\" adında bir sunucu zaten var"
+  },
+  "envVars": "Çevre Değişkenleri",
+  "key": "Anahtar",
+  "value": "Değer değeri",
+  "save": "Kaydet",
+  "status": "Durum durumu",
+  "connected": "Bağlı",
+  "disconnected": "Ayrıştırma",
+  "deleteServer": {
+    "title": "MCP Sunucusunu Sil",
+    "description": "MCP sunucusu {{serverName}} silmek istediğinizden emin misiniz? Bu eylem geri alınamaz.",
+    "delete": "Sil",
+    "success": "MCP server {{serverName}} başarıyla silindi"
+  },
+  "editJson": {
+    "title": "MCP Server için JSON: {{serverName}}",
+    "titleAll": "Tüm MCP Servers JSON",
+    "placeholder": "JSON yapılandırmasını girin",
+    "errorParse": "İlk verileri görmezden gelmeye başarısız oldu",
+    "errorPaste": "Invalid JSON formatı geçmiş içerik",
+    "errorFormat": "Geçersiz JSON formatı",
+    "errorServerName": "Server adı gereklidir ve boş olamaz",
+    "errorMissingServerNameKey": "JSON {\"serverName\" olarak yapılandırılmış olmalıdır: {config}} - eksik sunucu adı anahtar",
+    "errorInvalidType": "Invalid type '{{type}}' for server '{{serverName}}. Tip ‘stdio’, ‘http’ veya ‘sse’ olmalıdır.",
+    "save": "Kaydet"
+  },
+  "checkParams": "Lütfen parametreleri öğreticiye göre kontrol edin.",
+  "title": "MCP Sunucuları",
+  "experimental": "Deneysel",
+  "editAllJson": "Tüm Sunucuların JSON düzenle",
+  "findMore": "Daha fazla MCP sunucusu bul",
+  "allowPermissions": "Tüm MCP Tool İzinlerine İzin Ver",
+  "allowPermissionsDesc": "etkinleştirildiğinde, tüm MCP araç aramaları izin diyalogları göstermeden otomatik olarak onaylanacaktır. Bu ayar, yeni sohbetler dahil olmak üzere tüm konuşmalar için küresel olarak geçerlidir.",
+  "noServers": "No MCP sunucuları bulundu",
+  "args": "Argümanlar",
+  "env": "Değişkenler",
+  "serverStatusActive": "Sunucu {{serverKey}} başarıyla etkinleştirildi",
+  "serverStatusInactive": "Server {{serverKey}} başarıyla etkinleştirilir",
+  "runtimeSettings": {
+    "title": "Runtime Ayarları",
+    "description": "Atom Bot'un MCP sunucularını nasıl yönettiği ve yeniden yönetmesi.",
+    "toolCallTimeout": "Tool call timeout (saniyeler)",
+    "toolCallTimeoutDesc": "zamanlamadan önce bir MCP aracı yanıtını beklemek için maksimum süre."
+  },
+  "tabs": {
+    "servers": "Sunucular",
+    "logs": "Kayıtlar"
+  },
+  "logs": {
+    "allServers": "Tüm sunucular",
+    "serverFilterLabel": "Filtre Tarafından server",
+    "noLogs": "No MCP henüz oturum açmaz"
+  }
 }

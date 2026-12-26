@@ -1,21 +1,21 @@
 {
-    "retry":  "Tekrar Dene",
-    "retryLabel":  "İndirmeyi tekrar dene",
-    "panel":  {
-                  "label":  "Kurulum indirmeleri",
-                  "backToSetup":  "Kuruluma geri dön",
-                  "dismiss":  "Kapat"
-              },
-    "picker":  {
-                   "downloading":  "Downloading {{percent}}%%%",
-                   "paused":  "Pa used {{percent}}%%%",
-                   "interrupted":  "İndirin",
-                   "queued":  "Kuyrukta",
-                   "trigger":  "{{name}} · {{status}}",
-                   "section":  "Model hazır",
-                   "progress":  "{{name}} indir",
-                   "pause":  "Dur",
-                   "resume":  "Devam Et",
-                   "retry":  "Tekrar Dene"
-               }
+  "retry": "Tekrar Dene",
+  "retryLabel": "İndirmeyi tekrar dene",
+  "panel": {
+    "label": "Kurulum indirmeleri",
+    "backToSetup": "Kuruluma geri dön",
+    "dismiss": "Kapat"
+  },
+  "picker": {
+    "downloading": "İndiriliyor… {{percent}}%",
+    "paused": "Duraklatıldı {{percent}}%",
+    "interrupted": "İndirin",
+    "queued": "Kuyrukta",
+    "trigger": "{{name}} · {{status}}",
+    "section": "Model hazır",
+    "progress": "{{name}} indir",
+    "pause": "Dur",
+    "resume": "Devam Et",
+    "retry": "Tekrar Dene"
+  }
 }

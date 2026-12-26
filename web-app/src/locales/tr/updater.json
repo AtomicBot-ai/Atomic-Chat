@@ -1,29 +1,29 @@
 {
-    "newVersion":  "Yeni Version {{version}}",
-    "updateAvailable":  "Güncellemeler",
-    "nightlyBuild":  "Gecelik Derleme",
-    "showReleaseNotes":  "Show release notları",
-    "hideReleaseNotes":  "Hide release notları",
-    "openRelease":  "Sürümü aç",
-    "remindMeLater":  "Beni daha sonra Remind",
-    "downloading":  "İndiriliyor...",
-    "updateNow":  "Update Now Update Now",
-    "update":  "Güncelle",
-    "starting":  "Başlangıç...",
-    "installing":  "Yüklemek...",
-    "dismiss":  "Kapat",
-    "relaunchingWindows":  "Güncelleme kuruldu. Uygulama otomatik olarak yeniden başlatacaktır.",
-    "app":  {
-                "title":  "Yeni Atom Sohbet versiyonu",
-                "subtitle":  "Yeni bir uygulama güncellemesi mevcut",
-                "moreHighlights":  "+{{count}} daha fazla"
-            },
-    "engine":  {
-                   "title":  "Yeni {{engine}} güncellemesi",
-                   "downloadSize":  "{{size}} indir",
-                   "noRestartNeeded":  "Güncellemeden sonra yeniden başlama gerek yok",
-                   "restartRequired":  "Güncellemeden sonra yeniden başlamak gerekir",
-                   "showWhatsNew":  "Yeni neler olduğunu göster",
-                   "updateFailed":  "Motor güncellemesine başlamayabilir. Lütfen tekrar deneyin."
-               }
+  "newVersion": "Yeni Version {{version}}",
+  "updateAvailable": "Güncellemeler",
+  "nightlyBuild": "Gecelik Derleme",
+  "showReleaseNotes": "Show release notları",
+  "hideReleaseNotes": "Hide release notları",
+  "openRelease": "Sürümü aç",
+  "remindMeLater": "Beni daha sonra Remind",
+  "downloading": "İndiriliyor...",
+  "updateNow": "Update Now Update Now",
+  "update": "Güncelle",
+  "starting": "Başlangıç...",
+  "installing": "Yüklemek...",
+  "dismiss": "Kapat",
+  "relaunchingWindows": "Güncelleme kuruldu. Uygulama otomatik olarak yeniden başlatacaktır.",
+  "app": {
+    "title": "Yeni Atom Sohbet versiyonu",
+    "subtitle": "Yeni bir uygulama güncellemesi mevcut",
+    "moreHighlights": "+{{count}} daha fazla"
+  },
+  "engine": {
+    "title": "Yeni {{engine}} güncellemesi",
+    "downloadSize": "{{size}} indir",
+    "noRestartNeeded": "Güncellemeden sonra yeniden başlama gerek yok",
+    "restartRequired": "Güncellemeden sonra yeniden başlamak gerekir",
+    "showWhatsNew": "Yeni neler olduğunu göster",
+    "updateFailed": "Motor güncellemesine başlamayabilir. Lütfen tekrar deneyin."
+  }
 }

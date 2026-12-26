@@ -1,12 +1,12 @@
 {
-    "title":  "Araç Çağrısı İsteği",
-    "description":  "Asistan aracı kullanmak istiyor: \u003cstrong\u003e{{toolName}}\u003c/strong\u003e",
-    "securityNotice":  "\u003cstrong\u003eGüvenlik Uyarısı:\u003c/strong\u003e Mali araçlar veya konuşma içeriği, yardımcıyı zararlı eylemler denemeye zorlayabilir. Her bir araç, uygulamaroving\u0027den önce dikkatlice aramaktadır.",
-    "deny":  "Reddet",
-    "allowOnce":  "Bir kez izin verin",
-    "alwaysAllow":  "Davranışa İzin Ver",
-    "permissions":  "İzinler",
-    "approve":  "Onayla",
-    "reject":  "Reddet",
-    "parameters":  "Tool Parametreleri"
+  "title": "Araç Çağrısı İsteği",
+  "description": "Asistan aracı kullanmak istiyor: <strong>{{toolName}}</strong>",
+  "securityNotice": "<strong>Güvenlik Uyarısı:</strong> Mali araçlar veya konuşma içeriği, yardımcıyı zararlı eylemler denemeye zorlayabilir. Her bir araç, uygulamaroving'den önce dikkatlice aramaktadır.",
+  "deny": "Reddet",
+  "allowOnce": "Bir kez izin verin",
+  "alwaysAllow": "Davranışa İzin Ver",
+  "permissions": "İzinler",
+  "approve": "Onayla",
+  "reject": "Reddet",
+  "parameters": "Tool Parametreleri"
 }

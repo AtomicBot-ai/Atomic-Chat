@@ -1,5 +1,5 @@
 {
-    "addProvider":  "Add Add Provider",
-    "addOpenAIProvider":  "OpenAI Sağlayıcısı Ekle",
-    "enterNameForProvider":  "Sağlayıcı için isim girin"
+  "addProvider": "Sağlayıcı Ekle",
+  "addOpenAIProvider": "OpenAI Sağlayıcısı Ekle",
+  "enterNameForProvider": "Sağlayıcı için isim girin"
 }

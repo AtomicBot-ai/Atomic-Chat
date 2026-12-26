@@ -1,10 +1,10 @@
 {
-    "noLogs":  "Günlük yok",
-    "filterAll":  "Bütün Bütün Hepsi",
-    "sourceApp":  "App App App App App",
-    "sourceCore":  "Core Core Core Core",
-    "export":  "İhracat günlükleri",
-    "exported":  "Logs ihraç edildi",
-    "showInFolder":  "klasöründe göster",
-    "exportFailed":  "İhracat günlerini ihraç edemez"
+  "noLogs": "Günlük yok",
+  "filterAll": "Tümü",
+  "sourceApp": "Uygulama",
+  "sourceCore": "Çekirdek",
+  "export": "İhracat günlükleri",
+  "exported": "Logs ihraç edildi",
+  "showInFolder": "klasöründe göster",
+  "exportFailed": "İhracat günlerini ihraç edemez"
 }

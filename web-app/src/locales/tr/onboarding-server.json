@@ -1,59 +1,59 @@
 {
-    "purpose":  {
-                    "title":  "Atom Sohbeti Nasıl Kullanacaksınız?",
-                    "lead":  "Bugün ihtiyacınız olan şeyle başlayın. Hem daha sonra yapabilirsiniz.",
-                    "everyday":  "Chat, yaz, fikirler keşfeder ve görüntüler veya video yaratır.",
-                    "everydayAction":  "İş alanımı açın",
-                    "power":  "Bir uç noktası yapılandırın veya bir acenteyi bağlayın",
-                    "powerAction":  "Sunucu kur"
-                },
-    "server":  {
-                   "title":  "Koşullarınıza bağlı olarak.",
-                   "lead":  "Size uygulamadaki kontrolleri göstereceğiz.",
-                   "incompatibleTitle":  "Bir sunucu uyumlu model seçin",
-                   "incompatibleNone":  "Sunucu bu cihazda bir model çalışır. Bir uç noktası ortaya çıkarmak veya bir ajan bağlanmak için yerel bir model seçin.",
-                   "incompatibleModel":  "{{name}} sohbet için çalışır, ancak yerel API sunucusu bunu çalıştıramaz. Bir uç noktası ortaya çıkarmak veya bir ajan bağlanmak için yerel bir model seçin.",
-                   "chooseModel":  "Yerel bir model seçin",
-                   "endpoint":  "Uç noktayı yapılandır",
-                   "endpointBody":  "Bir ev sahibi ve liman seçin, bir API anahtarı ayarlayın ve sunucunuza başlayın.",
-                   "endpointAction":  "Bana ayarları göster",
-                   "agents":  "Bir acenteye bağlayın",
-                   "agentsBody":  "Claude Code, Codex CLI veya başka bir araç seçin ve bağlantısını test edin.",
-                   "agentsAction":  "Ajansları ve araçları keşfedin"
-               },
-    "guide":  {
-                  "label":  "Yönelme",
-                  "skip":  "Kılavuzu atla",
-                  "next":  "Sonraki ipucu",
-                  "done":  "Tamam",
-                  "viewConnection":  "View connection ayrıntıları",
-                  "downloading":  "Modeliniz indirilir. Beklerken bu ayarları hazırlayabilirsiniz.",
-                  "stillDownloading":  "Modeliniz hala indiriliyor",
-                  "waitingForModel":  "Model hazır",
-                  "settings":  {
-                                   "title":  "Bağlantı ayrıntılarınızı ayarlayın",
-                                   "body":  "Ev sahibi ve liman oluşturun, bir API anahtarı ekleyin, sonra değişikliklerinizi kurtarın."
-                               },
-                  "model":  {
-                                "title":  "Modeli seçin",
-                                "body":  "Son noktanız için motor ve model seçin, sonra değişikliklerinizi kurtar."
-                            },
-                  "start":  {
-                                "title":  "sunucunuza başlayın",
-                                "body":  "Modelinizin hazır olduğunda aşağıda başlayın. Sonra son noktayı müşterinize kopyalayın."
-                            },
-                  "running":  {
-                                  "title":  "Sunucunuz çalıştırıyor",
-                                  "body":  "Son nokta adresini müşterinize kopyalayın. Bağlantılar altında bulacaksınız.",
-                                  "downloading":  "Modeliniz indirilir. Hazır olduğunda, Stop kullanın ve sonra yüklemeye başlayın."
-                              },
-                  "pick":  {
-                               "title":  "Aracınızı seçin",
-                               "body":  "Aşağıdaki bir ajanda yapılandırın. Size bağlanmakla rehberlik edeceğiz."
-                           },
-                  "connect":  {
-                                  "title":  "Aracınızı bağlayın",
-                                  "body":  "Motor ve model seçin, sonra Configure \u0026 start seçin."
-                              }
-              }
+  "purpose": {
+    "title": "Atom Sohbeti Nasıl Kullanacaksınız?",
+    "lead": "Bugün ihtiyacınız olan şeyle başlayın. Hem daha sonra yapabilirsiniz.",
+    "everyday": "Chat, yaz, fikirler keşfeder ve görüntüler veya video yaratır.",
+    "everydayAction": "İş alanımı açın",
+    "power": "Bir uç noktası yapılandırın veya bir acenteyi bağlayın",
+    "powerAction": "Sunucu kur"
+  },
+  "server": {
+    "title": "Koşullarınıza bağlı olarak.",
+    "lead": "Size uygulamadaki kontrolleri göstereceğiz.",
+    "incompatibleTitle": "Bir sunucu uyumlu model seçin",
+    "incompatibleNone": "Sunucu bu cihazda bir model çalışır. Bir uç noktası ortaya çıkarmak veya bir ajan bağlanmak için yerel bir model seçin.",
+    "incompatibleModel": "{{name}} sohbet için çalışır, ancak yerel API sunucusu bunu çalıştıramaz. Bir uç noktası ortaya çıkarmak veya bir ajan bağlanmak için yerel bir model seçin.",
+    "chooseModel": "Yerel bir model seçin",
+    "endpoint": "Uç noktayı yapılandır",
+    "endpointBody": "Bir ev sahibi ve liman seçin, bir API anahtarı ayarlayın ve sunucunuza başlayın.",
+    "endpointAction": "Bana ayarları göster",
+    "agents": "Bir acenteye bağlayın",
+    "agentsBody": "Claude Code, Codex CLI veya başka bir araç seçin ve bağlantısını test edin.",
+    "agentsAction": "Ajansları ve araçları keşfedin"
+  },
+  "guide": {
+    "label": "Yönelme",
+    "skip": "Kılavuzu atla",
+    "next": "Sonraki ipucu",
+    "done": "Tamam",
+    "viewConnection": "View connection ayrıntıları",
+    "downloading": "Modeliniz indirilir. Beklerken bu ayarları hazırlayabilirsiniz.",
+    "stillDownloading": "Modeliniz hala indiriliyor",
+    "waitingForModel": "Model hazır",
+    "settings": {
+      "title": "Bağlantı ayrıntılarınızı ayarlayın",
+      "body": "Ev sahibi ve liman oluşturun, bir API anahtarı ekleyin, sonra değişikliklerinizi kurtarın."
+    },
+    "model": {
+      "title": "Modeli seçin",
+      "body": "Son noktanız için motor ve model seçin, sonra değişikliklerinizi kurtar."
+    },
+    "start": {
+      "title": "sunucunuza başlayın",
+      "body": "Modelinizin hazır olduğunda aşağıda başlayın. Sonra son noktayı müşterinize kopyalayın."
+    },
+    "running": {
+      "title": "Sunucunuz çalıştırıyor",
+      "body": "Son nokta adresini müşterinize kopyalayın. Bağlantılar altında bulacaksınız.",
+      "downloading": "Modeliniz indirilir. Hazır olduğunda, Stop kullanın ve sonra yüklemeye başlayın."
+    },
+    "pick": {
+      "title": "Aracınızı seçin",
+      "body": "Aşağıdaki bir ajanda yapılandırın. Size bağlanmakla rehberlik edeceğiz."
+    },
+    "connect": {
+      "title": "Aracınızı bağlayın",
+      "body": "Motor ve model seçin, sonra Configure & start seçin."
+    }
+  }
 }

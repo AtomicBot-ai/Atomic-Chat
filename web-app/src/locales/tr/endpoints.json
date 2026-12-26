@@ -1,54 +1,54 @@
 {
-    "title":  "Özel Endpoint",
-    "description":  "Ağınızda herhangi bir OpenAI uyumlu sunucu veya model uç noktası bağlayın.",
-    "add":  "Yeni Uç Nokta Ekle",
-    "empty":  {
-                  "title":  "Kendi modelleriniz, nerede koşuyorlar",
-                  "description":  "İlk özel uç noktanızı ekleyin."
-              },
-    "noAddress":  "Henüz adres yok",
-    "status":  {
-                   "notChecked":  "Kontrol etmeme",
-                   "checking":  "Checking...",
-                   "connected":  "Bağlı · {{models}}",
-                   "reachable":  "Başarılı · {{latency}} ms · {{models}}",
-                   "failed":  "Cevap yok",
-                   "unverified":  "Anahtar doğrulanmadı",
-                   "keyRejected":  "Anahtar reddedildi"
-               },
-    "actions":  {
-                    "ping":  "Ping Ping",
-                    "models":  "Model modelleri",
-                    "showModels":  "{{name}} modelleri",
-                    "configure":  "{{name}} Yapılandır",
-                    "remove":  "{{name}}"
-                },
-    "dialog":  {
-                   "addTitle":  "Yeni Uç Nokta Ekle",
-                   "configureTitle":  "Uç noktayı yapılandır",
-                   "description":  "Bir isim girin ve sunucunun temel URL\u0027si.",
-                   "name":  "Name Name Name Name Name Name Name Name Name Name Name",
-                   "namePlaceholder":  "Benim yerel sunucum",
-                   "nameLocked":  "Adım uç noktayı tanımlar ve değiştirilemez.",
-                   "baseUrl":  "Base URL URL",
-                   "baseUrlPlaceholder":  "http://localhost:8080/v1",
-                   "apiKey":  "API anahtarı (optional)",
-                   "invalidUrl":  "Geçerli bir HTTP veya HTTPS URL girin.",
-                   "ownServer":  "Bu Atom Chat\u0027un kendi Local API Server ({{url}}). Özel bir uç noktası başka bir sunucu olmalıdır: Bu adrese talepler sadece uygulamaya geri gelecektir.",
-                   "localModelCollision":  "“{{model}}” aynı zamanda yerel bir modeldir. Yerel API Server bunun için istek gönderir {{provider}}, sunucu sayfasında seçilen sağlayıcı.",
-                   "localModelCollisionEndpoint":  "“{{model}}” aynı zamanda yerel bir modeldir. Yerel API Server bu uç noktaya kadar talep gönderir, sunucu sayfasında seçilen sağlayıcı.",
-                   "localModelCollisionUnselected":  "“{{model}}” aynı zamanda yerel bir modeldir. Bir sağlayıcı sunucu sayfasında seçilinceye kadar, Local API Server bu uç noktaya kadar talep gönderir.",
-                   "keyRejected":  "{{name}} isteği reddetti. API anahtarını kontrol edin.",
-                   "saveAnyway":  "Her neyse Kurtarın",
-                   "checking":  "Checking...",
-                   "cancel":  "İptal",
-                   "save":  "Kaydet endpoint"
-               },
-    "remove":  {
-                   "title":  "{{name}} Çıkarın mı?",
-                   "description":  "Bu son noktayı, modellerini ve konfigürasyonunu ortadan kaldırır.",
-                   "cancel":  "İptal",
-                   "confirm":  "Take endpoint"
-               },
-    "managedByAccount":  "Hesabınız tarafından yönetildi · Hesap üzerinde kesmek → Uzaktan modeller"
+  "title": "Özel Endpoint",
+  "description": "Ağınızda herhangi bir OpenAI uyumlu sunucu veya model uç noktası bağlayın.",
+  "add": "Yeni Uç Nokta Ekle",
+  "empty": {
+    "title": "Kendi modelleriniz, nerede koşuyorlar",
+    "description": "İlk özel uç noktanızı ekleyin."
+  },
+  "noAddress": "Henüz adres yok",
+  "status": {
+    "notChecked": "Kontrol etmeme",
+    "checking": "Checking...",
+    "connected": "Bağlı · {{models}}",
+    "reachable": "Başarılı · {{latency}} ms · {{models}}",
+    "failed": "Cevap yok",
+    "unverified": "Anahtar doğrulanmadı",
+    "keyRejected": "Anahtar reddedildi"
+  },
+  "actions": {
+    "ping": "Ping",
+    "models": "Model modelleri",
+    "showModels": "{{name}} modelleri",
+    "configure": "{{name}} Yapılandır",
+    "remove": "{{name}}"
+  },
+  "dialog": {
+    "addTitle": "Yeni Uç Nokta Ekle",
+    "configureTitle": "Uç noktayı yapılandır",
+    "description": "Bir isim girin ve sunucunun temel URL'si.",
+    "name": "Name",
+    "namePlaceholder": "Benim yerel sunucum",
+    "nameLocked": "Adım uç noktayı tanımlar ve değiştirilemez.",
+    "baseUrl": "Base URL",
+    "baseUrlPlaceholder": "http://localhost:8080/v1",
+    "apiKey": "API anahtarı (optional)",
+    "invalidUrl": "Geçerli bir HTTP veya HTTPS URL girin.",
+    "ownServer": "Bu Atom Chat'un kendi Local API Server ({{url}}). Özel bir uç noktası başka bir sunucu olmalıdır: Bu adrese talepler sadece uygulamaya geri gelecektir.",
+    "localModelCollision": "“{{model}}” aynı zamanda yerel bir modeldir. Yerel API Server bunun için istek gönderir {{provider}}, sunucu sayfasında seçilen sağlayıcı.",
+    "localModelCollisionEndpoint": "“{{model}}” aynı zamanda yerel bir modeldir. Yerel API Server bu uç noktaya kadar talep gönderir, sunucu sayfasında seçilen sağlayıcı.",
+    "localModelCollisionUnselected": "“{{model}}” aynı zamanda yerel bir modeldir. Bir sağlayıcı sunucu sayfasında seçilinceye kadar, Local API Server bu uç noktaya kadar talep gönderir.",
+    "keyRejected": "{{name}} isteği reddetti. API anahtarını kontrol edin.",
+    "saveAnyway": "Her neyse Kurtarın",
+    "checking": "Checking...",
+    "cancel": "İptal",
+    "save": "Kaydet endpoint"
+  },
+  "remove": {
+    "title": "{{name}} Çıkarın mı?",
+    "description": "Bu son noktayı, modellerini ve konfigürasyonunu ortadan kaldırır.",
+    "cancel": "İptal",
+    "confirm": "Take endpoint"
+  },
+  "managedByAccount": "Hesabınız tarafından yönetildi · Hesap üzerinde kesmek → Uzaktan modeller"
 }

@@ -1,6 +1,6 @@
 {
-    "title":  "v{{version}}\u0027de yeni olan şey nedir",
-    "subtitle":  "Son güncelleme için Salı notları.",
-    "gotIt":  "Got it Got it",
-    "openOnGithub":  "GitHub"
+  "title": "v{{version}}'de yeni olan şey nedir",
+  "subtitle": "Son güncelleme için Salı notları.",
+  "gotIt": "Got it Got it",
+  "openOnGithub": "GitHub"
 }

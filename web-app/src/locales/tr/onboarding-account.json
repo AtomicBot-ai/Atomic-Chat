@@ -1,15 +1,15 @@
 {
-    "title":  "Atom Sohbetine Giriş",
-    "remote":  {
-                   "title":  "Uzak erişim",
-                   "reason":  "Bu bilgisayardaki modelleri telefonunuzdan veya dizüstü bilgisayarınızdan kullanın, nerede olursanız olun."
-               },
-    "everywhere":  {
-                       "title":  "Bir işaret her yerde",
-                       "reason":  "masaüstü uygulaması için aynı hesap, Atom Server ve mobil."
-                   },
-    "signedIn":  "Signed in in",
-    "ready":  "Hesabınız bu cihazda hazır.",
-    "skip":  "Geç",
-    "emailMethod":  "e-posta ile devam et"
+  "title": "Atom Sohbetine Giriş",
+  "remote": {
+    "title": "Uzak erişim",
+    "reason": "Bu bilgisayardaki modelleri telefonunuzdan veya dizüstü bilgisayarınızdan kullanın, nerede olursanız olun."
+  },
+  "everywhere": {
+    "title": "Bir işaret her yerde",
+    "reason": "masaüstü uygulaması için aynı hesap, Atom Server ve mobil."
+  },
+  "signedIn": "Oturum açıldı",
+  "ready": "Hesabınız bu cihazda hazır.",
+  "skip": "Geç",
+  "emailMethod": "e-posta ile devam et"
 }
