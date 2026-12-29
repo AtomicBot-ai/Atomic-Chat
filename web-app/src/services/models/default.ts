@@ -30,6 +30,7 @@ import { LOCAL_LLAMACPP_PROVIDER } from '@/lib/utils'
 import {
   AIEngine,
   EngineManager,
+  MODEL_LOAD_CANCELLED_CODE,
   SessionInfo,
   SettingComponentProps,
   modelInfo,
@@ -279,6 +280,7 @@ const scoreHuggingFaceRepoMatch = (
 
 export class DefaultModelsService implements ModelsService {
   private preparingModels = new Map<string, AbortController>()
+  private readonly atomicStarts = new Set<{ model: string; cancelled: boolean }>()
 
   private getEngine(provider: string = defaultProvider) {
     return EngineManager.instance().get(provider) as AIEngine | undefined
@@ -1032,10 +1034,21 @@ export class DefaultModelsService implements ModelsService {
   }
 
   async cancelModelLoad(provider: string, model: string): Promise<boolean> {
+    let cancelled = false
+    if (provider === 'atomic-engine') {
+      for (const start of this.atomicStarts) {
+        if (start.model !== model) continue
+        start.cancelled = true
+        cancelled = true
+      }
+    }
     const engine = this.getEngine(provider)
     // An extension bundled against an older core has no `cancelLoad`.
-    if (typeof engine?.cancelLoad !== 'function') return false
-    return engine.cancelLoad(model)
+    if (typeof engine?.cancelLoad !== 'function') return cancelled
+    if (!cancelled) return engine.cancelLoad(model)
+    // Another start of the same model may already have reached the extension.
+    await engine.cancelLoad(model)
+    return true
   }
 
   async startModel(
@@ -1047,8 +1060,24 @@ export class DefaultModelsService implements ModelsService {
     const engine = this.getEngine(provider.provider)
     if (!engine) return undefined
 
-    const loadedModels = await engine.getLoadedModels()
-    if (loadedModels.includes(model)) return undefined
+    // The extension cannot see Cancel until engine.load starts. Keep each pending
+    // request cancellable through session lookup and GPU arbitration so neither
+    // can start a new draft transfer after the user has stopped the load.
+    if (provider.provider === 'atomic-engine') {
+      const start = { model, cancelled: false }
+      this.atomicStarts.add(start)
+      try {
+        const loaded = (await engine.getLoadedModels()).includes(model)
+        if (!loaded && !start.cancelled) await makeRoomForChatModel(engine, model)
+        if (start.cancelled)
+          throw Object.assign(new Error('The model load was cancelled.'), {
+            code: MODEL_LOAD_CANCELLED_CODE,
+          })
+        if (loaded) return undefined
+      } finally {
+        this.atomicStarts.delete(start)
+      }
+    } else if ((await engine.getLoadedModels()).includes(model)) return undefined
 
     // Find the model configuration to get settings
     const modelConfig = provider.models.find((m) => m.id === model)
@@ -1098,7 +1127,10 @@ export class DefaultModelsService implements ModelsService {
 
     // A chat model and an image model share one GPU: the image side makes
     // room before it loads (lib/diffusion/arbiter.ts), and so does this side.
-    if (provider.provider !== 'fastflowlm')
+    if (
+      provider.provider !== 'fastflowlm' &&
+      provider.provider !== 'atomic-engine'
+    )
       await makeRoomForChatModel(engine, model)
 
     const session = await engine

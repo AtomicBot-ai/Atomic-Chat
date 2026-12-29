@@ -480,6 +480,55 @@ function ThreadDetail() {
       const msgMeta = message.metadata as Record<string, unknown> | undefined
       const finishReason = msgMeta?.finishReason as string | undefined
 
+      const persistAssistant = (stoppedAtLimit = false) => {
+        // Persist assistant message to backend.
+        // For continuations, message.parts already contains partial + new content
+        // because the stream wrapper prepended the partial text as the first delta.
+        // A reply the user stopped is kept too, as `Stopped`, the way a cancelled
+        // agent run is: it stays on the page, and a page that shows what the store
+        // does not hold loses it on the next reload. Only what was actually
+        // received is kept — a tool call cut off before its result would leave
+        // the history with a call no provider accepts unanswered.
+        // A failed turn is kept the same way, as `Error`, together with why it
+        // failed: the AI SDK holds the error only on the in-memory Chat, so a
+        // relaunch otherwise reloads it as an empty reply with no reason (AC-07).
+        if (message.role === 'assistant') {
+          const assistantMessage = finishedAssistantMessage({
+            message,
+            threadId,
+            isAbort,
+            stoppedAtLimit,
+            isError,
+            error: useChatSessions.getState().sessions[threadId]?.chat.error,
+          })
+
+          if (assistantMessage) {
+            // Hold the failed turn in the Chat as a reload will show it, so the
+            // page looks the same either way and a retry can replace it.
+            if (isError) {
+              useChatSessions
+                .getState()
+                .upsertMessage(
+                  threadId,
+                  convertThreadMessagesToUIMessages([assistantMessage])[0]
+                )
+            }
+
+            // Check if message with this ID already exists (onFinish can be called multiple times)
+            const existingMessages = useMessages.getState().getMessages(threadId)
+            const existingMessage = existingMessages.find(
+              (m) => m.id === message.id
+            )
+
+            if (existingMessage) {
+              updateMessage(assistantMessage)
+            } else {
+              addMessage(assistantMessage)
+            }
+          }
+        }
+      }
+
       if (isAbort) {
         setIsChatRequestActive(false)
         // Stop during an auto-continue never reaches the non-abort clear
@@ -574,6 +623,10 @@ function ThreadDetail() {
           // A recovery holds the request until it answers again or gives up.
           if (recovery.kind === 'none') {
             setIsChatRequestActive(false)
+            setPendingContinueMessage(null)
+            sessionData.tools = []
+            // No continuation will save the combined reply after this point.
+            persistAssistant(true)
           }
           // A continuation is a second model call, so this event closes the
           // first one; `captureChatResponse` releases the turn id and the
@@ -625,51 +678,7 @@ function ThreadDetail() {
         )
       }
 
-      // Persist assistant message to backend.
-      // For continuations, message.parts already contains partial + new content
-      // because the stream wrapper prepended the partial text as the first delta.
-      // A reply the user stopped is kept too, as `Stopped`, the way a cancelled
-      // agent run is: it stays on the page, and a page that shows what the store
-      // does not hold loses it on the next reload. Only what was actually
-      // received is kept — a tool call cut off before its result would leave
-      // the history with a call no provider accepts unanswered.
-      // A failed turn is kept the same way, as `Error`, together with why it
-      // failed: the AI SDK holds the error only on the in-memory Chat, so a
-      // relaunch otherwise reloads it as an empty reply with no reason (AC-07).
-      if (message.role === 'assistant') {
-        const assistantMessage = finishedAssistantMessage({
-          message,
-          threadId,
-          isAbort,
-          isError,
-          error: useChatSessions.getState().sessions[threadId]?.chat.error,
-        })
-
-        if (assistantMessage) {
-          // Hold the failed turn in the Chat as a reload will show it, so the
-          // page looks the same either way and a retry can replace it.
-          if (isError) {
-            useChatSessions
-              .getState()
-              .upsertMessage(
-                threadId,
-                convertThreadMessagesToUIMessages([assistantMessage])[0]
-              )
-          }
-
-          // Check if message with this ID already exists (onFinish can be called multiple times)
-          const existingMessages = useMessages.getState().getMessages(threadId)
-          const existingMessage = existingMessages.find(
-            (m) => m.id === message.id
-          )
-
-          if (existingMessage) {
-            updateMessage(assistantMessage)
-          } else {
-            addMessage(assistantMessage)
-          }
-        }
-      }
+      persistAssistant()
 
       // Create a new AbortController for tool calls
       sessionData.toolAbort = new AbortController()

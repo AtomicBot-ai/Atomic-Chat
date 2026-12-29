@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-647 records, 2026-05-19 → 2026-12-26.
+650 records, 2026-05-19 → 2026-12-29.
 
 ---
 
@@ -200,7 +200,11 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-07-16** — [Secure iteration 1b agent tools with run-scoped approvals](2026-07-16-secure-iteration-1b-agent-tools-with-run-scoped-approvals.md)
 - **2026-07-16** — [Bind the agent approval policy to its thread](2026-07-16-bind-the-agent-approval-policy-to-its-thread.md)
 
-## Speculative decoding — MTP / DFlash / EAGLE-3 / NextN (17)
+## Speculative decoding — MTP / DFlash / EAGLE-3 / NextN (19)
+
+- **2026-12-29** — [Find local GGUF drafts for every upstream DFlash target](2026-12-29-upstream-dflash-local-files.md)
+
+- **2026-12-29** — [Reuse Muse Glimmer 1.5 DFlash2 drafts with upstream llama.cpp](2026-12-29-muse-llamacpp-dflash2.md)
 
 - **2026-09-30** — [Accept embedded MTP on every upstream MTP architecture](2026-09-30-accept-embedded-mtp-on-every-upstream-mtp-architecture.md)
 - **2026-07-13** — [Offer every published Atomic Chat DFlash GGUF to `llamacpp-upstream`](2026-07-13-offer-every-published-atomic-chat-dflash-gguf-to-llamacpp.md)
@@ -292,7 +296,13 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-05-22** — [Ship `janhq/llama.cpp` cudart DLLs with every Windows CUDA backend](2026-05-22-ship-janhq-llama-cpp-cudart-dlls-with-every-windows-cuda-backend.md)
 - **2026-05-19** — [Windows uses upstream `ggml-org/llama.cpp`, not the TurboQuant fork](2026-05-19-windows-uses-upstream-ggml-org-llama-cpp-not-the-turboquant-fork.md)
 
-## Models, Hub & downloads (63)
+## Models, Hub & downloads (66)
+
+- **2026-12-29** — [Use the installed atomic-engine verdict for Muse Glimmer tools](2026-12-29-atomic-engine-muse-tools.md)
+
+- **2026-12-29** — [Gate NemoChonk Nano tools on the active atomic-engine build](2026-12-29-atomic-engine-nano-tools.md)
+
+- **2026-12-29** — [Filter Nano and Muse weights before installing atomic-engine](2026-12-29-atomic-engine-nano-muse.md)
 
 - **2026-12-24** — [Offer Flash Next through Strata on compatible CUDA PCs](2026-12-24-offer-flash-next-on-cuda.md)
 

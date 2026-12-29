@@ -35,6 +35,7 @@ import {
   getProviderTitle,
 } from '@/lib/utils'
 import { checkAtomicEngineModel } from '@/lib/hub-model-engines'
+import { matchesAtomicQuant } from '@/lib/atomic-engine-model-id'
 import { useEngineVersionsStore } from '@/stores/engine-versions-store'
 import { useOnboardingStore } from '@/stores/onboarding-store'
 
@@ -109,7 +110,7 @@ export function EngineStep({
     let current = true
     void checkAtomicEngineModel(choice.modelId)
       .then(({ quants }) => {
-        if (current && quants.some((q) => choice.matchIds.includes(q)))
+        if (current && matchesAtomicQuant(quants, choice.matchIds))
           setVerified({ choice, build: atomicBuildKey })
       })
       .catch(() => {})

@@ -15,6 +15,7 @@ import {
   cancelModelFileDownload,
   wasDownloadCancellationRequested,
 } from '@/lib/downloadCancellation'
+import { isAtomicV5Quant } from '@/lib/atomic-engine-model-id'
 import { localDecisionKey } from '@/lib/decision/models'
 import { resumeDownload } from '@/lib/downloadResume'
 import {
@@ -178,15 +179,27 @@ export const ModelDownloadAction = ({
     [navigate, serviceHub]
   )
 
+  // The shared GGUF and atomic-engine cards can use different ids for
+  // the same file. Keep the actual transfer id and its partial directory.
+  const ids = quantModelIds(model, variant.model_id)
+  const aliases = ids.filter((id) => {
+    const origin = downloadOriginByModelId[id]
+    return isAtomicV5Quant(id) && (!origin || origin === model.model_name)
+  })
+  const transferId =
+    aliases.find((id) => localDownloadingModels.has(id) || id in downloads) ??
+    aliases.find((id) => resumableDownloads.has(id))
+  const downloadId = transferId ?? variant.model_id
+
   const handleDownloadModel = useCallback(async () => {
-    clearResumableDownload(variant.model_id)
-    addLocalDownloadingModel(variant.model_id)
-    setDownloadOrigin(variant.model_id, model.model_name)
+    clearResumableDownload(downloadId)
+    addLocalDownloadingModel(downloadId)
+    setDownloadOrigin(downloadId, model.model_name)
     try {
       await serviceHub
         .models()
         .pullModelWithMetadata(
-          variant.model_id,
+          downloadId,
           variant.path,
           (
             model.mmproj_models?.find(
@@ -195,7 +208,7 @@ export const ModelDownloadAction = ({
           )?.path,
           huggingfaceToken,
           true,
-          resumableDownloads.has(variant.model_id)
+          resumableDownloads.has(downloadId)
         )
     } catch (error) {
       // If pull rejects before any DownloadEvent fires, the global listener in
@@ -205,18 +218,18 @@ export const ModelDownloadAction = ({
         '[ModelDownloadAction] pullModelWithMetadata failed:',
         error
       )
-      removeLocalDownloadingModel(variant.model_id)
-      clearDownloadOrigin(variant.model_id)
-      markResumableDownload(variant.model_id)
+      removeLocalDownloadingModel(downloadId)
+      clearDownloadOrigin(downloadId)
+      markResumableDownload(downloadId)
       if (
-        wasDownloadCancellationRequested(variant.model_id) ||
+        wasDownloadCancellationRequested(downloadId) ||
         isDownloadCancellationError(error)
       ) {
         return
       }
-      const accessError = showDownloadAccessError(variant.model_id, error, t)
+      const accessError = showDownloadAccessError(downloadId, error, t)
       if (accessError) {
-        if (accessError === 'forbidden') clearResumableDownload(variant.model_id)
+        if (accessError === 'forbidden') clearResumableDownload(downloadId)
         return
       }
       toast.error(t('hub:downloadFailed'), {
@@ -226,7 +239,7 @@ export const ModelDownloadAction = ({
   }, [
     serviceHub,
     variant.path,
-    variant.model_id,
+    downloadId,
     huggingfaceToken,
     model.mmproj_models,
     model.model_name,
@@ -247,7 +260,7 @@ export const ModelDownloadAction = ({
   // Where a Bonsai setup is before its model download has a row of its own.
   const [prismStage, setPrismStage] = useState<PrismSetupStage | null>(null)
   const [engineProgress, setEngineProgress] = useState(0)
-  const setupModelId = quantModelIds(model, variant.model_id)[1]
+  const setupModelId = ids[1]
   const [sheetPlan, setSheetPlan] = useState<PrismSetupPlan | null>(null)
   // "Also download image support", kept here rather than in the sheet, which
   // is unmounted while the engine installs: a retry keeps the user's choice,
@@ -260,9 +273,10 @@ export const ModelDownloadAction = ({
   const prismDownloadRunning =
     localDownloadingModels.has(setupModelId) || setupModelId in downloads
   const rowModelId =
-    requiresPrism(verdict) || prismDownloadRunning || prismStage !== null
+    transferId ??
+    (requiresPrism(verdict) || prismDownloadRunning || prismStage !== null
       ? setupModelId
-      : variant.model_id
+      : variant.model_id)
 
   // Install the build when it is missing, make it active, download the model
   // and its projector under PrismML with the app's own downloader, then keep

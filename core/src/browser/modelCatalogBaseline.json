@@ -1,7 +1,7 @@
 {
   "$schema": "./schema.catalog.json",
   "schema_version": 1,
-  "updated_at": "2026-12-24T18:37:56.946Z",
+  "updated_at": "2026-12-29T08:25:15.354Z",
   "models": {
     "chat:AtomicChat/Qwen4-35B-A3B-GGUF:llamacpp": {
       "kind": "chat",
@@ -21650,6 +21650,39 @@
         }
       }
     },
+    "auxiliary:AtomicChat/Muse-Glimmer-1.5-30B-GGUF": {
+      "kind": "auxiliary",
+      "definition": {
+        "id": "auxiliary:AtomicChat/Muse-Glimmer-1.5-30B-GGUF",
+        "role": "draft",
+        "repo": "AtomicChat/Muse-Glimmer-1.5-30B-GGUF",
+        "required": [
+          "dflash-Muse-Glimmer-1.5-30B-Q4_0.gguf",
+          "dflash-Muse-Glimmer-1.5-30B-Q8_0.gguf"
+        ],
+        "optional": [],
+        "revision": "619390072127e77440c743b493326064e7d00146"
+      },
+      "omit_revisions": [
+        "revision"
+      ],
+      "format": "gguf",
+      "variants": {
+        "default": {
+          "selection": "all-required-files"
+        },
+        "dflash-Muse-Glimmer-1.5-30B-Q4_0.gguf": {
+          "path": "dflash-Muse-Glimmer-1.5-30B-Q4_0.gguf",
+          "size": 1573620736,
+          "sha256": "ade49be1cfe1eb9c697431ebd0c86533529207ce19bebc8b98d1ecabe755611a"
+        },
+        "dflash-Muse-Glimmer-1.5-30B-Q8_0.gguf": {
+          "path": "dflash-Muse-Glimmer-1.5-30B-Q8_0.gguf",
+          "size": 2959526912,
+          "sha256": "b261158ba7a3944c723da189adaa5f0f92fefe71310b4e7ae4bdd96c02331235"
+        }
+      }
+    },
     "auxiliary:AtomicChat/Qwen3-Coder-Next-DFlash-GGUF": {
       "kind": "auxiliary",
       "definition": {
@@ -40640,6 +40673,44 @@
         },
         "Q8_0": {
           "quant": "Q8_0"
+        },
+        "atomic-engine": {
+          "runtime": "muse-glimmer",
+          "summary": "Text chat with tool calling and up to 32,768 tokens of context. Select IQ4_XS on Apple Silicon or GSQ-RCO 7460M on CUDA 13.",
+          "tools": true,
+          "context_length": 32768,
+          "files": [
+            "Muse-Glimmer-1.5-30B-IQ4_XS.gguf",
+            "Muse-Glimmer-1.5-30B-GSQ-RCO-7460M-IQ2_XXS_XS.gguf"
+          ],
+          "muse_assets": {
+            "repo": "AtomicChat/Muse-Glimmer-1.5-30B-GGUF",
+            "revision": "2c196a1998a5cc4555840d64655386d1014014ea",
+            "files": [
+              {
+                "name": "muse-rep.bin",
+                "size": 6412,
+                "sha256": "3402d8c060eff697dbdfa1c5d4180cfd7245f287ba57107ae863466087bf910c"
+              },
+              {
+                "name": "selector.bin",
+                "size": 6544,
+                "sha256": "5c2ed6ace943e37b8d10f9283cc309a750961dddf0fe604dbb551bcb28535f62"
+              },
+              {
+                "name": "vocab.bin",
+                "size": 282636,
+                "sha256": "bc3028e36dee650f7a4a46186f19748c51d7afe2751792cdc510e52e1591f400"
+              }
+            ]
+          },
+          "dflash2": {
+            "dflash-Muse-Glimmer-1.5-30B-Q4_0.gguf": {
+              "size": 1573620736,
+              "sha256": "ade49be1cfe1eb9c697431ebd0c86533529207ce19bebc8b98d1ecabe755611a",
+              "revision": "619390072127e77440c743b493326064e7d00146"
+            }
+          }
         }
       },
       "metadata": {
@@ -40759,7 +40830,8 @@
         {
           "path": "Muse-Glimmer-1.5-30B-GSQ-RCO-7460M-IQ2_XXS_XS.gguf",
           "size": 7459970848,
-          "sha256": "73128cf07789c8706d76da7e21aed62902595e654564fb075b0b94702f28b50d"
+          "sha256": "73128cf07789c8706d76da7e21aed62902595e654564fb075b0b94702f28b50d",
+          "model_id": "AtomicChat/Muse-Glimmer-1_5-30B-GSQ-RCO-7460M-IQ2_XXS_XS"
         },
         {
           "path": "Muse-Glimmer-1.5-30B-GSQ-RCO-7950M-IQ2_XXS_S.gguf",
@@ -40987,6 +41059,76 @@
           "sha256": "3a54d089720938448777a44ae8a9dd546b64bc7d2b90558e26facf34ca613b86"
         }
       ]
+    },
+    "chat:AtomicChat/NemoChonk-Nano-95B-A7B-GGUF": {
+      "kind": "chat",
+      "definition": {
+        "model_name": "AtomicChat/NemoChonk-Nano-95B-A7B-GGUF",
+        "title": "NemoChonk Nano 95B A7B Preview",
+        "summary": "Experimental text chat with reasoning and tool calling. IQ2_M runs on Apple Silicon and CUDA 13. Q4_K_M and MXFP4_MOE require CUDA 13.",
+        "icon": "mistral",
+        "format": "gguf",
+        "categories": [
+          "general",
+          "reasoning",
+          "tools"
+        ],
+        "revision": "2c976a2ae843a4847bb681f62ece2e378c495f6e"
+      },
+      "format": "gguf",
+      "files": [
+        {
+          "path": "NemoChonk-Nano-95B-A7B-Preview-IQ2_M/NemoChonk-Nano-95B-A7B-Preview-IQ2_M.gguf",
+          "size": 34709497440,
+          "sha256": "c2dd934ffc6a39a110ba631eacce42eba028d86d7238b731d33153f4380ebd02",
+          "model_id": "AtomicChat/NemoChonk-Nano-95B-A7B-Preview-IQ2_M"
+        },
+        {
+          "path": "NemoChonk-Nano-95B-A7B-Preview-Q4_K_M/NemoChonk-Nano-95B-A7B-Preview-Q4_K_M-00001-of-00002.gguf",
+          "size": 32013085984,
+          "sha256": "3689ac1bfa0cc400892639db220d08e65f4c95b96ee8d0d87c735c058aa6ec3b",
+          "model_id": "AtomicChat/NemoChonk-Nano-95B-A7B-Preview-Q4_K_M"
+        },
+        {
+          "path": "NemoChonk-Nano-95B-A7B-Preview-Q4_K_M/NemoChonk-Nano-95B-A7B-Preview-Q4_K_M-00002-of-00002.gguf",
+          "size": 27039804640,
+          "sha256": "4d2c313b970968882139a7ef0d8143dcbee70786821947946eb489b96a8b4299",
+          "model_id": "AtomicChat/NemoChonk-Nano-95B-A7B-Preview-Q4_K_M"
+        },
+        {
+          "path": "NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf",
+          "size": 31282506496,
+          "sha256": "49135fb4e723d9f8756642bb64b0b9b3aa467a59a3498468509f462d72ab34ed",
+          "model_id": "AtomicChat/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE"
+        },
+        {
+          "path": "NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00002-of-00002.gguf",
+          "size": 22100037408,
+          "sha256": "d8b7bbf6b827438a287b2e8472941ebcc6c9eecf4861cc7115ca918d96e90bd7",
+          "model_id": "AtomicChat/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE"
+        }
+      ],
+      "variants": {
+        "atomic-engine": {
+          "runtime": "nemochonk",
+          "tools": true,
+          "context_length": 1048576,
+          "files": [
+            "NemoChonk-Nano-95B-A7B-Preview-IQ2_M/NemoChonk-Nano-95B-A7B-Preview-IQ2_M.gguf",
+            "NemoChonk-Nano-95B-A7B-Preview-Q4_K_M/NemoChonk-Nano-95B-A7B-Preview-Q4_K_M-00001-of-00002.gguf",
+            "NemoChonk-Nano-95B-A7B-Preview-Q4_K_M/NemoChonk-Nano-95B-A7B-Preview-Q4_K_M-00002-of-00002.gguf",
+            "NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf",
+            "NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00002-of-00002.gguf"
+          ],
+          "dflash2": {
+            "dflash2/model.safetensors": {
+              "size": 1843449008,
+              "sha256": "7c0a4ac72bc969c3dcef2f78ad68e23997580f71423c361c5f7cb50af8c071e1",
+              "revision": "2c976a2ae843a4847bb681f62ece2e378c495f6e"
+            }
+          }
+        }
+      }
     }
   },
   "collections": {
@@ -42821,6 +42963,21 @@
         {
           "model": "chat:unsloth/Ornith-1.5-122B-GGUF",
           "variant": "default"
+        }
+      ]
+    },
+    "atomic-engine-v5-models": {
+      "header": {
+        "schema_version": 1
+      },
+      "entries": [
+        {
+          "model": "chat:AtomicChat/Muse-Glimmer-1.5-30B-GGUF",
+          "variant": "atomic-engine"
+        },
+        {
+          "model": "chat:AtomicChat/NemoChonk-Nano-95B-A7B-GGUF",
+          "variant": "atomic-engine"
         }
       ]
     }

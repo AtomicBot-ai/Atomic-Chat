@@ -46,7 +46,12 @@ export function piEffort(provider: string, model: Model) {
       model.reasoning.effortValues?.length
         ? modelEffortValue(level, model.reasoning.effortValues)
         : undefined) ?? cloudReasoningEffortValue(level, provider)
-    if (localTemplate)
+    // Nano uses the same template field as chat. Other atomic-engine
+    // runtimes must not receive a generic thinking budget.
+    if (
+      localTemplate ||
+      (provider === 'atomic-engine' && model.reasoning?.effortKwarg === 'reasoning_effort')
+    )
       fields[level] = buildReasoningRequestFields(
         level,
         provider,

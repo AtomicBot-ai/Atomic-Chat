@@ -949,13 +949,17 @@ const ChatInput = memo(function ChatInput({
       (selectedModel.capabilities?.includes('tools') ?? false),
     [selectedModel]
   )
+  // Agent drafts can be configured before picking a model. Once atomic-engine
+  // is selected, keep the same Core capability gate as the Agent picker.
+  const showToolControls =
+    supportsTools || (mode === 'agent' && selectedProvider !== 'atomic-engine')
 
   const connectorPicker = useComposerConnectorMention(
     prompt,
     modeKey,
     Boolean(isDraftComposer),
     projectEnvironment,
-    !isVoiceActive && (mode === 'agent' || supportsTools),
+    !isVoiceActive && showToolControls,
     (value, caret) => {
       if (value === prompt) {
         textareaRef.current?.setSelectionRange(caret, caret)
@@ -3403,7 +3407,7 @@ const ChatInput = memo(function ChatInput({
       initialMessage={isDraftComposer}
       projectId={packageProject}
       threadId={threadId}
-      searchSupported={mode === 'agent' || supportsTools}
+      searchSupported={showToolControls}
       agentPlan={
         mode === 'agent'
           ? {
@@ -4339,7 +4343,7 @@ const ChatInput = memo(function ChatInput({
                       with every MCP server switched off — the dropdown says
                       so itself, and an icon that vanishes when web search
                       goes off reads as a bug. */}
-                  {(mode === 'agent' || supportsTools) &&
+                  {showToolControls &&
                     (mode !== 'agent' &&
                     MCPToolComponent &&
                     hasActiveMCPServers ? (
@@ -4439,7 +4443,7 @@ const ChatInput = memo(function ChatInput({
                       data-mode-chips={startView || undefined}
                       ref={setChipSlot}
                     />
-                  ) : (mode === 'agent' || supportsTools) && (
+                  ) : showToolControls && (
                     <WebSearchToggle
                       initialMessage={isDraftComposer}
                       projectId={projectId}

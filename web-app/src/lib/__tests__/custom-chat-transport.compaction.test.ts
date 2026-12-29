@@ -217,6 +217,17 @@ describe('CustomChatTransport history compaction', () => {
     )
   })
 
+  it('sends a first atomic-engine turn in a measured 1024-token window', async () => {
+    selectProvider('atomic-engine')
+    mocks.measureContext.mockResolvedValue(measure(100, 1024, 'restart'))
+    await send(new CustomChatTransport('Be brief.', THREAD), [
+      message('u1', 'user', 'Hello'),
+    ])
+    expect(mocks.measureContext).toHaveBeenCalledOnce()
+    expect(mocks.compactContext).not.toHaveBeenCalled()
+    expect(turns(prompts[0])).toEqual(['Hello'])
+  })
+
   it('grows a llama.cpp window below its maximum straight to it, once', async () => {
     selectProvider('llamacpp-upstream')
     mocks.measureContext.mockResolvedValue(measure(9000, 8192, 'reload', 32768))

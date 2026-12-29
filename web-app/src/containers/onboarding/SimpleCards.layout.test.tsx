@@ -81,7 +81,7 @@ it.each([
                 Download · 12.45 GB
               </button>
               <button className="ob-text ob-advanced-link">
-                Advanced setup
+                More models from Hugging Face
               </button>
             </div>
           </main>
@@ -240,7 +240,7 @@ it('keeps all three use cases and setup actions visible on a short desktop', asy
             />
             <DeviceModels models={local} icon={() => null} />
             <button className="ob-primary ob-start">Download · 12.45 GB</button>
-            <button className="ob-text ob-advanced-link">Advanced setup</button>
+            <button className="ob-text ob-advanced-link">More models from Hugging Face</button>
           </div>
         </main>
       </div>

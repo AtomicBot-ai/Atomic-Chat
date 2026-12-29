@@ -81,6 +81,7 @@ import {
   collectInstalledModels,
   filterInstalledBySearch,
   findInstalledLocalModel,
+  withInstalledAtomicTools,
   LLAMACPP_PROVIDERS,
   quantModelIds,
   withStaffPicks,
@@ -1370,7 +1371,10 @@ function ChatHub({
           )
         : cards
       return applyHubFilters(installed, filters, { applyFitFilter: false }).map(
-        (model) => ({ model, pick: pickByRepo.get(model.model_name) })
+        (model) => ({
+          model: withInstalledAtomicTools(model, providers),
+          pick: pickByRepo.get(model.model_name),
+        })
       )
     }
     if (showOnlyDownloaded) {

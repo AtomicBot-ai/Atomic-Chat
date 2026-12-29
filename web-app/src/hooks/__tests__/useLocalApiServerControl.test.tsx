@@ -200,6 +200,39 @@ describe('what Start loads before the server comes up', () => {
     })
   })
 
+  it('tracks the auto-selected atomic-engine draft until Start finishes', async () => {
+    const stop = vi.fn()
+    const listen = vi.fn(async () => stop)
+    initializeServiceHubStore(
+      createMockServiceHub({
+        app: { getServerStatus: vi.fn().mockResolvedValue(false) } as never,
+        events: { listen } as never,
+        models: models as never,
+        diffusion,
+      })
+    )
+    useLocalApiServer.setState({ defaultModelLocalApiServer: null })
+    ensureModel.mockImplementationOnce(async ({ onLoadStart, onLoadEnd }) => {
+      onLoadStart('atomic-engine', 'nano')
+      expect(listen).toHaveBeenCalledWith(
+        'atomic-core://download:progress',
+        expect.any(Function)
+      )
+      expect(stop).not.toHaveBeenCalled()
+      onLoadEnd()
+      return { status: 'loaded', modelId: 'nano', providerName: 'atomic-engine' }
+    })
+
+    const { result, unmount } = renderHook(() => useLocalApiServerControl())
+    await act(async () => {})
+    await act(async () => {
+      await result.current.start()
+    })
+    unmount()
+    expect(setRunning).toHaveBeenCalledWith(true)
+    expect(stop).toHaveBeenCalledOnce()
+  })
+
   async function pressStart(): Promise<void> {
     const { result } = renderHook(() => useLocalApiServerControl())
     // The mount effect asks the app service whether a server is already running.

@@ -17,7 +17,7 @@ import type {
 import { useModelCompatibilityStore } from '@/stores/model-compatibility-store'
 
 const mocks = vi.hoisted(() => ({
-  pullModelWithMetadata: vi.fn(() => Promise.resolve()),
+  pullModelWithMetadata: vi.fn<(...args: unknown[]) => Promise<void>>(),
   switchToModel: vi.fn(() => Promise.resolve()),
   toastError: vi.fn(),
   checkCompatibility: vi.fn(),
@@ -236,6 +236,52 @@ describe('ModelDownloadAction', () => {
     expect(downloads.downloadOriginByModelId[variant.model_id]).toBeUndefined()
     expect(downloads.resumableDownloads.has(variant.model_id)).toBe(true)
   })
+
+  it.each(['active', 'paused', 'interrupted'])(
+    'keeps the original id for a %s Muse transfer on the shared GGUF card',
+    (state) => {
+      const id = 'AtomicChat/Muse-Glimmer-1.5-30B-GSQ-RCO-7460M-IQ2_XXS_XS'
+      const repo = 'AtomicChat/Muse-Glimmer-1.5-30B-GGUF'
+      const path = 'https://example.test/muse.gguf'
+      seedServiceHub({
+        models: {
+          pullModelWithMetadata: mocks.pullModelWithMetadata,
+          abortDownload: mocks.abortDownload,
+        } as never,
+      })
+      useDownloadStore.setState({
+        localDownloadingModels: new Set(state === 'interrupted' ? [] : [id]),
+        downloadOriginByModelId: { [id]: repo },
+        pausedDownloads: new Set(state === 'paused' ? [id] : []),
+        resumableDownloads: new Set(state === 'interrupted' ? [id] : []),
+        resumeParams: { [id]: { modelPath: path } },
+      })
+      const { unmount } = render(
+        <ModelDownloadAction
+          variant={{ model_id: id.replace('1.5', '1_5'), path }}
+          model={{ ...model, model_name: repo }}
+          asButton
+        />
+      )
+      try {
+        if (state === 'active') {
+          fireEvent.click(screen.getByRole('button', { name: 'common:cancelDownload' }))
+          expect(mocks.abortDownload).toHaveBeenCalledWith(id)
+          expect(mocks.pullModelWithMetadata).not.toHaveBeenCalled()
+        } else {
+          const name = state === 'paused' ? 'common:resumeDownload' : 'hub:download'
+          fireEvent.click(screen.getByRole('button', { name }))
+          expect(mocks.pullModelWithMetadata).toHaveBeenCalledOnce()
+          expect(mocks.pullModelWithMetadata.mock.calls[0].slice(0, 6)).toEqual([
+            id, path, undefined, '', true, true,
+          ])
+        }
+      } finally {
+        unmount()
+        useDownloadStore.setState({ pausedDownloads: new Set(), resumeParams: {} })
+      }
+    }
+  )
 
   it('offers Resume for a paused download instead of Cancel, and resumes it', () => {
     const id = variant.model_id

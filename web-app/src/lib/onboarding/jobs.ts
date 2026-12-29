@@ -2,8 +2,7 @@ import {
   isAnswerableModel,
   type AnswerableModelLike,
 } from '@/lib/answerable-model'
-import { sanitizeMlxId } from '@/lib/hub-installed'
-import { sanitizeModelId } from '@/lib/utils'
+import { quantModelIds, sanitizeMlxId } from '@/lib/hub-installed'
 
 /**
  * The downloads a first run queues: its chat model first, then the image and
@@ -144,12 +143,9 @@ export function ggufMatchIds(
   developer: string | undefined,
   modelId: string
 ): string[] {
-  return [
-    ...new Set([
-      modelId,
-      ...(developer ? [`${developer}/${sanitizeModelId(modelId)}`] : []),
-    ]),
-  ]
+  return developer || modelId.includes('/')
+    ? [...new Set(quantModelIds({ developer }, modelId))]
+    : [modelId]
 }
 
 /**

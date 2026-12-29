@@ -1,5 +1,6 @@
 import { scrollFade } from '@/components/ui/scroll-fade'
 import { activeSparkProfile } from '@/lib/active-spark'
+import { atomicDflashProfile } from '@/lib/model-sampling'
 import { SparkSettings } from './SparkSettings'
 import { useId, useState, type ReactNode } from 'react'
 import { ChevronDown, RotateCcw, X } from '@/components/icons/lucide'
@@ -486,6 +487,10 @@ export function RunSettingsPanel({
             >
               <ParametersSection
                 parameters={activeAssistant?.parameters ?? {}}
+                positiveRepeatPenalty={!!atomicDflashProfile(
+                  context.provider?.provider ?? '',
+                  context.selectedModel?.id ?? ''
+                )}
                 onChange={updateParam}
                 paramKeys={RUN_SETTINGS_SAMPLING_KEYS}
                 className={cn(

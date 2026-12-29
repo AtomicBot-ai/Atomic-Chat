@@ -1,4 +1,5 @@
 import { isEngineExcluded } from '@/lib/platform/engine'
+import { isAtomicV5Quant } from '@/lib/atomic-engine-model-id'
 import {
   parseHubFileUrl,
   prismCatalogRequest,
@@ -136,8 +137,12 @@ export function onboardingEngines({
         install: gpu.recommendedBackend,
       })
     options.push({ id: LOCAL_LLAMACPP_PROVIDER, description: 'bundled' })
+    // An active build lists its full matrix even if the current catalog
+    // withdrew a v5 file. Existing library entries remain usable offline.
+    const needsSelection =
+      choice?.source === 'download' && choice.matchIds.some(isAtomicV5Quant)
     if (
-      atomicSupported ||
+      (atomicSupported && (!needsSelection || choice?.atomicEngineFile)) ||
       (choice?.atomicEngineFile && !engines['atomic-engine']?.active)
     )
       offer('atomic-engine', 'atomic')

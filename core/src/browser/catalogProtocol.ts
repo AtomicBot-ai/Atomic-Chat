@@ -102,6 +102,8 @@ export function parseAtomicModelCatalog(value: unknown): AtomicModelCatalog {
   const catalog = value as unknown as AtomicModelCatalog
   for (const name of ['recommended', ...Object.keys(fields)])
     projectAtomicModelCollection(catalog, name)
+  if (catalog.collections['atomic-engine-v5-models'] !== undefined)
+    projectAtomicModelCollection(catalog, 'atomic-engine-v5-models')
   return catalog
 }
 
@@ -112,9 +114,11 @@ export function projectAtomicModelCollection(
   pinned = true
 ): AtomicCatalogRecord {
   const collection = catalog.collections[name]
+  const v5 = name === 'atomic-engine-v5-models'
+  if (v5 && collection === undefined) return { schema_version: 1, models: [] }
   if (!collection || !record(collection.header) || collection.header.schema_version !== 1)
     throw new Error(`Missing or unsupported model collection ${name}`)
-  const atomic = name === 'atomic-engine-models' || name === 'atomic-engine-discovery'
+  const atomic = v5 || name === 'atomic-engine-models' || name === 'atomic-engine-discovery'
   const model = (id: unknown, variant?: unknown): AtomicCatalogRecord => {
     if (typeof id !== 'string' || !catalog.models[id])
       throw new Error(`Unknown catalog model ${String(id)}`)
@@ -128,6 +132,11 @@ export function projectAtomicModelCollection(
     if (entry.kind !== expectedKind) throw new Error(`Invalid model kind in ${name}`)
     if (typeof variant !== 'string' || !record(entry.variants[variant]))
       throw new Error(`Unknown catalog variant ${String(variant)} of ${id}`)
+    if (v5) {
+      const runtime = entry.variants[variant].runtime
+      if (variant !== 'atomic-engine' || (runtime !== 'muse-glimmer' && runtime !== 'nemochonk'))
+        throw new Error(`Invalid adapter 5 selection for ${id}`)
+    }
     const data = structuredClone(entry.definition)
     if (!pinned)
       for (const path of entry.omit_revisions ?? []) {

@@ -33,6 +33,15 @@
     }
   },
   {
+    "key": "download_dflash2",
+    "title": "Download DFlash2 drafts",
+    "description": "Automatically download a draft on first load for supported NemoChonk Nano (1.84 GB) and Muse Glimmer 1.5 (1.57 GB) models. Auto can still use verified local drafts when downloads are off.",
+    "controllerType": "checkbox",
+    "controllerProps": {
+      "value": true
+    }
+  },
+  {
     "key": "maya_ssd_cache",
     "title": "Maya · SSD expert cache",
     "description": "RAM for whole experts read from SSD. Use auto, off or a size in GB. Leave blank to inherit the Core or worker setting.",

@@ -418,9 +418,20 @@ export const useModelProvider = create<ModelProviderState>()(
       storage: createJSONStorage(() => localStorage),
       merge: (saved, current) => {
         const state = { ...current, ...(saved as Partial<ModelProviderState>) }
+        // The build can change between launches. Wait for the extension's
+        // current list before offering tools for an atomic-engine model.
+        const withoutSavedTools = (model: Model) => ({
+          ...model,
+          capabilities: model.capabilities?.filter((cap) => cap !== 'tools'),
+        })
         state.providers = state.providers.filter(
           (p) => !isEngineExcluded(p.provider)
+        ).map((p) => p.provider === 'atomic-engine'
+          ? { ...p, models: p.models.map(withoutSavedTools) }
+          : p
         )
+        if (state.selectedProvider === 'atomic-engine' && state.selectedModel)
+          state.selectedModel = withoutSavedTools(state.selectedModel)
         if (isEngineExcluded(state.selectedProvider)) {
           state.selectedProvider = ''
           state.selectedModel = null

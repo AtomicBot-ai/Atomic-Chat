@@ -190,6 +190,43 @@ it('resolves the selected file and required build within one Prism family', asyn
   await expect(resolvePrismFile(service, url)).rejects.toThrow('offline')
 })
 
+it('gates v5 downloads on the current catalog even with an active build, preserving library and older models', () => {
+  const active = {
+    ...host,
+    engines: { 'atomic-engine': engineVersionsFixture(true) },
+    providers: ['atomic-engine'],
+    atomicSupported: true,
+  }
+  const offered = (
+    id: string,
+    source: 'library' | 'download',
+    atomicEngineFile?: boolean
+  ) =>
+    onboardingEngines({
+      ...active,
+      choice: {
+        ...choice,
+        modelId: id,
+        matchIds: [id],
+        source,
+        atomicEngineFile,
+      },
+    }).some((option) => option.id === 'atomic-engine')
+  const nano = 'NemoChonk-Nano-95B-A7B-Preview-Q4_K_M'
+  for (const id of [
+    'AtomicChat/Muse-Glimmer-1_5-30B-GSQ-RCO-7460M-IQ2_XXS_XS',
+    'AtomicChat/Muse-Glimmer-1.5-30B-IQ4_XS',
+    'AtomicChat/' + nano,
+    'AtomicChat/' + nano + '/' + nano,
+  ]) {
+    expect(offered(id, 'download', false)).toBe(false)
+    expect(offered(id, 'download')).toBe(false)
+    expect(offered(id, 'download', true)).toBe(true)
+    expect(offered(id, 'library', false)).toBe(true)
+  }
+  expect(offered('AtomicChat/Qwen4-35B-A3B-AD-IQ2_XS', 'download')).toBe(true)
+})
+
 it('offers a published native build for an eligible Atomic Engine file and omits unavailable runtimes', () => {
   const atomic = {
     ...host,
