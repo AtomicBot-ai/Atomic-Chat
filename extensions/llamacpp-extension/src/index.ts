@@ -54,6 +54,10 @@ import {
   isEmbeddingGguf,
   type EmbedBatchResult,
 } from './util'
+import {
+  resolveDecensorLoadOverrides,
+  type DecensorLoadConfig,
+} from './decensor'
 import { basename } from '@tauri-apps/api/path'
 import { getSystemUsage, getPluginSystemInfo } from './hardware'
 import {
@@ -3903,10 +3907,21 @@ export default class llamacpp_extension extends AIEngine {
           ),
         })
       }
+      const { overrides: effectiveOverrides, warnCustomEmptyPath } =
+        resolveDecensorLoadOverrides(
+          this.config as Partial<DecensorLoadConfig> | undefined,
+          overrideSettings,
+          { isEmbedding }
+        )
+      if (warnCustomEmptyPath) {
+        logger.warn(
+          'decensor_mode is set to "custom" but decensor_map_path is empty or invalid; skipping --decensor flags'
+        )
+      }
       const session = (await this.loadCancel.loadInCore(modelId, () =>
         this.core.load(modelId, {
-          ...(overrideSettings
-            ? { settings: overrideSettings as Record<string, unknown> }
+          ...(effectiveOverrides
+            ? { settings: effectiveOverrides as Record<string, unknown> }
             : {}),
           isEmbedding,
           bypassAutoUnload,

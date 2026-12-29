@@ -86,6 +86,60 @@
     }
   },
   {
+    "key": "decensor_mode",
+    "title": "Runtime Decensoring (freeweights)",
+    "description": "Opt-in runtime orthogonal subspace projection with zero weight edits on disk. Requires a freeweights-enabled or llamAmpere llama-server build; off passes no extra flags. 'auto' extracts and caches a compact map by model hash, 'pull' fetches a community map from Hugging Face before falling back to local extraction, and 'custom' loads a local .gguf map file.",
+    "controllerType": "dropdown",
+    "controllerProps": {
+      "value": "off",
+      "options": [
+        {
+          "value": "off",
+          "name": "Off"
+        },
+        {
+          "value": "auto",
+          "name": "Auto (extract & cache)"
+        },
+        {
+          "value": "pull",
+          "name": "Pull (HF map, else extract)"
+        },
+        {
+          "value": "custom",
+          "name": "Custom (.gguf map path)"
+        }
+      ]
+    }
+  },
+  {
+    "key": "decensor_strength",
+    "title": "Decensor Strength",
+    "description": "Linear projection scale for runtime decensoring (0.0-2.0; requires a freeweights-enabled or llamAmpere llama-server build). Use 0.65-0.85 for gentle over-refusal reduction, or 1.0 (default) for full subspace projection. Ignored when Runtime Decensoring is Off.",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": 1.0,
+      "placeholder": "1.0",
+      "type": "number",
+      "textAlign": "right",
+      "min": 0,
+      "max": 2,
+      "step": 0.05
+    }
+  },
+  {
+    "key": "decensor_map_path",
+    "title": "Decensor Map Path (.gguf)",
+    "description": "Local .gguf projection map file path used when Runtime Decensoring is set to Custom (zero weight edits on disk; requires a freeweights-enabled or llamAmpere llama-server build).",
+    "controllerType": "input",
+    "controllerProps": {
+      "value": "",
+      "placeholder": "/path/to/decensor-map.gguf",
+      "type": "text",
+      "textAlign": "right"
+    }
+  },
+  {
     "key": "extra_args",
     "title": "Additional llama-server Arguments",
     "description": "Advanced: append arbitrary llama-server arguments. Separate arguments with spaces and quote values containing spaces. Arguments are passed directly without shell expansion.",
