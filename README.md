@@ -13,6 +13,8 @@ Local AI app and inference engine for agents. Run open-weight LLMs locally — p
 
 [Getting Started](https://atomic.chat/) · [Hugging Face](https://huggingface.co/AtomicChat) · [Discord](https://discord.com/invite/8wGSsvmg4V) · [X / Twitter](https://x.com/atomic_chat_hq) · [Bug Reports](https://github.com/AtomicBot-ai/Atomic-Chat/issues)
 
+**[Atomic Research](#atomic-research)** · [Run MAGI-2 482B on a 12 GB RTX 5070](#magi-2)
+
 <p align="center">
   <img src="https://github.com/AtomicBot-ai/.github/raw/main/assets/0529_final.gif" width="100%" alt="Atomic Chat — local AI chat in action" />
 </p>
@@ -158,6 +160,49 @@ Tools talking to `http://localhost:1337/v1` don't need to know which backend is 
 FastFlowLM appears when core registers the provider, before its engine or driver is installed. Install the engine in its settings, follow the displayed AMD driver instructions, then check NPU readiness again. On Linux, Atomic Chat can request system permission for the specific memory lock limit change. Driver installation stays manual. Hub lists each FLM variant separately with its complete download size, license and context limit; upstream listing is not a hardware qualification. Interrupted downloads resume their saved file plan, and settings apply on the next model load.
 
 The engines are driven by **[atomic-chat-core](https://github.com/AtomicBot-ai/atomic-chat-core)** — the core of Atomic Chat, in its own repository. It doesn't do inference itself; it manages the engines: downloads and launches backends, manages models, routes requests between local engines and cloud providers, and serves the OpenAI-compatible API on `:1337`. The desktop app ships a pinned core release; the core also runs on its own as a CLI (`atomic-chat-core serve …`) or as a library.
+
+---
+
+## Atomic Research
+
+We share the weights, workflows and benchmarks behind our experiments in local inference.
+
+### MAGI-2
+
+**A 12 GB RTX 5070 generated [this 5.2-second clip with stereo sound](https://raw.githubusercontent.com/AtomicBot-ai/ComfyUI-MAGI2-Atomic/main/benchmarks/rtx-5070-q3/red-panda.mp4) in 11m 23s.** We quantized the transformer in [Sand AI’s MAGI-2 482B](https://huggingface.co/sand-ai/MAGI-2) from 965 GB to 215 GB (W3A8). Our ComfyUI node streams the weights from system RAM and NVMe as the GPU needs them.
+
+[**Get the weights**](https://huggingface.co/AtomicChat/MAGI-2-W3A8) · [**Install the ComfyUI node**](https://github.com/AtomicBot-ai/ComfyUI-MAGI2-Atomic#install) · [**12 GB workflow**](https://github.com/AtomicBot-ai/ComfyUI-MAGI2-Atomic/blob/main/benchmarks/rtx-5070-q3/workflow.json) · [**Benchmark details**](https://github.com/AtomicBot-ai/ComfyUI-MAGI2-Atomic/tree/main/benchmarks/rtx-5070-q3)
+
+We ran 16 steps at 640 × 352 on Linux. Peak usage was **7.80 GiB of VRAM** and **27.12 GB of system RAM**. The workflow read 3.11 TB from a fast NVMe drive. Setup took extra time and used up to 46.63 GB of RAM including file cache.
+
+<details>
+<summary><strong>Run the red panda example in ComfyUI</strong></summary>
+
+This workflow runs in ComfyUI independently of the Atomic Chat desktop app. Review the [MAGI license and usage restrictions](https://huggingface.co/AtomicChat/MAGI-2-W3A8/blob/main/LICENSE) before downloading.
+
+1. Follow the [Linux installation instructions](https://github.com/AtomicBot-ai/ComfyUI-MAGI2-Atomic#install) to install the node under `custom_nodes/ComfyUI-MAGI2-Atomic`.
+2. [Download the W3A8 weights, text encoder, tokenizer and decoders](https://huggingface.co/AtomicChat/MAGI-2-W3A8#how-to-run). Allow extra disk space beyond the 215 GB transformer. Restart ComfyUI.
+3. From the ComfyUI root, run this command to queue the single-clip workflow with the demo prompt and seed.
+
+```bash
+python - <<'PY'
+import json
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+path = Path("custom_nodes/ComfyUI-MAGI2-Atomic/benchmarks/rtx-5070-q3/workflow.json")
+graph = json.loads(path.read_text(encoding="utf-8"))
+request = Request("http://127.0.0.1:8188/prompt",
+                  data=json.dumps({"prompt": graph}).encode(),
+                  headers={"Content-Type": "application/json"})
+with urlopen(request, timeout=30) as reply:
+    print("Queued", json.load(reply)["prompt_id"])
+PY
+```
+
+Look for `MAGI-2_Q3*.mp4` in `ComfyUI/output/`. To try your own scene, change `prompts` in node `1` of the workflow JSON and run the command again.
+
+</details>
 
 ---
 
