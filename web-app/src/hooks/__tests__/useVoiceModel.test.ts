@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { atomicModelCatalogBaseline, saveAtomicDownloadPlan } from '@janhq/core'
 
-import { VOICE_MODEL_ID, VOICE_PROVIDER } from '@/constants/voice'
+import {
+  isVoiceModel,
+  VOICE_MODEL_ID,
+  VOICE_PROVIDER,
+} from '@/constants/voice'
 import { useAppState } from '@/hooks/useAppState'
 import { useDownloadStore } from '@/hooks/useDownloadStore'
 import { useFavoriteModel } from '@/hooks/useFavoriteModel'
@@ -61,6 +65,24 @@ const upstream = (ids: string[]): ModelProvider =>
     settings: [],
     models: ids.map((id) => ({ id })),
   }) as ModelProvider
+
+const IMPORTED_VOICE_MODEL_ID =
+  'ggml-org/Voxtral-Mini-3B-2507-GGUF/Voxtral-Mini-3B-2507-Q4_K_M'
+const voiceEntry = (id: string) => ({
+  id,
+  capabilities: ['audio_to_text'],
+  path: 'E:/models/Voxtral-Mini-3B-2507-Q4_K_M.gguf',
+  sizeBytes: 3_188_716_000,
+})
+const importedProviders = (): ModelProvider[] => [
+  {
+    active: true,
+    provider: VOICE_PROVIDER,
+    persist: true,
+    settings: [],
+    models: [voiceEntry(IMPORTED_VOICE_MODEL_ID)],
+  },
+] as ModelProvider[]
 
 describe('useVoiceModel', () => {
   beforeEach(() => {
@@ -177,6 +199,40 @@ describe('useVoiceModel', () => {
       useModelProvider.getState().setProviders([upstream([VOICE_MODEL_ID])])
     })
     expect(result.current.installed).toBe(true)
+  })
+
+  it('accepts an imported copy of the voice weights and rejects other models', () => {
+    const imported = voiceEntry(IMPORTED_VOICE_MODEL_ID)
+    expect(isVoiceModel(imported)).toBe(true)
+    expect(
+      isVoiceModel(
+        voiceEntry(
+          'ggml-org/Voxtral-Mini-3B-2507-GGUF/Voxtral-Mini-3B-2507-Q8_0'
+        )
+      )
+    ).toBe(false)
+    expect(isVoiceModel({ ...imported, capabilities: ['vision'] })).toBe(false)
+    expect(isVoiceModel({ ...imported, path: 'E:/models/other.gguf' })).toBe(
+      false
+    )
+    expect(isVoiceModel({ ...imported, missing: true })).toBe(false)
+  })
+
+  it('treats an imported voice model as installed and removes its own id', async () => {
+    const providers = importedProviders()
+    getProviders.mockResolvedValue(providers)
+    useModelProvider.setState({ providers, deletedModels: [] })
+    const { result } = renderHook(() => useVoiceModel())
+    expect(result.current.installed).toBe(true)
+
+    await act(async () => {
+      await result.current.remove()
+    })
+    expect(deleteModel).toHaveBeenCalledWith(
+      IMPORTED_VOICE_MODEL_ID,
+      VOICE_PROVIDER
+    )
+    expect(result.current.installed).toBe(false)
   })
 
   describe('download cancel', () => {

@@ -377,6 +377,57 @@ export type OptimalBackendCacheRecord =
  */
 export const BACKEND_DETECTION_FAILED = 'BACKEND_DETECTION_FAILED'
 
+/** The weights file name the voice model is published under. */
+const TRANSCRIPTION_WEIGHTS_FILE =
+  TRANSCRIPTION_MODEL_URL.split('/').pop() ?? ''
+const TRANSCRIPTION_WEIGHTS_STEM = TRANSCRIPTION_WEIGHTS_FILE.replace(
+  /\.gguf$/i,
+  ''
+)
+
+/** The parts of an installed model entry the voice-model check needs. */
+export type TranscriptionModelLike = {
+  id: string
+  capabilities?: string[]
+  missing?: boolean
+  path?: string
+}
+
+const baseName = (value: string): string => value.split(/[\\/]/).pop() ?? ''
+const withoutGguf = (value: string): string => value.replace(/\.gguf$/i, '')
+
+/**
+ * Whether an installed entry holds the weights dictation runs. The setup flow
+ * uses TRANSCRIPTION_MODEL_ID; importing the same pair from the Hugging Face
+ * cache keeps the repository directory in the id, so accept any audio-to-text
+ * entry with the expected weights file and ignore other quantizations, missing
+ * files, or unrelated models.
+ */
+export function isTranscriptionModel(
+  model: TranscriptionModelLike
+): boolean {
+  if (model.missing) return false
+  if (model.id === TRANSCRIPTION_MODEL_ID) return true
+  return (
+    (model.capabilities ?? []).some(
+      (capability) => capability.toLowerCase() === 'audio_to_text'
+    ) &&
+    withoutGguf(baseName(model.id)) === TRANSCRIPTION_WEIGHTS_STEM &&
+    (!model.path || baseName(model.path) === TRANSCRIPTION_WEIGHTS_FILE)
+  )
+}
+
+/** The installed voice model, preferring the canonical entry when present. */
+export function findTranscriptionModel<T extends TranscriptionModelLike>(
+  models: readonly T[]
+): T | undefined {
+  return (
+    models.find(
+      (model) => model.id === TRANSCRIPTION_MODEL_ID && !model.missing
+    ) ?? models.find((model) => isTranscriptionModel(model))
+  )
+}
+
 export default class llamacpp_upstream_extension extends AIEngine {
   provider: string = 'llamacpp-upstream'
   autoUnload: boolean = false
@@ -417,6 +468,9 @@ export default class llamacpp_upstream_extension extends AIEngine {
   /// runs alongside the chat model, so leaving ~3 GB resident forever after
   /// one dictation would be rude.
   private transcriptionIdleTimer?: ReturnType<typeof setTimeout>
+  /// The installed entry dictation actually loaded. Usually the canonical id,
+  /// but an imported copy keeps its repository path in the id.
+  private transcriptionModelId: string = TRANSCRIPTION_MODEL_ID
 
   /**
    * Returns the provider-scoped optimal-backend cache when its schema and
@@ -2358,27 +2412,41 @@ export default class llamacpp_upstream_extension extends AIEngine {
   ): Promise<SessionInfo> {
     const existing = await this.resolveSession(TRANSCRIPTION_MODEL_ID)
     if (existing) {
+      this.transcriptionModelId = TRANSCRIPTION_MODEL_ID
       this.touchTranscriptionIdleTimer()
       return existing
     }
 
     const installed = await this.list()
-    if (!installed.some((model) => model.id === TRANSCRIPTION_MODEL_ID)) {
+    const voiceModel = findTranscriptionModel(installed)
+    if (!voiceModel) {
       const error = new Error('The voice model is not installed.') as Error & {
         code?: string
       }
       error.code = ERR_TRANSCRIPTION_MODEL_MISSING
       throw error
     }
+    const modelId = voiceModel.id
+
+    // An imported copy has its own id and may already be serving a session.
+    if (modelId !== TRANSCRIPTION_MODEL_ID) {
+      const importedSession = await this.resolveSession(modelId)
+      if (importedSession) {
+        this.transcriptionModelId = modelId
+        this.touchTranscriptionIdleTimer()
+        return importedSession
+      }
+    }
 
     // `bypassAutoUnload: false` lets the ordinary auto-unload evict the chat
     // model first — the escape hatch for machines that cannot hold both.
     const sInfo = await this.load(
-      TRANSCRIPTION_MODEL_ID,
+      modelId,
       { ...TRANSCRIPTION_LOAD_OVERRIDES } as Partial<LlamacppConfig>,
       false,
       bypassAutoUnload
     )
+    this.transcriptionModelId = modelId
 
     await this.assertAudioModality(sInfo)
     this.touchTranscriptionIdleTimer()
@@ -2425,9 +2493,10 @@ export default class llamacpp_upstream_extension extends AIEngine {
     if (this.transcriptionIdleTimer) {
       clearTimeout(this.transcriptionIdleTimer)
     }
+    const modelId = this.transcriptionModelId
     this.transcriptionIdleTimer = setTimeout(() => {
       this.transcriptionIdleTimer = undefined
-      void this.unload(TRANSCRIPTION_MODEL_ID).catch(() => {})
+      void this.unload(modelId).catch(() => {})
     }, TRANSCRIPTION_IDLE_UNLOAD_MS)
   }
 
@@ -2437,7 +2506,9 @@ export default class llamacpp_upstream_extension extends AIEngine {
       clearTimeout(this.transcriptionIdleTimer)
       this.transcriptionIdleTimer = undefined
     }
-    await this.unload(TRANSCRIPTION_MODEL_ID).catch(() => {})
+    const modelId = this.transcriptionModelId
+    this.transcriptionModelId = TRANSCRIPTION_MODEL_ID
+    await this.unload(modelId).catch(() => {})
   }
 
   // Implement the required LocalProvider interface methods

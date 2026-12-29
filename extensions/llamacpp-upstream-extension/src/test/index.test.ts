@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import llamacpp_extension, {
   BACKEND_DETECTION_FAILED,
   OPTIMAL_BACKEND_CACHE_KEY,
+  findTranscriptionModel,
+  isTranscriptionModel,
+  type TranscriptionModelLike,
 } from '../index'
 
 import {
@@ -15,7 +18,7 @@ import {
   loadCatalog,
 } from '../backend'
 import * as coreRuntime from '../adapter/coreRuntime'
-import { events, fs, joinPath } from '@janhq/core'
+import { events, fs, joinPath, type SessionInfo } from '@janhq/core'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { basename } from '@tauri-apps/api/path'
@@ -2461,5 +2464,92 @@ describe('llamacpp_extension', () => {
         expect(extension.getCachedOptimalBackend()).toBeNull()
       })
     })
+  })
+})
+
+describe('transcription model compatibility', () => {
+  const CANONICAL_ID = 'ggml-org/Voxtral-Mini-3B-2507-Q4_K_M'
+  const IMPORTED_ID =
+    'ggml-org/Voxtral-Mini-3B-2507-GGUF/Voxtral-Mini-3B-2507-Q4_K_M'
+  const WEIGHTS_PATH =
+    'E:/huggingface/hub/models--ggml-org--Voxtral-Mini-3B-2507-GGUF/snapshots/abc/Voxtral-Mini-3B-2507-Q4_K_M.gguf'
+  const voiceModel = (
+    id: string,
+    overrides: Partial<TranscriptionModelLike> = {}
+  ) => ({
+    id,
+    name: id,
+    providerId: 'llamacpp-upstream',
+    port: 0,
+    sizeBytes: 3_188_716_000,
+    capabilities: ['audio_to_text'],
+    missing: false,
+    path: WEIGHTS_PATH,
+    ...overrides,
+  })
+  const imported = voiceModel(IMPORTED_ID)
+  const session = {
+    port: 8081,
+    api_key: 'local-key',
+    model_id: IMPORTED_ID,
+  } as SessionInfo
+
+  let extension: llamacpp_extension
+  beforeEach(() => {
+    vi.clearAllMocks()
+    extension = new llamacpp_extension()
+  })
+  afterEach(() => vi.restoreAllMocks())
+
+  it('recognizes the canonical entry and imported copies of the same weights', () => {
+    expect(isTranscriptionModel(voiceModel(CANONICAL_ID))).toBe(true)
+    expect(isTranscriptionModel(imported)).toBe(true)
+    const q8Id = IMPORTED_ID.replace('Q4_K_M', 'Q8_0')
+    expect(
+      isTranscriptionModel(
+        voiceModel(q8Id, { path: 'E:/models/Voxtral-Mini-3B-2507-Q8_0.gguf' })
+      )
+    ).toBe(false)
+    expect(isTranscriptionModel({ ...imported, capabilities: ['vision'] })).toBe(false)
+    expect(isTranscriptionModel({ ...imported, path: 'E:/models/other.gguf' })).toBe(false)
+    expect(isTranscriptionModel({ ...imported, missing: true })).toBe(false)
+    expect(findTranscriptionModel([imported, voiceModel(CANONICAL_ID)])?.id).toBe(CANONICAL_ID)
+    expect(findTranscriptionModel([imported])?.id).toBe(IMPORTED_ID)
+  })
+
+  it('loads and releases an imported voice model under its own id', async () => {
+    vi.spyOn(extension, 'list').mockResolvedValue([imported])
+    const resolveSession = vi.spyOn(extension as any, 'resolveSession').mockResolvedValue(undefined)
+    const load = vi.spyOn(extension, 'load').mockResolvedValue(session)
+    const unload = vi.spyOn(extension, 'unload').mockResolvedValue({ success: true })
+    vi.mocked(global.fetch).mockResolvedValue({
+      ok: true,
+      json: async () => ({ modalities: { audio: true } }),
+    } as Response)
+    try {
+      await expect(extension.ensureTranscriptionModel()).resolves.toBe(session)
+      expect(resolveSession).toHaveBeenNthCalledWith(1, CANONICAL_ID)
+      expect(resolveSession).toHaveBeenNthCalledWith(2, IMPORTED_ID)
+      expect(load).toHaveBeenCalledWith(IMPORTED_ID, expect.any(Object), false, true)
+    } finally {
+      await extension.releaseTranscriptionModel()
+    }
+    expect(unload).toHaveBeenCalledWith(IMPORTED_ID)
+  })
+
+  it('reuses a live imported session without loading it again', async () => {
+    vi.spyOn(extension, 'list').mockResolvedValue([imported])
+    vi.spyOn(extension as any, 'resolveSession').mockImplementation(async (id: string) =>
+      id === IMPORTED_ID ? session : undefined
+    )
+    const load = vi.spyOn(extension, 'load')
+    const unload = vi.spyOn(extension, 'unload').mockResolvedValue({ success: true })
+    try {
+      await expect(extension.ensureTranscriptionModel()).resolves.toBe(session)
+      expect(load).not.toHaveBeenCalled()
+    } finally {
+      await extension.releaseTranscriptionModel()
+    }
+    expect(unload).toHaveBeenCalledWith(IMPORTED_ID)
   })
 })

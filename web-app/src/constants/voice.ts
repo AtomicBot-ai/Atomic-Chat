@@ -22,6 +22,37 @@ export const VOICE_MODEL_HF_REPO = 'ggml-org/Voxtral-Mini-3B-2507-GGUF'
 const WEIGHTS_VARIANT = 'Voxtral-Mini-3B-2507-Q4_K_M.gguf'
 const PROJECTOR_VARIANT = 'mmproj-Voxtral-Mini-3B-2507-Q8_0.gguf'
 
+/** The parts of an installed model entry the voice-model check needs. */
+export type VoiceModelLike = {
+  id: string
+  capabilities?: string[]
+  missing?: boolean
+  path?: string
+}
+
+const VOICE_WEIGHTS_STEM = WEIGHTS_VARIANT.replace(/\.gguf$/i, '')
+const baseName = (value: string): string => value.split(/[\\/]/).pop() ?? ''
+const withoutGguf = (value: string): string => value.replace(/\.gguf$/i, '')
+
+/**
+ * Whether an installed entry is the voice model dictation runs. The setup
+ * flow uses VOICE_MODEL_ID, while importing the same weights from the Hugging
+ * Face cache keeps the repository directory in the id. Accept any
+ * audio-to-text entry with the expected weights file; reject other
+ * quantizations, missing files, and unrelated audio models.
+ */
+export function isVoiceModel(model: VoiceModelLike): boolean {
+  if (model.missing) return false
+  if (model.id === VOICE_MODEL_ID) return true
+  return (
+    (model.capabilities ?? []).some(
+      (capability) => capability.toLowerCase() === 'audio_to_text'
+    ) &&
+    withoutGguf(baseName(model.id)) === VOICE_WEIGHTS_STEM &&
+    (!model.path || baseName(model.path) === WEIGHTS_VARIANT)
+  )
+}
+
 /** Resolve current sources only when voice is requested; optional catalog entries must not block app startup. */
 export function voiceModelSources() {
   return {
