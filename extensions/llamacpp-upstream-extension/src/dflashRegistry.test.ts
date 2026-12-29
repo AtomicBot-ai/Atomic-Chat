@@ -1,11 +1,43 @@
 import { describe, expect, it } from 'vitest'
 import {
   checkDflashSupport,
+  dflashTargets,
   listDflashDrafts,
   resolveDflashDraft,
 } from './dflashRegistry'
 
 describe('DFlash registry', () => {
+  it('uses the complete DFlash registry for the settings links', () => {
+    const targets = dflashTargets()
+    expect(targets.map((t) => t.label).sort()).toEqual([
+      'Muse Glimmer 1.5 30B / Uncensored',
+      'Qwen3-4B',
+      'Qwen3-8B',
+      'Qwen3-Coder-30B-A3B',
+      'Qwen3-Coder-Next',
+      'Qwen3.5-27B',
+      'Qwen3.5-4B',
+      'Qwen3.5-9B',
+      'Qwen3.6-27B',
+      'Qwen3.6-35B-A3B',
+    ])
+    for (const { label, repo } of targets.slice(1)) {
+      expect(resolveDflashDraft(label)?.repo).toBe(repo)
+    }
+  })
+
+  it('offers pinned Muse DFlash2 selectors for both editions and legacy IDs only', () => {
+    for (const id of ['AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-Q4_K_M', 'AtomicChat/Muse-Glimmer-1_5-30B-IQ4_XS']) {
+      const options = listDflashDrafts(id)
+      expect(options.map((d) => [d.quant, d.draftSize])).toEqual([['Q4_0', 1573620736], ['Q8_0', 2959526912]])
+      expect(options[0]?.draftSha256).toBe('ade49be1cfe1eb9c697431ebd0c86533529207ce19bebc8b98d1ecabe755611a')
+      expect(resolveDflashDraft(id)?.quant).toBe('Q8_0')
+    }
+    for (const id of ['other/Muse-Glimmer-1.5-30B-Q4_K_M', 'AtomicChat/Muse-Glimmer-1.5-30B-Hermes-Agent-LoRA', 'AtomicChat/dflash-Muse-Glimmer-1.5-30B-Q4_0']) {
+      expect(checkDflashSupport(id)).toBe(false)
+    }
+  })
+
   it('defaults to Atomic Chat Q8_0 across target quantizations', () => {
     const draft = resolveDflashDraft(
       'unsloth/Qwen3_5-9B-GGUF-Qwen3_5-9B-IQ4_XS'

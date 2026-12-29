@@ -75,6 +75,30 @@ it('uses only the effort values the selected model can express', () => {
   expect(piEffort('strata', model).fields).toEqual({})
 })
 
+it('passes mandatory Nano effort to atomic-engine in Agent just as in chat', () => {
+  const nano: Model = {
+    id: 'AtomicChat/NemoChonk-Nano-95B-A7B-Preview-IQ2_M',
+    capabilities: ['reasoning', 'tools'],
+    reasoning: {
+      supportsThinking: true,
+      canDisable: false,
+      effortKwarg: 'reasoning_effort',
+      effortValues: ['low', 'high', 'max'],
+    },
+  }
+  useGeneralSetting.setState({ disableReasoning: true, reasoningBudget: 'medium' })
+  const effort = piEffort('atomic-engine', nano)
+  expect(effort.level).toBe('low')
+  expect(effort.map.off).toBeNull()
+  expect(effort.map.medium).toBeNull()
+  expect(effort.fields).toEqual({
+    low: { chat_template_kwargs: { reasoning_effort: 'low' } },
+    high: { chat_template_kwargs: { reasoning_effort: 'high' } },
+    max: { chat_template_kwargs: { reasoning_effort: 'max' } },
+  })
+  expect(piEffort('atomic-engine', model).fields).toEqual({})
+})
+
 it('uses the remote provider’s native effort fields', () => {
   expect(piEffort('anthropic', model).fields.medium).toEqual({
     thinking: { type: 'enabled', budget_tokens: 4096 },

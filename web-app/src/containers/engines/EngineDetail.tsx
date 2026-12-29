@@ -76,6 +76,7 @@ import { DflashUnsupportedDialog } from '@/containers/dialogs/DflashUnsupportedD
 import { MtpUnsupportedDialog } from '@/containers/dialogs/MtpUnsupportedDialog'
 import { Eagle3UnsupportedDialog } from '@/containers/dialogs/Eagle3UnsupportedDialog'
 import { LlamacppMtpUnsupportedDialog } from '@/containers/dialogs/LlamacppMtpUnsupportedDialog'
+import { compareSemver } from '@/hooks/useWhatsNew'
 import { LlamacppDflashUnsupportedDialog } from '@/containers/dialogs/LlamacppDflashUnsupportedDialog'
 import {
   LlamacppDflashDraftDialog,
@@ -298,7 +299,10 @@ export function EngineDetail({
   const [isTogglingLlamacppDflash, setIsTogglingLlamacppDflash] =
     useState(false)
   const [llamacppDflashUnsupportedModel, setLlamacppDflashUnsupportedModel] =
-    useState<string | null>(null)
+    useState<{
+      modelId: string
+      targets: { label: string; repo: string }[]
+    } | null>(null)
   const [llamacppDflashDraftSelection, setLlamacppDflashDraftSelection] =
     useState<{
       modelId: string
@@ -1632,7 +1636,7 @@ export function EngineDetail({
   )
 
   const handleToggleLlamacppDflash = useCallback(
-    async (nextEnabled: boolean, draftQuant?: string) => {
+    async (nextEnabled: boolean, draftQuant?: string, localOnly = false, target?: string) => {
       if (provider?.provider !== 'llamacpp-upstream' || !provider) return
       if (isTogglingLlamacppDflash) return
 
@@ -1672,13 +1676,30 @@ export function EngineDetail({
       setIsTogglingLlamacppDflash(true)
       try {
         if (nextEnabled) {
+          if (target && activeModel !== target) {
+            toast.error(errTitle)
+            return
+          }
+          const spec = engine.getDflashSpecType?.(activeModel ?? '') ?? 'draft-dflash'
+          if (spec === 'draft-dflash2') {
+            const version = await serviceHub.app().getCoreVersion()
+            if (!version || compareSemver(version, '0.26.10') < 0) {
+              toast.error(errTitle, {
+                description: t('settings:llamacppDflashCoreUpdate', {
+                  defaultValue: 'Muse DFlash2 requires Atomic Chat Core 0.26.10 or later.',
+                }),
+              })
+              return
+            }
+          }
           const backendSupportsDflash =
-            (await engine.checkDflashBackendSupport?.()) ?? false
+            (await engine.checkDflashBackendSupport?.(activeModel)) ?? false
           if (!backendSupportsDflash) {
             toast.error(errTitle, {
               description: t('settings:llamacppDflashBackendUnsupported', {
                 defaultValue:
-                  'The selected Llama.cpp backend does not advertise DFlash support (--spec-type draft-dflash). Update or switch to a compatible backend before enabling DFlash.',
+                  'The selected Llama.cpp backend does not advertise DFlash support (--spec-type {{spec}}). Update or switch to a compatible backend before enabling DFlash.',
+                spec,
               }),
             })
             return
@@ -1696,7 +1717,10 @@ export function EngineDetail({
           const isSupported =
             (await engine.checkDflashSupport?.(activeModel)) ?? false
           if (!isSupported) {
-            setLlamacppDflashUnsupportedModel(activeModel)
+            setLlamacppDflashUnsupportedModel({
+              modelId: activeModel,
+              targets: engine.getDflashTargets?.() ?? [],
+            })
             return
           }
 
@@ -1717,11 +1741,11 @@ export function EngineDetail({
 
           toast.info(
             t('settings:llamacppDflashDownloadingDraft', {
-              defaultValue: 'Downloading {{quant}} DFlash draft model…',
+              defaultValue: 'Preparing {{quant}} DFlash draft model…',
               quant: draftQuant,
             })
           )
-          await engine.ensureDflashDraft?.(activeModel, draftQuant)
+          await engine.ensureDflashDraft?.(activeModel, draftQuant, localOnly)
           await writeSettings({ dflash: true, mtp: false })
         } else {
           await writeSettings({ dflash: false })
@@ -3256,7 +3280,8 @@ export function EngineDetail({
         onOpenChange={(open) => {
           if (!open) setLlamacppDflashUnsupportedModel(null)
         }}
-        modelId={llamacppDflashUnsupportedModel ?? ''}
+        modelId={llamacppDflashUnsupportedModel?.modelId ?? ''}
+        targets={llamacppDflashUnsupportedModel?.targets ?? []}
       />
       <LlamacppDflashDraftDialog
         open={llamacppDflashDraftSelection !== null}
@@ -3266,7 +3291,11 @@ export function EngineDetail({
         modelId={llamacppDflashDraftSelection?.modelId ?? ''}
         options={llamacppDflashDraftSelection?.options ?? []}
         onConfirm={(quant) => {
-          void handleToggleLlamacppDflash(true, quant)
+          const selection = llamacppDflashDraftSelection
+          const option = selection?.options.find((draft) => draft.quant === quant)
+          if (selection && option) {
+            void handleToggleLlamacppDflash(true, quant, option.local, selection.modelId)
+          }
         }}
       />
     </div>

@@ -194,6 +194,120 @@ describe('resolveTokenSpeed', () => {
 })
 
 describe('CustomChatTransport production harness', () => {
+  it('sends greedy Muse and Nano tools only while atomic-engine grants them on this thread', async () => {
+    const provider = 'atomic-engine'
+    const nano: Model = {
+      id: 'AtomicChat/NemoChonk-Nano-95B-A7B-Preview-IQ2_M',
+      capabilities: ['reasoning', 'tools'],
+      reasoning: {
+        supportsThinking: true,
+        canDisable: false,
+        effortKwarg: 'reasoning_effort',
+        effortValues: ['low', 'high', 'max'],
+      },
+    }
+    const muse: Model = {
+      id: 'AtomicChat/Muse-Glimmer-1.5-30B-IQ4_XS',
+      capabilities: ['tools'],
+      reasoning: { supportsThinking: false },
+    }
+    const select = (model: Model) => useModelProvider.setState({
+      selectedProvider: provider,
+      selectedModel: model,
+      providers: [{ provider, active: true, settings: [], models: [model] }],
+    })
+    select(nano)
+    useGeneralSetting.setState({ disableReasoning: true, reasoningBudget: 'medium' })
+    const parameters = {
+      type: 'object', properties: { key: { type: 'string' } },
+      required: ['key'], additionalProperties: false,
+    }
+    useAppState.setState({
+      tools: [{
+        name: 'lookup', server: 'fixture', description: 'Look up a record',
+        inputSchema: parameters,
+      }],
+      mcpToolNames: new Set(['lookup']),
+    })
+    seedServiceHub({
+      models: { startModel: vi.fn().mockResolvedValue(undefined) } as never,
+      rag: { getTools: vi.fn().mockResolvedValue([]) } as never,
+    })
+    const requests = vi.fn()
+    mockIPC((command, args) => {
+      if (command === 'resolve_local_session') {
+        expect(args).toMatchObject({ provider })
+        return { port: 4321, api_key: 'fixture' }
+      }
+      if (command === 'stream_local_http') {
+        const { body, onChunk } = args as {
+          body: string
+          onChunk: Channel<{ data: string; done: boolean }>
+        }
+        requests(JSON.parse(body))
+        onChunk.onmessage({ data: 'data: [DONE]\n\n', done: true })
+        return 200
+      }
+    })
+    const transport = new CustomChatTransport()
+    await transport.updateRagToolsAvailability(false, true, false)
+    const send = async () => {
+      await readChunks(await transport.sendMessages({
+        chatId: 'nano-tools', messages: [userMessage], abortSignal: undefined,
+        trigger: 'submit-message', messageId: undefined,
+      }))
+      return requests.mock.lastCall?.[0]
+    }
+    expect(await send()).toMatchObject({
+      model: nano.id, temperature: 0, repeat_penalty: 1,
+      chat_template_kwargs: { reasoning_effort: 'low' },
+      tools: expect.arrayContaining([expect.objectContaining({
+        type: 'function', function: expect.objectContaining({ name: 'lookup' }),
+      })]),
+      tool_choice: 'auto',
+    })
+    select(muse)
+    const saved = useAssistant.getState()
+    const setChoice = (tool_choice: string) => useAssistant.setState({
+      assistants: [{
+        ...saved.assistants[0],
+        parameters: {
+          tool_choice,
+          tools: [{ type: 'function', function: { name: 'stale', strict: true } }],
+        },
+      }],
+      pendingAssistant: undefined,
+    })
+    try {
+      setChoice('required')
+      const body = await send()
+      expect(body).toMatchObject({
+        model: muse.id, temperature: 0, repeat_penalty: 1, tool_choice: 'auto',
+      })
+      expect(body.tools).toContainEqual({
+        type: 'function', function: { name: 'lookup', description: 'Look up a record', parameters },
+      })
+      expect(body.chat_template_kwargs).toBeUndefined()
+      expect(body.reasoning_effort).toBeUndefined()
+      setChoice('none')
+      expect((await send()).tool_choice).toBe('none')
+      for (const model of [
+        { ...muse, capabilities: undefined },
+        { ...nano, capabilities: ['reasoning'] },
+      ]) {
+        select(model)
+        const denied = await send()
+        expect(denied.model).toBe(model.id)
+        expect(denied.tools).toBeUndefined()
+        expect(denied.tool_choice).toBeUndefined()
+        expect(transport.getTools()).toEqual({})
+      }
+      expect(requests).toHaveBeenCalledTimes(5)
+    } finally {
+      useAssistant.setState(saved)
+    }
+  })
+
   it('sends one WAV input_audio to the upstream llama.cpp chat endpoint', async () => {
     const modelId = 'Rumble-2-Flash-Q8_0'
     const provider = 'llamacpp-upstream'
@@ -702,6 +816,49 @@ describe('CustomChatTransport reasoning override', () => {
     return createModel.mock.calls[0]?.[3] as Record<string, unknown> | undefined
   }
 
+  it.each([
+    [true, 'medium', 'low'],
+    [false, 'off', 'low'],
+    [false, 'high', 'high'],
+    [false, 'max', 'max'],
+  ] as const)('sends greedy Nano chat with native effort (disabled=%s, budget=%s)', async (disabled, budget, effort) => {
+    const override = await captureReasoningOverride({
+      provider: 'atomic-engine',
+      modelId: 'AtomicChat/NemoChonk-Nano-95B-A7B-Preview-IQ2_M',
+      reasoning: {
+        supportsThinking: true,
+        canDisable: false,
+        effortKwarg: 'reasoning_effort',
+        effortValues: ['low', 'high', 'max'],
+      },
+      disableReasoning: disabled,
+      reasoningBudget: budget,
+    })
+    expect(vi.mocked(ModelFactory.createModel).mock.lastCall?.[2]?.temperature).toBe(0)
+    expect(override).toEqual({ chat_template_kwargs: { reasoning_effort: effort } })
+  })
+
+  it('lets Nano default to low when the controls probe is unavailable', async () => {
+    expect(await captureReasoningOverride({
+      provider: 'atomic-engine',
+      modelId: 'AtomicChat/NemoChonk-Nano-95B-A7B-Preview-Q4_K_M',
+      disableReasoning: true,
+      reasoningBudget: 'medium',
+    })).toBeUndefined()
+  })
+
+  it('sends greedy Muse chat without changing the global reasoning preference', async () => {
+    await captureReasoningOverride({
+      provider: 'atomic-engine',
+      modelId: 'AtomicChat/Muse-Glimmer-1.5-30B-IQ4_XS',
+      reasoning: { supportsThinking: false },
+      disableReasoning: true,
+      reasoningBudget: 'medium',
+    })
+    expect(vi.mocked(ModelFactory.createModel).mock.lastCall?.[2]?.temperature).toBe(0)
+    expect(useGeneralSetting.getState().disableReasoning).toBe(true)
+  })
+
   it('sends a top-level reasoning_effort to mlx when the template declares an off value', async () => {
     const override = await captureReasoningOverride({
       provider: 'mlx',
@@ -951,6 +1108,47 @@ describe('CustomChatTransport per-turn state', () => {
 
     await transport.updateRagToolsAvailability(false, false, false)
     expect(transport.getTools()).toEqual({})
+  })
+
+  it('continues a partial atomic-engine answer with a request-only user turn', async () => {
+    useModelProvider.setState({
+      selectedProvider: 'atomic-engine',
+      selectedModel: {
+        id: 'AtomicChat/Muse-Glimmer-1.5-30B-IQ4_XS',
+        capabilities: [],
+        settings: {},
+      } as never,
+      providers: [{ ...useModelProvider.getState().providers[0], provider: 'atomic-engine' }] as never,
+    })
+    const model = fakeStreamingModel([
+      { type: 'stream-start', warnings: [] },
+      { type: 'text-start', id: 'text-1' },
+      { type: 'text-delta', id: 'text-1', delta: 'second' },
+      { type: 'text-end', id: 'text-1' },
+      {
+        type: 'finish',
+        finishReason: 'stop',
+        usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
+      },
+    ])
+    vi.spyOn(ModelFactory, 'createModel').mockResolvedValue(model)
+    const transport = new CustomChatTransport()
+    transport.setContinueFromContent('first ')
+    const messages = [userMessage]
+    const chunks = await readChunks(await transport.sendMessages({
+      chatId: 'chat-1',
+      messages,
+      abortSignal: undefined,
+      trigger: 'regenerate-message',
+      messageId: undefined,
+    }) as ReadableStream<Record<string, unknown>>)
+    const { doStream } = model as unknown as { doStream: ReturnType<typeof vi.fn> }
+    expect(doStream.mock.calls[0][0].prompt.slice(-2)).toMatchObject([
+      { role: 'assistant', content: [{ text: 'first ' }] },
+      { role: 'user', content: [{ text: expect.stringContaining('Continue') }] },
+    ])
+    expect(messages).toEqual([userMessage])
+    expect(chunks.filter((c) => c.type === 'text-delta').map((c) => c.delta).join('')).toBe('first second')
   })
 
   it('prefills the next request with the content to continue from', async () => {

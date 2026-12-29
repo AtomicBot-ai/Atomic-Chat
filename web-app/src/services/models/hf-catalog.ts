@@ -1,5 +1,6 @@
 /** Pure adapter shared by discovery and the canonical catalog's pinned file lists. */
 import { sanitizeModelId } from '@/lib/utils'
+import { atomicEngineModelId, nanoDownloadId } from '@/lib/atomic-engine-model-id'
 import {
   ggufShardGroupKey,
   groupGgufShards,
@@ -89,7 +90,10 @@ export function hfRepoToCatalogModel(
       0
     )
     return {
-      model_id: `${repo.author}/${sanitizeModelId(modelId)}`,
+      model_id: nanoDownloadId(
+        repo.modelId,
+        `${repo.author}/${sanitizeModelId(modelId)}`
+      ),
       path: `https://huggingface.co/${repo.modelId}/resolve/${repo.sha}/${first.rfilename}`,
       file_size: formatFileSize(totalSize),
       ...(lazyBytes > 0 && lazyBytes < totalSize
@@ -218,33 +222,72 @@ export function catalogChatModel(repo: string, catalog = atomicModelCatalogSnaps
   return entry?.kind === 'chat' ? managedChatModel(entry) : undefined
 }
 
+// Before installation there is no active build to query. Narrow the catalog
+// to the platform's r16 weights; core still checks the device and active build.
+function platformWeight(runtime: unknown, path: string, selected: ReadonlySet<string>) {
+  const cuda = IS_WINDOWS || IS_LINUX
+  if (runtime === 'muse-glimmer') {
+    const name = path.split('/').pop()
+    return IS_MACOS
+      ? name === 'Muse-Glimmer-1.5-30B-IQ4_XS.gguf'
+      : cuda && name === 'Muse-Glimmer-1.5-30B-GSQ-RCO-7460M-IQ2_XXS_XS.gguf'
+  }
+  if (runtime !== 'nemochonk') return true
+  if (isNonWeightGgufFile(path)) return false
+  if (path.endsWith('-IQ2_M.gguf')) return IS_MACOS || cuda
+  // Both larger Nano weights are two-part sets. Never quote a partial size.
+  const split = path.match(/-(?:Q4_K_M|MXFP4_MOE)-0000([12])-of-00002\.gguf$/)
+  if (!cuda || !split) return false
+  const sibling = split[1] === '1' ? '2' : '1'
+  return selected.has(path.replace(/\d-of-00002\.gguf$/, sibling + '-of-00002.gguf'))
+}
+
 /** Project only the exact weight files selected by the engine's collection. */
 export function atomicEngineCards(catalog = atomicModelCatalogSnapshot()) {
   const cached = atomicCards.get(catalog)
   if (cached) return cached
   const name = 'atomic-engine-models'
   const baseline = () => (bundled ??= atomicModelCatalogBaseline())
-  const source = catalog.collections[name] ? catalog : baseline()
   const cards = new Map<string, CatalogModel>()
-  for (const ref of source.collections[name]?.entries ?? []) {
+  const add = (source: AtomicModelCatalog, ref: { model: string; variant: string }, v5: boolean) => {
     // Older catalogs referred to the whole GGUF card. Use the bundled selection for that card.
-    const legacy = ref.variant === 'default'
+    const legacy = !v5 && ref.variant === 'default'
     const entry = (legacy ? baseline() : source).models[ref.model]
     const variant = entry?.variants[legacy ? 'atomic-engine' : ref.variant]
-    // The Metal worker does not support Nano. Keep the GGUF available to other engines.
-    if (IS_MACOS && variant?.runtime === 'nemochonk') continue
     const paths = variant?.files
-    if (!Array.isArray(paths)) continue
-    const files = paths.flatMap((path) => entry.files?.filter((file) => file.path === path) ?? [])
-    if (!files.length) continue
-    const model = managedChatModel({ ...entry, files })
+    if (!Array.isArray(paths)) return
+    const requiresV5 = variant.runtime === 'nemochonk' || variant.runtime === 'muse-glimmer'
+    if (v5 !== requiresV5 || (v5 && ref.variant !== 'atomic-engine')) return
+    const byPath = new Map(entry.files?.map((file) => [file.path, file]))
+    const selected = new Set<string>(paths.filter((path) => byPath.has(path)))
+    const files = [...selected]
+      .filter((path) => platformWeight(variant.runtime, path, selected))
+      .map((path) => byPath.get(path)!)
+    if (!files.length) return
+    // Keep the shared GGUF card stable for released clients. Only the
+    // adapter 5 projection names the weight as it appears in the manifest.
+    const projected = v5
+      ? files.map((file) =>
+          file.model_id
+            ? { ...file, model_id: atomicEngineModelId(file.model_id) }
+            : file
+        )
+      : files
+    const model = managedChatModel({ ...entry, files: projected })
     if (typeof entry.definition.title === 'string') model.displayName = entry.definition.title
     const summary = variant.summary ?? entry.definition.summary
     if (typeof summary === 'string') model.description = summary
-    if (variant.runtime === 'maya-ds4') model.atomicRuntime = variant.runtime
-    model.preferredQuantId = files[0].model_id
+    const runtime = variant.runtime
+    if (runtime === 'maya-ds4' || runtime === 'nemochonk' || runtime === 'muse-glimmer')
+      model.atomicRuntime = runtime
+    if (v5) model.tools = variant.tools === true
+    model.preferredQuantId = projected[0].model_id
     cards.set(model.model_name.toLowerCase(), model)
   }
+  const source = catalog.collections[name] ? catalog : baseline()
+  for (const ref of source.collections[name]?.entries ?? []) add(source, ref, false)
+  // Only an explicit adapter 5 collection in this snapshot grants new launch choices.
+  for (const ref of catalog.collections['atomic-engine-v5-models']?.entries ?? []) add(catalog, ref, true)
   atomicCards.set(catalog, cards)
   return cards
 }
@@ -260,8 +303,9 @@ export function atomicEngineDiscoveryCards(catalog = atomicModelCatalogSnapshot(
     const entry = catalog.models[model]
     if (entry?.kind !== 'chat' || entry.format !== 'gguf') continue
     if (variant !== 'default' && variant !== 'atomic-engine-discovery') continue
-    // A discovery reference must not restore a hidden native card.
-    if (IS_MACOS && entry.variants['atomic-engine']?.runtime === 'nemochonk') continue
+    // A whole-repository discovery reference must never bypass the platform selection.
+    const runtime = entry.variants['atomic-engine']?.runtime
+    if (runtime === 'nemochonk' || runtime === 'muse-glimmer') continue
     const repo = String(entry.definition.model_name).toLowerCase()
     if (cards.has(repo)) continue
     const selection = entry.variants[variant]

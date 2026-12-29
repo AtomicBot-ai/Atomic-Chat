@@ -12,6 +12,7 @@ import { listen } from '@tauri-apps/api/event'
 import {
   createCoreRuntime,
   describeCoreError,
+  loadDownloadProxy,
 } from '../../shared/atomicCoreRuntime'
 import {
   createCoreSettingsSync,
@@ -35,12 +36,18 @@ interface Installed {
     dspark?: boolean
   }
 }
+// The same GGUF can be served by builds with different tool parsers.
+const supportsTools = (model?: Installed) => model?.capabilities.tools === true
+
 const check = (id?: string) =>
   invoke<{ supported_host: boolean; models: Installed[] }>('atomic_core_call', {
     method: 'POST',
     path: '/models/atomic-engine/check',
     body: id ? { model_id: id } : {},
   })
+
+const installedModel = async (id: string) =>
+  (await check(id)).models.find((model) => model.id === id)
 
 export default class AtomicEngineExtension extends AIEngine {
   readonly provider = provider
@@ -53,7 +60,8 @@ export default class AtomicEngineExtension extends AIEngine {
       (await this.getSettings()).filter(
         (s) => !s.key.startsWith('maya_')
       ) as unknown as PersistedSetting[],
-    writeSettings: (values) => this.updateSettings(values as never),
+    // Mirroring core values must never start another import.
+    writeSettings: (values) => super.updateSettings(values as never),
     setMirroring: () => {},
   })
   private visible = false
@@ -106,32 +114,59 @@ export default class AtomicEngineExtension extends AIEngine {
       contextLength: m.contextLength,
       providerId: provider,
       port: 0,
-      capabilities: ['tools', 'vision', 'reasoning'].filter(
-        (k) => m.capabilities[k as keyof Installed['capabilities']]
-      ),
+      capabilities: [
+        ...(supportsTools(m) ? ['tools'] : []),
+        ...(m.capabilities.vision ? ['vision'] : []),
+        ...(m.capabilities.reasoning ? ['reasoning'] : []),
+      ],
     }
   }
   override async list() {
     return (await check()).models.map((m) => this.describe(m))
   }
   override async get(id: string) {
-    const m = (await check(id)).models[0]
+    const m = await installedModel(id)
     return m ? this.describe(m) : undefined
   }
   async getMaxCtxTrain(id: string) {
-    return (await check(id)).models[0]?.contextLength
+    return (await installedModel(id))?.contextLength
   }
   override async isToolSupported(id: string) {
-    return (await check(id)).models[0]?.capabilities.tools ?? false
+    return supportsTools(await installedModel(id))
   }
   override async getReasoningControls(id: string) {
-    return {
-      supportsThinking:
-        (await check(id)).models[0]?.capabilities.reasoning ?? false,
+    const model = await installedModel(id)
+    const supportsThinking = model?.capabilities.reasoning ?? false
+    if (model?.runtime === 'nemochonk' && supportsThinking) {
+      return {
+        supportsThinking,
+        canDisable: false,
+        effortKwarg: 'reasoning_effort' as const,
+        effortValues: ['low', 'high', 'max'],
+      }
     }
+    return { supportsThinking }
   }
   syncSettings() {
     return this.coreSettings.ensureReady()
+  }
+
+  override async updateSettings(changes: Parameters<AIEngine['updateSettings']>[0]) {
+    const draft = changes.find(({ key }) => key === 'download_dflash2')
+    if (!draft) return super.updateSettings(changes)
+    const value = draft.controllerProps?.value
+    if (typeof value !== 'boolean') throw new Error('Expected a DFlash2 checkbox value.')
+    const others = changes.filter(({ key }) => key !== 'download_dflash2')
+    if (others.length) await super.updateSettings(others)
+    // Complete migration first. An explicit edit may equal the original
+    // migration baseline even though a CLI client has since changed core.
+    await this.syncSettings()
+    await invoke('atomic_core_call', {
+      method: 'PATCH',
+      path: '/settings/atomic-engine',
+      body: { values: { download_dflash2: value } },
+    })
+    await this.coreSettings.mirror()
   }
 
   // Maya preferences are app-local. A malformed value must never enter
@@ -185,11 +220,16 @@ export default class AtomicEngineExtension extends AIEngine {
         await this.syncSettings()
         this.loadCancel.throwIfCancelled(id)
         const effectiveSettings = await this.loadSettings(id, settings)
+        const proxy = loadDownloadProxy()
         const { mmproj_path, ...session } = await this.loadCancel.loadInCore(
           id,
           () =>
             this.core.load(id, {
-              settings: effectiveSettings,
+              settings:
+                proxy === false
+                  ? { ...effectiveSettings, download_dflash2: false }
+                  : effectiveSettings,
+              ...(proxy ? { proxy } : {}),
               bypassAutoUnload,
             })
         )

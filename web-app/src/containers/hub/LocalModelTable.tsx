@@ -26,6 +26,7 @@ import {
 import { hubEngineLabel, type HubEngineId } from '@/lib/hub-model-engines'
 import {
   hubModelFacts,
+  hubModelSummary,
   hubSupportsTools,
   hubModelName,
   hubRepoId,
@@ -637,7 +638,7 @@ const SummaryRow = memo(function SummaryRow({
     !!model.strata || model.is_managed || !!foundry || !!liteRt || !!geniex
   const owner = repoOwner(model, pick)
   const tools = hubSupportsTools({ model, pick })
-  const purpose = pick?.summary || (pick?.description_key && t(pick.description_key)) ||
+  const purpose = hubModelSummary(model, pick) || (pick?.description_key && t(pick.description_key)) ||
     t(pick?.categories?.includes('coding') ? 'hub:codePurpose'
       : pick?.categories?.includes('vision') ? 'hub:visionPurpose'
       : tools ? 'hub:toolsPurpose' : 'hub:recEverydayUse')

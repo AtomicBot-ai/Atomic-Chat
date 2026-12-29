@@ -1,13 +1,15 @@
 import { expect, it, vi } from 'vitest'
-import type { CatalogModel } from '@/services/models/types'
-import { atomicModelCatalogBaseline } from '@janhq/core'
+import type { CatalogModel, HuggingFaceRepo } from '@/services/models/types'
+import { atomicModelCatalogBaseline, parseAtomicModelCatalog, projectAtomicModelCollection } from '@janhq/core'
 import {
   atomicEngineCards,
   atomicEngineDiscoveryCards,
   catalogChatModel,
+  hfRepoToCatalogModel,
 } from '@/services/models/hf-catalog'
-import { pickDownloadQuant } from '../model-card'
-import { hubModelFacts } from '../hub-model-facts'
+import { findInstalledLocalModel, quantModelIds, withInstalledAtomicTools } from '../hub-installed'
+import { downloadQuantLabel, pickDownloadQuant } from '../model-card'
+import { hubModelFacts, hubSupportsTools } from '../hub-model-facts'
 import { modelFitsBudget } from '../hub-filters'
 import {
   atomicEngineCard,
@@ -82,19 +84,21 @@ it('projects the full llama.cpp repository alongside the pinned Atomic Engine fi
 it('respects removal from the remote collection and narrows a legacy whole-card reference', () => {
   const catalog = structuredClone(atomicModelCatalogBaseline())
   const collection = catalog.collections['atomic-engine-models']
-  collection.entries![0].variant = 'default'
-  expect([...atomicEngineCards(catalog).values()][0]?.num_quants).toBe(3)
+  const repo = 'AtomicChat/Qwen4-35B-A3B-GGUF'
+  collection.entries!.find((ref) => ref.model === 'chat:' + repo)!.variant = 'default'
+  expect(atomicEngineCards(catalog).get(repo.toLowerCase())?.num_quants).toBe(3)
   const empty = {
     ...catalog,
     collections: {
       ...catalog.collections,
       'atomic-engine-models': { ...collection, entries: [] },
+      'atomic-engine-v5-models': { ...collection, entries: [] },
     },
   }
   expect(atomicEngineCards(empty).size).toBe(0)
 })
 
-it('lists documented weights in the filter and offers the native action only for qualified Qwen4 files', () => {
+it('lists documented weights in the filter and reserves the native action for qualified files', () => {
   const discovery = atomicEngineDiscoveryCards()
   const catalog = structuredClone(atomicModelCatalogBaseline())
   const entries = catalog.collections['atomic-engine-discovery'].entries!
@@ -108,7 +112,7 @@ it('lists documented weights in the filter and offers the native action only for
     expect(card.quants?.length).toBeGreaterThan(0)
     for (const quant of card.quants!) expect(isAtomicEngineFile(card, quant.path)).toBe(false)
   }
-  expect(discovery.size).toBe(entries.length + 2)
+  expect(discovery.size).toBe(entries.length + atomicEngineCards().size)
   const edited = discovery.get('atomicchat/qwen4-35b-a3b-uncensored-gguf')!
   expect(edited.quants?.map((q) => q.model_id)).toEqual(
     ['IQ2_XS', 'IQ3_S'].map((suffix) => 'AtomicChat/Qwen4-35B-A3B-Uncensored-AD-' + suffix)
@@ -142,32 +146,221 @@ it('prefers the two AtomicChat Q8 builds and keeps other documented PolyStrata s
   expect(cards.get('unsloth/deepseek-v4-flash-0731-gguf')?.num_quants).toBe(1)
 })
 
+it('keeps adapter 5 opt-in and the shared GGUF outside the legacy launch selection', () => {
+  vi.stubGlobal('IS_LINUX', true)
+  try {
+    const catalog = structuredClone(atomicModelCatalogBaseline())
+    const name = 'atomic-engine-v5-models'
+    const muse = 'AtomicChat/Muse-Glimmer-1.5-30B-GGUF'
+    const nano = 'AtomicChat/NemoChonk-Nano-95B-A7B-GGUF'
+    const refs = catalog.collections[name].entries!
+    expect(refs.map(ref => ref.model)).toEqual(['chat:' + muse, 'chat:' + nano])
+    expect(projectAtomicModelCollection(catalog, name).models).toEqual(
+      refs.map(ref => catalog.models[ref.model].definition)
+    )
+    const legacy = catalog.collections['atomic-engine-models'].entries!
+    expect(legacy.some(ref => refs.some(item => item.model === ref.model))).toBe(false)
+    delete catalog.collections[name]
+    expect(projectAtomicModelCollection(parseAtomicModelCatalog(catalog), name).models).toEqual([])
+    const cards = atomicEngineCards(catalog)
+    expect(cards.has(muse.toLowerCase())).toBe(false)
+    expect(cards.has(nano.toLowerCase())).toBe(false)
+    expect(cards.has('atomicchat/qwen4-35b-a3b-gguf')).toBe(true)
+    expect(catalogChatModel(muse, catalog)?.quants!.length).toBeGreaterThan(2)
+    catalog.collections[name] = { header: { schema_version: 1 }, entries: [legacy[0]] }
+    expect(() => parseAtomicModelCatalog(catalog)).toThrow('Invalid adapter 5 selection')
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+it('uses the same Nano id for direct HF and managed downloads while finding nested installations', () => {
+  const modelId = 'AtomicChat/NemoChonk-Nano-95B-A7B-GGUF'
+  const catalog = atomicModelCatalogBaseline()
+  const entry = catalog.models['chat:' + modelId]
+  const repo = {
+    author: 'AtomicChat',
+    modelId,
+    sha: entry.definition.revision,
+    siblings: entry.files!.map(({ path, size }) => ({ rfilename: path, size })),
+  } as HuggingFaceRepo
+  const direct = hfRepoToCatalogModel(repo)
+  expect(direct.quants).toEqual(catalogChatModel(modelId, catalog)?.quants)
+  expect(direct.quants).toHaveLength(3)
+  for (const q of direct.quants!) {
+    const leaf = q.model_id.split('/')[1]
+    const old = q.model_id + '/' + leaf
+    const provider = 'llamacpp-upstream'
+    expect(
+      findInstalledLocalModel(
+        [{ provider, models: [{ id: old }] } as ModelProvider],
+        quantModelIds(direct, q.model_id)
+      )
+    ).toEqual({ provider, modelId: old })
+  }
+  const other = hfRepoToCatalogModel({
+    ...repo,
+    author: 'Other',
+    modelId: 'Other/Nano',
+  })
+  expect(other.quants?.[0].model_id.split('/')).toHaveLength(3)
+})
+
+it.each(['macos', 'linux'])(
+  'keeps the bundled r16 model IDs usable offline on %s',
+  (os) => {
+    const metal = os === 'macos'
+    vi.stubGlobal('IS_MACOS', metal)
+    vi.stubGlobal('IS_WINDOWS', false)
+    vi.stubGlobal('IS_LINUX', !metal)
+    try {
+      const cards = atomicEngineCards(
+        structuredClone(atomicModelCatalogBaseline())
+      )
+      const nano = cards.get('atomicchat/nemochonk-nano-95b-a7b-gguf')!
+      const muse = cards.get('atomicchat/muse-glimmer-1.5-30b-gguf')!
+      const formats = metal ? ['IQ2_M'] : ['IQ2_M', 'Q4_K_M', 'MXFP4_MOE']
+      expect(nano.quants?.map((q) => q.model_id)).toEqual(
+        formats.map(
+          (format) => 'AtomicChat/NemoChonk-Nano-95B-A7B-Preview-' + format
+        )
+      )
+      expect(muse.quants?.map((q) => q.model_id)).toEqual([
+        'AtomicChat/Muse-Glimmer-1.5-30B-' +
+          (metal ? 'IQ4_XS' : 'GSQ-RCO-7460M-IQ2_XXS_XS'),
+      ])
+      expect(muse.preferredQuantId).toBe(muse.quants?.[0].model_id)
+      const shared = catalogChatModel(muse.model_name)!
+      const ids = shared.quants?.map((q) => q.model_id)
+      expect(ids).toContain('AtomicChat/Muse-Glimmer-1.5-30B-IQ4_XS')
+      expect(ids).toContain(
+        'AtomicChat/Muse-Glimmer-1_5-30B-GSQ-RCO-7460M-IQ2_XXS_XS'
+      )
+      expect(ids).not.toContain(
+        'AtomicChat/Muse-Glimmer-1.5-30B-GSQ-RCO-7460M-IQ2_XXS_XS'
+      )
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  }
+)
+
+it.each([
+  { runtime: 'Nano', repo: 'AtomicChat/NemoChonk-Nano-95B-A7B-GGUF', metal: true },
+  { runtime: 'Muse', repo: 'AtomicChat/Muse-Glimmer-1.5-30B-GGUF', metal: true },
+  { runtime: 'Muse', repo: 'AtomicChat/Muse-Glimmer-1.5-30B-GGUF', metal: false },
+])('uses installed $runtime tools over the v5 variant (Metal $metal)', ({ runtime, repo, metal }) => {
+  vi.stubGlobal('IS_MACOS', metal)
+  vi.stubGlobal('IS_WINDOWS', !metal)
+  try {
+    const catalog = structuredClone(atomicModelCatalogBaseline())
+    catalog.models['chat:' + repo].variants['atomic-engine'].tools = true
+    const cards = atomicEngineCards(catalog)
+    const card = cards.get(repo.toLowerCase())!
+    const id = card.quants![0].model_id
+    const nano = runtime === 'Nano'
+    const alias = nano ? id + '/' + id.split('/')[1] : id.replace('1.5', '1_5')
+    const installed = (provider: string, capabilities: string[]) => ({
+      provider, active: true, settings: [], models: [{ id: alias, capabilities }],
+    })
+    const old = withInstalledAtomicTools(card, [
+      installed('llamacpp-upstream', ['tools']),
+      installed('atomic-engine', nano ? ['reasoning'] : []),
+    ])
+    expect(hubSupportsTools({ model: old, pick: { categories: ['tools'] } })).toBe(false)
+    if (!nano) expect(old.description).toBe('')
+    expect(hubSupportsTools({ model: card })).toBe(true)
+    expect(hubModelFacts(card, { budgetBytes: 0 }).capabilities.map((c) => c.label))
+      .toEqual(nano ? ['Tool Use', 'Reasoning'] : ['Tool Use'])
+    expect(hubSupportsTools({ model: catalogChatModel(repo, catalog)! })).toBe(false)
+    const legacy = structuredClone(catalog)
+    legacy.models['chat:' + repo].variants['atomic-engine'].tools = false
+    const oldCard = atomicEngineCards(legacy).get(repo.toLowerCase())!
+    expect(hubSupportsTools({ model: oldCard })).toBe(false)
+    const current = withInstalledAtomicTools(oldCard, [installed('atomic-engine', ['tools'])])
+    expect(hubSupportsTools({ model: current })).toBe(true)
+    if (!nano) expect(current.description).toBe('')
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
 it.each(['macos', 'windows', 'linux'])(
-  'filters Nano in Atomic Engine independently of the general GGUF catalog on %s',
+  'selects r16 Nano and Muse weights before installation on %s',
   (os) => {
     vi.stubGlobal('IS_MACOS', os === 'macos')
     vi.stubGlobal('IS_WINDOWS', os === 'windows')
     vi.stubGlobal('IS_LINUX', os === 'linux')
     try {
       const catalog = structuredClone(atomicModelCatalogBaseline())
+      catalog.collections['atomic-engine-v5-models'].entries = []
+      const nano = 'NemoChonk-Nano-95B-A7B-Preview'
+      const muse = 'Muse-Glimmer-1.5-30B'
       const repo = 'AtomicChat/NemoChonk-Nano-95B-A7B-GGUF'
-      const model = 'chat:' + repo
-      const path = 'NemoChonk-Nano-95B-A7B-Preview-IQ2_M.gguf'
-      catalog.models[model] = {
-        kind: 'chat',
-        format: 'gguf',
-        definition: { model_name: repo, revision: 'a'.repeat(40) },
-        files: [{ path, size: 34709497440 }],
-        variants: { default: {}, 'atomic-engine': { runtime: 'nemochonk', files: [path] } },
+      const museRepo = 'AtomicChat/' + muse + '-GGUF'
+      const iq2 = nano + '-IQ2_M'
+      const q4 = nano + '-Q4_K_M'
+      const mx = nano + '-MXFP4_MOE'
+      const metal = muse + '-IQ4_XS'
+      const cuda = muse + '-GSQ-RCO-7460M-IQ2_XXS_XS'
+      const split = (name: string) => [2, 1].map((part) =>
+        name + '/' + name + '-0000' + part + '-of-00002.gguf'
+      )
+      function add(name: string, runtime: string, paths: string[]) {
+        const model = 'chat:' + name
+        catalog.models[model] = {
+          kind: 'chat',
+          format: 'gguf',
+          definition: { model_name: name, revision: 'a'.repeat(40), summary: 'Multimodal reasoning' },
+          files: paths.map((path) => ({
+            path,
+            size: 2 ** 30,
+            model_id: 'AtomicChat/' + path.split('/').pop()!.replace(/(-0000\d-of-00002)?\.gguf$/, ''),
+          })),
+          variants: { default: {}, 'atomic-engine': { runtime, files: [...paths, paths[0]] } },
+        }
+        catalog.collections['atomic-engine-v5-models'].entries!.push({ model, variant: 'atomic-engine' })
+        catalog.collections['atomic-engine-discovery'].entries!.push({ model, variant: 'default' })
       }
-      catalog.collections['atomic-engine-models'].entries!.push({ model, variant: 'atomic-engine' })
-      catalog.collections['atomic-engine-discovery'].entries!.push({ model, variant: 'default' })
+      add(repo, 'nemochonk', [
+        ...split(q4), ...split(mx), iq2 + '/' + iq2 + '.gguf', 'dflash2/model.safetensors',
+      ])
+      add(museRepo, 'muse-glimmer', [
+        metal + '.gguf', cuda + '.gguf', 'dflash-' + muse + '-Q4_0.gguf',
+      ])
 
-      expect(atomicEngineCards(catalog).has(repo.toLowerCase())).toBe(os !== 'macos')
       const cards = atomicEngineDiscoveryCards(catalog)
-      expect(cards.has(repo.toLowerCase())).toBe(os !== 'macos')
+      const nanoCard = cards.get(repo.toLowerCase())!
+      const museCard = cards.get(museRepo.toLowerCase())!
+      const mac = os === 'macos'
+      expect(nanoCard.quants?.map((q) => downloadQuantLabel(q.model_id))).toEqual(
+        mac ? ['IQ2_M'] : ['Q4_K_M', 'MXFP4_MOE', 'IQ2_M']
+      )
+      if (!mac) {
+        for (const q of nanoCard.quants!.slice(0, 2)) {
+          expect(q.path).toMatch(/-00001-of-00002\.gguf$/)
+          expect(q.file_size).toBe('2.0 GB')
+        }
+      }
+      const target = mac ? metal : cuda
+      expect(museCard.quants).toEqual([expect.objectContaining({
+        path: 'https://huggingface.co/' + museRepo + '/resolve/' + 'a'.repeat(40) + '/' + target + '.gguf',
+        model_id: 'AtomicChat/' + target,
+      })])
+      expect(pickDownloadQuant(museCard)?.model_id).toBe('AtomicChat/' + target)
+      for (const card of [nanoCard, museCard]) {
+        expect(card).toBe(atomicEngineCards(catalog).get(card.model_name.toLowerCase()))
+        expect(card.safetensors_files).toEqual([])
+        expect(hubSupportsTools({ model: card, pick: { categories: ['tools'] } })).toBe(false)
+        const facts = hubModelFacts(card, { budgetBytes: 0, categories: ['vision', 'tools'] })
+        expect(facts.capabilities.map((c) => c.label)).toEqual(card === nanoCard ? ['Reasoning'] : [])
+      }
       expect(cards.has('atomicchat/qwen4-35b-a3b-gguf')).toBe(true)
-      expect(catalogChatModel(repo, catalog)?.quants).toHaveLength(1)
+      expect(catalogChatModel(repo, catalog)?.quants).toHaveLength(3)
+      expect(catalogChatModel(museRepo, catalog)?.quants).toHaveLength(2)
+      const partial = structuredClone(catalog)
+      partial.models['chat:' + repo].files = [{ path: split(q4)[0], size: 2 ** 30 }]
+      expect(atomicEngineDiscoveryCards(partial).has(repo.toLowerCase())).toBe(false)
     } finally {
       vi.unstubAllGlobals()
     }

@@ -35,7 +35,7 @@ export interface EnsureModelDeps {
   }
   /** Override the model to load (e.g. user-configured default model). */
   modelOverride?: { model: string; provider: string } | null
-  onLoadStart?: () => void
+  onLoadStart?: (provider: string, modelId: string) => void
   onLoadEnd?: () => void
 }
 
@@ -203,7 +203,7 @@ export async function ensureModelForServer(
     return { status: 'no_model_available' }
   }
 
-  onLoadStart?.()
+  onLoadStart?.(modelToStart.provider.provider, modelToStart.model)
   try {
     await modelsService.startModel(modelToStart.provider, modelToStart.model, true)
     await new Promise((resolve) => setTimeout(resolve, 500))

@@ -70,6 +70,10 @@ import {
   type GemmaMtpDraft,
 } from './gemmaMtpRegistry'
 import {
+  dflashFilenames,
+  dflashSpecType,
+  dflashTargets,
+  previousDflashDraft,
   resolveDflashDraft,
   listDflashDrafts,
   checkDflashSupport,
@@ -138,7 +142,6 @@ const ERR_TRANSCRIPTION_MODEL_MISSING = 'TRANSCRIPTION_MODEL_MISSING'
 /// The running backend cannot execute the voice model's audio projector.
 /// Terminal — unlike vision, there is no useful text-only fallback.
 const ERR_TRANSCRIPTION_UNSUPPORTED = 'TRANSCRIPTION_UNSUPPORTED'
-const DFLASH_SPEC_TYPE = 'draft-dflash'
 /// The caller asked to download the `latest/<backend>` sentinel instead of a
 /// concrete release tag. The download is refused before it reaches the core,
 /// so this is a routing defect to fix, not a crash.
@@ -3311,33 +3314,48 @@ export default class llamacpp_upstream_extension extends AIEngine {
     })
   }
 
-  /**
-   * Whether the given model id is a DFlash-capable target (Qwen3.5-9B,
-   * Qwen3.6-27B, Qwen3.6-35B-A3B). Used by the provider settings UI to decide
-   * between the download path and the unsupported dialog.
-   */
   async checkDflashSupport(modelId: string): Promise<boolean> {
     return checkDflashSupport(modelId)
   }
 
-  /** Available compatible draft quantizations for the selected target model. */
+  getDflashTargets() {
+    return dflashTargets()
+  }
+
+  /** Only look for filenames associated with this target and draft quant. */
+  private async localDflashFilename(root: string, modelId: string, draft: DflashDraft) {
+    for (const name of dflashFilenames(modelId, draft)) {
+      if (await fs.existsSync(await joinPath([root, modelId, name]))) return name
+    }
+    return undefined
+  }
+
   async listDflashDrafts(modelId: string): Promise<DflashDraft[]> {
-    return listDflashDrafts(modelId)
+    const options = listDflashDrafts(modelId)
+    if (!options.length) return []
+    const root = await this.getModelsRootPath()
+    return Promise.all(
+      options.map(async (option) => {
+        const name = await this.localDflashFilename(root, modelId, option)
+        const previous = previousDflashDraft(option)
+        const source = previous && name === previous.draftFilename ? previous : option
+        return { ...option, ...source, local: !!name }
+      })
+    )
   }
 
   /**
-   * Whether the selected backend binary can accept
-   * `--spec-type draft-dflash`. This is separate from model-level support so
+   * Check the spec type required by the target. This is separate from model-level support so
    * the UI can explain backend limitations before downloading a draft.
    */
-  async checkDflashBackendSupport(): Promise<boolean> {
+  async checkDflashBackendSupport(modelId = ''): Promise<boolean> {
     const [version, backend] = stripBom(
       this.config.version_backend || ''
     ).split('/')
     if (!version || !backend || version === 'latest') return false
     try {
       const backendPath = await getBackendExePath(backend, version)
-      return await this.backendSupportsDflashSpec(backendPath, {})
+      return await checkSpecTypeSupport(backendPath, dflashSpecType(modelId), {})
     } catch (e) {
       logger.warn(
         `Failed to probe DFlash backend support for ${this.config.version_backend}:`,
@@ -3347,19 +3365,8 @@ export default class llamacpp_upstream_extension extends AIEngine {
     }
   }
 
-  private async backendSupportsDflashSpec(
-    backendPath: string,
-    envs: Record<string, string>
-  ): Promise<boolean> {
-    try {
-      return await checkSpecTypeSupport(backendPath, DFLASH_SPEC_TYPE, envs)
-    } catch (e) {
-      logger.warn(
-        `Failed to probe llama-server support for ${DFLASH_SPEC_TYPE}:`,
-        e
-      )
-      return false
-    }
+  getDflashSpecType(modelId: string) {
+    return dflashSpecType(modelId)
   }
 
   /**
@@ -3372,7 +3379,7 @@ export default class llamacpp_upstream_extension extends AIEngine {
    * @param quant Draft quantization selected by the user. Defaults to Q8_0.
    * @throws if the model id is not a DFlash target.
    */
-  async ensureDflashDraft(modelId: string, quant?: string): Promise<void> {
+  async ensureDflashDraft(modelId: string, quant?: string, localOnly = false): Promise<void> {
     const draft: DflashDraft | null = resolveDflashDraft(modelId, quant)
     if (!draft) {
       throw new Error(
@@ -3389,9 +3396,9 @@ export default class llamacpp_upstream_extension extends AIEngine {
 
     // Path relative to Jan's data folder (kept relative in model.yml, matching
     // how `model_path` / `mmproj_path` are stored).
-    const draftSuffix =
-      draft.quant === 'Q4_K_M' ? '' : `-${draft.quant.toLowerCase()}`
-    const relativeDraftPath = `${MODELS_PROVIDER_ROOT}/models/${modelId}/dflash-draft${draftSuffix}.gguf`
+    const filename =
+      (await this.localDflashFilename(modelsRoot, modelId, draft)) ?? draft.draftFilename
+    const relativeDraftPath = `${MODELS_PROVIDER_ROOT}/models/${modelId}/${filename}`
     const absoluteDraftPath = await joinPath([
       janDataFolderPath,
       relativeDraftPath,
@@ -3401,15 +3408,14 @@ export default class llamacpp_upstream_extension extends AIEngine {
       path: configPath,
     })
 
-    // Already downloaded + referenced → nothing to do.
-    if (
-      modelConfig.dflash_draft_path === relativeDraftPath &&
-      (await fs.existsSync(absoluteDraftPath))
-    ) {
-      return
-    }
-
-    if (!(await fs.existsSync(absoluteDraftPath))) {
+    const present = await fs.existsSync(absoluteDraftPath)
+    if (present && modelConfig.dflash_draft_path === relativeDraftPath) return
+    if (!present) {
+      // A stale local selection must not silently start a large download
+      // or write new weights under a previous release's filename.
+      if (localOnly || filename !== draft.draftFilename) {
+        throw new Error('The local DFlash file is no longer available. Select a draft again.')
+      }
       const downloadItem: DownloadItem = {
         url: dflashDraftUrl(draft),
         save_path: relativeDraftPath,

@@ -152,6 +152,63 @@ describe('llamacpp_extension', () => {
     vi.restoreAllMocks()
   })
 
+  it('reuses the manual Muse DFlash2 sibling without replacing it or starting a download', async () => {
+    const id = 'AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-Q4_K_M'
+    const file = 'dflash-Muse-Glimmer-1.5-30B-Q4_0.gguf'
+    vi.mocked(joinPath).mockImplementation(async (parts) => parts.join('/'))
+    vi.mocked(fs.existsSync).mockImplementation(async (path) =>
+      path.endsWith('model.yml') || path.endsWith(file)
+    )
+    vi.mocked(invoke).mockImplementation(async (command) =>
+      command === 'read_yaml' ? { model_path: 'model.gguf' } : undefined
+    )
+    expect(extension.getDflashSpecType(id)).toBe('draft-dflash2')
+    expect(extension.getDflashSpecType('Qwen3.5-9B-Instruct')).toBe('draft-dflash')
+    const options = await extension.listDflashDrafts(id)
+    expect(options.map((o) => [o.quant, o.local])).toEqual([['Q4_0', true], ['Q8_0', false]])
+    await extension.ensureDflashDraft(id, 'Q4_0')
+    expect(invoke).toHaveBeenCalledWith('write_yaml', expect.objectContaining({
+      data: { model_path: 'model.gguf', dflash_draft_path: 'llamacpp/models/' + id + '/' + file },
+    }))
+  })
+
+  it.each([
+    ['Qwen3-4B', 'Q8_0', 'Qwen3-4B-DFlash.Q8_0.gguf'],
+    ['Qwen3.5-9B', 'Q8_0', 'qwen3.5-9b-dflash-Q8_0.gguf'],
+    ['Qwen3.6-27B', 'Q8_0', 'Qwen3.6-27B-DFlash-Q8_0.gguf'],
+    ['Qwen3.5-9B', 'Q4_K_M', 'qwen3.5-9b-dflash-Q4_K_M.gguf'],
+    ['Qwen3.6-27B', 'Q4_K_M', 'dflash-draft.gguf'],
+    ['Qwen3-Coder-Next', 'Q8_0', 'dflash-draft-q8_0.gguf'],
+  ])('uses the local DFlash file for %s without downloading it', async (target, quant, file) => {
+    const id = 'AtomicChat/' + target + '-Q4_K_M'
+    vi.mocked(joinPath).mockImplementation(async (parts) => parts.join('/'))
+    vi.mocked(fs.existsSync).mockImplementation(async (path) =>
+      path.endsWith('model.yml') || path.endsWith('/' + file)
+    )
+    vi.mocked(invoke).mockImplementation(async (command) =>
+      command === 'read_yaml' ? { model_path: 'model.gguf' } : undefined
+    )
+    const local = (await extension.listDflashDrafts(id)).filter((d) => d.local)
+    expect(local.map((d) => d.quant)).toEqual([quant])
+    await extension.ensureDflashDraft(id, quant)
+    expect(invoke).toHaveBeenCalledWith(
+      'write_yaml',
+      expect.objectContaining({
+        data: { model_path: 'model.gguf', dflash_draft_path: 'llamacpp/models/' + id + '/' + file },
+      })
+    )
+  })
+
+  it('does not download after a local DFlash selection disappeared', async () => {
+    vi.mocked(joinPath).mockImplementation(async (parts) => parts.join('/'))
+    vi.mocked(fs.existsSync).mockImplementation(async (path) => path.endsWith('model.yml'))
+    vi.mocked(invoke).mockImplementation(async () => ({ model_path: 'model.gguf' }))
+    await expect(extension.ensureDflashDraft('Qwen3-4B', 'Q8_0', true)).rejects.toThrow(
+      'no longer available'
+    )
+    expect(invoke).not.toHaveBeenCalledWith('write_yaml', expect.anything())
+  })
+
   describe('constructor', () => {
     it('should initialize with correct default values', () => {
       expect(extension.provider).toBe('llamacpp-upstream')

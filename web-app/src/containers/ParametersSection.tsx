@@ -17,6 +17,7 @@ interface ParametersSectionProps {
   onChange: (key: string, value: number | boolean) => void
   /** Subset/order of param keys to render. Defaults to all sampling keys. */
   paramKeys?: string[]
+  positiveRepeatPenalty?: boolean
   className?: string
 }
 
@@ -132,6 +133,7 @@ export function ParametersSection({
   parameters,
   onChange,
   paramKeys = SAMPLING_PARAM_KEYS,
+  positiveRepeatPenalty = false,
   className,
 }: ParametersSectionProps) {
   const { t } = useTranslation()
@@ -174,7 +176,10 @@ export function ParametersSection({
                 )
               }
 
-              const value = readNumber(parameters, setting)
+              const positive = positiveRepeatPenalty && key === 'repeat_penalty'
+              const min = positive ? setting.step : setting.min
+              const saved = readNumber(parameters, setting)
+              const value = positive && saved === 0 ? 1 : saved
               return (
                 <div key={key} className="space-y-1">
                   <div className="flex items-center justify-between gap-3">
@@ -186,7 +191,7 @@ export function ParametersSection({
                     </span>
                     <NumberField
                       value={value}
-                      min={setting.min}
+                      min={min}
                       max={setting.max}
                       step={setting.step}
                       label={setting.title}
@@ -196,7 +201,7 @@ export function ParametersSection({
                   {setting.controllerType === 'slider' && (
                     <Slider
                       value={[value]}
-                      min={setting.min ?? 0}
+                      min={min ?? 0}
                       max={setting.max ?? 1}
                       step={setting.step ?? 0.01}
                       onValueChange={(values) => onChange(key, values[0])}

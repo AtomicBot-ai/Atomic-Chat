@@ -20,6 +20,7 @@ import {
 import type { ServiceHub } from '@/services'
 import type { ModelLoadProgress } from '@/lib/inference-status'
 import { knownLoadStage } from '@/lib/managed-engine/types'
+import { withDraftWatchdog } from '@/lib/model-load-watchdog'
 import { loadWatchdogMs } from '@/lib/managed-engine/chat'
 import { isManagedProvider, managedEngines } from '@/lib/managed-engines'
 import {
@@ -1626,18 +1627,27 @@ async function loadLocalModelWithOomRetry(args: {
     const fitEnabled = readProviderFit(provider)
     const retry = lastStep?.kind
     try {
-      await taggedWithTimeout(
-        serviceHub.models().startModel(provider, modelId, true, {
-          onStage: (stage) =>
-            onProgress?.(
-              stage.kind === 'startingEngine'
-                ? { ...stage, stage: knownLoadStage(stage.stage), retry }
-                : { ...stage, retry }
-            ),
-        }),
-        loadWatchdogMs(providerName, MODEL_LOAD_WATCHDOG_MS),
-        `Timed out waiting for model "${modelId}" to finish loading.`
-      )
+      const load = serviceHub.models().startModel(provider, modelId, true, {
+        onStage: (stage) =>
+          onProgress?.(
+            stage.kind === 'startingEngine'
+              ? { ...stage, stage: knownLoadStage(stage.stage), retry }
+              : { ...stage, retry }
+          ),
+      })
+      const message = `Timed out waiting for model "${modelId}" to finish loading.`
+      if (providerName === 'atomic-engine') {
+        await withDraftWatchdog((watch) => {
+          watch(serviceHub, modelId)
+          return load
+        }, message, LOCAL_API_SERVER_START_TIMEOUT_CODE)
+      } else {
+        await taggedWithTimeout(
+          load,
+          loadWatchdogMs(providerName, MODEL_LOAD_WATCHDOG_MS),
+          message
+        )
+      }
       if (lastStep) {
         emitModelLoadRetry({
           modelId,

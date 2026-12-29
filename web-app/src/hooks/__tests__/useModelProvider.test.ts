@@ -58,6 +58,27 @@ describe('useModelProvider - displayName functionality', () => {
     })
   })
 
+  it('requires fresh atomic-engine tools on restore and drops them on downgrade', () => {
+    const selectedModel = { id: 'nano', capabilities: ['reasoning', 'tools'] }
+    const provider = {
+      provider: 'atomic-engine', active: true, persist: true, settings: [],
+      models: [selectedModel],
+    }
+    const restored = useModelProvider.persist.getOptions().merge!({
+      providers: [provider, { ...provider, provider: 'llamacpp-upstream' }],
+      selectedProvider: provider.provider,
+      selectedModel,
+    }, useModelProvider.getState())
+    expect(restored.providers[0].models[0].capabilities).toEqual(['reasoning'])
+    expect(restored.providers[1].models[0].capabilities).toContain('tools')
+    expect(restored.selectedModel?.capabilities).toEqual(['reasoning'])
+    useModelProvider.setState(restored)
+    useModelProvider.getState().setProviders([provider])
+    expect(useModelProvider.getState().selectedModel?.capabilities).toContain('tools')
+    useModelProvider.getState().setProviders([restored.providers[0]])
+    expect(useModelProvider.getState().selectedModel?.capabilities).toEqual(['reasoning'])
+  })
+
   it('refreshes only the exact selected Splash binding when two owners share a model ID', () => {
     const binding = {
       model_id: 'fixtures/shared', variant_id: 'q4', fingerprint: 'original',

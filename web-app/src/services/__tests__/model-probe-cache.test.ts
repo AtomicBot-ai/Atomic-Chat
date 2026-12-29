@@ -26,6 +26,16 @@ describe('probeModel', () => {
     expect(engine.isToolSupported).toHaveBeenCalledTimes(2)
   })
 
+  it('never adds tools missing from the atomic-engine listing through a file probe', async () => {
+    const engine = {
+      isToolSupported: vi.fn().mockResolvedValue(true),
+      getReasoningControls: vi.fn().mockResolvedValue({ supportsThinking: true }),
+    }
+    expect(await probeModel('atomic-engine', engine, { id: 'nano' }, want))
+      .toEqual({ tools: false, reasoning: { supportsThinking: true } })
+    expect(engine.isToolSupported).not.toHaveBeenCalled()
+  })
+
   it('reports a file it cannot parse once, not on every poll', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const engine = {

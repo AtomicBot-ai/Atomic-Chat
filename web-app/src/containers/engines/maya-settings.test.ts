@@ -1,9 +1,25 @@
 import { describe, expect, it } from 'vitest'
+import atomicSettings from '../../../../extensions/atomic-engine-extension/settings.json'
 import { showMayaSetting, supportsMayaSettings } from './maya-settings'
 import {
   customEngineSettingKeys,
   withDefaultEngineSettings,
 } from '@/lib/engine-settings-defaults'
+
+it('shows one DFlash2 download checkbox independently of Maya and resets it to on', () => {
+  const key = 'download_dflash2'
+  const controls = atomicSettings.filter((setting) => setting.key === key)
+  expect(controls).toHaveLength(1)
+  expect(controls[0]).toMatchObject({
+    controllerType: 'checkbox',
+    controllerProps: { value: true },
+  })
+  const disabled = [{ key, controller_props: { value: false } }] as ProviderSetting[]
+  expect(showMayaSetting(key, false, disabled)).toBe(true)
+  expect(showMayaSetting(key, true, disabled)).toBe(true)
+  expect(customEngineSettingKeys('atomic-engine', disabled)).toEqual([key])
+  expect(withDefaultEngineSettings('atomic-engine', disabled)[0].controller_props.value).toBe(true)
+})
 
 describe('Atomic Engine Maya controls', () => {
   it.each([

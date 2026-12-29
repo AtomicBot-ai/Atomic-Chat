@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { hubEngine, modelEngineIds } from '@/lib/hub-model-engines'
 import {
   hubModelFacts,
+  hubModelSummary,
   hubSupportsTools,
   hubModelName,
   hubRepoId,
@@ -25,6 +26,17 @@ const gguf = (
     quants: [{ model_id: `${name}-Q4_K_M`, path: 'q4.gguf', file_size: size }],
     ...extra,
   }) as CatalogModel
+
+it('prefers the Muse runtime summary over the general tool-use description', () => {
+  const model = gguf('AtomicChat/Muse', '15 GB', {
+    atomicRuntime: 'muse-glimmer',
+    description: 'Text chat with final answers only.',
+  })
+  const pick = { summary: 'Chat and tool use', categories: ['tools'] as const }
+  expect(hubModelSummary(model, pick)).toBe(model.description)
+  expect(hubModelSummary({ ...model, atomicRuntime: undefined }, pick)).toBe(pick.summary)
+  expect(hubSupportsTools({ model, pick: { categories: ['tools'] } })).toBe(false)
+})
 
 it('uses declared tool support without guessing from a repository or a README', () => {
   const model = gguf('vendor/tools', '12 GB', { description: 'No tool use' })

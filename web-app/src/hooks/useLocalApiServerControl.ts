@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { useAppState } from '@/hooks/useAppState'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
 import { useServiceHub } from '@/hooks/useServiceHub'
-import { MODEL_LOAD_WATCHDOG_MS, withTimeout } from '@/lib/utils'
+import { withDraftWatchdog } from '@/lib/model-load-watchdog'
 import {
   hydrateActiveModelsForRunningServer,
   syncActiveModelsFromEngines,
@@ -95,14 +95,16 @@ export function useLocalApiServerControl() {
         ) {
           // ATO-270: the model load has no timeout of its own; without this
           // watchdog a stuck backend leaves the button spinning forever.
-          const result = await withTimeout(
-            ensureModelForServer({
+          const result = await withDraftWatchdog(
+            (watch) => ensureModelForServer({
               modelsService: serviceHub.models(),
               modelOverride: defaultModelLocalApiServer,
-              onLoadStart: () => setIsModelLoading(true),
+              onLoadStart: (provider, id) => {
+                if (provider === 'atomic-engine') watch(serviceHub, id)
+                setIsModelLoading(true)
+              },
               onLoadEnd: () => setIsModelLoading(false),
             }),
-            MODEL_LOAD_WATCHDOG_MS,
             'Timed out waiting for the model to finish loading.'
           )
           if (result.status === 'no_model_available') {

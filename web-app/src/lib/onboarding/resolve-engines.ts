@@ -3,6 +3,7 @@ import { useHardware } from '@/hooks/useHardware'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { ExtensionManager } from '@/lib/extension'
 import { checkAtomicEngineModel } from '@/lib/hub-model-engines'
+import { matchesAtomicQuant } from '@/lib/atomic-engine-model-id'
 import {
   LOCAL_LLAMACPP_EXTENSION_NAME,
   LOCAL_LLAMACPP_PROVIDER,
@@ -76,7 +77,7 @@ export async function resolveEngines(
     compatible &&
     !!engines['atomic-engine']?.active &&
     (await checkAtomicEngineModel(choice.modelId)
-      .then(({ quants }) => quants.some((id) => choice.matchIds.includes(id)))
+      .then(({ quants }) => matchesAtomicQuant(quants, choice.matchIds))
       .catch(() => false))
   const rows = onboardingEngines({
     choice,

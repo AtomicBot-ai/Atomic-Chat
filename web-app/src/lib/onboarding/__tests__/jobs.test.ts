@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { EMBEDDING_MODEL_ID } from '@/constants/models'
+import { matchesAtomicQuant } from '@/lib/atomic-engine-model-id'
 
 import {
   findChatModel,
@@ -151,6 +152,46 @@ describe('onboarding queue', () => {
 })
 
 describe('finding the chosen chat model', () => {
+  it.each(['IQ4_XS', 'GSQ-RCO-7460M-IQ2_XXS_XS'])(
+    'reuses the sanitized Muse %s registration without mixing quants',
+    (suffix) => {
+      const id = 'AtomicChat/Muse-Glimmer-1.5-30B-' + suffix
+      const old = id.replace('1.5', '1_5')
+      expect(ggufMatchIds('AtomicChat', id)).toEqual([id, old])
+      expect(ggufMatchIds('AtomicChat', old)).toEqual([old, id])
+      expect(matchesAtomicQuant([id], [old])).toBe(true)
+      expect(matchesAtomicQuant([id], [old.replace(suffix, 'Q4_K_M')])).toBe(
+        false
+      )
+      expect(
+        matchesAtomicQuant([id], [old.replace('AtomicChat/', 'Other/')])
+      ).toBe(false)
+    }
+  )
+
+  it.each(['IQ2_M', 'Q4_K_M', 'MXFP4_MOE'])(
+    'reuses a nested Nano %s library entry under its original id',
+    (suffix) => {
+      const name = 'NemoChonk-Nano-95B-A7B-Preview-' + suffix
+      const id = 'AtomicChat/' + name
+      const old = id + '/' + name
+      const matchIds = ggufMatchIds('AtomicChat', id)
+      expect(matchIds).toEqual([id, old])
+      expect(ggufMatchIds('AtomicChat', old)).toEqual([old, id])
+      expect(matchesAtomicQuant([id], [old])).toBe(true)
+      expect(
+        matchesAtomicQuant([id], [old.replace('AtomicChat/', 'Other/')])
+      ).toBe(false)
+      expect(matchesAtomicQuant([id], [old + '-other'])).toBe(false)
+      const provider = 'atomic-engine'
+      expect(
+        findChatModel({ provider, matchIds }, [
+          { provider, models: [{ id: old }] },
+        ])
+      ).toEqual({ provider, modelId: old })
+    }
+  )
+
   const choice = {
     provider: 'llamacpp-upstream',
     matchIds: ggufMatchIds('unsloth', 'Qwen3.5-4B-Q4_K_M'),

@@ -248,7 +248,7 @@ export const DialogEditModel = ({
                 onCheckedChange={(checked) =>
                   handleCapabilityChange('tools', checked)
                 }
-                disabled={isLoading}
+                disabled={isLoading || provider.provider === 'atomic-engine'}
               />
             </div>
 

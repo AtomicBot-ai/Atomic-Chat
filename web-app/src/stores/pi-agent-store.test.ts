@@ -467,6 +467,30 @@ it('preserves the prompt when the running Splash context is too short for Agent'
   expect(usePrompt.getState().getDraft('task')).toBe('fixture prompt')
 })
 
+it.each([32768, 4096, undefined])(
+  'checks the served Muse window (%s) before starting Agent',
+  async (contextWindow) => {
+    const provider = 'atomic-engine'
+    const model = 'AtomicChat/Muse-Glimmer-1.5-30B-IQ4_XS'
+    served.mockReturnValue({ provider, model })
+    vi.mocked(servedSessionWindow).mockResolvedValue(contextWindow)
+    await sendAgent('task', 'use lookup', undefined, (key) => key)
+    expect(servedSessionWindow).toHaveBeenCalledWith(
+      expect.any(String), expect.anything(), model, provider
+    )
+    if (contextWindow === 32768) {
+      expect(startPi).toHaveBeenCalledWith(
+        expect.objectContaining({ provider, model, contextWindow, localModel: true }),
+        expect.any(Function)
+      )
+    } else {
+      expect(startPi).not.toHaveBeenCalled()
+      expect(usePiStore.getState().threads.task.error).toContain('chat:pi.atomicEngineContext')
+      expect(usePrompt.getState().getDraft('task')).toBe('use lookup')
+    }
+  }
+)
+
 it.each(['fastflowlm', 'mlx', 'foundry-local', 'geniex', 'litert-lm', 'vllm', 'sglang', 'tensorrt-llm', 'atomic-engine', 'strata'])(
   'starts Agent at the reported window of the running %s model',
   async (provider) => {
