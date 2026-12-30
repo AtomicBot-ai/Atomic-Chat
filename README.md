@@ -11,7 +11,7 @@ Local AI app and inference engine for agents. Run open-weight LLMs locally — p
 <img src="https://img.shields.io/badge/Built_with-Tauri-FFC131?style=flat&logo=tauri&logoColor=white" alt="Tauri" />&nbsp;
 <img src="https://img.shields.io/badge/Runtime-Node.js_≥20-339933?style=flat&logo=nodedotjs&logoColor=white" alt="Node.js" />
 
-[Getting Started](https://atomic.chat/) · [Hugging Face](https://huggingface.co/AtomicChat) · [Discord](https://discord.com/invite/8wGSsvmg4V) · [X / Twitter](https://x.com/atomic_chat_hq) · [Bug Reports](https://github.com/AtomicBot-ai/Atomic-Chat/issues)
+[Getting Started](https://github.com/AtomicBot-ai/Atomic-Chat/releases/latest) · [Hugging Face](https://huggingface.co/AtomicChat) · [Discord](https://discord.com/invite/8wGSsvmg4V) · [X / Twitter](https://x.com/atomic_chat_hq) · [Bug Reports](https://github.com/AtomicBot-ai/Atomic-Chat/issues)
 
 **[Atomic Research](#atomic-research)** · [Run MAGI-2 482B on a 12 GB RTX 5070](#magi-2)
 
@@ -559,5 +559,5 @@ Atomic Chat began as a fork of [**Jan**](https://github.com/menloresearch/jan) b
 ---
 
 <p align="center">
-  <sub>© 2026 Atomic Chat · Built with ❤️ · <a href="https://atomic.chat">atomic.chat</a></sub>
+  <sub>© 2026 Atomic Chat · Built with ❤️ · <a href="https://github.com/AtomicBot-ai/Atomic-Chat">GitHub</a></sub>
 </p>
