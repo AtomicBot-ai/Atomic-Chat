@@ -1,5 +1,5 @@
 import type { UIMessage } from '@ai-sdk/react'
-import { jsonSchema, type Tool } from 'ai'
+import { jsonSchema, type ModelMessage, type Tool } from 'ai'
 
 import { toolJsonSchema } from '@/lib/prompt-size'
 import type { MCPTool } from '@/types/completion'
@@ -169,4 +169,31 @@ export function withGrammarSafeToolSchemas(
       } as Tool,
     ])
   )
+}
+
+/**
+ * Marks the newest message as the end of the prompt Claude should cache.
+ * Claude only caches when a request says where the cached prefix ends, and it
+ * caches in order (tools, system, messages), so this one breakpoint covers
+ * everything sent before it: the next turn reads it back at the cache price
+ * instead of paying full input price for the whole history again.
+ */
+export function withClaudeCacheBreakpoint(
+  messages: ModelMessage[]
+): ModelMessage[] {
+  if (messages.length === 0) return messages
+  const last = messages[messages.length - 1]
+  return [
+    ...messages.slice(0, -1),
+    {
+      ...last,
+      providerOptions: {
+        ...last.providerOptions,
+        anthropic: {
+          ...last.providerOptions?.anthropic,
+          cacheControl: { type: 'ephemeral' },
+        },
+      },
+    } as ModelMessage,
+  ]
 }
