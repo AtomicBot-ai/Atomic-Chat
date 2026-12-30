@@ -9,6 +9,12 @@ const avatar = (provider: string) =>
   )
 
 describe('ProvidersAvatar', () => {
+  it('uses the Unbound AI mark in the provider picker', () => {
+    avatar('unbound')
+    const mark = screen.getByRole('img', { name: 'unbound - Logo' })
+    expect(mark.getAttribute('src')).toBe('/images/model-provider/unbound.svg')
+  })
+
   it('shows the full OrcaRouter mark without clipping its fins', () => {
     avatar('orcarouter')
 
