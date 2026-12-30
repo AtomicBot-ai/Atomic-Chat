@@ -195,6 +195,44 @@ describe('fetchModelsFromProvider', () => {
     })
   })
 
+  it('only discovers streaming Unbound AI chat models with tools', async () => {
+    const chat = {
+      id: 'chat',
+      name: 'Chat',
+      type: 'text',
+      operations: ['chat'],
+      input_modalities: ['text'],
+      output_modalities: ['text'],
+      capabilities: { streaming: true, tools: true },
+      context_length: 131072,
+    }
+    const listing = JSON.stringify({
+      data: [
+        chat,
+        { ...chat, id: 'image', type: 'image' },
+        { ...chat, id: 'video', operations: ['video'] },
+        { ...chat, id: 'speech', output_modalities: ['audio'] },
+        { ...chat, id: 'demo', simulated: true },
+        { ...chat, id: 'adult', adult: true },
+        { ...chat, id: 'spicy-chat' },
+        { ...chat, id: 'other', name: 'Studio' },
+        { ...chat, id: 'no-tools', capabilities: { streaming: true } },
+        { ...chat, id: 'no-stream', capabilities: { tools: true } },
+        { id: 'unknown' },
+        'bare',
+      ],
+    })
+    const cloud = provider({ provider: 'unbound' })
+    invoke.mockResolvedValueOnce(listing).mockResolvedValueOnce(listing)
+    await expect(checkProviderEndpoint(cloud)).resolves.toMatchObject({
+      ok: true,
+      modelCount: 1,
+    })
+    await expect(
+      new TauriProvidersService().fetchModelsFromProvider(cloud)
+    ).resolves.toEqual([{ id: 'chat', contextLength: 131072 }])
+  })
+
   it('keeps the first valid window per id and ignores output-only limits', async () => {
     invoke.mockResolvedValueOnce(
       JSON.stringify({
