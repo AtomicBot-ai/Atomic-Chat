@@ -2,6 +2,7 @@ import { getServiceHub } from '@/hooks/useServiceHub'
 import { Assistant as CoreAssistant } from '@janhq/core'
 import { create } from 'zustand'
 import { localStorageKey } from '@/constants/localStorage'
+import { MAX_OUTPUT_TOKENS_KEY } from '@/lib/predefinedParams'
 
 interface AssistantState {
   assistants: Assistant[]
@@ -174,7 +175,9 @@ export const useAssistant = create<AssistantState>((set, get) => ({
     const updated: Assistant = {
       ...target,
       parameters: { ...target.parameters, [key]: value },
-      sampling_overridden: true,
+      // Output length is not a sampler; keep model-family defaults applied.
+      sampling_overridden:
+        key === MAX_OUTPUT_TOKENS_KEY ? target.sampling_overridden : true,
     }
     set({
       assistants: state.assistants.map((a) => (a.id === id ? updated : a)),
