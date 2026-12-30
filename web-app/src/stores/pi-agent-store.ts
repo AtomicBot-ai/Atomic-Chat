@@ -56,6 +56,7 @@ import {
 } from '@/lib/samplingParams'
 import { modelSamplingParams } from '@/lib/model-sampling'
 import { RUN_SETTINGS_SAMPLING_KEYS } from '@/lib/sampling-defaults'
+import { MAX_OUTPUT_TOKENS_KEY } from '@/lib/predefinedParams'
 import { renderInstructions } from '@/lib/instructionTemplate'
 import { usePrompt } from '@/hooks/usePrompt'
 import { useThreads } from '@/hooks/useThreads'
@@ -1444,6 +1445,7 @@ export async function sendAgent(
       Object.entries(params).filter(
         ([key, value]) =>
           RUN_SETTINGS_SAMPLING_KEYS.includes(key) &&
+          key !== MAX_OUTPUT_TOKENS_KEY &&
           typeof value === 'number' &&
           Number.isFinite(value)
       )

@@ -77,6 +77,7 @@ function NumberField({
   min,
   max,
   step,
+  integer = false,
   label,
   onChange,
 }: {
@@ -84,6 +85,7 @@ function NumberField({
   min?: number
   max?: number
   step?: number
+  integer?: boolean
   label: string
   onChange: (value: number) => void
 }) {
@@ -122,7 +124,7 @@ function NumberField({
         setDraft(e.target.value)
         const parsed = parseDecimal(e.target.value)
         if (parsed === undefined) return
-        onChange(clamp(parsed, min, max))
+        onChange(clamp(integer ? Math.round(parsed) : parsed, min, max))
       }}
       className="h-6 w-14 rounded-md border-0 bg-transparent px-1 py-0 text-right text-xs! leading-6 text-muted-foreground/80 tabular-nums shadow-none focus-visible:ring-0 dark:bg-transparent"
     />
@@ -194,6 +196,7 @@ export function ParametersSection({
                       min={min}
                       max={setting.max}
                       step={setting.step}
+                      integer={setting.integer}
                       label={setting.title}
                       onChange={(next) => onChange(key, next)}
                     />

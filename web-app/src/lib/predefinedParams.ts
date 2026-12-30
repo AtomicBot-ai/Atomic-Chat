@@ -12,6 +12,8 @@ export interface ParamSetting {
   min?: number
   max?: number
   step?: number
+  /** Whole-number field: parsed values are rounded and arrow steps stay integral. */
+  integer?: boolean
 }
 
 /**
@@ -23,6 +25,8 @@ export interface ParamSetting {
  * Shape kept backward-compatible: existing consumers only read `key`, `value`,
  * `title`; the extra metadata is additive.
  */
+export const MAX_OUTPUT_TOKENS_KEY = 'max_output_tokens'
+
 export const paramsSettings: Record<string, ParamSetting> = {
   stream: {
     key: 'stream',
@@ -76,6 +80,17 @@ export const paramsSettings: Record<string, ParamSetting> = {
     max: 1,
     step: 0.01,
   },
+  [MAX_OUTPUT_TOKENS_KEY]: {
+    key: MAX_OUTPUT_TOKENS_KEY,
+    value: 2048,
+    title: 'Max Output Tokens',
+    description: "Caps the number of tokens generated per reply. Unset uses the engine's own default (2,048 on Atomic Engine); raise it for longer answers.",
+    controllerType: 'input',
+    category: 'sampling',
+    min: 1,
+    step: 1,
+    integer: true,
+  },
   frequency_penalty: {
     key: 'frequency_penalty',
     value: 0.7,
@@ -120,7 +135,7 @@ export const paramCategories: { id: ParamCategory; title: string }[] = [
 
 /** Param keys, grouped and ordered by category, for the Sampling popover. */
 export const paramGroups: Record<ParamCategory, string[]> = {
-  sampling: ['temperature', 'top_p', 'top_k', 'min_p'],
+  sampling: ['temperature', 'top_p', 'top_k', 'min_p', MAX_OUTPUT_TOKENS_KEY],
   penalties: ['frequency_penalty', 'presence_penalty', 'repeat_penalty'],
   general: ['stream'],
 }

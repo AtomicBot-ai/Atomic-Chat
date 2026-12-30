@@ -116,6 +116,22 @@ describe('RunSettingsPanel', () => {
     })
   })
 
+  it('edits the assistant max output tokens alongside sampling', () => {
+    seedModel('llamacpp')
+    render(<RunSettingsPanel onClose={onClose} />)
+
+    const input = screen.getByRole('spinbutton', {
+      name: 'Max Output Tokens',
+    })
+    expect(input).toHaveValue('2048')
+    fireEvent.change(input, { target: { value: '8192' } })
+    expect(updateAssistantParam).toHaveBeenCalledWith(
+      'writer',
+      'max_output_tokens',
+      8192
+    )
+  })
+
   it('shows the active assistant and edits its sampling in place', () => {
     seedModel('llamacpp')
     render(<RunSettingsPanel onClose={onClose} />)
@@ -404,6 +420,7 @@ describe('RunSettingsPanel', () => {
             temperature: 1.5,
             top_p: 0.35,
             min_p: 0.83,
+            max_output_tokens: 8192,
             stream: false,
           },
           sampling_overridden: true,
@@ -420,10 +437,10 @@ describe('RunSettingsPanel', () => {
 
     // The sliders the user sees are back where a new assistant starts:
     // top_p 0.8, top_k 20, repeat 1.12, and Min P on its engine default.
-    for (const dragged of ['1.5', '0.35', '0.83']) {
+    for (const dragged of ['1.5', '0.35', '0.83', '8192']) {
       expect(screen.queryByDisplayValue(dragged)).not.toBeInTheDocument()
     }
-    for (const restored of ['0.8', '20', '1.12', '0.05']) {
+    for (const restored of ['0.8', '20', '1.12', '0.05', '2048']) {
       expect(screen.getByDisplayValue(restored)).toBeInTheDocument()
     }
 

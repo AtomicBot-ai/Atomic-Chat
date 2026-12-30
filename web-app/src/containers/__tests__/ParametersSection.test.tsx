@@ -10,16 +10,18 @@ vi.mock('@/i18n/react-i18next-compat', () => ({
 
 function Harness({
   initial,
+  paramKeys = ['temperature', 'top_p', 'min_p', 'repeat_penalty'],
   onChange,
 }: {
   initial: Record<string, unknown>
+  paramKeys?: string[]
   onChange?: (key: string, value: number | boolean) => void
 }) {
   const [parameters, setParameters] = useState(initial)
   return (
     <ParametersSection
       parameters={parameters}
-      paramKeys={['temperature', 'top_p', 'min_p', 'repeat_penalty']}
+      paramKeys={paramKeys}
       onChange={(key, value) => {
         onChange?.(key, value)
         setParameters((current) => ({ ...current, [key]: value }))
@@ -146,5 +148,32 @@ describe('ParametersSection number fields', () => {
     fireEvent.keyDown(minP, { key: 'ArrowDown' })
     expect(onChange).toHaveBeenLastCalledWith('min_p', 0)
     expect(minP.value).toBe('0')
+  })
+
+  it('offers max output tokens as a positive whole number', () => {
+    const onChange = vi.fn()
+    render(
+      <Harness
+        initial={{}}
+        paramKeys={['max_output_tokens']}
+        onChange={onChange}
+      />
+    )
+    const input = field('Max Output Tokens')
+
+    expect(input.value).toBe('2048')
+    expect(screen.queryByRole('slider')).toBeNull()
+
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: '4096.6' } })
+    expect(onChange).toHaveBeenLastCalledWith('max_output_tokens', 4097)
+
+    fireEvent.change(input, { target: { value: '0' } })
+    expect(onChange).toHaveBeenLastCalledWith('max_output_tokens', 1)
+
+    fireEvent.blur(input)
+    expect(input.value).toBe('1')
+    fireEvent.keyDown(input, { key: 'ArrowUp' })
+    expect(onChange).toHaveBeenLastCalledWith('max_output_tokens', 2)
   })
 })
