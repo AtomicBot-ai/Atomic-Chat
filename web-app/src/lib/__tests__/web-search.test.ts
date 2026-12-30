@@ -42,6 +42,24 @@ describe('findWebSearchServer', () => {
 
     expect(found?.key).toBe('my-search')
   })
+
+  it('recognizes a You.com endpoint by key and by url', () => {
+    expect(
+      findWebSearchServer({
+        you: http('https://api.you.com/mcp', true),
+      })?.key
+    ).toBe('you')
+    expect(
+      findWebSearchServer({
+        'my-search': http('https://api.ydc-infra.ai/mcp', true),
+      })?.key
+    ).toBe('my-search')
+    expect(
+      findWebSearchServer({
+        'you-free': http('https://api.ydc-infra.ai/mcp/free', true),
+      })?.key
+    ).toBe('you-free')
+  })
 })
 
 describe('web search availability shared with agent requests', () => {
