@@ -227,6 +227,7 @@ describe('remote reasoning', () => {
       'orcarouter',
       'aimlapi',
       'edenai',
+      'standardcompute',
       'nvidia',
       'chatgpt',
     ]) {
