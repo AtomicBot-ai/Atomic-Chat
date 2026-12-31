@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { readAtomicDownloadPlan } from '@janhq/core'
 
 import {
+  isVoiceModel,
   voiceModelDownloadBytes,
   voiceModelSources,
   VOICE_MODEL_ID,
@@ -74,7 +75,7 @@ export function useVoiceModel(): VoiceModelState {
       providers.some(
         (provider) =>
           provider.provider === VOICE_PROVIDER &&
-          provider.models.some((model) => model.id === VOICE_MODEL_ID)
+          provider.models.some((model) => isVoiceModel(model))
       ),
     [providers]
   )
@@ -156,13 +157,19 @@ export function useVoiceModel(): VoiceModelState {
   }, [serviceHub])
 
   const remove = useCallback(async () => {
+    // An imported voice model is registered under its own id; delete the entry
+    // dictation actually found, falling back to the downloaded one.
+    const modelId =
+      providers
+        .find((provider) => provider.provider === VOICE_PROVIDER)
+        ?.models.find((model) => isVoiceModel(model))?.id ?? VOICE_MODEL_ID
     // Stop the server before deleting the files it has mmapped.
     await releaseVoiceEngine()
     // Not `models().deleteModel()`: that erases the files but leaves the model
     // in the provider list, so `installed` stayed true and both the settings
     // card and the setup dialog kept showing "Installed" after a removal.
-    await deleteLocalModel(serviceHub, VOICE_MODEL_ID, VOICE_PROVIDER)
-  }, [serviceHub])
+    await deleteLocalModel(serviceHub, modelId, VOICE_PROVIDER)
+  }, [providers, serviceHub])
 
   return {
     installed,

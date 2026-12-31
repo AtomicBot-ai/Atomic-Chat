@@ -9,7 +9,7 @@
 
 import { AIEngine, EngineManager, SessionInfo } from '@janhq/core'
 
-import { VOICE_MODEL_ID, VOICE_PROVIDER } from '@/constants/voice'
+import { isVoiceModel, VOICE_PROVIDER } from '@/constants/voice'
 
 /** The extra surface the upstream extension exposes for dictation. */
 type VoiceEngine = AIEngine & {
@@ -42,7 +42,7 @@ export function errorCodeOf(error: unknown): string | undefined {
 export async function isVoiceModelInstalled(): Promise<boolean> {
   try {
     const models = (await engine()?.list()) ?? []
-    return models.some((model) => model.id === VOICE_MODEL_ID)
+    return models.some((model) => isVoiceModel(model))
   } catch {
     return false
   }
