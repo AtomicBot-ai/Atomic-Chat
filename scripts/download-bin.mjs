@@ -513,6 +513,156 @@ function getPlatformArch() {
   return { bunPlatform, uvPlatform }
 }
 
+// Mach-O cputype → architecture name. The 64-bit types carry the
+// CPU_ARCH_ABI64 flag (0x01000000) OR'd into the cputype, and arm64 is
+// CPU_TYPE_ARM (12) with that flag — verified against the official
+// bun/uv darwin-aarch64 releases, which report cputype 0x0100000c.
+function machOCpuName(cputype) {
+  const cpu = cputype & 0x00ffffff
+  const is64Bit = (cputype & 0x01000000) !== 0
+  if (is64Bit && cpu === 7) return 'x64' // CPU_TYPE_X86_64
+  if (is64Bit && (cpu === 12 || cpu === 18)) return 'arm64' // CPU_TYPE_ARM64
+  return `unknown(0x${cputype.toString(16)})`
+}
+
+// The architectures a Mach-O file is built for. A fat binary (0xCAFEBABE)
+// carries one big-endian entry per slice; a thin binary carries a single
+// cputype in either byte order. Used to prove each downloaded bun/uv slice
+// really is the architecture its file name claims before lipo merges them:
+// copying one slice under every name is what shipped an arm64-only bun to
+// Intel Macs, where the app fails with "bad CPU type" (EBADARCH) the first
+// time it runs bun or uv.
+function machOAarchitectures(filePath) {
+  const fd = fs.openSync(filePath, 'r')
+  try {
+    const header = Buffer.alloc(8)
+    if (fs.readSync(fd, header, 0, 8, 0) !== 8) return []
+    const beMagic = header.readUInt32BE(0)
+    if (beMagic === 0xcafebabe) {
+      // Fat binary: magic, then a big-endian slice count, then one 20-byte
+      // fat_arch entry per slice (cputype first, all big-endian).
+      const count = header.readUInt32BE(4)
+      const archs = []
+      const entry = Buffer.alloc(20)
+      for (let i = 0; i < count; i++) {
+        if (fs.readSync(fd, entry, 0, 20, 8 + i * 20) !== 20) break
+        archs.push(machOCpuName(entry.readUInt32BE(0)))
+      }
+      return archs
+    }
+    // Thin binary: 0xfeedface / 0xfeedfacf, little- or big-endian.
+    const leMagic = header.readUInt32LE(0)
+    const littleEndian = leMagic === 0xfeedface || leMagic === 0xfeedfacf
+    if (!littleEndian && beMagic !== 0xfeedface && beMagic !== 0xfeedfacf) {
+      return []
+    }
+    const cputype = littleEndian ? header.readUInt32LE(4) : header.readUInt32BE(4)
+    return [machOCpuName(cputype)]
+  } finally {
+    fs.closeSync(fd)
+  }
+}
+
+// The macOS release is a universal app, so its sidecars must be too. Fetch
+// each architecture's release separately, prove each slice is the
+// architecture its name claims, and lipo them into one fat binary — the
+// pattern installCloudflared already uses below. bun publishes no universal
+// asset and the build host is Apple Silicon, so the old single-download path
+// could only ever produce an arm64 binary wearing every file name.
+async function installBunDarwin(tempBinDir, binDir) {
+  const slices = []
+  for (const [arch, bunPlatform] of [
+    ['x64', 'darwin-x64'],
+    ['arm64', 'darwin-aarch64'],
+  ]) {
+    const archive = `${tempBinDir}/bun-${bunPlatform}.zip`
+    const binary = path.join(tempBinDir, `bun-${bunPlatform}`, 'bun')
+    console.log(`Downloading Bun for ${bunPlatform}...`)
+    await ensureUnpacked(
+      `https://github.com/oven-sh/bun/releases/latest/download/bun-${bunPlatform}.zip`,
+      archive,
+      tempBinDir,
+      binary
+    )
+    const found = machOAarchitectures(binary)
+    if (found.length !== 1 || found[0] !== arch) {
+      throw new Error(
+        `bun-${bunPlatform} is ${found.join(' + ') || 'unrecognised'}, expected a single ${arch} slice`
+      )
+    }
+    slices.push({ arch, binary })
+  }
+  const fat = path.join(tempBinDir, 'bun-universal-apple-darwin')
+  execFileSync('lipo', ['-create', '-output', fat, ...slices.map((s) => s.binary)], {
+    stdio: 'inherit',
+  })
+  const fatArchs = machOAarchitectures(fat)
+  if (fatArchs.length !== 2 || !fatArchs.includes('x64') || !fatArchs.includes('arm64')) {
+    throw new Error(
+      `merged bun carries ${fatArchs.join(' + ') || 'unrecognised architectures'}, expected x64 + arm64`
+    )
+  }
+  const byArch = Object.fromEntries(slices.map((s) => [s.arch, s.binary]))
+  for (const [name, src] of [
+    ['bun', fat],
+    ['bun-universal-apple-darwin', fat],
+    ['bun-x86_64-apple-darwin', byArch.x64],
+    ['bun-aarch64-apple-darwin', byArch.arm64],
+  ]) {
+    fs.copyFileSync(src, path.join(binDir, name))
+    fs.chmodSync(path.join(binDir, name), 0o755)
+  }
+  console.log('Bun downloaded (universal: x64 + arm64).')
+}
+
+// Same as installBunDarwin, for the uv sidecar (tarballs, one folder per
+// platform triple).
+async function installUvDarwin(tempBinDir, binDir) {
+  const slices = []
+  for (const [arch, uvPlatform] of [
+    ['x64', 'x86_64-apple-darwin'],
+    ['arm64', 'aarch64-apple-darwin'],
+  ]) {
+    const archive = `${tempBinDir}/uv-${uvPlatform}.tar.gz`
+    const binary = path.join(tempBinDir, `uv-${uvPlatform}`, 'uv')
+    console.log(`Downloading UV for ${uvPlatform}...`)
+    await ensureUnpacked(
+      `https://github.com/astral-sh/uv/releases/latest/download/uv-${uvPlatform}.tar.gz`,
+      archive,
+      tempBinDir,
+      binary
+    )
+    const found = machOAarchitectures(binary)
+    if (found.length !== 1 || found[0] !== arch) {
+      throw new Error(
+        `uv-${uvPlatform} is ${found.join(' + ') || 'unrecognised'}, expected a single ${arch} slice`
+      )
+    }
+    slices.push({ arch, binary })
+  }
+  const fat = path.join(tempBinDir, 'uv-universal-apple-darwin')
+  execFileSync('lipo', ['-create', '-output', fat, ...slices.map((s) => s.binary)], {
+    stdio: 'inherit',
+  })
+  const fatArchs = machOAarchitectures(fat)
+  if (fatArchs.length !== 2 || !fatArchs.includes('x64') || !fatArchs.includes('arm64')) {
+    throw new Error(
+      `merged uv carries ${fatArchs.join(' + ') || 'unrecognised architectures'}, expected x64 + arm64`
+    )
+  }
+  const byArch = Object.fromEntries(slices.map((s) => [s.arch, s.binary]))
+  for (const [name, src] of [
+    ['uv', fat],
+    ['uv-universal-apple-darwin', fat],
+    ['uv-x86_64-apple-darwin', byArch.x64],
+    ['uv-aarch64-apple-darwin', byArch.arm64],
+  ]) {
+    fs.copyFileSync(src, path.join(binDir, name))
+    fs.chmodSync(path.join(binDir, name), 0o755)
+  }
+  console.log('UV downloaded (universal: x64 + arm64).')
+}
+
 async function main() {
   if (process.env.SKIP_BINARIES) {
     console.log('Skipping binaries download.')
@@ -562,157 +712,110 @@ async function main() {
     uvUrl = `https://github.com/astral-sh/uv/releases/latest/download/uv-${uvPlatform}.zip`
   }
 
-  console.log(`Downloading Bun for ${bunPlatform}...`)
-  const bunBinary = platform === 'win32' ? 'bun.exe' : 'bun'
-  await ensureUnpacked(bunUrl, bunPath, tempBinDir, path.join(tempBinDir, `bun-${bunPlatform}`, bunBinary))
-  try {
-    copySync(
-      path.join(tempBinDir, `bun-${bunPlatform}`, 'bun'),
-      path.join(binDir)
-    )
-    if (platform !== 'win32') {
-      fs.chmod(path.join(binDir, 'bun'), 0o755, (err) => {
-        if (err) {
-          console.log('Add execution permission failed!', err)
-        }
-      })
+  if (platform === 'darwin') {
+    // Universal app → universal sidecars: both slices, verified, lipo-merged.
+    await installBunDarwin(tempBinDir, binDir)
+  } else {
+    console.log(`Downloading Bun for ${bunPlatform}...`)
+    const bunBinary = platform === 'win32' ? 'bun.exe' : 'bun'
+    await ensureUnpacked(bunUrl, bunPath, tempBinDir, path.join(tempBinDir, `bun-${bunPlatform}`, bunBinary))
+    try {
+      copySync(
+        path.join(tempBinDir, `bun-${bunPlatform}`, 'bun'),
+        path.join(binDir)
+      )
+      if (platform !== 'win32') {
+        fs.chmod(path.join(binDir, 'bun'), 0o755, (err) => {
+          if (err) {
+            console.log('Add execution permission failed!', err)
+          }
+        })
+      }
+      if (platform === 'linux') {
+        copyFile(
+          path.join(binDir, 'bun'),
+          path.join(binDir, `bun-${linuxTriple()}`),
+          (err) => {
+            if (err) {
+              console.log('Error Found:', err)
+            }
+          }
+        )
+      }
+    } catch (err) {
+      // Expect EEXIST error
     }
-    if (platform === 'darwin') {
-      copyFile(
-        path.join(binDir, 'bun'),
-        path.join(binDir, 'bun-x86_64-apple-darwin'),
-        (err) => {
-          if (err) {
-            console.log('Error Found:', err)
-          }
-        }
+    try {
+      copySync(
+        path.join(tempBinDir, `bun-${bunPlatform}`, 'bun.exe'),
+        path.join(binDir)
       )
-      copyFile(
-        path.join(binDir, 'bun'),
-        path.join(binDir, 'bun-aarch64-apple-darwin'),
-        (err) => {
-          if (err) {
-            console.log('Error Found:', err)
+      if (platform === 'win32') {
+        copyFile(
+          path.join(binDir, 'bun.exe'),
+          path.join(binDir, `bun-${windowsTriple()}.exe`),
+          (err) => {
+            if (err) {
+              console.log('Error Found:', err)
+            }
           }
-        }
-      )
-      copyFile(
-        path.join(binDir, 'bun'),
-        path.join(binDir, 'bun-universal-apple-darwin'),
-        (err) => {
-          if (err) {
-            console.log('Error Found:', err)
-          }
-        }
-      )
-    } else if (platform === 'linux') {
-      copyFile(
-        path.join(binDir, 'bun'),
-        path.join(binDir, `bun-${linuxTriple()}`),
-        (err) => {
-          if (err) {
-            console.log('Error Found:', err)
-          }
-        }
-      )
+        )
+      }
+    } catch (err) {
+      // Expect EEXIST error
     }
-  } catch (err) {
-    // Expect EEXIST error
+    console.log('Bun downloaded.')
   }
-  try {
-    copySync(
-      path.join(tempBinDir, `bun-${bunPlatform}`, 'bun.exe'),
-      path.join(binDir)
-    )
-    if (platform === 'win32') {
-      copyFile(
-        path.join(binDir, 'bun.exe'),
-        path.join(binDir, `bun-${windowsTriple()}.exe`),
-        (err) => {
-          if (err) {
-            console.log('Error Found:', err)
-          }
-        }
-      )
-    }
-  } catch (err) {
-    // Expect EEXIST error
-  }
-  console.log('Bun downloaded.')
 
-  console.log(`Downloading UV for ${uvPlatform}...`)
-  // The Windows zip holds uv.exe at its root; the tarballs a uv-<platform>/ folder.
-  const uvBinary =
-    platform === 'win32' ? path.join(tempBinDir, 'uv.exe') : path.join(tempBinDir, `uv-${uvPlatform}`, 'uv')
-  await ensureUnpacked(uvUrl, uvPath, tempBinDir, uvBinary)
-  try {
-    copySync(path.join(tempBinDir, `uv-${uvPlatform}`, 'uv'), path.join(binDir))
-    if (platform !== 'win32') {
-      fs.chmod(path.join(binDir, 'uv'), 0o755, (err) => {
-        if (err) {
-          console.log('Add execution permission failed!', err)
-        }
-      })
+  if (platform === 'darwin') {
+    await installUvDarwin(tempBinDir, binDir)
+  } else {
+    console.log(`Downloading UV for ${uvPlatform}...`)
+    // The Windows zip holds uv.exe at its root; the tarballs a uv-<platform>/ folder.
+    const uvBinary =
+      platform === 'win32' ? path.join(tempBinDir, 'uv.exe') : path.join(tempBinDir, `uv-${uvPlatform}`, 'uv')
+    await ensureUnpacked(uvUrl, uvPath, tempBinDir, uvBinary)
+    try {
+      copySync(path.join(tempBinDir, `uv-${uvPlatform}`, 'uv'), path.join(binDir))
+      if (platform !== 'win32') {
+        fs.chmod(path.join(binDir, 'uv'), 0o755, (err) => {
+          if (err) {
+            console.log('Add execution permission failed!', err)
+          }
+        })
+      }
+      if (platform === 'linux') {
+        copyFile(
+          path.join(binDir, 'uv'),
+          path.join(binDir, `uv-${linuxTriple()}`),
+          (err) => {
+            if (err) {
+              console.log('Error Found:', err)
+            }
+          }
+        )
+      }
+    } catch (err) {
+      // Expect EEXIST error
     }
-    if (platform === 'darwin') {
-      copyFile(
-        path.join(binDir, 'uv'),
-        path.join(binDir, 'uv-x86_64-apple-darwin'),
-        (err) => {
-          if (err) {
-            console.log('Error Found:', err)
+    try {
+      copySync(path.join(tempBinDir, 'uv.exe'), path.join(binDir))
+      if (platform === 'win32') {
+        copyFile(
+          path.join(binDir, 'uv.exe'),
+          path.join(binDir, `uv-${windowsTriple()}.exe`),
+          (err) => {
+            if (err) {
+              console.log('Error Found:', err)
+            }
           }
-        }
-      )
-      copyFile(
-        path.join(binDir, 'uv'),
-        path.join(binDir, 'uv-aarch64-apple-darwin'),
-        (err) => {
-          if (err) {
-            console.log('Error Found:', err)
-          }
-        }
-      )
-      copyFile(
-        path.join(binDir, 'uv'),
-        path.join(binDir, 'uv-universal-apple-darwin'),
-        (err) => {
-          if (err) {
-            console.log('Error Found:', err)
-          }
-        }
-      )
-    } else if (platform === 'linux') {
-      copyFile(
-        path.join(binDir, 'uv'),
-        path.join(binDir, `uv-${linuxTriple()}`),
-        (err) => {
-          if (err) {
-            console.log('Error Found:', err)
-          }
-        }
-      )
+        )
+      }
+    } catch (err) {
+      // Expect EEXIST error
     }
-  } catch (err) {
-    // Expect EEXIST error
+    console.log('UV downloaded.')
   }
-  try {
-    copySync(path.join(tempBinDir, 'uv.exe'), path.join(binDir))
-    if (platform === 'win32') {
-      copyFile(
-        path.join(binDir, 'uv.exe'),
-        path.join(binDir, `uv-${windowsTriple()}.exe`),
-        (err) => {
-          if (err) {
-            console.log('Error Found:', err)
-          }
-        }
-      )
-    }
-  } catch (err) {
-    // Expect EEXIST error
-  }
-  console.log('UV downloaded.')
 
   // Fatal on purpose (see `CLOUDFLARED` above): the bundle lists it as an
   // `externalBin`, and an unverified tunnel binary must not ship.

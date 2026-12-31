@@ -601,14 +601,23 @@ jobs:
           yarn download:bin
           node scripts/pi-smoke.mjs
           yarn download:core
-          # The release targets universal-apple-darwin, so the Remote access
-          # sidecar has to be a real fat binary (download-bin.mjs lipo's the
-          # two verified slices). One architecture under the universal name
-          # would only surface on an Intel Mac, as "bad CPU type".
+          # The release targets universal-apple-darwin, so every sidecar has
+          # to be a real fat binary (download-bin.mjs lipo's the two verified
+          # slices). One architecture under the universal name would only
+          # surface on an Intel Mac, as "bad CPU type" (EBADARCH) — which is
+          # exactly how the arm64-only bundled bun was missed before.
           cloudflared_archs="$(lipo -archs src-tauri/resources/bin/cloudflared-universal-apple-darwin)"
           echo "cloudflared universal sidecar architectures: ${cloudflared_archs}"
           case " ${cloudflared_archs} " in *" x86_64 "*) ;; *) echo "::error::cloudflared sidecar lacks the x86_64 slice"; exit 1 ;; esac
           case " ${cloudflared_archs} " in *" arm64 "*) ;; *) echo "::error::cloudflared sidecar lacks the arm64 slice"; exit 1 ;; esac
+          bun_archs="$(lipo -archs src-tauri/resources/bin/bun-universal-apple-darwin)"
+          echo "bun universal sidecar architectures: ${bun_archs}"
+          case " ${bun_archs} " in *" x86_64 "*) ;; *) echo "::error::bun sidecar lacks the x86_64 slice"; exit 1 ;; esac
+          case " ${bun_archs} " in *" arm64 "*) ;; *) echo "::error::bun sidecar lacks the arm64 slice"; exit 1 ;; esac
+          uv_archs="$(lipo -archs src-tauri/resources/bin/uv-universal-apple-darwin)"
+          echo "uv universal sidecar architectures: ${uv_archs}"
+          case " ${uv_archs} " in *" x86_64 "*) ;; *) echo "::error::uv sidecar lacks the x86_64 slice"; exit 1 ;; esac
+          case " ${uv_archs} " in *" arm64 "*) ;; *) echo "::error::uv sidecar lacks the arm64 slice"; exit 1 ;; esac
           yarn build:foundation-models-server
           # Signs the core pair with the imported Developer ID (hardened
           # runtime + sidecar entitlements).
