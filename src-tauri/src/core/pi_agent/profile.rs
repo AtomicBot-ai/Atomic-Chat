@@ -59,6 +59,16 @@ pub struct StartRequest {
 }
 
 impl StartRequest {
+    fn atomic_deepseek(&self) -> bool {
+        let id = self
+            .model
+            .strip_prefix("AtomicChat/")
+            .unwrap_or(&self.model);
+        self.local_model
+            && self.provider == "atomic-engine"
+            && (id.starts_with("DeepSeek-V4.1-Flash-") || id.starts_with("DeepSeek-V4_1-Flash-"))
+    }
+
     pub fn restrict_plan_tools(&mut self) {
         if self.plan_mode {
             self.connectors.retain(|tool| {
@@ -97,7 +107,10 @@ fn models(request: &StartRequest) -> Result<Value, String> {
     {
         return Err("Agent requires the app's loopback endpoint".into());
     }
-    if request.context_window < 32768 || request.model.trim().is_empty() {
+    if request.context_window == 0 || request.model.trim().is_empty() {
+        return Err("Agent requires a served model with a positive context window".into());
+    }
+    if request.context_window < 32768 && !request.atomic_deepseek() {
         return Err("Agent requires a served model with at least 32768 context tokens".into());
     }
     // Pi further clamps each request to the room left after the prompt and tools.
@@ -472,6 +485,28 @@ mod tests {
             integrations["assistantInstructions"],
             "Review project files"
         );
+    }
+
+    #[test]
+    fn deepseek_preserves_the_served_window_and_sampler_for_each_request() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut r = request();
+        r.model = "AtomicChat/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ2_XXS".into();
+        r.provider = "atomic-engine".into();
+        r.context_window = 8192;
+        r.sampling.insert("temperature".into(), 0.0);
+        prepare(scratch.path(), &r, "bash").unwrap();
+        let catalog: Value = serde_json::from_slice(
+            &std::fs::read(scratch.path().join("integrations.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(catalog["sampling"], json!({"temperature":0.0}));
+        assert_eq!(
+            models(&r).unwrap()["providers"][PROVIDER_ID]["models"][0]["contextWindow"],
+            8192
+        );
+        r.provider = "strata".into();
+        assert!(models(&r).is_err());
     }
 
     #[test]

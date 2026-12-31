@@ -122,6 +122,22 @@ it('waits for the initial versions snapshot before choosing the destination', as
     useEngineVersionsStore.setState({ refresh })
   }
 })
+it('opens the installed DeepSeek v2 alias without selecting the standard or pre-v2 quant', async () => {
+  versions(true, true)
+  const base = 'AtomicChat/DeepSeek-V4.1-Flash-1214-'
+  const standard = base + 'GSQ-RCO-IQ2_XS'
+  const uncensored = base + 'Uncensored-GSQ-RCO-v2-IQ2_XS'
+  const alias = uncensored.split('/')[1].replace('4.1', '4_1')
+  const models = [standard, uncensored.replace('v2-', ''), alias].map((id) => ({ id })) as Model[]
+  useModelProvider.setState({ providers: [{ ...provider, models }] })
+  vi.mocked(invoke).mockResolvedValue({ models, quants: [uncensored] })
+  render(<AtomicEngineAction modelIds={[uncensored]} />)
+  await userEvent.click(screen.getByRole('button', { name: 'hub:atomicEngine.run' }))
+  expect(switchToModel).toHaveBeenCalledWith(
+    expect.objectContaining({ providerName: 'atomic-engine', modelId: alias })
+  )
+})
+
 it('opens a chat explicitly bound to Atomic Engine for the selected quant', async () => {
   versions(true, true)
   let arrived!: () => void

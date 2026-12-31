@@ -21,7 +21,7 @@ export const HARDWARE_FIT: Record<
 > = {
   streaming: {
     label: 'SSD streaming',
-    tip: 'Maya reads experts and Engram tables from SSD as needed. RAM and VRAM use depend on context and cache settings. The full download still needs disk space.',
+    tip: 'DeepSeek reads weights from SSD as needed. RAM and VRAM use depend on the worker, context and cache settings. The full download still needs disk space.',
   },
   ok: {
     label: 'Good fit',
@@ -426,7 +426,7 @@ export function quantFit(
   budgetBytes: number
 ): QuantFit {
   // The download includes file-backed experts and Engram tables. The catalog
-  // has no fixed resident size for Maya's configurable caches.
+  // retains its legacy layout label for both Maya and R2 weights.
   if (model.atomicRuntime === 'maya-ds4') return 'streaming'
   const weights = quant.residentWeightBytes
     ? residentWeightBytes(model, quant)

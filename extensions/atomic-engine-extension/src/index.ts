@@ -13,12 +13,14 @@ import {
   createCoreRuntime,
   describeCoreError,
   loadDownloadProxy,
+  modelIdsMatch,
 } from '../../shared/atomicCoreRuntime'
 import {
   createCoreSettingsSync,
   type PersistedSetting,
 } from '../../shared/atomicCoreSettingsSync'
 import { LoadCancelTracker, toLoadError } from '../../shared/loadCancel'
+import { findAtomicModel, hasR2, isDeepSeek1214, requiresR2 } from './deepseek'
 import settings from '../settings.json'
 
 const provider = 'atomic-engine'
@@ -29,6 +31,7 @@ interface Installed {
   sizeBytes: number
   contextLength: number
   runtime?: string
+  r2Available?: boolean
   capabilities: {
     tools: boolean
     vision: boolean
@@ -47,7 +50,7 @@ const check = (id?: string) =>
   })
 
 const installedModel = async (id: string) =>
-  (await check(id)).models.find((model) => model.id === id)
+  findAtomicModel((await check(id)).models, id)
 
 export default class AtomicEngineExtension extends AIEngine {
   readonly provider = provider
@@ -116,7 +119,7 @@ export default class AtomicEngineExtension extends AIEngine {
       port: 0,
       capabilities: [
         ...(supportsTools(m) ? ['tools'] : []),
-        ...(m.capabilities.vision ? ['vision'] : []),
+        ...(m.capabilities.vision && !hasR2(m) && !requiresR2(m.id) ? ['vision'] : []),
         ...(m.capabilities.reasoning ? ['reasoning'] : []),
       ],
     }
@@ -186,18 +189,30 @@ export default class AtomicEngineExtension extends AIEngine {
         continue
       changed[field.key.slice('maya_'.length)] = normalized
     }
-    if (!Object.keys(changed).length) return overrides
+    const deepSeek = isDeepSeek1214(id)
+    if (!deepSeek && !Object.keys(changed).length) return overrides
 
-    // A failed optional lookup must not prevent the original load request.
     const result = await check(id).catch((error) => {
-      console.warn(
-        'Skipping Maya preferences because the model check failed.',
-        error
-      )
+      console.warn('atomic-engine model check failed.', error)
       return undefined
     })
-    const model = result?.models.find((m) => m.id === id)
+    const model = deepSeek
+      ? findAtomicModel(result?.models ?? [], id)
+      : result?.models?.find((m) => !isDeepSeek1214(m.id) && modelIdsMatch(m.id, id))
+    // Only an explicit Maya route may apply saved Maya preferences. Old
+    // cores could silently load even the two R2-only checkpoints on Maya.
+    if (requiresR2(id) && !hasR2(model))
+      throw new Error('DeepSeek 1214 IQ2_XXS requires R2. Check the installed weights, Core and atomic-engine CUDA build.')
+    if (deepSeek && !hasR2(model) && model?.runtime !== 'maya-ds4')
+      throw new Error('Cannot confirm the DeepSeek 1214 runtime. Check the installed weights and atomic-engine build.')
+    if (hasR2(model)) {
+      return changed.download_dspark === true
+        ? { download_dspark: true, ...overrides }
+        : overrides
+    }
     if (model?.runtime !== 'maya-ds4') return overrides
+    delete changed.download_dspark
+    if (!Object.keys(changed).length) return overrides
 
     // Core enables vision automatically when it finds the pinned projector.
     // The draft and its tuning require the optional DSpark file.
@@ -227,7 +242,11 @@ export default class AtomicEngineExtension extends AIEngine {
             this.core.load(id, {
               settings:
                 proxy === false
-                  ? { ...effectiveSettings, download_dflash2: false }
+                  ? {
+                      ...effectiveSettings,
+                      download_dflash2: false,
+                      r2_offline: true,
+                    }
                   : effectiveSettings,
               ...(proxy ? { proxy } : {}),
               bypassAutoUnload,

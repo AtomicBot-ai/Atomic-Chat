@@ -39,7 +39,7 @@ export async function withDraftWatchdog<T>(
         ({ payload }) => {
           if (
             timer === undefined ||
-            !payload.taskId.startsWith('atomic-engine-dflash2-') ||
+            !/^atomic-engine-(dflash2|r2)-/.test(payload.taskId) ||
             payload.transferred <= (transferred.get(payload.taskId) ?? 0)
           )
             return

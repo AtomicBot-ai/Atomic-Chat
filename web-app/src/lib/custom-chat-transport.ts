@@ -4,6 +4,8 @@ import {
   scheduleSkillName,
   scheduleTool,
 } from '../../../src-tauri/src/core/pi_agent/extension/schedule'
+import { servedDeepSeek } from '@/lib/atomic-engine-check'
+import { isAtomicDeepSeek } from '@/lib/atomic-engine-model-id'
 import { useDsparkSelection } from '@/services/drafters'
 import {
   atomicDflashProfile,
@@ -1200,6 +1202,10 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       toolTokens,
     })
     const needed = measure.promptTokens + reserve
+    // Core reports the R2 allocation or Maya session limit. Keep the final
+    // tenth of its advertised window available to the prompt and reply.
+    if (windowTokens && needed <= windowTokens && isAtomicDeepSeek(args.providerId, args.modelId))
+      return { window: windowTokens, request: args.request }
     const action = decideOverflowAction({
       resize: measure.resize,
       neededTokens: needed,
@@ -1819,7 +1825,8 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           providerId,
           modelId,
           providerSettings,
-          sampling
+          sampling,
+          await servedDeepSeek(providerId, modelId)
         )
 
         // Global "Disable reasoning" setting — best-effort: dispatch the

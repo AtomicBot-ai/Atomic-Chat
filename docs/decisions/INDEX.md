@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-650 records, 2026-05-19 → 2026-12-29.
+651 records, 2026-05-19 → 2026-12-30.
 
 ---
 
@@ -17,6 +17,7 @@ decision is reversed, add a new one that says which record it supersedes.
 
 - **2026-12-15** — [Execute one occurrence and checkpoint its result](2026-12-15-execute-one-scheduled-step.md)
 - **2026-12-15** — [Guide scheduling requests with a bundled skill](2026-12-15-guide-agent-scheduling.md)
+- **2026-12-30** — [Select DeepSeek 1214 quantizations by worker capability](2026-12-30-deepseek-r2.md)
 - **2026-12-15** — [Show SSD streaming for Maya weights in the Hub](2026-12-15-maya-hub-streaming.md)
 - **2026-12-15** — [Scope Maya settings to DeepSeek loads](2026-12-15-scope-maya-settings-to-deepseek-loads.md)
 - **2026-12-11** — [Version the Qwen4 catalog entry for CUDA support](2026-12-11-version-strata-qwen4-catalog-entry.md)
