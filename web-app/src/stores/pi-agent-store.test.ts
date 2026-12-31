@@ -27,14 +27,16 @@ import {
   startPi,
 } from '@/services/pi-agent/tauri'
 import { getSamplingParamsForThread } from '@/lib/samplingParams'
+import { modelSamplingParams } from '@/lib/model-sampling'
 import { invoke } from '@tauri-apps/api/core'
 import { mergeProviderModels } from '@/lib/refresh-provider-models'
 import { TauriProvidersService } from '@/services/providers/tauri'
 import { ensureServedModelRunning } from '@/utils/servedModel'
 import { readCards } from '@/lib/scheduled/proposal'
 
-const { startModel, getActiveModels, pendingSwitch, captureStreamError, served } =
+const { startModel, getActiveModels, pendingSwitch, captureStreamError, served, listen } =
   vi.hoisted(() => ({
+    listen: vi.fn(async () => () => {}),
     getActiveModels: vi.fn(),
     startModel: vi.fn(),
     served: vi.fn(),
@@ -76,6 +78,7 @@ const { threads, fetchMessages, modifyMessage } = vi.hoisted(() => ({
 }))
 vi.mock('@/hooks/useServiceHub', () => ({
   getServiceHub: () => ({
+    events: () => ({ listen }),
     models: () => ({ getActiveModels, startModel }),
     diffusion: () => ({ isSupported: () => false }),
     messages: () => ({
@@ -137,7 +140,7 @@ vi.mock('@/lib/samplingParams', () => ({
 vi.mock('@/hooks/useAppState', () => ({
   useAppState: { getState: () => ({ serverStatus: 'running' }) },
 }))
-vi.mock('@/lib/model-sampling', () => ({ modelSamplingParams: () => ({}) }))
+vi.mock('@/lib/model-sampling', () => ({ modelSamplingParams: vi.fn(() => ({})) }))
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -466,6 +469,94 @@ it('preserves the prompt when the running Splash context is too short for Agent'
   expect(usePiStore.getState().threads.task.error).toContain('chat:pi.splashContext')
   expect(usePrompt.getState().getDraft('task')).toBe('fixture prompt')
 })
+
+it.each(['maya-ds4', 'ds41-r2'])('passes DeepSeek sampling and vision to Pi for %s', async (runtime) => {
+  const provider = 'atomic-engine'
+  const model = 'DeepSeek-V4_1-Flash-1214-Uncensored-GSQ-RCO-v2-IQ2_XS'
+  const id = 'AtomicChat/' + model.replace('4_1', '4.1')
+  served.mockReturnValue({ provider, model })
+  const r2 = runtime === 'ds41-r2'
+  vi.mocked(invoke).mockImplementation(async (_, args) =>
+    (args as { path?: string })?.path === '/models/atomic-engine/check'
+      ? { models: [{ id, runtime, r2Available: r2, activeContextLength: 65536, capabilities: { vision: true } }] }
+      : []
+  )
+  const actual = await vi.importActual<typeof import('@/lib/model-sampling')>('@/lib/model-sampling')
+  vi.mocked(modelSamplingParams).mockImplementationOnce(actual.modelSamplingParams)
+  const params = Object.freeze({ temperature: 0.45, top_p: 0.9, top_k: 20, repeat_penalty: 1.1 })
+  vi.mocked(getSamplingParamsForThread).mockReturnValue({ params, overridden: true })
+  await sendAgent('task', 'use lookup', undefined, (key) => key)
+  expect(startPi).toHaveBeenCalledWith(
+    expect.objectContaining({
+      provider, model, vision: !r2,
+      sampling: r2 ? { temperature: 0, top_p: 1, top_k: 1, repeat_penalty: 1 } : params,
+    }),
+    expect.any(Function)
+  )
+})
+
+it('uses the registered DeepSeek alias for a scheduled Pi run', async () => {
+  const provider = 'atomic-engine'
+  const model = 'AtomicChat/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_M'
+  const alias = model.split('/')[1].replace('4.1', '4_1')
+  served.mockReturnValue({ provider, model: alias })
+  vi.mocked(invoke).mockResolvedValue({
+    models: [{ id: alias, runtime: 'ds41-r2', r2Available: true, activeContextLength: 65536 }],
+  })
+  const actual = await vi.importActual<typeof import('@/lib/model-sampling')>('@/lib/model-sampling')
+  vi.mocked(modelSamplingParams).mockImplementationOnce(actual.modelSamplingParams)
+  await sendAgent('task', 'review', undefined, (key) => key, 'follow_up', false, {
+    title: 'Review', prompt: 'review', provider, model, cwd: '/work',
+    auto: false, newChat: false, notify: 'off', tools: false, skills: false,
+    schedule: {
+      frequency: 'daily', date: '2026-01-01', time: '12:00', zone: 'UTC', interval: 1, weekdays: [],
+    },
+  })
+  expect(startPi).toHaveBeenCalledWith(
+    expect.objectContaining({
+      scheduled: true, provider, model: alias,
+      sampling: { temperature: 0, top_p: 1, top_k: 1, repeat_penalty: 1 },
+    }),
+    expect.any(Function)
+  )
+  expect(startModel).not.toHaveBeenCalled()
+})
+
+it('blocks an externally started DeepSeek IQ2_XXS Maya session in Pi', async () => {
+  const model = 'DeepSeek-V4_1-Flash-1214-Uncensored-GSQ-RCO-IQ2_XXS'
+  served.mockReturnValue({ provider: 'atomic-engine', model })
+  vi.mocked(invoke).mockResolvedValue({ models: [{ id: model, runtime: 'maya-ds4' }] })
+  await sendAgent('task', 'use lookup', undefined, (key) => key)
+  expect(startPi).not.toHaveBeenCalled()
+  expect(usePiStore.getState().threads.task.error).toContain('DeepSeek 1214')
+})
+
+it.each([8192, 1_048_576])(
+  'passes the served DeepSeek window and R2 greedy sampling (%s)',
+  async (contextWindow) => {
+    const provider = 'atomic-engine'
+    const model = contextWindow === 8192
+      ? 'AtomicChat/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ2_XXS'
+      : 'AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-IQ2_XXS'
+    served.mockReturnValue({ provider, model })
+    vi.mocked(invoke).mockResolvedValue({
+      models: [{ id: model, runtime: 'ds41-r2', r2Available: true, activeContextLength: contextWindow }],
+    })
+    vi.mocked(servedSessionWindow).mockResolvedValue(contextWindow)
+    const actual = await vi.importActual<typeof import('@/lib/model-sampling')>('@/lib/model-sampling')
+    vi.mocked(modelSamplingParams).mockImplementationOnce(actual.modelSamplingParams)
+    const params = { temperature: 0.7, top_p: 0.8, top_k: 20, repeat_penalty: 1.12 }
+    vi.mocked(getSamplingParamsForThread).mockReturnValue({ params, overridden: false })
+    await sendAgent('task', 'use lookup', undefined, (key) => key)
+    expect(startPi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider, model, contextWindow,
+        sampling: { temperature: 0, top_p: 1, top_k: 1, repeat_penalty: 1 },
+      }),
+      expect.any(Function)
+    )
+  }
+)
 
 it.each([32768, 4096, undefined])(
   'checks the served Muse window (%s) before starting Agent',
@@ -1024,7 +1115,7 @@ it.each([
   expect(cloneSnapshot).not.toHaveBeenCalled()
 })
 
-it('loads the pinned model for a scheduled run without switching the interactive model', async () => {
+it.each(['strata', 'atomic-engine'])('loads the pinned %s model for a scheduled run without switching the interactive model', async (provider) => {
   startModel.mockResolvedValue(undefined)
   getActiveModels
     .mockResolvedValueOnce(['test'])
@@ -1039,7 +1130,7 @@ it('loads the pinned model for a scheduled run without switching the interactive
     {
       title: 'Review',
       prompt: 'review',
-      provider: 'strata',
+      provider,
       model: 'next',
       cwd: '/work',
       auto: false,
@@ -1059,21 +1150,24 @@ it('loads the pinned model for a scheduled run without switching the interactive
     }
   )
   expect(usePiStore.getState().threads.task).toMatchObject({
-    sessionModel: { provider: 'strata', id: 'next' },
+    sessionModel: { provider, id: 'next' },
     scheduledNotify: 'off',
     pendingPrompt: { text: 'review' },
   })
   expect(startModel).toHaveBeenCalledWith(
-    expect.objectContaining({ provider: 'strata' }),
+    expect.objectContaining({ provider }),
     'next',
     true
   )
   expect(ensureServedModelRunning).not.toHaveBeenCalled()
+  if (provider === 'atomic-engine') {
+    expect(listen).toHaveBeenCalledWith('atomic-core://download:progress', expect.any(Function))
+  }
   expect(startPi).toHaveBeenCalledWith(
     expect.objectContaining({
       scheduled: true,
       model: 'next',
-      provider: 'strata',
+      provider,
       disableSkills: true,
       mutedSkills: ['private-skill'],
       packageIds: [],

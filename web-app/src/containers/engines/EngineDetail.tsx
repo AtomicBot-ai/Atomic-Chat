@@ -8,6 +8,8 @@ import { FoundryLocalAccelerators } from '@/containers/foundry-local/FoundryLoca
 import { FoundryLocalEnginePanel } from '@/containers/foundry-local/FoundryLocalEnginePanel'
 import { LiteRtLmAccelerators } from '@/containers/litert-lm/LiteRtLmAccelerators'
 import { hubEngine } from '@/lib/hub-model-engines'
+import { checkAtomicEngineModel, type AtomicEngineModelCheck } from '@/lib/atomic-engine-check'
+import { isDeepSeek1214 } from '@/lib/atomic-engine-model-id'
 import { LiteRtLmEnginePanel } from '@/containers/litert-lm/LiteRtLmEnginePanel'
 import { GeniexDevices } from '@/containers/geniex/GeniexDevices'
 import { GeniexEnginePanel } from '@/containers/geniex/GeniexEnginePanel'
@@ -57,7 +59,7 @@ import {
 import { InstallOtherBuild } from '@/containers/engines/InstallOtherBuild'
 import type { EngineId } from '@/services/engines/types'
 import { AtomicContextControl } from '@/containers/engines/AtomicContextControl'
-import { showMayaSetting, supportsMayaSettings } from './maya-settings'
+import { activeDeepSeekRuntime, activeR2Window, deepSeekControls, showMayaSetting, supportsMayaSettings } from './maya-settings'
 import { AtomicEngineAction } from '@/containers/engines/AtomicEngineAction'
 import { StrataEnginePanel, StrataGpuSetting } from '@/containers/engines/StrataEnginePanel'
 import { SplashEnginePanel } from '@/containers/engines/SplashEnginePanel'
@@ -220,7 +222,7 @@ export function EngineDetail({
   /** Embedded only: whether the "Engine enabled" row is shown. */
   engineSwitch?: boolean
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const serviceHub = useServiceHub()
   const { setModelLoadError } = useModelLoad()
   const [activeModels, setActiveModels] = useAppState(
@@ -379,12 +381,42 @@ export function EngineDetail({
       managed !== undefined &&
       selectInstallation(state, managed.id)?.status === 'ready'
   )
-  const mayaSupported = useEngineVersionsStore(
-    (state) =>
-      providerName === 'atomic-engine' &&
-      supportsMayaSettings(state.engines['atomic-engine']?.active)
-  )
   const provider = getProviderByName(providerName)
+  const atomicBuild = useEngineVersionsStore(
+    (state) => providerName === 'atomic-engine'
+      ? state.engines['atomic-engine']?.active
+      : undefined
+  )
+  const deepSeekIds = useMemo(
+    () => atomicBuild ? provider?.models.map((m) => m.id).filter(isDeepSeek1214) ?? [] : [],
+    [atomicBuild, provider?.models]
+  )
+  const activeDeepSeekId = providerName === 'atomic-engine'
+    ? activeModels.find(isDeepSeek1214)
+    : undefined
+  const [checkedDeepSeek, setCheckedDeepSeek] = useState<AtomicEngineModelCheck[]>([])
+  useEffect(() => {
+    setCheckedDeepSeek([])
+    if (!atomicBuild || refreshingModels || (!deepSeekIds.length && !activeDeepSeekId)) return
+    let current = true
+    // Before loading, surface the shared DSpark opt-in even when the first
+    // installed quant uses Maya. Once active, show only that model's settings.
+    const ids = activeDeepSeekId ? [activeDeepSeekId] : deepSeekIds
+    void checkAtomicEngineModel(ids.length === 1 ? ids[0] : undefined)
+      .then(({ models }) => {
+        if (current && models) setCheckedDeepSeek(models)
+      })
+      .catch(() => undefined)
+    return () => {
+      current = false
+    }
+  }, [deepSeekIds, activeDeepSeekId, atomicBuild, refreshingModels])
+  const controls = deepSeekControls(activeDeepSeekId ? [activeDeepSeekId] : deepSeekIds, checkedDeepSeek)
+  const deepSeekRuntime = activeDeepSeekRuntime(controls.active)
+  const r2Window = activeR2Window(controls.active)
+  const mayaSupported = activeDeepSeekId || deepSeekIds.length
+    ? controls.maya
+    : supportsMayaSettings(atomicBuild)
   // Without a build there is nothing to compare: the core offers no update.
   const mlxEngineCheckShown = provider?.provider === 'mlx' && !mlxEngineMissing
   const providerSettingsWriteRef = useRef<Promise<void>>(Promise.resolve())
@@ -2128,7 +2160,12 @@ export function EngineDetail({
                 {provider?.settings.map((setting, settingIndex) => {
                   if (
                     providerName === 'atomic-engine' &&
-                    !showMayaSetting(setting.key, mayaSupported, provider.settings)
+                    !showMayaSetting(
+                      setting.key,
+                      mayaSupported,
+                      provider.settings,
+                      controls.r2
+                    )
                   ) return null
                   if (providerName === 'strata' && setting.key === 'gpu_id') {
                     return (
@@ -2649,6 +2686,15 @@ export function EngineDetail({
                               ),
                             }}
                           />
+                          {setting.key === 'context_length' && deepSeekRuntime && (
+                            <p className="mt-1 text-sm text-muted-foreground">
+                              {r2Window
+                                ? t('hub:atomicEngine.deepSeekR2Window', {
+                                    tokens: r2Window.toLocaleString(i18n.language),
+                                  })
+                                : t('hub:atomicEngine.deepSeekRuntime', { runtime: deepSeekRuntime })}
+                            </p>
+                          )}
                           {setting.key === 'version_backend' &&
                             setting.controller_props?.recommended && (
                               <div className="mt-1 text-sm text-muted-foreground">

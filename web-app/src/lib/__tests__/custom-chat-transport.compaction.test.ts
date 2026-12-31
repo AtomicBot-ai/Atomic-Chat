@@ -10,6 +10,8 @@ import { useToolAvailable } from '@/hooks/useToolAvailable'
 import { seedServiceHub } from '@/test/service-hub'
 import { CustomChatTransport } from '../custom-chat-transport'
 import { ModelFactory } from '../model-factory'
+import { invoke } from '@tauri-apps/api/core'
+import * as sampling from '../samplingParams'
 import {
   resetAutoCompactions,
   type ThreadCompaction,
@@ -32,6 +34,10 @@ const mocks = vi.hoisted(() => ({
   toastWarning: vi.fn(),
 }))
 
+vi.mock('@tauri-apps/api/core', async (original) => {
+  const api = await original<typeof import('@tauri-apps/api/core')>()
+  return { ...api, invoke: vi.fn(api.invoke) }
+})
 vi.mock('../core-context', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../core-context')>()),
   measureContext: mocks.measureContext,
@@ -215,6 +221,48 @@ describe('CustomChatTransport history compaction', () => {
     vi.spyOn(ModelFactory, 'createModel').mockImplementation(async () =>
       recordingModel(prompts)
     )
+  })
+
+  it.each(['maya-ds4', 'ds41-r2'])('uses the checked DeepSeek chat sampler on %s', async (runtime) => {
+    selectProvider('atomic-engine')
+    const id = 'DeepSeek-V4_1-Flash-1214-Uncensored-GSQ-RCO-v2-Q2_K-Fast'
+    const canonical = 'AtomicChat/' + id.replace('4_1', '4.1')
+    useModelProvider.setState((state) => ({ selectedModel: { ...state.selectedModel!, id } }))
+    const params = Object.freeze({ temperature: 0.6, top_p: 0.9, top_k: 32, repeat_penalty: 1.1 })
+    const saved = vi.spyOn(sampling, 'getSamplingParamsForThread').mockReturnValue({ params, overridden: true })
+    const probe = vi.mocked(invoke).mockResolvedValue({
+      models: [
+        { id: canonical.replace('Uncensored-GSQ-RCO-v2-', 'GSQ-RCO-'), runtime: 'ds41-r2', r2Available: true },
+        { id: canonical, runtime, r2Available: runtime === 'ds41-r2', activeContextLength: 8192 },
+      ],
+    })
+    try {
+      mocks.measureContext.mockResolvedValue(measure(300, 8192, 'restart'))
+      await send(new CustomChatTransport('Be brief.', THREAD))
+      expect(probe).toHaveBeenCalledWith('atomic_core_call', {
+        method: 'POST', path: '/models/atomic-engine/check', body: { model_id: id },
+      })
+      expect(vi.mocked(ModelFactory.createModel).mock.lastCall?.[2]).toEqual(
+        runtime === 'maya-ds4' ? params : { temperature: 0, top_p: 1, top_k: 1, repeat_penalty: 1 }
+      )
+    } finally {
+      saved.mockRestore()
+      probe.mockReset()
+    }
+  })
+
+  it.each([9000, 1_000_000])('keeps DeepSeek history at %i tokens inside the model window', async (size) => {
+    selectProvider('atomic-engine')
+    const id = 'AtomicChat/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ2_XXS'
+    useModelProvider.setState((state) => ({ selectedModel: { ...state.selectedModel!, id } }))
+    vi.mocked(invoke).mockResolvedValueOnce({
+      models: [{ id, runtime: 'ds41-r2', r2Available: true, activeContextLength: 1_048_576 }],
+    })
+    mocks.measureContext.mockResolvedValue(measure(size, 1_048_576, 'restart'))
+    await send(new CustomChatTransport('Be brief.', THREAD))
+    expect(mocks.measureContext).toHaveBeenCalledOnce()
+    expect(mocks.compactContext).not.toHaveBeenCalled()
+    expect(turns(prompts[0])).toEqual(['What makes tides?', 'The moon.', 'And spring tides?', 'Sun and moon aligned.', 'Neap tides?'])
   })
 
   it('sends a first atomic-engine turn in a measured 1024-token window', async () => {

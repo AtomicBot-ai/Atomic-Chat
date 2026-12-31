@@ -3,6 +3,7 @@ import { MODEL_LOAD_CANCELLED_CODE } from '@janhq/core'
 import { modelStopKey, useAppState } from '@/hooks/useAppState'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
 import { useModelLoad } from '@/hooks/useModelLoad'
+import { findAtomicModel, isDeepSeek1214 } from '@/lib/atomic-engine-model-id'
 import { findProviderModel, useModelProvider } from '@/hooks/useModelProvider'
 import { readProviderFit } from '@/lib/provider-fit'
 import { DEFAULT_CTX_LEN } from '@/lib/context-size'
@@ -829,6 +830,11 @@ export async function switchToModel(params: {
   isAutoStart?: boolean
   updateCurrentThread?: boolean
 }): Promise<void> {
+  if (params.providerName === 'atomic-engine' && isDeepSeek1214(params.modelId)) {
+    const models = useModelProvider.getState().getProviderByName(params.providerName)?.models ?? []
+    const installed = findAtomicModel(models, params.modelId)
+    if (installed) params = { ...params, modelId: installed.id }
+  }
   if (params.providerName === 'splash') {
     const models = useModelProvider.getState().getProviderByName('splash')?.models ?? []
     const exact = findProviderModel(models, params.modelId)

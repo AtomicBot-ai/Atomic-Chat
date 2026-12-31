@@ -256,6 +256,25 @@ describe('switchToModel', () => {
     } as typeof window.core
   })
 
+  it('recognizes the installed DeepSeek alias before stopping an active model', async () => {
+    const providerName = 'atomic-engine'
+    const modelId = 'AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-v2-Q2_K-Fast'
+    const alias = modelId.split('/')[1].replace('4.1', '4_1')
+    const engines = createLoadedEngines({ [providerName]: [alias] })
+    const serviceHub = {
+      app: () => ({ getServerStatus: async () => true }),
+      models: () => engines,
+    } as unknown as ServiceHub
+    modelProviderState.providers.push({ provider: providerName, models: [{ id: alias }] })
+    try {
+      await switchToModel({ modelId, providerName, serviceHub })
+      expect(modelProviderState.selectModelProvider).toHaveBeenCalledWith(providerName, alias)
+      expect(engines.snapshot()).toEqual({ [providerName]: [alias] })
+    } finally {
+      modelProviderState.providers.pop()
+    }
+  })
+
   it('switches the model for a new chat without changing the previous conversation', async () => {
     const providerName = 'llamacpp-upstream'
     const modelId = 'org/installed'
@@ -1126,7 +1145,7 @@ describe('load progress and cancel', () => {
       return { result, finish, cancel, listen, stop, progress }
     }
 
-    it('keeps waiting for a slow draft while bytes are arriving', async () => {
+    it.each([draft, 'atomic-engine-r2-dspark'])('keeps waiting for %s while bytes are arriving', async (taskId) => {
       const load = start()
       await vi.advanceTimersByTimeAsync(minute)
       expect(load.listen).toHaveBeenCalledWith(
@@ -1136,7 +1155,7 @@ describe('load progress and cancel', () => {
       // A previous draft can finish while this load is queued behind it.
       load.progress('atomic-engine-dflash2-previous', 1_570_000_000)
       await vi.advanceTimersByTimeAsync(24 * minute)
-      load.progress(draft, 900_000_000)
+      load.progress(taskId, 900_000_000)
       await vi.advanceTimersByTimeAsync(24 * minute)
       load.finish()
       await vi.advanceTimersByTimeAsync(1000)
@@ -1145,12 +1164,12 @@ describe('load progress and cancel', () => {
       expect(load.stop).toHaveBeenCalledOnce()
     })
 
-    it('cancels a stalled load despite duplicate bytes or unrelated downloads', async () => {
+    it.each([draft, 'atomic-engine-r2-runtime'])('cancels stalled %s despite duplicate bytes or unrelated downloads', async (taskId) => {
       const load = start()
       await vi.advanceTimersByTimeAsync(minute)
-      load.progress(draft, 1024)
+      load.progress(taskId, 1024)
       await vi.advanceTimersByTimeAsync(30 * minute)
-      load.progress(draft, 1024)
+      load.progress(taskId, 1024)
       load.progress('engine-build-other', 4096)
       await vi.advanceTimersByTimeAsync(5 * minute)
       expect(await load.result).toBe('LOCAL_API_SERVER_START_TIMEOUT')

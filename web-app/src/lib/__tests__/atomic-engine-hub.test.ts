@@ -1,4 +1,6 @@
 import { expect, it, vi } from 'vitest'
+import baseline from '../../../../core/src/browser/modelCatalogBaseline.json'
+import { isDeepSeek1214, matchesAtomicQuant, requiresR2 } from '../atomic-engine-model-id'
 import type { CatalogModel, HuggingFaceRepo } from '@/services/models/types'
 import { atomicModelCatalogBaseline, parseAtomicModelCatalog, projectAtomicModelCollection } from '@janhq/core'
 import {
@@ -366,6 +368,27 @@ it.each(['macos', 'windows', 'linux'])(
     }
   }
 )
+
+it.each([false, true])('keeps four DeepSeek quants and exactly one mandatory R2 choice offline, Uncensored=%s', (uncensored) => {
+  const name = 'AtomicChat/DeepSeek-V4.1-Flash-1214-' + (uncensored ? 'Uncensored-' : '') + 'GSQ-RCO-'
+  const catalog = parseAtomicModelCatalog(baseline)
+  const card = atomicEngineDiscoveryCards(catalog).get((name + 'GGUF').toLowerCase())!
+  const ids = card.quants!.map((q) => q.model_id)
+  const revision = uncensored ? 'v2-' : ''
+  expect(ids.sort()).toEqual(['IQ1_M', 'IQ2_XXS', revision + 'IQ2_XS', revision + 'Q2_K-Fast']
+    .map((suffix) => name + suffix).sort())
+  expect(ids.filter(isDeepSeek1214)).toEqual(ids)
+  expect(ids.filter(requiresR2)).toEqual([name + 'IQ2_XXS'])
+  for (const id of ids) {
+    const alias = id.split('/')[1].replace('4.1', '4_1')
+    expect(matchesAtomicQuant([id], [alias])).toBe(true)
+    expect(matchesAtomicQuant(ids.filter((other) => other !== id), [alias])).toBe(false)
+    expect(isDeepSeek1214('Other/' + alias)).toBe(false)
+  }
+  for (const suffix of ['IQ2_XS', 'Q2_K-Fast'])
+    expect(isDeepSeek1214(name + (uncensored ? '' : 'v2-') + suffix)).toBe(false)
+  expect(hubModelFacts(card, { budgetBytes: 32 * 1024 ** 3 }).fit).toBe('streaming')
+})
 
 it('uses SSD streaming only for a Maya catalog selection and keeps the full shard size', () => {
   const repo = 'AtomicChat/Example-GGUF'

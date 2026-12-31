@@ -44,6 +44,9 @@ import {
   type ModelHold,
 } from '@/lib/model-lifecycle'
 import { MODEL_LOAD_WATCHDOG_MS, withTimeout } from '@/lib/utils'
+import { servedDeepSeek } from '@/lib/atomic-engine-check'
+import { findAtomicModel, hasR2, isAtomicDeepSeek, isDeepSeek1214 } from '@/lib/atomic-engine-model-id'
+import { withDraftWatchdog } from '@/lib/model-load-watchdog'
 import { pendingModelSwitch } from '@/utils/switchModel'
 import { piEffort } from '@/lib/pi/effort'
 import { toast } from 'sonner'
@@ -1294,13 +1297,18 @@ export async function sendAgent(
       switching = pendingModelSwitch()
     }
     const { selectedModel, selectedProvider } = useModelProvider.getState()
-    const target = scheduled
+    let target = scheduled
       ? { model: scheduled.model, provider: scheduled.provider }
       : servedModel() ??
         (selectedModel && selectedProvider
           ? { model: selectedModel.id, provider: selectedProvider }
           : null)
     if (!target) throw new Error(t('chat:pi.modelRequired'))
+    if (target.provider === 'atomic-engine' && isDeepSeek1214(target.model)) {
+      const models = useModelProvider.getState().getProviderByName(target.provider)?.models
+      const installed = findAtomicModel(models ?? [], target.model)
+      if (installed) target = { ...target, model: installed.id }
+    }
     preparationHold = holdModel(target.provider, target.model, Infinity)
     signal.addEventListener('abort', preparationHold.release, { once: true })
     if (useAppState.getState().serverStatus !== 'running') {
@@ -1337,7 +1345,13 @@ export async function sendAgent(
           signal.throwIfAborted()
           const load = pendingModelStart(provider, model) ??
             shareModelStart(provider, model, models.startModel(owner, model, true))
-          await withTimeout(load, MODEL_LOAD_WATCHDOG_MS, t('chat:pi.modelNotReady', { model }))
+          const message = t('chat:pi.modelNotReady', { model })
+          if (provider === 'atomic-engine') {
+            await withDraftWatchdog((watch) => {
+              watch(getServiceHub(), model)
+              return load
+            }, message)
+          } else await withTimeout(load, MODEL_LOAD_WATCHDOG_MS, message)
         }
       } else if (
         serving?.model === target.model &&
@@ -1401,10 +1415,11 @@ export async function sendAgent(
       : ((scheduled ? undefined : await requireAgentContextWindow(pi, t, target)) ??
           getModelContextLength(target.model, target.provider) ??
           pi.minContextLength!))
-    if (contextWindow === undefined || contextWindow < pi.minContextLength!)
+    const minimum = isAtomicDeepSeek(target.provider, target.model) ? 1 : pi.minContextLength!
+    if (contextWindow === undefined || contextWindow < minimum)
       throw new Error(t(contextMessage ?? 'chat:pi.sessionContextTooShort', {
         current: contextWindow,
-        minimum: pi.minContextLength,
+        minimum,
       }))
     signal.throwIfAborted()
     const projectId = thread.metadata?.project?.id
@@ -1432,12 +1447,14 @@ export async function sendAgent(
       engineLimit && requestedLimit
         ? Math.min(engineLimit, requestedLimit)
         : (engineLimit ?? requestedLimit)
+    const deepSeek = await servedDeepSeek(target.provider, target.model)
     const params = localModel
       ? modelSamplingParams(
           target.provider,
           target.model,
           provider?.settings,
-          assistantSampling
+          assistantSampling,
+          deepSeek
         )
       : {}
     const sampling = Object.fromEntries(
@@ -1499,7 +1516,9 @@ export async function sendAgent(
         thinkingLevel: effort.level,
         thinkingLevelMap: effort.map,
         reasoningFields: effort.fields,
-        vision: Boolean(model.capabilities?.includes('vision')),
+        vision: hasR2(deepSeek)
+          ? false
+          : deepSeek?.capabilities?.vision ?? Boolean(model.capabilities?.includes('vision')),
         provider: target.provider,
         connectors,
         assistantInstructions: renderInstructions(assistant?.instructions),

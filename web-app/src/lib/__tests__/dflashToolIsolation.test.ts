@@ -44,6 +44,64 @@ describe('shouldSuppressToolsForUpstreamDflash', () => {
   })
 })
 
+describe('DeepSeek R2 sampling', () => {
+  const model = 'AtomicChat/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ2_XXS'
+  const params = { ...defaultAssistant.parameters, max_output_tokens: 256 }
+
+  it('normalizes saved zero penalties on Maya and isolates other providers', () => {
+    const saved = { repeat_penalty: 0, repetition_penalty: '0.0' }
+    const sampling = { params: saved, overridden: false }
+    expect(modelSamplingParams('atomic-engine', model.replace('XXS', 'XS'), [], sampling))
+      .toEqual({ repeat_penalty: 1, repetition_penalty: 1 })
+    expect(modelSamplingParams('llamacpp-upstream', model, [], sampling)).toEqual(saved)
+    expect(saved).toEqual({ repeat_penalty: 0, repetition_penalty: '0.0' })
+  })
+
+  it.each([false, true])('uses greedy R2 without editing the assistant, overridden=%s', (overridden) => {
+    const saved = {
+      ...params, temperature: 0.4, seed: 8, min_p: 0.1, frequency_penalty: 0.3,
+      presence_penalty: 0.5, repetition_penalty: 0, repeat_penalty: 0,
+      penalty_last_n: 8, repeat_last_n: 4, atomic_r2_defaults: true,
+    }
+    const before = { ...saved }
+    for (const id of [model, model.replace('1214-', '1214-Uncensored-'), model.replace('4.1', '4_1'), model.split('/')[1]]) {
+      const result = modelSamplingParams('atomic-engine', id, [], { params: saved, overridden })
+      expect(result).toMatchObject({
+        temperature: 0, top_k: 1, top_p: 1, repeat_penalty: 1, seed: 8, max_output_tokens: 256,
+      })
+      for (const key of ['min_p', 'frequency_penalty', 'presence_penalty', 'repetition_penalty',
+        'penalty_last_n', 'repeat_last_n', 'atomic_r2_defaults'])
+        expect(result).not.toHaveProperty(key)
+    }
+    expect(saved).toEqual(before)
+  })
+
+  it('requires an exact checked DeepSeek ID, runtime, provider and R2 availability', () => {
+    const id = model.replace('IQ2_XXS', 'IQ1_M')
+    const row = { id, runtime: 'ds41-r2', r2Available: true }
+    const saved = { params: Object.freeze({ temperature: 0.45, min_p: 0.1 }), overridden: true }
+    const greedy = { temperature: 0, top_k: 1, top_p: 1, repeat_penalty: 1 }
+    expect(modelSamplingParams('atomic-engine', id.split('/')[1], [], saved, row)).toEqual(greedy)
+    for (const other of [
+      { ...row, runtime: 'maya-ds4' },
+      { ...row, r2Available: false },
+      { ...row, id: id.replace('1214-', '1214-Uncensored-') },
+    ]) expect(modelSamplingParams('atomic-engine', id, [], saved, other)).toEqual(saved.params)
+    expect(modelSamplingParams('llamacpp-upstream', id, [], saved, row)).toEqual(saved.params)
+  })
+
+  it('leaves other quants, publishers and providers alone', () => {
+    const defaults = { params, overridden: false }
+    for (const id of [
+      model.replace('XXS', 'XS'), model.replace('1214', '1017'),
+      model.replace('AtomicChat/', 'Other/'), model + '-copy',
+    ]) {
+      expect(modelSamplingParams('atomic-engine', id, [], defaults)).toEqual(params)
+    }
+    expect(modelSamplingParams('llamacpp-upstream', model, [], defaults)).toEqual(params)
+  })
+})
+
 describe('atomic-engine DFlash2 sampling', () => {
   const nano = 'AtomicChat/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE'
   const muse = 'AtomicChat/Muse-Glimmer-1.5-30B-GSQ-RCO-7460M-IQ2_XXS_XS'

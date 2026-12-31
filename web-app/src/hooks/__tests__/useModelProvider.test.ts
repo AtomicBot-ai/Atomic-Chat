@@ -58,6 +58,26 @@ describe('useModelProvider - displayName functionality', () => {
     })
   })
 
+  it('resolves DeepSeek aliases only for atomic-engine and keeps Uncensored v2 separate', () => {
+    const id = 'AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-v2-IQ2_XS'
+    const alias = id.split('/')[1].replace('4.1', '4_1')
+    const standard = id.replace('Uncensored-GSQ-RCO-v2-', 'GSQ-RCO-')
+    const previous = id.replace('v2-', '')
+    const models = [previous, standard, alias].map((id) => ({ id })) as Model[]
+    const provider = { provider: 'atomic-engine', active: true, settings: [], models } as ModelProvider
+    useModelProvider.setState({
+      providers: [provider, { ...provider, provider: 'llamacpp-upstream' }],
+    })
+    const store = useModelProvider.getState()
+    expect(store.selectModelProvider('llamacpp-upstream', id)).toBeUndefined()
+    expect(store.selectModelProvider('atomic-engine', id)?.id).toBe(alias)
+    expect(store.getModelBy(id)?.id).toBe(alias)
+    store.updateProvider('atomic-engine', { models: [...models, { id } as Model] })
+    expect(store.getModelBy(id)?.id).toBe(id)
+    store.updateProvider('atomic-engine', { models: models.slice(0, 2) })
+    expect(useModelProvider.getState().selectedModel).toBeNull()
+  })
+
   it('requires fresh atomic-engine tools on restore and drops them on downgrade', () => {
     const selectedModel = { id: 'nano', capabilities: ['reasoning', 'tools'] }
     const provider = {

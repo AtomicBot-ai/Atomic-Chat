@@ -12,6 +12,7 @@ import {
   isCloudProvider,
   isProviderConnected,
 } from '@/lib/cloud-providers'
+import { findAtomicModel } from '@/lib/atomic-engine-model-id'
 import { isEmbeddingOnlyModel } from '@/lib/answerable-model'
 import { getModelCapabilities, toolCallSupport } from '@/lib/models'
 
@@ -46,7 +47,8 @@ const WITHDRAWN_PROVIDERS: ReadonlySet<string> = new Set(['foundation-models'])
 const aliasLocalLlamacppProvider = (providerName: string): string =>
   providerName
 
-export function findProviderModel(models: Model[], id: string): Model | undefined {
+export function findProviderModel(models: Model[], id: string, provider?: string): Model | undefined {
+  if (provider === 'atomic-engine') return findAtomicModel(models, id)
   const exact = models.find((model) => model.id === id)
   if (exact) return exact
   const matching = models.filter((model) => model.splash?.model_id === id)
@@ -75,7 +77,7 @@ const resolveSelectedModel = (
   if (isCloudProvider(provider) && !isProviderConnected(provider)) return null
   const model = selectedModel.splash
     ? provider.models.find((model) => matchesProviderModel(model, selectedModel))
-    : findProviderModel(provider.models, selectedModel.id)
+    : findProviderModel(provider.models, selectedModel.id, provider.provider)
   // A selection persisted while project indexing could still pick the
   // embedding model (AC-01) is dropped on the next provider refresh.
   if (!model || isEmbeddingOnlyModel(model)) return null
@@ -115,7 +117,7 @@ export const useModelProvider = create<ModelProviderState>()(
           (provider) => provider.provider === get().selectedProvider
         )
         if (!provider) return undefined
-        return findProviderModel(provider.models, modelId)
+        return findProviderModel(provider.models, modelId, provider.provider)
       },
       setProviders: (providers) =>
         set((state) => {
@@ -338,7 +340,7 @@ export const useModelProvider = create<ModelProviderState>()(
         let modelObject: Model | undefined = undefined
 
         if (provider && provider.models) {
-          modelObject = findProviderModel(provider.models, modelName)
+          modelObject = findProviderModel(provider.models, modelName, provider.provider)
         }
 
         // An embedding model cannot chat (AC-01: project indexing loads one,

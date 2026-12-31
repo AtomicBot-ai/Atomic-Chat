@@ -14,6 +14,18 @@ vi.mock('@janhq/core', () => ({
   },
 }))
 
+const r2Id = 'AtomicChat/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ2_XXS'
+const uncensoredId = 'AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-IQ2_XXS'
+
+const additionalIds = [
+  r2Id.replace('IQ2_XXS', 'IQ1_M'),
+  r2Id.replace('IQ2_XXS', 'IQ2_XS'),
+  r2Id.replace('IQ2_XXS', 'Q2_K-Fast'),
+  uncensoredId.replace('IQ2_XXS', 'IQ1_M'),
+  uncensoredId.replace('IQ2_XXS', 'v2-IQ2_XS'),
+  uncensoredId.replace('IQ2_XXS', 'v2-Q2_K-Fast'),
+]
+
 const common = {
   context_length: 4096,
   timeout: 1800,
@@ -21,7 +33,7 @@ const common = {
   download_dflash2: true,
 }
 
-function setup(preferences: Record<string, unknown>, draft = true) {
+function setup(preferences: Record<string, unknown>, draft = true, probeFailed = false) {
   const values: Record<string, unknown> = { ...common, ...preferences }
   const persisted = { ...values }
   const engine = new AtomicEngine('', 'atomic-engine')
@@ -37,6 +49,7 @@ function setup(preferences: Record<string, unknown>, draft = true) {
   const imports: unknown[] = []
   const patches: unknown[] = []
   const checks: string[] = []
+  const rows: { id: string; runtime?: string; r2Available?: boolean; capabilities?: { vision: boolean } }[] = []
   vi.mocked(invoke).mockImplementation(async (command, args) => {
     if (command === 'atomic_core_status')
       return { attached: { instance_id: 'owner', generation: 1 } }
@@ -61,10 +74,19 @@ function setup(preferences: Record<string, unknown>, draft = true) {
     if (path === '/models/atomic-engine/check') {
       const id = body.model_id
       checks.push(id)
-      if (id === 'lookup-failure') throw new Error('check unavailable')
+      if (rows.length) return { models: rows }
+      if (id === 'lookup-failure' || id.includes('V4_1'))
+        throw new Error('check unavailable')
       return {
         models:
-          id === 'deepseek'
+          id === r2Id || id === uncensoredId
+            ? [{
+                id,
+                runtime: probeFailed ? 'maya-ds4' : 'ds41-r2',
+                r2Available: !probeFailed,
+                capabilities: { dspark: draft },
+              }]
+            : id === 'deepseek' || id.includes('Flash-1214')
             ? [{ id, runtime: 'maya-ds4', capabilities: { dspark: draft } }]
             : [{ id, capabilities: { mtp: true } }],
       }
@@ -75,7 +97,7 @@ function setup(preferences: Record<string, unknown>, draft = true) {
     }
     throw new Error('Unexpected request ' + path)
   })
-  return { engine, loads, imports, checks, patches, values, persisted }
+  return { engine, loads, imports, checks, patches, values, persisted, rows }
 }
 
 it('syncs DFlash2 opt-out and reset before any direct API load without reimporting mirrors', async () => {
@@ -174,7 +196,7 @@ describe('DFlash2 load proxy', () => {
             ignore_ssl: false,
           },
         },
-        { overrides: { context_length: 2048, download_dflash2: false } },
+        { overrides: { context_length: 2048, download_dflash2: false, r2_offline: true } },
       ])
       expect(imports).toEqual([{ values: common }])
     } finally {
@@ -184,6 +206,77 @@ describe('DFlash2 load proxy', () => {
 })
 
 describe('Maya load preferences', () => {
+  it.each([r2Id, uncensoredId])('isolates R2 from stale Maya preferences for %s', async (id) => {
+    const { engine, loads, imports } = setup({
+      maya_prefer_r2: false,
+      maya_cpu_threads: '8',
+      maya_download_dspark: true,
+    }, false)
+    await engine.load(id)
+    await engine.load(id, { download_dspark: false })
+    await engine.load(id.replace('IQ2_XXS', 'IQ1_M'))
+    await engine.load('qwen')
+    expect(imports).toEqual([{ values: common }])
+    expect(loads).toEqual([
+      { overrides: { download_dspark: true } },
+      { overrides: { download_dspark: false } },
+      { overrides: { cpu_threads: '8' } },
+      {},
+    ])
+  })
+
+  it.each(additionalIds)('uses the checked DeepSeek route for %s and its alias', async (id) => {
+    const { engine, loads, checks, rows } = setup({
+      maya_download_dspark: true,
+      maya_cpu_threads: '8',
+      maya_dspark: true,
+      maya_experts: '4',
+    })
+    const alias = id.split('/')[1].replace('4.1', '4_1')
+    const row = { id, runtime: 'maya-ds4', r2Available: false, capabilities: { vision: true } }
+    rows.push({ id: r2Id, runtime: 'ds41-r2', r2Available: true }, row)
+    expect((await engine.get(alias))?.capabilities).toContain('vision')
+    await engine.load(alias)
+    Object.assign(row, { runtime: 'ds41-r2', r2Available: true })
+    expect((await engine.get(alias))?.capabilities).not.toContain('vision')
+    await engine.load(alias)
+    await engine.load(id, { download_dspark: false, context_length: 8192 })
+    expect(checks).toEqual([alias, alias, alias, alias, id])
+    expect(loads).toEqual([
+      { overrides: { cpu_threads: '8', experts: '4' } },
+      { overrides: { download_dspark: true } },
+      { overrides: { download_dspark: false, context_length: 8192 } },
+    ])
+  })
+
+  it('does not authorize DSpark through a fuzzy DeepSeek quant spelling', async () => {
+    const { engine, loads, rows } = setup({ maya_download_dspark: true })
+    rows.push({ id: r2Id, runtime: 'ds41-r2', r2Available: true })
+    await engine.load(r2Id.replace('IQ2_XXS', 'IQ2.XXS'))
+    expect(loads).toEqual([{}])
+  })
+
+  it('blocks unconfirmed DeepSeek routes and never borrows another checkpoint', async () => {
+    const { engine, loads, rows } = setup({ maya_download_dspark: true })
+    const id = additionalIds[4]
+    rows.push({ id: additionalIds[1], runtime: 'ds41-r2', r2Available: true })
+    await expect(engine.load(id)).rejects.toThrow('Cannot confirm')
+    rows.push({ id, runtime: 'ds41-r2', r2Available: false })
+    await expect(engine.load(id)).rejects.toThrow('Cannot confirm')
+    expect(loads).toEqual([])
+  })
+
+  it('requires R2 at defaults without opting into downloads', async () => {
+    const { engine, loads, checks, rows } = setup({})
+    await engine.load(r2Id)
+    await engine.load(uncensoredId)
+    const id = additionalIds[5]
+    rows.push({ id, runtime: 'ds41-r2', r2Available: true })
+    await engine.load(id)
+    expect(checks).toEqual([r2Id, uncensoredId, id])
+    expect(loads).toEqual([{}, {}, {}])
+  })
+
   it('keeps the original load request and skips model lookup at defaults', async () => {
     const { engine, loads, checks } = setup({})
     await engine.load('qwen')
@@ -250,6 +343,18 @@ describe('Maya load preferences', () => {
       await engine.load('lookup-failure', { context_length: 8192 })
       expect(loads).toEqual([{ overrides: { context_length: 8192 } }])
       expect(warn).toHaveBeenCalledOnce()
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('blocks IQ2_XXS on a Maya-only Core or failed R2 probe', async () => {
+    const { engine, loads } = setup({ maya_download_dspark: true }, true, true)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      for (const id of [r2Id, uncensoredId, uncensoredId.replace('4.1', '4_1')])
+        await expect(engine.load(id)).rejects.toThrow('requires R2')
+      expect(loads).toEqual([])
     } finally {
       warn.mockRestore()
     }

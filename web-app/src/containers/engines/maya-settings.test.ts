@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import atomicSettings from '../../../../extensions/atomic-engine-extension/settings.json'
-import { showMayaSetting, supportsMayaSettings } from './maya-settings'
+import { activeDeepSeekRuntime, activeR2Window, deepSeekControls, showMayaSetting, supportsMayaSettings } from './maya-settings'
 import {
   customEngineSettingKeys,
   withDefaultEngineSettings,
@@ -22,6 +22,51 @@ it('shows one DFlash2 download checkbox independently of Maya and resets it to o
 })
 
 describe('Atomic Engine Maya controls', () => {
+  it('shows the DSpark opt-in only for R2 and hides the retired switch', () => {
+    const key = 'maya_download_dspark'
+    const settings = [{ key, controller_props: { value: true } }] as ProviderSetting[]
+    expect(withDefaultEngineSettings('atomic-engine', settings)[0].controller_props.value).toBe(false)
+    expect(showMayaSetting(key, true, settings)).toBe(false)
+    expect(showMayaSetting(key, false, settings, true)).toBe(true)
+    expect(showMayaSetting('maya_prefer_r2', true, settings, true)).toBe(false)
+    expect(showMayaSetting('maya_cpu_threads', false, settings, true)).toBe(false)
+  })
+
+  const standard = 'AtomicChat/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ2_XS'
+  const uncensored = 'AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-v2-IQ2_XS'
+
+  it('keeps the R2 opt-in available in a mixed DeepSeek library and scopes controls to the active model', () => {
+    const ids = [standard, uncensored]
+    const maya = { id: standard, runtime: 'maya-ds4' }
+    const r2 = { id: uncensored.split('/')[1].replace('4.1', '4_1'), runtime: 'ds41-r2', r2Available: true }
+    expect(deepSeekControls(ids, [maya, r2])).toEqual({ maya: true, r2: true, active: undefined })
+    expect(deepSeekControls([standard], [r2])).toMatchObject({ maya: false, r2: false })
+    expect(deepSeekControls(ids, [{ ...maya, activeContextLength: 8192 }, r2]))
+      .toMatchObject({ maya: true, r2: false, active: { id: standard } })
+    expect(deepSeekControls(ids, [maya, { ...r2, activeContextLength: 4096 }]))
+      .toMatchObject({ maya: false, r2: true, active: { id: r2.id } })
+  })
+
+  it('shows only the confirmed R2 allocation, separately from the DeepSeek session limit', () => {
+    const model = { id: uncensored, runtime: 'ds41-r2', r2Available: true, activeContextLength: 1048576 }
+    expect(activeR2Window(model)).toBeUndefined()
+    const ready = { ...model, r2ContextLength: 65536 }
+    expect(activeR2Window(ready)).toBe(65536)
+    expect(activeR2Window({ ...ready, runtime: 'maya-ds4' })).toBeUndefined()
+    expect(activeR2Window({ ...ready, activeContextLength: undefined })).toBeUndefined()
+  })
+
+  it('displays the active DeepSeek runtime only when confirmed by Core', () => {
+    const model = { id: standard, runtime: 'maya-ds4', r2Available: true }
+    expect(activeDeepSeekRuntime(model)).toBeUndefined()
+    const active = { ...model, activeContextLength: 4096 }
+    expect(activeDeepSeekRuntime(active)).toBe('Maya')
+    expect(activeDeepSeekRuntime({ ...active, runtime: 'ds41-r2', r2Available: false })).toBeUndefined()
+    expect(activeDeepSeekRuntime({ ...active, id: standard.replace('IQ2_XS', 'IQ2_XXS') })).toBeUndefined()
+    expect(activeDeepSeekRuntime({ ...active, runtime: 'ds41-r2' })).toBe('R2')
+    expect(activeDeepSeekRuntime({ ...active, runtime: undefined })).toBeUndefined()
+  })
+
   it.each([
     ['windows-x86_64-cuda13', 'atomic-v0.1.66-r7', true],
     ['linux-x86_64-cuda13', 'atomic-v0.1.66-r10', true],

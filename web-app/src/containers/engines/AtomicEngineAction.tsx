@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { findAtomicModel, matchesAtomicQuant } from '@/lib/atomic-engine-model-id'
 import { checkAtomicEngineModel } from '@/lib/hub-model-engines'
 import { Button } from '@/components/ui/button'
 import { route } from '@/constants/routes'
@@ -35,8 +36,8 @@ export function AtomicEngineAction({
     navigate = useNavigate()
   const tag = versions?.latest?.version
   const installed = !!versions?.active
-  const buildKey = versions?.active && JSON.stringify(versions.active)
   const selectedId = modelIds?.[0]
+  const buildKey = versions?.active && JSON.stringify([versions.active, selectedId])
   const [checked, setChecked] = useState<{ key: string; quants: string[] }>()
   useEffect(() => {
     if (!selectedId || !buildKey) return
@@ -55,14 +56,14 @@ export function AtomicEngineAction({
     !!modelIds &&
     !!checked &&
     checked.key === buildKey &&
-    !checked.quants.some((q) => modelIds.includes(q))
+    !matchesAtomicQuant(checked.quants, modelIds)
   const update = versions?.update.needed && (!modelIds || unsupported)
-  const installedModelId = useModelProvider(
-    (state) =>
-      state.providers
-        .find((p) => p.provider === engine)
-        ?.models.find((m) => modelIds?.includes(m.id))?.id
-  )
+  const installedModelId = useModelProvider((state) => {
+    const models = state.providers.find((p) => p.provider === engine)?.models
+    if (!models || !modelIds) return
+    return models.find((m) => modelIds.includes(m.id))?.id ??
+      (selectedId && findAtomicModel(models, selectedId)?.id)
+  })
   const action = update
     ? 'update'
     : !installed

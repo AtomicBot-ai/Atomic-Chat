@@ -1,4 +1,13 @@
-// Only these five weights have a second Hub spelling. The discovery feed
+import { deepSeek1214Id } from '../../../extensions/atomic-engine-extension/src/deepseek'
+export {
+  deepSeek1214Id,
+  findAtomicModel,
+  hasR2,
+  isDeepSeek1214,
+  requiresR2,
+} from '../../../extensions/atomic-engine-extension/src/deepseek'
+
+// These five v5 weights have a second Hub spelling. The discovery feed
 // sanitizes dots and HF imports used to retain Nano's enclosing directory.
 const legacyIds = new Map<string, string>()
 for (const suffix of ['IQ4_XS', 'GSQ-RCO-7460M-IQ2_XXS_XS']) {
@@ -32,5 +41,14 @@ export function nanoDownloadId(repo: string, id: string) {
 }
 
 export function matchesAtomicQuant(quants: string[], ids: string[]) {
-  return ids.some((id) => quants.includes(atomicEngineModelId(id)))
+  return ids.some((id) => {
+    const canonical = deepSeek1214Id(id)
+    return canonical
+      ? quants.some((q) => deepSeek1214Id(q) === canonical)
+      : quants.includes(atomicEngineModelId(id))
+  })
+}
+
+export function isAtomicDeepSeek(provider: string, id: string) {
+  return provider === 'atomic-engine' && /^(?:AtomicChat\/)?DeepSeek-V4[._]1-Flash-/.test(id)
 }
