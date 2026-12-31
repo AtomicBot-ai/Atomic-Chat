@@ -85,6 +85,7 @@ describe('getProviderTitle', () => {
     expect(getProviderTitle('openai')).toBe('OpenAI')
     expect(getProviderTitle('openrouter')).toBe('OpenRouter')
     expect(getProviderTitle('orcarouter')).toBe('OrcaRouter')
+    expect(getProviderTitle('trustedrouter')).toBe('TrustedRouter')
     expect(getProviderTitle('gemini')).toBe('Gemini')
     expect(getProviderTitle('nvidia')).toBe('NVIDIA NIM')
     expect(getProviderTitle('aimlapi')).toBe('AI/ML API')

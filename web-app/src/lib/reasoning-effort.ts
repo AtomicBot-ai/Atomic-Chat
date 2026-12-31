@@ -102,6 +102,7 @@ const CLOUD_REASONING_PROVIDERS = new Set<string>([
   'orcarouter',
   'perplexity',
   'together',
+  'trustedrouter',
   'xai',
 ])
 

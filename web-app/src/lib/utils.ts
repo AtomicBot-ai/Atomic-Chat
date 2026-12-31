@@ -277,6 +277,8 @@ export const getProviderTitle = (provider: string) => {
       return 'OpenRouter'
     case 'orcarouter':
       return 'OrcaRouter'
+    case 'trustedrouter':
+      return 'TrustedRouter'
     case 'gemini':
       return 'Gemini'
     case 'huggingface':

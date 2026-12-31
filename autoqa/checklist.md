@@ -99,6 +99,7 @@ In Remote Model Providers:
 	- [ ] Cohere
 	- [ ] OpenRouter
 	- [ ] OrcaRouter (when available in the cloud provider registry)
+	- [ ] TrustedRouter (when available in the cloud provider registry)
 	- [ ] Mistral
 	- [ ] Groq
 	- [ ] Gemini
