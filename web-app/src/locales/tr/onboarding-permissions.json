@@ -1,0 +1,29 @@
+{
+  "title": "Küçük bir erişim. Daha fazla olasılık.",
+  "lead": "Ne sağlamak istediğinizi seçin. Buradaki her şey isteğe bağlı.",
+  "allow": "İzin ver",
+  "allowed": "İzinli İzin verildi",
+  "notAllowed": "İzin verilmez",
+  "asking": "Sor...",
+  "skip": "Geç",
+  "notNow": "Şimdi Değil",
+  "allowAccess": "erişim İzin",
+  "notifications": {
+    "title": "Bildirimler",
+    "reason": "Bir model hazır olduğunda veya uzun bir görev tamamlandığında bilin.",
+    "ask": "bildirimleri izin verin?",
+    "detail": "Atom Sohbeti, bir indirme tamamlandığında bir bildirim gösterebilir. Bunu daha sonra sistem ayarlarında değiştirebilirsiniz."
+  },
+  "microphone": {
+    "title": "Mikrofon",
+    "reason": "Hızlılarınızı konuşun ve ses konuşmaları kullanın.",
+    "ask": "Mikrofona izin ver?",
+    "detail": "Microphone erişimi yalnızca kayıt yapmaya başladığında kullanılır. Text chat olmadan çalışır."
+  },
+  "warning": {
+    "title": "İzinler olmadan devam edilsin mi?",
+    "body": "Siz izin verene kadar ses girişi ve indirme bildirimleri kapalı kalır. Erişimi daha sonra Ayarlar'dan etkinleştirebilirsiniz.",
+    "review": "İzinleri gözden geçir",
+    "proceed": "İzinler olmadan devam et"
+  }
+}

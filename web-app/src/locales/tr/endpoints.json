@@ -1,0 +1,54 @@
+{
+  "title": "Özel Endpoint",
+  "description": "Ağınızda herhangi bir OpenAI uyumlu sunucu veya model uç noktası bağlayın.",
+  "add": "Yeni Uç Nokta Ekle",
+  "empty": {
+    "title": "Kendi modelleriniz, nerede koşuyorlar",
+    "description": "İlk özel uç noktanızı ekleyin."
+  },
+  "noAddress": "Henüz adres yok",
+  "status": {
+    "notChecked": "Kontrol etmeme",
+    "checking": "Checking...",
+    "connected": "Bağlı · {{models}}",
+    "reachable": "Başarılı · {{latency}} ms · {{models}}",
+    "failed": "Cevap yok",
+    "unverified": "Anahtar doğrulanmadı",
+    "keyRejected": "Anahtar reddedildi"
+  },
+  "actions": {
+    "ping": "Ping",
+    "models": "Modeller",
+    "showModels": "{{name}} modelleri",
+    "configure": "{{name}} Yapılandır",
+    "remove": "{{name}}"
+  },
+  "dialog": {
+    "addTitle": "Yeni Uç Nokta Ekle",
+    "configureTitle": "Uç noktayı yapılandır",
+    "description": "Bir ad ve sunucunun temel URL'sini girin.",
+    "name": "Ad",
+    "namePlaceholder": "Benim yerel sunucum",
+    "nameLocked": "Adım uç noktayı tanımlar ve değiştirilemez.",
+    "baseUrl": "Base URL",
+    "baseUrlPlaceholder": "http://localhost:8080/v1",
+    "apiKey": "API anahtarı (isteğe bağlı)",
+    "invalidUrl": "Geçerli bir HTTP veya HTTPS URL girin.",
+    "ownServer": "Bu Atomic Chat'in kendi Yerel API sunucusu ({{url}}). Özel bir uç noktası başka bir sunucu olmalıdır: Bu adrese talepler sadece uygulamaya geri gelecektir.",
+    "localModelCollision": "“{{model}}” aynı zamanda yerel bir modeldir. Yerel API sunucusu bunun için istek gönderir {{provider}}, sunucu sayfasında seçilen sağlayıcı.",
+    "localModelCollisionEndpoint": "“{{model}}” aynı zamanda yerel bir modeldir. Yerel API sunucusu bu uç noktaya kadar talep gönderir, sunucu sayfasında seçilen sağlayıcı.",
+    "localModelCollisionUnselected": "“{{model}}” aynı zamanda yerel bir modeldir. Bir sağlayıcı sunucu sayfasında seçilinceye kadar, Yerel API sunucusu bu uç noktaya kadar talep gönderir.",
+    "keyRejected": "{{name}} isteği reddetti. API anahtarını kontrol edin.",
+    "saveAnyway": "Her neyse Kurtarın",
+    "checking": "Checking...",
+    "cancel": "İptal",
+    "save": "Uç noktayı kaydet"
+  },
+  "remove": {
+    "title": "{{name}} Çıkarın mı?",
+    "description": "Bu son noktayı, modellerini ve konfigürasyonunu ortadan kaldırır.",
+    "cancel": "İptal",
+    "confirm": "Uç noktayı kaldır"
+  },
+  "managedByAccount": "Hesabınız tarafından yönetildi · Hesap üzerinde kesmek → Uzaktan modeller"
+}

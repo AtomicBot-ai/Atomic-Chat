@@ -1,0 +1,10 @@
+{
+  "noLogs": "Günlük yok",
+  "filterAll": "Tümü",
+  "sourceApp": "Uygulama",
+  "sourceCore": "Çekirdek",
+  "export": "İhracat günlükleri",
+  "exported": "Logs ihraç edildi",
+  "showInFolder": "klasöründe göster",
+  "exportFailed": "İhracat günlerini ihraç edemez"
+}
