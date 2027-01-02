@@ -12,12 +12,15 @@ import { listen } from '@tauri-apps/api/event'
 import {
   createCoreRuntime,
   describeCoreError,
+  loadDownloadProxy,
+  modelIdsMatch,
 } from '../../shared/atomicCoreRuntime'
 import {
   createCoreSettingsSync,
   type PersistedSetting,
 } from '../../shared/atomicCoreSettingsSync'
 import { LoadCancelTracker, toLoadError } from '../../shared/loadCancel'
+import { findAtomicModel, hasR2, isDeepSeek1214, requiresR2 } from './deepseek'
 import settings from '../settings.json'
 
 const provider = 'atomic-engine'
@@ -28,6 +31,7 @@ interface Installed {
   sizeBytes: number
   contextLength: number
   runtime?: string
+  r2Available?: boolean
   capabilities: {
     tools: boolean
     vision: boolean
@@ -35,12 +39,18 @@ interface Installed {
     dspark?: boolean
   }
 }
+// The same GGUF can be served by builds with different tool parsers.
+const supportsTools = (model?: Installed) => model?.capabilities.tools === true
+
 const check = (id?: string) =>
   invoke<{ supported_host: boolean; models: Installed[] }>('atomic_core_call', {
     method: 'POST',
     path: '/models/atomic-engine/check',
     body: id ? { model_id: id } : {},
   })
+
+const installedModel = async (id: string) =>
+  findAtomicModel((await check(id)).models, id)
 
 export default class AtomicEngineExtension extends AIEngine {
   readonly provider = provider
@@ -53,7 +63,8 @@ export default class AtomicEngineExtension extends AIEngine {
       (await this.getSettings()).filter(
         (s) => !s.key.startsWith('maya_')
       ) as unknown as PersistedSetting[],
-    writeSettings: (values) => this.updateSettings(values as never),
+    // Mirroring core values must never start another import.
+    writeSettings: (values) => super.updateSettings(values as never),
     setMirroring: () => {},
   })
   private visible = false
@@ -106,32 +117,59 @@ export default class AtomicEngineExtension extends AIEngine {
       contextLength: m.contextLength,
       providerId: provider,
       port: 0,
-      capabilities: ['tools', 'vision', 'reasoning'].filter(
-        (k) => m.capabilities[k as keyof Installed['capabilities']]
-      ),
+      capabilities: [
+        ...(supportsTools(m) ? ['tools'] : []),
+        ...(m.capabilities.vision && !hasR2(m) && !requiresR2(m.id) ? ['vision'] : []),
+        ...(m.capabilities.reasoning ? ['reasoning'] : []),
+      ],
     }
   }
   override async list() {
     return (await check()).models.map((m) => this.describe(m))
   }
   override async get(id: string) {
-    const m = (await check(id)).models[0]
+    const m = await installedModel(id)
     return m ? this.describe(m) : undefined
   }
   async getMaxCtxTrain(id: string) {
-    return (await check(id)).models[0]?.contextLength
+    return (await installedModel(id))?.contextLength
   }
   override async isToolSupported(id: string) {
-    return (await check(id)).models[0]?.capabilities.tools ?? false
+    return supportsTools(await installedModel(id))
   }
   override async getReasoningControls(id: string) {
-    return {
-      supportsThinking:
-        (await check(id)).models[0]?.capabilities.reasoning ?? false,
+    const model = await installedModel(id)
+    const supportsThinking = model?.capabilities.reasoning ?? false
+    if (model?.runtime === 'nemochonk' && supportsThinking) {
+      return {
+        supportsThinking,
+        canDisable: false,
+        effortKwarg: 'reasoning_effort' as const,
+        effortValues: ['low', 'high', 'max'],
+      }
     }
+    return { supportsThinking }
   }
   syncSettings() {
     return this.coreSettings.ensureReady()
+  }
+
+  override async updateSettings(changes: Parameters<AIEngine['updateSettings']>[0]) {
+    const draft = changes.find(({ key }) => key === 'download_dflash2')
+    if (!draft) return super.updateSettings(changes)
+    const value = draft.controllerProps?.value
+    if (typeof value !== 'boolean') throw new Error('Expected a DFlash2 checkbox value.')
+    const others = changes.filter(({ key }) => key !== 'download_dflash2')
+    if (others.length) await super.updateSettings(others)
+    // Complete migration first. An explicit edit may equal the original
+    // migration baseline even though a CLI client has since changed core.
+    await this.syncSettings()
+    await invoke('atomic_core_call', {
+      method: 'PATCH',
+      path: '/settings/atomic-engine',
+      body: { values: { download_dflash2: value } },
+    })
+    await this.coreSettings.mirror()
   }
 
   // Maya preferences are app-local. A malformed value must never enter
@@ -151,18 +189,30 @@ export default class AtomicEngineExtension extends AIEngine {
         continue
       changed[field.key.slice('maya_'.length)] = normalized
     }
-    if (!Object.keys(changed).length) return overrides
+    const deepSeek = isDeepSeek1214(id)
+    if (!deepSeek && !Object.keys(changed).length) return overrides
 
-    // A failed optional lookup must not prevent the original load request.
     const result = await check(id).catch((error) => {
-      console.warn(
-        'Skipping Maya preferences because the model check failed.',
-        error
-      )
+      console.warn('atomic-engine model check failed.', error)
       return undefined
     })
-    const model = result?.models.find((m) => m.id === id)
+    const model = deepSeek
+      ? findAtomicModel(result?.models ?? [], id)
+      : result?.models?.find((m) => !isDeepSeek1214(m.id) && modelIdsMatch(m.id, id))
+    // Only an explicit Maya route may apply saved Maya preferences. Old
+    // cores could silently load even the two R2-only checkpoints on Maya.
+    if (requiresR2(id) && !hasR2(model))
+      throw new Error('DeepSeek 1214 IQ2_XXS requires R2. Check the installed weights, Core and atomic-engine CUDA build.')
+    if (deepSeek && !hasR2(model) && model?.runtime !== 'maya-ds4')
+      throw new Error('Cannot confirm the DeepSeek 1214 runtime. Check the installed weights and atomic-engine build.')
+    if (hasR2(model)) {
+      return changed.download_dspark === true
+        ? { download_dspark: true, ...overrides }
+        : overrides
+    }
     if (model?.runtime !== 'maya-ds4') return overrides
+    delete changed.download_dspark
+    if (!Object.keys(changed).length) return overrides
 
     // Core enables vision automatically when it finds the pinned projector.
     // The draft and its tuning require the optional DSpark file.
@@ -185,11 +235,20 @@ export default class AtomicEngineExtension extends AIEngine {
         await this.syncSettings()
         this.loadCancel.throwIfCancelled(id)
         const effectiveSettings = await this.loadSettings(id, settings)
+        const proxy = loadDownloadProxy()
         const { mmproj_path, ...session } = await this.loadCancel.loadInCore(
           id,
           () =>
             this.core.load(id, {
-              settings: effectiveSettings,
+              settings:
+                proxy === false
+                  ? {
+                      ...effectiveSettings,
+                      download_dflash2: false,
+                      r2_offline: true,
+                    }
+                  : effectiveSettings,
+              ...(proxy ? { proxy } : {}),
               bypassAutoUnload,
             })
         )

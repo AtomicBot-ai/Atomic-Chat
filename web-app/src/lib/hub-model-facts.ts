@@ -92,12 +92,24 @@ const geniexCategories = (model: NonNullable<ReturnType<typeof geniexOf>>): Staf
   ...(model.reasoning ? (['reasoning'] as const) : []),
 ]
 
+// Repository descriptions and staff picks can describe other runtimes.
+function atomicCategories(model: CatalogModel): StaffPickCategory[] | undefined {
+  if (model.atomicRuntime === 'nemochonk')
+    return model.tools === true ? ['reasoning', 'tools'] : ['reasoning']
+  if (model.atomicRuntime === 'muse-glimmer') return model.tools === true ? ['tools'] : []
+}
+
+export function hubModelSummary(model: CatalogModel, pick?: Pick<StaffPick, 'summary'>) {
+  return atomicCategories(model) ? model.description : pick?.summary
+}
+
 /** Use declared capabilities. A repository name mentioning tools is not a declaration. */
 export function hubSupportsTools({ model, pick }: {
   model: CatalogModel
   pick?: Pick<StaffPick, 'categories'>
 }): boolean {
-  return model.strata?.capabilities.tools ??
+  return atomicCategories(model)?.includes('tools') ??
+    model.strata?.capabilities.tools ??
     model.fastflowlm?.capabilities.tools ??
     liteRtLmOf(model)?.tools ??
     geniexOf(model)?.tools ??
@@ -193,7 +205,7 @@ export function hubModelFacts(
           ? liteRtCategories(liteRt)
           : geniex
             ? geniexCategories(geniex)
-            : options.categories
+            : atomicCategories(model) ?? options.categories
     ),
     sizeText,
     sizeBytes,

@@ -1,5 +1,5 @@
 {
-  "advancedSetup": "Configuration avancée",
+  "advancedSetup": "Plus de modèles sur Hugging Face",
   "simpleSetup": "Retour à la configuration simple",
   "missingQuant": "Ce fichier est indisponible. Choisissez une autre quantification.",
   "noEngine": "Aucun moteur compatible avec ce fichier.",

@@ -33,6 +33,24 @@
     }
   },
   {
+    "key": "download_dflash2",
+    "title": "Download DFlash2 drafts",
+    "description": "Automatically download a draft on first load for supported NemoChonk Nano (1.84 GB) and Muse Glimmer 1.5 (1.57 GB) models. Auto can still use verified local drafts when downloads are off.",
+    "controllerType": "checkbox",
+    "controllerProps": {
+      "value": true
+    }
+  },
+  {
+    "key": "maya_download_dspark",
+    "title": "DeepSeek · Download DSpark for R2",
+    "description": "DeepSeek 1214 models running on R2 require a verified DSpark draft. Download it (8.5 GB) on the next load if missing. Standard and Uncensored models can also download the shared 583 KB MICRO file for B40. B40 may change answers. Without MICRO, R2 uses all six experts.",
+    "controllerType": "checkbox",
+    "controllerProps": {
+      "value": false
+    }
+  },
+  {
     "key": "maya_ssd_cache",
     "title": "Maya · SSD expert cache",
     "description": "RAM for whole experts read from SSD. Use auto, off or a size in GB. Leave blank to inherit the Core or worker setting.",
@@ -108,7 +126,7 @@
   {
     "key": "maya_vision",
     "title": "Maya · Image input",
-    "description": "Use the vision projector when installed. Changes take effect on the next DeepSeek load.",
+    "description": "Use the vision projector when installed. Changes take effect on the next Maya load.",
     "controllerType": "checkbox",
     "controllerProps": {
       "value": true
@@ -117,7 +135,7 @@
   {
     "key": "maya_dspark",
     "title": "Maya · DSpark",
-    "description": "Enable speculative decoding on the next DeepSeek load if the matching DSpark file is installed.",
+    "description": "Enable speculative decoding on the next Maya load if the matching DSpark file is installed.",
     "controllerType": "checkbox",
     "controllerProps": {
       "value": false

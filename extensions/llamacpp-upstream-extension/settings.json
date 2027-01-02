@@ -31,7 +31,7 @@
   {
     "key": "dflash",
     "title": "Enable DFlash (multi-layer draft speculative decoding)",
-    "description": "Speed up generation with a compatible DFlash draft model. Atomic Chat offers a matching draft download when available. Requires a DFlash-capable llama.cpp backend and is mutually exclusive with MTP. [Browse Atomic Chat DFlash models](https://huggingface.co/collections/AtomicChat/dflash-speculative-drafts).",
+    "description": "Speed up generation with a compatible DFlash draft model. Atomic Chat offers a matching draft download when available. Requires a DFlash-capable llama.cpp backend and is mutually exclusive with MTP. [DFlash models](https://huggingface.co/collections/AtomicChat/dflash-speculative-drafts) · [Muse Glimmer 1.5 DFlash2](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-GGUF#optional-dflash-2-drafter).",
     "controllerType": "checkbox",
     "controllerProps": {
       "value": false

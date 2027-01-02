@@ -9,7 +9,7 @@ decision is reversed, add a new one that says which record it supersedes.
 2. Add one line to the right section of this index.
 3. Do **not** paste the record body into `AGENTS.md`.
 
-647 records, 2026-05-19 → 2026-12-25.
+651 records, 2026-05-19 → 2026-12-30.
 
 ---
 
@@ -17,6 +17,7 @@ decision is reversed, add a new one that says which record it supersedes.
 
 - **2026-12-15** — [Execute one occurrence and checkpoint its result](2026-12-15-execute-one-scheduled-step.md)
 - **2026-12-15** — [Guide scheduling requests with a bundled skill](2026-12-15-guide-agent-scheduling.md)
+- **2026-12-30** — [Select DeepSeek 1214 quantizations by worker capability](2026-12-30-deepseek-r2.md)
 - **2026-12-15** — [Show SSD streaming for Maya weights in the Hub](2026-12-15-maya-hub-streaming.md)
 - **2026-12-15** — [Scope Maya settings to DeepSeek loads](2026-12-15-scope-maya-settings-to-deepseek-loads.md)
 - **2026-12-11** — [Version the Qwen4 catalog entry for CUDA support](2026-12-11-version-strata-qwen4-catalog-entry.md)
@@ -200,7 +201,11 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-07-16** — [Secure iteration 1b agent tools with run-scoped approvals](2026-07-16-secure-iteration-1b-agent-tools-with-run-scoped-approvals.md)
 - **2026-07-16** — [Bind the agent approval policy to its thread](2026-07-16-bind-the-agent-approval-policy-to-its-thread.md)
 
-## Speculative decoding — MTP / DFlash / EAGLE-3 / NextN (17)
+## Speculative decoding — MTP / DFlash / EAGLE-3 / NextN (19)
+
+- **2026-12-29** — [Find local GGUF drafts for every upstream DFlash target](2026-12-29-upstream-dflash-local-files.md)
+
+- **2026-12-29** — [Reuse Muse Glimmer 1.5 DFlash2 drafts with upstream llama.cpp](2026-12-29-muse-llamacpp-dflash2.md)
 
 - **2026-09-30** — [Accept embedded MTP on every upstream MTP architecture](2026-09-30-accept-embedded-mtp-on-every-upstream-mtp-architecture.md)
 - **2026-07-13** — [Offer every published Atomic Chat DFlash GGUF to `llamacpp-upstream`](2026-07-13-offer-every-published-atomic-chat-dflash-gguf-to-llamacpp.md)
@@ -292,7 +297,13 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-05-22** — [Ship `janhq/llama.cpp` cudart DLLs with every Windows CUDA backend](2026-05-22-ship-janhq-llama-cpp-cudart-dlls-with-every-windows-cuda-backend.md)
 - **2026-05-19** — [Windows uses upstream `ggml-org/llama.cpp`, not the TurboQuant fork](2026-05-19-windows-uses-upstream-ggml-org-llama-cpp-not-the-turboquant-fork.md)
 
-## Models, Hub & downloads (63)
+## Models, Hub & downloads (66)
+
+- **2026-12-29** — [Use the installed atomic-engine verdict for Muse Glimmer tools](2026-12-29-atomic-engine-muse-tools.md)
+
+- **2026-12-29** — [Gate NemoChonk Nano tools on the active atomic-engine build](2026-12-29-atomic-engine-nano-tools.md)
+
+- **2026-12-29** — [Filter Nano and Muse weights before installing atomic-engine](2026-12-29-atomic-engine-nano-muse.md)
 
 - **2026-12-24** — [Offer Flash Next through Strata on compatible CUDA PCs](2026-12-24-offer-flash-next-on-cuda.md)
 
@@ -429,8 +440,9 @@ decision is reversed, add a new one that says which record it supersedes.
 - **2026-06-10** — [Throttle crashloop `model_load` failure spam client-side; confirm `model_load.status` / api 404-noise are already-fixed-pending-rollout, not code bugs (ATO-130: ATO-133 + ATO-131 + ATO-132)](2026-06-10-throttle-crashloop-model-load-failure-spam-client-side-confirm.md)
 - **2026-06-09** — [Add zero-PII Sentry crash/error tracking to both the React frontend and the Rust/Tauri desktop, gated behind `productAnalytic` (ATO-113)](2026-06-09-add-zero-pii-sentry-crash-error-tracking-to-both-the-react.md)
 
-## Packaging, installers, autostart & platform policy (41)
+## Packaging, installers, autostart & platform policy (42)
 
+- **2026-12-26** — [Keep the selected profile and rebuild incomplete desktop extensions](2026-12-26-recover-desktop-startup.md)
 - **2026-12-24** — [Keep Agent turns and engine installs alive on Windows close](2026-12-24-windows-close-during-agent-and-engine-work.md)
 - **2026-12-24** — [Check source provenance and preserve desktop contracts](2026-12-24-review-source-provenance.md)
 - **2026-12-17** — [Check the merged tree and release candidate before shipping](2026-12-17-check-candidate-integrity.md)

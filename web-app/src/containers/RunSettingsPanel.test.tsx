@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import * as engine from '@/lib/atomic-engine-check'
 import { RunSettingsPanel } from '@/containers/RunSettingsPanel'
 import { defaultAssistant, useAssistant } from '@/hooks/useAssistant'
 import { useModelProvider } from '@/hooks/useModelProvider'
@@ -51,9 +52,9 @@ vi.mock('@/containers/dynamicControllerSetting', () => ({
 const updateAssistantParam = vi.fn()
 const onClose = vi.fn()
 
-function seedModel(providerName: string) {
+function seedModel(providerName: string, id = 'test-model') {
   const model = {
-    id: 'test-model',
+    id,
     name: 'Test model',
     settings: {
       ctx_len: {
@@ -114,6 +115,29 @@ describe('RunSettingsPanel', () => {
       pendingAssistant: undefined,
       updateAssistantParam,
     })
+  })
+
+  it('follows the checked DeepSeek quant when switching between Maya, R2 and another provider', async () => {
+    const maya = 'AtomicChat/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_M'
+    const r2 = maya.replace('1214-', '1214-Uncensored-')
+    const probe = vi.spyOn(engine, 'checkDeepSeek1214').mockImplementation(async (id) =>
+      id === maya ? { id, runtime: 'maya-ds4' } : { id, runtime: 'ds41-r2', r2Available: true }
+    )
+    try {
+      seedModel('atomic-engine', maya)
+      await act(async () => {
+        render(<RunSettingsPanel onClose={onClose} />)
+      })
+      expect(screen.getByDisplayValue('0.3')).toBeInTheDocument()
+      await act(async () => seedModel('atomic-engine', r2))
+      expect(screen.queryByDisplayValue('0.3')).not.toBeInTheDocument()
+      await act(async () => seedModel('llamacpp-upstream', r2))
+      expect(screen.getByDisplayValue('0.3')).toBeInTheDocument()
+      expect(probe.mock.calls).toEqual([[maya], [r2]])
+      expect(updateAssistantParam).not.toHaveBeenCalled()
+    } finally {
+      probe.mockRestore()
+    }
   })
 
   it('shows the active assistant and edits its sampling in place', () => {

@@ -24,6 +24,7 @@ import {
 } from '@/stores/model-catalog-store'
 import type { CatalogModel } from '@/services/models/types'
 import { sanitizeModelId } from '@/lib/utils'
+import { nanoDownloadId } from '@/lib/atomic-engine-model-id'
 import { stripNonWeightQuants } from '@/lib/models'
 
 type ModelSourcesState = {
@@ -50,7 +51,7 @@ const adaptCatalog = (catalog: ReadonlyArray<CatalogModel>): CatalogModel[] => {
       ...stripped,
       quants: stripped.quants?.map((q) => ({
         ...q,
-        model_id: sanitizeModelId(q.model_id),
+        model_id: nanoDownloadId(entry.model_name, sanitizeModelId(q.model_id)),
       })),
       is_mlx,
     })

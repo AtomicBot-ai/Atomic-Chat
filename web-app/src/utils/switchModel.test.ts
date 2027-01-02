@@ -256,6 +256,25 @@ describe('switchToModel', () => {
     } as typeof window.core
   })
 
+  it('recognizes the installed DeepSeek alias before stopping an active model', async () => {
+    const providerName = 'atomic-engine'
+    const modelId = 'AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-v2-Q2_K-Fast'
+    const alias = modelId.split('/')[1].replace('4.1', '4_1')
+    const engines = createLoadedEngines({ [providerName]: [alias] })
+    const serviceHub = {
+      app: () => ({ getServerStatus: async () => true }),
+      models: () => engines,
+    } as unknown as ServiceHub
+    modelProviderState.providers.push({ provider: providerName, models: [{ id: alias }] })
+    try {
+      await switchToModel({ modelId, providerName, serviceHub })
+      expect(modelProviderState.selectModelProvider).toHaveBeenCalledWith(providerName, alias)
+      expect(engines.snapshot()).toEqual({ [providerName]: [alias] })
+    } finally {
+      modelProviderState.providers.pop()
+    }
+  })
+
   it('switches the model for a new chat without changing the previous conversation', async () => {
     const providerName = 'llamacpp-upstream'
     const modelId = 'org/installed'
@@ -1071,6 +1090,92 @@ describe('load progress and cancel', () => {
     expect(stopModel).toHaveBeenCalledWith('ready-model', 'mlx')
     expect(shouldAttemptAutoStart('mlx', 'ready-model')).toBe(false)
     expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  describe('atomic-engine draft watchdog', () => {
+    const modelId = 'AtomicChat/NemoChonk-Nano-95B-A7B-Preview-IQ2_M'
+    const providerName = 'atomic-engine'
+    const draft = 'atomic-engine-dflash2-digest'
+    const minute = 60_000
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      modelProviderState.providers.push({
+        provider: providerName,
+        models: [{ id: modelId }],
+      })
+    })
+
+    afterEach(() => {
+      modelProviderState.providers.pop()
+      vi.useRealTimers()
+    })
+
+    function start() {
+      let report!: (event: {
+        payload: { taskId: string; transferred: number }
+      }) => void
+      const stop = vi.fn()
+      const listen = vi.fn(async (_name: string, handler: typeof report) => {
+        report = handler
+        return stop
+      })
+      let finish!: () => void
+      let fail!: (error: Error) => void
+      const load = new Promise<void>((resolve, reject) => {
+        finish = resolve
+        fail = reject
+      })
+      const cancel = vi.fn(async () => {
+        fail(cancelled())
+        return true
+      })
+      const serviceHub = hubWith({
+        startModel: () => load,
+        cancelModelLoad: cancel,
+      })
+      serviceHub.events = () =>
+        ({ listen }) as unknown as ReturnType<ServiceHub['events']>
+      const result = switchToModel({ modelId, providerName, serviceHub }).then(
+        () => 'loaded',
+        (error) => error.code
+      )
+      const progress = (taskId: string, transferred: number) =>
+        report({ payload: { taskId, transferred } })
+      return { result, finish, cancel, listen, stop, progress }
+    }
+
+    it.each([draft, 'atomic-engine-r2-dspark'])('keeps waiting for %s while bytes are arriving', async (taskId) => {
+      const load = start()
+      await vi.advanceTimersByTimeAsync(minute)
+      expect(load.listen).toHaveBeenCalledWith(
+        'atomic-core://download:progress',
+        expect.any(Function)
+      )
+      // A previous draft can finish while this load is queued behind it.
+      load.progress('atomic-engine-dflash2-previous', 1_570_000_000)
+      await vi.advanceTimersByTimeAsync(24 * minute)
+      load.progress(taskId, 900_000_000)
+      await vi.advanceTimersByTimeAsync(24 * minute)
+      load.finish()
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(await load.result).toBe('loaded')
+      expect(load.cancel).not.toHaveBeenCalled()
+      expect(load.stop).toHaveBeenCalledOnce()
+    })
+
+    it.each([draft, 'atomic-engine-r2-runtime'])('cancels stalled %s despite duplicate bytes or unrelated downloads', async (taskId) => {
+      const load = start()
+      await vi.advanceTimersByTimeAsync(minute)
+      load.progress(taskId, 1024)
+      await vi.advanceTimersByTimeAsync(30 * minute)
+      load.progress(taskId, 1024)
+      load.progress('engine-build-other', 4096)
+      await vi.advanceTimersByTimeAsync(5 * minute)
+      expect(await load.result).toBe('LOCAL_API_SERVER_START_TIMEOUT')
+      expect(load.cancel).toHaveBeenCalledExactlyOnceWith(providerName, modelId)
+      expect(load.stop).toHaveBeenCalledOnce()
+    })
   })
 
   it('has nothing to cancel when no local load is running', async () => {

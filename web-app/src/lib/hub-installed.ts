@@ -13,6 +13,7 @@
  */
 
 import { EMBEDDING_MODEL_ID } from '@/constants/models'
+import { alternateAtomicModelId } from './atomic-engine-model-id'
 import { managedEngines } from '@/lib/managed-engines'
 import { sanitizeModelId } from '@/lib/utils'
 import type { CatalogModel } from '@/services/models/types'
@@ -137,11 +138,16 @@ function collectLocalModels(providers: readonly ModelProvider[]): {
  * spellings count as a match.
  */
 export function quantModelIds(
-  entry: CatalogModel,
+  entry: { developer?: string },
   quantModelId: string
 ): string[] {
-  const prefix = entry.developer ? `${entry.developer}/` : ''
-  return [quantModelId, `${prefix}${sanitizeModelId(quantModelId)}`]
+  const prefix = entry.developer && !quantModelId.includes('/') ? `${entry.developer}/` : ''
+  const registered = prefix + sanitizeModelId(quantModelId)
+  const alternate = alternateAtomicModelId(registered)
+  // Index 1 is also the id used by Prism setup. Preserve it for bare ids.
+  const ids = [quantModelId, registered]
+  if (alternate && alternate !== quantModelId) ids.push(alternate)
+  return ids
 }
 
 /** Provider model ids an MLX repo would register under once downloaded. */
@@ -166,6 +172,24 @@ function candidateIds(entry: CatalogModel): string[] {
 
 /** Where an installed model actually lives: the id and the provider owning it. */
 export type InstalledModelLocation = { modelId: string; provider: string }
+
+/** The catalog describes a new install. Both v5 runtimes have older builds without tools. */
+export function withInstalledAtomicTools(
+  card: CatalogModel,
+  providers: readonly ModelProvider[]
+): CatalogModel {
+  if (card.atomicRuntime !== 'nemochonk' && card.atomicRuntime !== 'muse-glimmer') return card
+  const ids = candidateIds(card)
+  const installed = providers.find((p) => p.provider === 'atomic-engine')
+    ?.models.filter((model) => ids.includes(model.id))
+  if (!installed?.length) return card
+  const tools = installed.some((model) => model.capabilities?.includes('tools'))
+  // Muse's old and new summaries promise different tool and context support.
+  // Let the table use its generic purpose when the installed build disagrees.
+  if (card.atomicRuntime === 'muse-glimmer' && tools !== card.tools)
+    return { ...card, tools, description: '' }
+  return { ...card, tools }
+}
 
 /**
  * The first local provider that carries any of `ids`, together with the id it

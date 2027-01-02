@@ -51,7 +51,7 @@ export interface CatalogModel {
   num_quants?: number
   preferredQuantId?: string
   /** Set only on the Atomic Engine projection of a pinned catalog variant. */
-  atomicRuntime?: 'maya-ds4'
+  atomicRuntime?: 'maya-ds4' | 'nemochonk' | 'muse-glimmer'
   quants?: ModelQuant[]
   mmproj_models?: MMProjModel[]
   num_mmproj?: number

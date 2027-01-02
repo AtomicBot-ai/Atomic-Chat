@@ -10,6 +10,8 @@ vi.mock('@/utils/ensureModelForServer', () => ({
   resolveServerModels,
 }))
 
+import { initializeServiceHubStore, useServiceStore } from '@/hooks/useServiceHub'
+import type { ServiceHub } from '@/services'
 import { useAppState } from '@/hooks/useAppState'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
 import { useModelProvider } from '@/hooks/useModelProvider'
@@ -85,6 +87,35 @@ describe('the served model', () => {
         provider: 'llamacpp-upstream',
       })
     ).toBe(false)
+  })
+
+  it('cancels the stalled atomic-engine draft on server autostart', async () => {
+    vi.useFakeTimers()
+    const prior = useServiceStore.getState()
+    try {
+      const cancelModelLoad = vi.fn(async () => true)
+      const service = { ...engines([]), cancelModelLoad }
+      const stop = vi.fn()
+      initializeServiceHubStore({
+        models: () => service,
+        events: () => ({ listen: async () => stop }),
+      } as unknown as ServiceHub)
+      const wanted = { provider: 'atomic-engine', model: 'muse' }
+      ensureModelForServer.mockImplementationOnce(({ onLoadStart }) => {
+        onLoadStart(wanted.provider, wanted.model)
+        return new Promise(() => {})
+      })
+      const timeout = expect(loadServedModel(service, wanted)).rejects.toMatchObject({
+        code: 'OPERATION_TIMED_OUT',
+      })
+      await vi.advanceTimersByTimeAsync(35 * 60_000)
+      await timeout
+      expect(cancelModelLoad).toHaveBeenCalledExactlyOnceWith(wanted.provider, wanted.model)
+      expect(stop).toHaveBeenCalledOnce()
+    } finally {
+      useServiceStore.setState(prior)
+      vi.useRealTimers()
+    }
   })
 
   it('loads as Start does, and records what the server serves', async () => {

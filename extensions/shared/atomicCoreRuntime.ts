@@ -118,6 +118,8 @@ export interface CoreSettingsSnapshot {
 export interface CoreLoadOptions {
   /** Per-model overrides, the same object the legacy `load()` takes. */
   settings?: Record<string, unknown>
+  /** Only for downloads during this load. Never part of the provider settings. */
+  proxy?: CoreProxyConfig | null
   isEmbedding?: boolean
   bypassAutoUnload?: boolean
 }
@@ -160,6 +162,46 @@ export interface CoreProxyConfig {
   verify_proxy_host_ssl?: boolean
   verify_peer_ssl?: boolean
   verify_host_ssl?: boolean
+}
+
+/**
+ * Read the same persisted policy as the engine installer for each load.
+ * Undefined means direct access. False means skip the optional download because
+ * the policy could not be read safely. Storage and URL errors can contain secrets.
+ */
+export function loadDownloadProxy(): CoreProxyConfig | undefined | false {
+  try {
+    const raw = localStorage.getItem('setting-proxy-config')
+    if (raw === null) return undefined
+    const state = JSON.parse(raw)?.state
+    if (state?.proxyEnabled === false) return undefined
+    if (state?.proxyEnabled !== true) return false
+    const endpoint = new URL(state.proxyUrl)
+    if (
+      !endpoint.host ||
+      !['http:', 'https:', 'socks4:', 'socks5:'].includes(endpoint.protocol)
+    )
+      return false
+    const noProxy = (state.noProxy ?? '')
+      .split(',')
+      .map((entry: string) => entry.trim())
+      .filter(Boolean)
+    const auth = state.proxyUsername && state.proxyPassword
+    const username = auth
+      ? state.proxyUsername
+      : decodeURIComponent(endpoint.username)
+    const password = auth
+      ? state.proxyPassword
+      : decodeURIComponent(endpoint.password)
+    return {
+      url: `${endpoint.protocol}//${endpoint.host}`,
+      ...(username || password ? { username, password } : {}),
+      ...(noProxy.length ? { no_proxy: noProxy } : {}),
+      ignore_ssl: state.proxyIgnoreSSL === true,
+    }
+  } catch {
+    return false
+  }
 }
 
 export interface CoreOptimalState<T> {
@@ -451,7 +493,19 @@ export function createCoreRuntime(provider: CoreProvider, invoke: Invoke) {
   }
 
   async function getLoadedModels(): Promise<string[]> {
-    return (await listSessions()).map((session) => session.model_id)
+    try {
+      return (await listSessions()).map((session) => session.model_id)
+    } catch (error) {
+      // The webview can still poll after the app closes its control gate.
+      // Keep session lookups for inference and genuine startup errors strict.
+      if (
+        isCoreError(error) &&
+        error.code === 'CORE_NOT_RUNNING' &&
+        (error.details === 'the app is starting up or shutting down' ||
+          error.message === 'Atomic Chat is shutting down.')
+      ) return []
+      throw error
+    }
   }
 
   /**
@@ -476,6 +530,7 @@ export function createCoreRuntime(provider: CoreProvider, invoke: Invoke) {
       modelPath(modelId, 'load'),
       {
         ...(options.settings ? { overrides: options.settings } : {}),
+        ...(options.proxy ? { proxy: options.proxy } : {}),
         ...(options.isEmbedding !== undefined
           ? { isEmbedding: options.isEmbedding }
           : {}),

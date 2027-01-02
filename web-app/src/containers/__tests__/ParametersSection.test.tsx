@@ -32,6 +32,21 @@ const field = (name: string) =>
   screen.getByRole('spinbutton', { name }) as HTMLInputElement
 
 describe('ParametersSection number fields', () => {
+  it('shows a saved zero as neutral and keeps the repeat penalty positive only when requested', () => {
+    const onChange = vi.fn()
+    const props = { parameters: { repeat_penalty: 0 }, paramKeys: ['repeat_penalty'], onChange }
+    const { rerender } = render(<ParametersSection {...props} positiveRepeatPenalty />)
+    const input = field('Repeat Penalty')
+    expect(input.value).toBe('1')
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuemin', '0.05')
+    fireEvent.change(input, { target: { value: '0' } })
+    expect(onChange).toHaveBeenLastCalledWith('repeat_penalty', 0.05)
+
+    rerender(<ParametersSection {...props} />)
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuemin', '0')
+    expect(field('Repeat Penalty')).toHaveAttribute('aria-valuenow', '0')
+  })
+
   // QA on 2.2.21: an English UI on a Mac set to the Russian region showed
   // "0,7" and "1,12" here — WKWebView localizes `type="number"` inputs.
   it('shows decimals with a point in a text field, whatever the region', () => {

@@ -375,7 +375,9 @@ export function probeModel(
 
   const result = (async (): Promise<ModelProbe> => {
     const probe: ModelProbe = { tools: false }
-    if (want.tools) {
+    // atomic-engine lists Core's verdict for the active build. An absent
+    // capability is a denial, even if a previous build used the same file.
+    if (want.tools && providerName !== 'atomic-engine') {
       try {
         probe.tools = Boolean(await engine.isToolSupported(model.id))
       } catch (error) {

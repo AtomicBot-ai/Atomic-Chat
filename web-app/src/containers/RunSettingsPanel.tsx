@@ -1,7 +1,12 @@
 import { scrollFade } from '@/components/ui/scroll-fade'
 import { activeSparkProfile } from '@/lib/active-spark'
+import { isDeepSeek1214, requiresR2 } from '@/lib/atomic-engine-model-id'
+import { checkDeepSeek1214 } from '@/lib/atomic-engine-check'
+import { useEngineVersionsStore } from '@/stores/engine-versions-store'
+import { useAppState } from '@/hooks/useAppState'
+import { requiresPositiveRepeatPenalty } from '@/lib/model-sampling'
 import { SparkSettings } from './SparkSettings'
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { ChevronDown, RotateCcw, X } from '@/components/icons/lucide'
 import { IconChevronDown, IconCirclePlus } from '@/components/icons/tabler'
 
@@ -144,8 +149,28 @@ export function RunSettingsPanel({
     context.selectedModel
   )
 
+  const selectedId = context.selectedModel?.id
+  const deepSeekId = context.provider?.provider === 'atomic-engine' &&
+    selectedId && isDeepSeek1214(selectedId) ? selectedId : undefined
+  const build = useEngineVersionsStore((s) => deepSeekId && s.engines['atomic-engine']?.active)
+  const active = useAppState((s) => deepSeekId && s.activeModels.includes(deepSeekId))
+  const [mayaId, setMayaId] = useState<string>()
+  useEffect(() => {
+    setMayaId(undefined)
+    if (!deepSeekId || requiresR2(deepSeekId)) return
+    let current = true
+    void checkDeepSeek1214(deepSeekId)
+      .then((model) => {
+        if (current && model?.runtime === 'maya-ds4') setMayaId(deepSeekId)
+      })
+      .catch(() => undefined)
+    return () => {
+      current = false
+    }
+  }, [deepSeekId, build, active])
   const exposesLocalSampling =
     !spark &&
+    (!deepSeekId || mayaId === deepSeekId) &&
     Boolean(context.provider && isLocalEngineProvider(context.provider))
 
   // A new assistant made from here is meant for the chat at hand, so it
@@ -486,6 +511,10 @@ export function RunSettingsPanel({
             >
               <ParametersSection
                 parameters={activeAssistant?.parameters ?? {}}
+                positiveRepeatPenalty={requiresPositiveRepeatPenalty(
+                  context.provider?.provider ?? '',
+                  context.selectedModel?.id ?? ''
+                )}
                 onChange={updateParam}
                 paramKeys={RUN_SETTINGS_SAMPLING_KEYS}
                 className={cn(

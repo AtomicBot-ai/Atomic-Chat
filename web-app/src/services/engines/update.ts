@@ -91,6 +91,14 @@ export type EngineUpdateOptions = {
   onProgress?: (progress: { transferred: number; total: number }) => void
 }
 
+// The banner, onboarding and Settings can all request a switch before the
+// first progress event. Only one caller should own the core task and its events.
+const switches = new Map<EngineId, {
+  key: string
+  listeners: Set<NonNullable<EngineUpdateOptions['onProgress']>>
+  result: Promise<EngineUpdateResult>
+}>()
+
 /**
  * Update a llama.cpp, sd.cpp or MLX engine through the core and show the
  * download. Resolves with the core's answer once the new build is active (or
@@ -104,6 +112,39 @@ export type EngineUpdateOptions = {
  * nothing (`already-active`, `no-update`) is reported as nothing.
  */
 export async function updateEngineWithProgress(
+  engine: EngineId,
+  options: EngineUpdateOptions
+): Promise<EngineUpdateResult> {
+  if (!isLlamacpp(engine)) return runUpdate(engine, options)
+
+  // A task id alone omits the variant and can also name an automatic update.
+  const key = JSON.stringify([
+    options.taskId, options.target?.version, options.target?.variant,
+    options.backend, !!options.force,
+  ])
+  const pending = switches.get(engine)
+  if (pending) {
+    if (pending.key !== key) {
+      throw {
+        code: 'ENGINE_INSTALL_IN_PROGRESS',
+        message: `The ${engine} engine is already being updated. Try again when it finishes.`,
+      }
+    }
+    if (options.onProgress) pending.listeners.add(options.onProgress)
+    return pending.result
+  }
+
+  const listeners = new Set<NonNullable<EngineUpdateOptions['onProgress']>>()
+  if (options.onProgress) listeners.add(options.onProgress)
+  const result = runUpdate(engine, {
+    ...options,
+    onProgress: (progress) => listeners.forEach((notify) => notify(progress)),
+  }).finally(() => switches.delete(engine))
+  switches.set(engine, { key, listeners, result })
+  return result
+}
+
+async function runUpdate(
   engine: EngineId,
   options: EngineUpdateOptions
 ): Promise<EngineUpdateResult> {

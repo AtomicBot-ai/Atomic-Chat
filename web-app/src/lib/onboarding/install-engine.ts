@@ -7,6 +7,7 @@ import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { getServiceHub } from '@/hooks/useServiceHub'
 import { checkAtomicEngineModel } from '@/lib/hub-model-engines'
+import { matchesAtomicQuant } from '@/lib/atomic-engine-model-id'
 import { extractModelErrorMessage } from '@/lib/modelErrorMessage'
 import {
   engineBuildTaskId,
@@ -99,7 +100,7 @@ export async function installOnboardingEngine(
           onProgress,
         })
         const { quants } = await checkAtomicEngineModel(choice.modelId)
-        if (!quants.some((q) => choice.matchIds.includes(q)))
+        if (!matchesAtomicQuant(quants, choice.matchIds))
           throw new Error(t('hub:atomicEngine.quantUnsupported'))
       } else {
         const result = await switchBackendThroughCore(id, build, { onProgress })

@@ -6,7 +6,6 @@
  * verdict (fit, the core's managed and Foundry checks), never the file format's.
  */
 
-import { invoke } from '@tauri-apps/api/core'
 import { atomicEngineCards, atomicEngineDiscoveryCards } from '@/services/models/hf-catalog'
 import { parseHubFileUrl } from '@/lib/model-setup'
 import { getProviderTitle } from '@/lib/utils'
@@ -50,12 +49,7 @@ export function atomicEngineCard(model: CatalogModel) {
   return atomicEngineDiscoveryCards().get(modelRepo(model).toLowerCase())
 }
 
-export const checkAtomicEngineModel = (modelId: string) =>
-  invoke<{ quants: string[] }>('atomic_core_call', {
-    method: 'POST',
-    path: '/models/atomic-engine/check',
-    body: { model_id: modelId },
-  })
+export { checkAtomicEngineModel, checkDeepSeek1214, type AtomicEngineModelCheck } from './atomic-engine-check'
 
 export function isAtomicEngineFile(model: CatalogModel, url: string) {
   const source = parseHubFileUrl(url)

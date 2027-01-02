@@ -102,7 +102,9 @@
   "atomicEngine": {
     "autoContext": "Auto",
     "manualContext": "Taille de contexte manuelle",
-    "contextDescription": "En mode Auto, le contexte dépend de la mémoire et du modèle. Maya démarre à 4 K ou 8 K tokens et Qwen4 à 16 K. Les changements prennent effet au prochain chargement.",
+    "contextDescription": "DeepSeek 1214 utilise R2 si le moteur installé et le catalogue le permettent. Les deux versions IQ2_XXS exigent R2. R2 utilise DSpark, accepte uniquement du texte et choisit toujours le jeton le plus probable. Maya permet de régler l’échantillonnage et accepte les images avec un projecteur. En mode Auto, la fenêtre dépend de la mémoire vive et vidéo disponible. Qwen4 démarre à 16K. Les changements prennent effet au prochain chargement.",
+    "deepSeekR2Window": "DeepSeek 1214 fonctionne sur R2 avec une fenêtre de {{tokens}} tokens.",
+    "deepSeekRuntime": "DeepSeek 1214 fonctionne sur {{runtime}}.",
     "pending": "En attente d’une version d’Atomic Engine",
     "install": "Installer Atomic Engine",
     "update": "Mettre à jour Atomic Engine",

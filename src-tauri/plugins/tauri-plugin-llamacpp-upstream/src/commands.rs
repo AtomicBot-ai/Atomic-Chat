@@ -56,5 +56,8 @@ pub async fn check_spec_type_support(
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
-    Ok(help.contains(spec_type))
+    // draft-dflash and draft-dflash2 are distinct llama.cpp modes.
+    Ok(help
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_')
+        .any(|token| !token.is_empty() && token == spec_type))
 }

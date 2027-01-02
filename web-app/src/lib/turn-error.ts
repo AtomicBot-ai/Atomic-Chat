@@ -140,6 +140,7 @@ export function finishedAssistantMessage({
   message,
   threadId,
   isAbort,
+  stoppedAtLimit = false,
   isError,
   error,
   now = Date.now(),
@@ -147,14 +148,17 @@ export function finishedAssistantMessage({
   message: UIMessage
   threadId: string
   isAbort: boolean
+  /** Context exhausted with no continuation left. Keep only the received output. */
+  stoppedAtLimit?: boolean
   isError: boolean
   /** The error the turn failed with; read only when `isError`. */
   error?: unknown
   now?: number
 }): ThreadMessage | null {
+  const stopped = isAbort || stoppedAtLimit
   const allParts = extractContentPartsFromUIMessage(message)
   const contentParts =
-    isAbort || isError
+    stopped || isError
       ? allParts.filter((part) =>
           part.type === ContentType.ToolCall
             ? (part as { output?: unknown }).output !== undefined
@@ -180,7 +184,7 @@ export function finishedAssistantMessage({
     id: message.id,
     object: 'thread.message',
     thread_id: threadId,
-    status: isAbort
+    status: stopped
       ? MessageStatus.Stopped
       : isError
         ? MessageStatus.Error

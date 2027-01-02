@@ -11,6 +11,7 @@ import { getServiceHub } from '@/hooks/useServiceHub'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { isAnswerableModel } from '@/lib/answerable-model'
+import { withDraftWatchdog } from '@/lib/model-load-watchdog'
 import { MODEL_LOAD_WATCHDOG_MS, withTimeout } from '@/lib/utils'
 import { syncActiveModelsFromEngines } from '@/utils/activeModelsSync'
 import { readLoadedContextLength } from '@/utils/apiServerCapacity'
@@ -88,12 +89,19 @@ export async function loadServedModel(
   modelsService: EnsureModelDeps['modelsService'],
   wanted: ServedModel
 ): Promise<EnsureModelResult> {
-  // ATO-270: the model load has no timeout of its own.
-  const result = await withTimeout(
-    ensureModelForServer({ modelsService, modelOverride: wanted }),
-    MODEL_LOAD_WATCHDOG_MS,
-    'Timed out waiting for the model to finish loading.'
-  )
+  const message = 'Timed out waiting for the model to finish loading.'
+  const options = { modelsService, modelOverride: wanted }
+  const result =
+    wanted.provider === 'atomic-engine'
+      ? await withDraftWatchdog(
+          (watch) =>
+            ensureModelForServer({
+              ...options,
+              onLoadStart: (_, id) => watch(getServiceHub(), id),
+            }),
+          message
+        )
+      : await withTimeout(ensureModelForServer(options), MODEL_LOAD_WATCHDOG_MS, message)
   if (result.status === 'no_model_available') return result
 
   const activeModels =

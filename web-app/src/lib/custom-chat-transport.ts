@@ -4,8 +4,11 @@ import {
   scheduleSkillName,
   scheduleTool,
 } from '../../../src-tauri/src/core/pi_agent/extension/schedule'
+import { servedDeepSeek } from '@/lib/atomic-engine-check'
+import { isAtomicDeepSeek } from '@/lib/atomic-engine-model-id'
 import { useDsparkSelection } from '@/services/drafters'
 import {
+  atomicDflashProfile,
   modelSamplingParams,
   servedSparkModel,
   shouldSuppressToolsForUpstreamDflash,
@@ -713,6 +716,16 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       : store.getDefaultMutedServers()
   }
 
+  private supportsTools(providerId: string, modelId: string | undefined) {
+    const { selectedProvider, selectedModel } = useModelProvider.getState()
+    const tools = selectedModel?.capabilities?.includes('tools')
+    // A thread can outlive its model. Never borrow its previous tools or
+    // those of another provider sharing the same GGUF during a switch.
+    if (providerId === 'atomic-engine')
+      return selectedProvider === providerId && selectedModel?.id === modelId && tools === true
+    return tools ?? this.modelSupportsTools
+  }
+
   async refreshTools(force = false) {
     if (!this.serviceHub) {
       this.tools = {}
@@ -726,9 +739,8 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       ? getDisabledToolsForThread(this.threadId)
       : useToolAvailable.getState().getDefaultDisabledTools()
 
-    const selectedModel = useModelProvider.getState().selectedModel
-    const modelSupportsTools =
-      selectedModel?.capabilities?.includes('tools') ?? this.modelSupportsTools
+    const { selectedProvider, selectedModel } = useModelProvider.getState()
+    const modelSupportsTools = this.supportsTools(selectedProvider, selectedModel?.id)
 
     let hasDocuments = this.hasDocuments
     let ragFeatureAvailable = this.ragFeatureAvailable
@@ -1013,6 +1025,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
   private async requestFrame(
     messages: UIMessage[],
     providerId: string,
+    modelId: string,
     providerSettings: readonly ProviderSetting[] | undefined
   ): Promise<{
     isLocalProvider: boolean
@@ -1023,9 +1036,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     const isLocalProvider = isLocalInferenceProvider(providerId)
 
     const hasTools = Object.keys(this.tools).length > 0
-    const selectedModel = useModelProvider.getState().selectedModel
-    const modelSupportsTools =
-      selectedModel?.capabilities?.includes('tools') ?? this.modelSupportsTools
+    const modelSupportsTools = this.supportsTools(providerId, modelId)
     const suppressToolsForDflash = shouldSuppressToolsForUpstreamDflash(
       providerId,
       providerSettings
@@ -1175,7 +1186,13 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     // falls back to the model's own setting when the core does not know it.
     const windowTokens =
       measure.windowTokens ?? (support.resize === 'reload' ? ctxLen : undefined)
-    const reserve = args.maxOutputTokens ?? DEFAULT_OUTPUT_RESERVE_TOKENS
+    // Match Core's quarter-window ceiling for the implicit reserve. A fixed
+    // 1024-token reserve would reject even the first turn on a small Muse window.
+    const reserve = args.maxOutputTokens ?? (
+      args.providerId === 'atomic-engine' && windowTokens && windowTokens > 0
+        ? Math.min(DEFAULT_OUTPUT_RESERVE_TOKENS, Math.floor(windowTokens / 4))
+        : DEFAULT_OUTPUT_RESERVE_TOKENS
+    )
     const toolTokens = estimateToolsTokens(args.tools)
     this.recordMeasure({
       providerId: args.providerId,
@@ -1185,6 +1202,10 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       toolTokens,
     })
     const needed = measure.promptTokens + reserve
+    // Core reports the R2 allocation or Maya session limit. Keep the final
+    // tenth of its advertised window available to the prompt and reply.
+    if (windowTokens && needed <= windowTokens && isAtomicDeepSeek(args.providerId, args.modelId))
+      return { window: windowTokens, request: args.request }
     const action = decideOverflowAction({
       resize: measure.resize,
       neededTokens: needed,
@@ -1551,6 +1572,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     const { activeTools, systemWithSkills } = await this.requestFrame(
       conversation,
       selectedProvider,
+      modelId,
       provider.settings
     )
     const maxOutputTokens = getSamplingParamsForThread(this.threadId).params
@@ -1778,6 +1800,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     let recreateModel: (() => Promise<void>) | undefined
     // Audio rides outside the model messages (see `audioInputParts` below).
     let sendsAudio = false
+    let toolChoice: 'auto' | 'none' = 'auto'
     if (this.serviceHub && modelId && provider) {
       try {
         const updatedProvider = useModelProvider
@@ -1790,6 +1813,8 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
         // top_k 64) is layered on at request time unless the user has tuned
         // that assistant's sampling — non-destructive, follows the active model.
         const sampling = getSamplingParamsForThread(this.threadId)
+        const atomicProfile = atomicDflashProfile(providerId, modelId)
+        if (atomicProfile && sampling.params.tool_choice === 'none') toolChoice = 'none'
         const rawSettings = updatedProvider?.settings ?? provider.settings
         const providerSettings =
           providerId === 'llamacpp-upstream' &&
@@ -1800,7 +1825,8 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           providerId,
           modelId,
           providerSettings,
-          sampling
+          sampling,
+          await servedDeepSeek(providerId, modelId)
         )
 
         // Global "Disable reasoning" setting — best-effort: dispatch the
@@ -1834,7 +1860,9 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
               : reasoningBudget
         if (
           allowReasoningDisable &&
-          (disableReasoning || reasoningBudget === 'off')
+          (disableReasoning || reasoningBudget === 'off') &&
+          // Muse has no thinking switch. Nano defaults to low if its probe failed.
+          !atomicProfile
         ) {
           Object.assign(
             reasoningOverride,
@@ -1845,6 +1873,8 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
           effectiveProviderName === 'llamacpp-upstream' ||
           effectiveProviderName === 'atomic-prism' ||
           effectiveProviderName === 'mlx' ||
+          (effectiveProviderName === 'atomic-engine' &&
+            reasoningControls?.effortKwarg === 'reasoning_effort') ||
           (effectiveProviderName === 'chatgpt' &&
             reasoningControls?.supportsThinking)
         ) {
@@ -1990,6 +2020,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     } = await this.requestFrame(
       options.messages,
       effectiveProviderName,
+      modelId,
       provider.settings
     )
 
@@ -2007,6 +2038,15 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       const modelMessages = continueContent
         ? [...base, { role: 'assistant' as const, content: continueContent }]
         : base
+      // atomic-engine requires a final user turn. Keep this instruction out
+      // of thread history, but include it in both context measurement and generation.
+      if (continueContent && effectiveProviderName === 'atomic-engine') {
+        modelMessages.push({
+          role: 'user',
+          content:
+            'Continue the previous answer exactly where it stopped, in the same language. Do not repeat text or add a preamble.',
+        })
+      }
       const system = withCompactionSummary(systemWithSkills, applied)
       const dropSystemForTools =
         isLocalProvider && shouldEnableTools && !!system
@@ -2082,7 +2122,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
       messages: request.messages,
       abortSignal: options.abortSignal,
       tools: activeTools,
-      toolChoice: shouldEnableTools ? 'auto' : undefined,
+      toolChoice: shouldEnableTools ? toolChoice : undefined,
       system: request.system,
       maxOutputTokens: requestMaxOutputTokens,
       // Local engines answer a prompt that does not fit with a fast,

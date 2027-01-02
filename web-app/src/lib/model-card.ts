@@ -21,7 +21,7 @@ export const HARDWARE_FIT: Record<
 > = {
   streaming: {
     label: 'SSD streaming',
-    tip: 'Maya reads experts and Engram tables from SSD as needed. RAM and VRAM use depend on context and cache settings. The full download still needs disk space.',
+    tip: 'DeepSeek reads weights from SSD as needed. RAM and VRAM use depend on the worker, context and cache settings. The full download still needs disk space.',
   },
   ok: {
     label: 'Good fit',
@@ -352,7 +352,7 @@ export function quantLabel(modelId: string): string {
   // GGUF: trailing quant token after a separator (I-quants, ternary TQ,
   // PrismML's PQ / PTQ packings, plain Q)
   const gguf = seg.match(
-    /[-_.]((?:(?:[IT]|PT?)?Q\d[0-9A-Za-z_]*)|BF16|F16|F32)$/i
+    /[-_.]((?:(?:[IT]|PT?)?Q\d[0-9A-Za-z_]*)|MXFP4_MOE|BF16|F16|F32)$/i
   )
   if (gguf) return gguf[1].toUpperCase()
   // Fallback: last separator-delimited segment
@@ -426,7 +426,7 @@ export function quantFit(
   budgetBytes: number
 ): QuantFit {
   // The download includes file-backed experts and Engram tables. The catalog
-  // has no fixed resident size for Maya's configurable caches.
+  // retains its legacy layout label for both Maya and R2 weights.
   if (model.atomicRuntime === 'maya-ds4') return 'streaming'
   const weights = quant.residentWeightBytes
     ? residentWeightBytes(model, quant)

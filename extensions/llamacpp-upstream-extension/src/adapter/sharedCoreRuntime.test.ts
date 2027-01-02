@@ -22,6 +22,23 @@ function bound(
 }
 
 describe('shared core adapter', () => {
+  it.each([
+    { message: 'Atomic Chat is shutting down.' },
+    { message: 'The Atomic Chat core is not running.', details: 'the app is starting up or shutting down' },
+  ])('allows a final loaded-model poll after the control gate closes: %o', async (reason) => {
+    const stopped = { code: 'CORE_NOT_RUNNING', ...reason }
+    const { core, invoke } = bound('llamacpp', () => { throw stopped })
+    await expect(core.getLoadedModels()).resolves.toEqual([])
+    expect(invoke).toHaveBeenCalledTimes(1)
+    await expect(core.findSession('q')).rejects.toBe(stopped)
+  })
+
+  it('propagates an unexpected loss of the core when polling models', async () => {
+    const failure = { code: 'CORE_NOT_RUNNING', message: 'Core disappeared' }
+    const { core } = bound('llamacpp', () => { throw failure })
+    await expect(core.getLoadedModels()).rejects.toBe(failure)
+  })
+
   it('addresses its own provider in every path and sees only its own sessions', async () => {
     const { core, invoke } = bound('mlx', (command, args) => {
       if (args?.['path'] === '/sessions')

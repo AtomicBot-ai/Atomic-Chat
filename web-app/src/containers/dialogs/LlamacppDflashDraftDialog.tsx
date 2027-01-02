@@ -16,6 +16,7 @@ export interface LlamacppDflashDraftOption {
   repo: string
   draftFilename: string
   draftSize: number
+  local?: boolean
 }
 
 interface LlamacppDflashDraftDialogProps {
@@ -40,7 +41,12 @@ export function LlamacppDflashDraftDialog({
 }: LlamacppDflashDraftDialogProps) {
   const { t } = useTranslation()
   const defaultQuant = useMemo(
-    () => options.find((option) => option.quant === 'Q8_0')?.quant ?? options[0]?.quant ?? '',
+    () =>
+      options.find((option) => option.local && option.quant === 'Q8_0')?.quant ??
+      options.find((option) => option.local)?.quant ??
+      options.find((option) => option.quant === 'Q8_0')?.quant ??
+      options[0]?.quant ??
+      '',
     [options]
   )
   const [selectedQuant, setSelectedQuant] = useState(defaultQuant)
@@ -64,7 +70,7 @@ export function LlamacppDflashDraftDialog({
           <DialogDescription>
             {t('settings:llamacppDflashDraftDesc', {
               defaultValue:
-                'Select the additional draft GGUF to pair with {{modelId}}. Atomic Chat Q8_0 is selected by default when available.',
+                'Select the additional draft GGUF to pair with {{modelId}}. Local drafts take priority, followed by Q8_0.',
               modelId,
             })}
           </DialogDescription>
@@ -121,9 +127,11 @@ export function LlamacppDflashDraftDialog({
             }}
             className="w-full sm:w-auto"
           >
-            {t('settings:llamacppDflashDraftDownload', {
-              defaultValue: 'Download and enable',
-            })}
+            {selected?.local
+              ? t('settings:llamacppDflashDraftReuse', { defaultValue: 'Verify and enable' })
+              : t('settings:llamacppDflashDraftDownload', {
+                  defaultValue: 'Download and enable',
+                })}
           </Button>
         </DialogFooter>
       </DialogContent>

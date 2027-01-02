@@ -3,6 +3,7 @@ import { MODEL_LOAD_CANCELLED_CODE } from '@janhq/core'
 import { modelStopKey, useAppState } from '@/hooks/useAppState'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
 import { useModelLoad } from '@/hooks/useModelLoad'
+import { findAtomicModel, isDeepSeek1214 } from '@/lib/atomic-engine-model-id'
 import { findProviderModel, useModelProvider } from '@/hooks/useModelProvider'
 import { readProviderFit } from '@/lib/provider-fit'
 import { DEFAULT_CTX_LEN } from '@/lib/context-size'
@@ -20,6 +21,7 @@ import {
 import type { ServiceHub } from '@/services'
 import type { ModelLoadProgress } from '@/lib/inference-status'
 import { knownLoadStage } from '@/lib/managed-engine/types'
+import { withDraftWatchdog } from '@/lib/model-load-watchdog'
 import { loadWatchdogMs } from '@/lib/managed-engine/chat'
 import { isManagedProvider, managedEngines } from '@/lib/managed-engines'
 import {
@@ -828,6 +830,11 @@ export async function switchToModel(params: {
   isAutoStart?: boolean
   updateCurrentThread?: boolean
 }): Promise<void> {
+  if (params.providerName === 'atomic-engine' && isDeepSeek1214(params.modelId)) {
+    const models = useModelProvider.getState().getProviderByName(params.providerName)?.models ?? []
+    const installed = findAtomicModel(models, params.modelId)
+    if (installed) params = { ...params, modelId: installed.id }
+  }
   if (params.providerName === 'splash') {
     const models = useModelProvider.getState().getProviderByName('splash')?.models ?? []
     const exact = findProviderModel(models, params.modelId)
@@ -1626,18 +1633,27 @@ async function loadLocalModelWithOomRetry(args: {
     const fitEnabled = readProviderFit(provider)
     const retry = lastStep?.kind
     try {
-      await taggedWithTimeout(
-        serviceHub.models().startModel(provider, modelId, true, {
-          onStage: (stage) =>
-            onProgress?.(
-              stage.kind === 'startingEngine'
-                ? { ...stage, stage: knownLoadStage(stage.stage), retry }
-                : { ...stage, retry }
-            ),
-        }),
-        loadWatchdogMs(providerName, MODEL_LOAD_WATCHDOG_MS),
-        `Timed out waiting for model "${modelId}" to finish loading.`
-      )
+      const load = serviceHub.models().startModel(provider, modelId, true, {
+        onStage: (stage) =>
+          onProgress?.(
+            stage.kind === 'startingEngine'
+              ? { ...stage, stage: knownLoadStage(stage.stage), retry }
+              : { ...stage, retry }
+          ),
+      })
+      const message = `Timed out waiting for model "${modelId}" to finish loading.`
+      if (providerName === 'atomic-engine') {
+        await withDraftWatchdog((watch) => {
+          watch(serviceHub, modelId)
+          return load
+        }, message, LOCAL_API_SERVER_START_TIMEOUT_CODE)
+      } else {
+        await taggedWithTimeout(
+          load,
+          loadWatchdogMs(providerName, MODEL_LOAD_WATCHDOG_MS),
+          message
+        )
+      }
       if (lastStep) {
         emitModelLoadRetry({
           modelId,

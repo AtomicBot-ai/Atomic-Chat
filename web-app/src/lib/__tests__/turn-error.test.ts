@@ -34,6 +34,28 @@ const authFailure = new Error(
 )
 
 describe('finishedAssistantMessage', () => {
+  it('reloads a partial reply stopped at the context limit without an empty placeholder', () => {
+    const args = {
+      threadId: 'thread-1',
+      isAbort: false,
+      isError: false,
+      stoppedAtLimit: true,
+    }
+    const stored = finishedAssistantMessage({
+      ...args,
+      message: {
+        id: 'partial',
+        role: 'assistant',
+        parts: [{ type: 'text', text: 'Partial reply' }],
+        metadata: { finishReason: 'length' },
+      },
+    })!
+    expect(stored.status).toBe(MessageStatus.Stopped)
+    const reloaded = convertThreadMessageToUIMessage(JSON.parse(JSON.stringify(stored)))!
+    expect(reloaded.parts).toContainEqual(expect.objectContaining({ text: 'Partial reply' }))
+    expect(finishedAssistantMessage({ ...args, message: failedBeforeAnyChunk })).toBeNull()
+  })
+
   it('keeps a failed turn as an Error message with the reason it failed', () => {
     const stored = finishedAssistantMessage({
       message: failedBeforeAnyChunk,

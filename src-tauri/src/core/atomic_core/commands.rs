@@ -132,8 +132,7 @@ impl AtomicCoreClient {
     /// Start the one background lifecycle task. It owns both heartbeat and SSE
     /// so an expired registration or a dead stream cannot leave the other half
     /// believing the old generation is still current.
-    async fn start<R: Runtime>(&self, app: &AppHandle<R>) {
-        self.enabled.store(true, Ordering::SeqCst);
+    fn start_background<R: Runtime>(&self, app: &AppHandle<R>) {
         let mut background = self.background.lock().unwrap();
         if background
             .as_ref()
@@ -149,7 +148,9 @@ impl AtomicCoreClient {
             app: app.clone(),
             sessions: Arc::clone(&self.sessions),
         });
-        let handle = tokio::spawn(relay::run(Arc::clone(&self.supervisor), sink, cancel_rx));
+        let handle = tauri::async_runtime::handle()
+            .inner()
+            .spawn(relay::run(Arc::clone(&self.supervisor), sink, cancel_rx));
         *background = Some(BackgroundTask {
             cancel: cancel_tx,
             handle,
@@ -385,6 +386,9 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) {
     ));
     let client = AtomicCoreClient::new(supervisor);
     let sessions = client.sessions();
+    // Open the gate before exposing the client to the webview. A deferred
+    // start could race the first session poll or reopen the gate after exit.
+    client.enabled.store(true, Ordering::SeqCst);
     app.manage(client);
     // One resolver for the proxy, the agent and the webview, over the only source of sessions.
     // The slot is a `OnceLock`: a second `setup` keeps the first resolver.
@@ -397,12 +401,7 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) {
             log::debug!("[atomic-core] session resolver was already installed");
         }
     }
-    let handle = app.clone();
-    tauri::async_runtime::spawn(async move {
-        if let Some(client) = handle.try_state::<AtomicCoreClient>() {
-            client.start(&handle).await;
-        }
-    });
+    app.state::<AtomicCoreClient>().start_background(app);
 }
 
 /// The moment exit is decided, before `shutdown` runs: the webview lives on for the exit grace
@@ -444,7 +443,8 @@ pub async fn refresh_sessions<R: Runtime>(app: &AppHandle<R>) {
 pub async fn resume<R: Runtime>(app: &AppHandle<R>) {
     if let Some(client) = app.try_state::<AtomicCoreClient>() {
         let _gate = client.transition.lock().await;
-        client.start(app).await;
+        client.enabled.store(true, Ordering::SeqCst);
+        client.start_background(app);
     }
 }
 
