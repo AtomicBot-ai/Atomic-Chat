@@ -1,3 +1,4 @@
+import { isMini } from '@/lib/video/magi2'
 import { memo } from 'react'
 import { IconChevronDown, IconMovie, IconPhoto } from '@/components/icons/tabler'
 
@@ -62,7 +63,7 @@ export const ImageModelPicker = memo(function ImageModelPicker({
       ? (displayArtifact.family?.name ?? loadedName ?? selectLabel)
       : selectLabel
   const detail = remote
-    ? getProviderTitle(remote.provider.provider)
+    ? isMini(remote.target) ? '38E' : getProviderTitle(remote.provider.provider)
     : showArtifact
       ? displayArtifact.quant?.label
       : null

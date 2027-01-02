@@ -51,6 +51,8 @@ vi.mock('@/containers/images/ImageModelSelector', () => ({
 
 import { DEFAULT_VIDEO_FORM, useVideoForm } from '@/hooks/useVideoForm'
 import { useImageSetting } from '@/hooks/useImageSetting'
+import { useRemoteMediaForm } from '@/hooks/useRemoteMediaForm'
+import { MINI } from '@/lib/video/magi2'
 import { useVideoSetting } from '@/hooks/useVideoSetting'
 import { useImageGenerationStore } from '@/stores/image-generation-store'
 import { useVideoGenerationStore } from '@/stores/video-generation-store'
@@ -92,6 +94,21 @@ describe('VideoPromptForm', () => {
     fake = makeFakeDiffusion()
     seedServiceHub({ diffusion: fake })
     fake.subscribe(useVideoGenerationStore.getState().handleEvent)
+  })
+
+  it('resets the Mini size and unlocks its seed without removing the prompt', async () => {
+    useVideoSetting.setState({ selectedRemote: MINI })
+    useImageGenerationStore.setState({
+      status: makeStatus({ magi2Mini: { imageToVideo: false } }),
+    })
+    useRemoteMediaForm.setState({ video: { size: '352x640' } })
+    useVideoForm.setState({ prompt: 'A cat', seedText: '956' })
+    render(<VideoPromptForm />)
+    expect(screen.getByText('352 × 640')).toBeInTheDocument()
+    await userEvent.click(screen.getByTestId('video-reset'))
+    expect(screen.getByText('640 × 352')).toBeInTheDocument()
+    expect(useVideoForm.getState()).toMatchObject({ prompt: 'A cat', seedText: '' })
+    act(() => useVideoSetting.setState({ selectedRemote: null }))
   })
 
   it('keeps Generate disabled until there is a prompt, then submits the video request', async () => {

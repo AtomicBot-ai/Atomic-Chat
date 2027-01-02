@@ -23,6 +23,7 @@ import { mediaPreviewFrameStyle } from '@/containers/images/mediaPreview'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useVideoForm } from '@/hooks/useVideoForm'
 import { useVideoSetting } from '@/hooks/useVideoSetting'
+import { isMini, MINI } from '@/lib/video/magi2'
 import { useRemoteMediaGroups } from '@/hooks/useRemoteMedia'
 import { useRemoteMediaForm } from '@/hooks/useRemoteMediaForm'
 import { useTranslation } from '@/i18n/react-i18next-compat'
@@ -97,6 +98,7 @@ export const VideoViewer = memo(function VideoViewer({
   const loadedModelId = useImageGenerationStore(
     (state) => state.status?.model.loaded?.modelId ?? null
   )
+  const selectedRemote = useVideoSetting((state) => state.selectedRemote)
   const setSelectedRemote = useVideoSetting((state) => state.setSelectedRemote)
   const remoteGroups = useRemoteMediaGroups('video')
   const [pendingDelete, setPendingDelete] = useState<string[]>([])
@@ -187,39 +189,52 @@ export const VideoViewer = memo(function VideoViewer({
   // A provider's file whose header the core could not read has no size: 16:9 frames it.
   const [frameWidth, frameHeight] =
     item.width > 0 && item.height > 0 ? [item.width, item.height] : [16, 9]
-  const modelDiffers =
-    (selectedArtifactId ?? loadedModelId) !== item.recipe.model.modelId
+  const mini =
+    item.recipe.model.modelId === MINI.model &&
+    item.recipe.model.family === 'magi2-mini'
+  const modelDiffers = mini
+    ? !isMini(selectedRemote)
+    : isMini(selectedRemote) ||
+      (selectedArtifactId ?? loadedModelId) !== item.recipe.model.modelId
 
   const restore = () => {
     const engine = item.recipe.engine
-    if (isRemoteRecipeEngine(engine)) {
+    if (isRemoteRecipeEngine(engine) || mini) {
       // A provider's clip: its model becomes the pick again, with what it was asked.
       const pick = {
-        provider: engine.provider,
+        provider: isRemoteRecipeEngine(engine) ? engine.provider : MINI.provider,
         model: item.recipe.model.modelId,
+      }
+      const offered = remoteGroups
+        .find((group) => group.provider.provider === pick.provider)
+        ?.models.find(({ model }) => model.id === pick.model)
+      const needsFrame = mini && item.recipe.workflow === 'image-to-video'
+      if (mini && !offered) {
+        toast.warning(t('videos:mini.unavailable'))
+        return
+      }
+      if (needsFrame && !offered?.descriptor.workflows.some((mode) => mode === 'image-to-video')) {
+        toast.warning(t('videos:mini.needsWan'))
+        return
       }
       const { draft } = restoreVideoDraftFromRecipe(item.recipe)
       applyDraft(draft, `remote:${pick.provider}/${pick.model}`)
       const { recipe } = item
       useRemoteMediaForm.setState({
         video: {
-          ...(recipe.remote ?? {}),
+          ...(mini ? { size: `${recipe.width}x${recipe.height}` } : recipe.remote ?? {}),
           ...(recipe.durationSecs !== undefined
             ? { durationSecs: recipe.durationSecs }
             : {}),
         },
+        ...(mini ? { firstFrame: null } : {}),
         videoWorkflow:
           recipe.workflow === 'image-to-video' ? 'image-to-video' : 'create',
       })
       captureVideoGalleryAction('restore_recipe')
-      const offered = remoteGroups.some(
-        (group) =>
-          group.provider.provider === pick.provider &&
-          group.models.some(({ model }) => model.id === pick.model)
-      )
       if (offered) {
         setSelectedRemote(pick)
-        toast.success(t('videos:viewer.restored'))
+        toast.success(t(needsFrame ? 'videos:mini.restoreFrame' : 'videos:viewer.restored'))
       } else {
         toast.warning(t('images:remote.restoreUnavailable'), {
           description: recipe.model.displayName,

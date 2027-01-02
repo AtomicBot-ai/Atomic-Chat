@@ -4,6 +4,15 @@
     "subtitle": "Create video clips from a prompt, locally",
     "loading": "Getting things ready…"
   },
+  "mini": {
+    "runtime": "Local · CUDA · 38E",
+    "profile": "5.2 s · 12.5 fps · 8 steps · Stereo",
+    "firstFrame": "First frame (PNG, up to 16 MiB and 4096 × 4096)",
+    "needsWan": "Requires Wan VAE",
+    "unavailable": "MAGI-2 Mini is unavailable on this device.",
+    "otherModels": "Other local video models require the media engine.",
+    "restoreFrame": "Settings restored. Choose the first frame again."
+  },
   "model": {
     "select": "Select video model",
     "startingToast": "Starting video model…",

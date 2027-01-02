@@ -27,6 +27,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { route } from '@/constants/routes'
+import { useTauriDragDrop } from '@/containers/chatInput/useTauriDragDrop'
 import { ImageApiSettingsCard } from '@/containers/images/ImageApiSettingsCard'
 import { ImageField, ImageFieldHint } from '@/containers/images/ImageField'
 import { ImageGenerateButton } from '@/containers/images/ImageGenerateButton'
@@ -43,6 +44,7 @@ import {
 import { MediaSettingsHeading } from '@/containers/images/MediaSettingsHeading'
 import { MediaPageHeading } from '@/containers/images/MediaPageHeading'
 import { useImageEngine } from '@/hooks/useImageEngine'
+import { isMini } from '@/lib/video/magi2'
 import { useRemoteMediaForm } from '@/hooks/useRemoteMediaForm'
 import {
   IMAGE_IDLE_UNLOAD_OPTIONS,
@@ -70,6 +72,7 @@ import { VideoResolutionSelect } from './VideoResolutionSelect'
 const FALLBACK_PRESETS: readonly [number, number][] = [[768, 512]]
 const FALLBACK_STEPS: [number, number] = [1, 50]
 const FALLBACK_LATTICE = { fps: 24, min: 9, max: 257, step: 8, offset: 1 }
+const MINI_FRAME_LIMITS = { maxBytes: 16 * 1024 * 1024, maxSide: 4096 }
 
 type VideoPromptFormProps = {
   className?: string
@@ -147,8 +150,8 @@ export const VideoPromptForm = memo(function VideoPromptForm({
   // The picked model's, known from the catalog before it starts: the
   // controls it needs are there at once and do not appear on load.
   const { capabilities, targetFamilyId, remote, remoteOptions } = generation
+  const mini = isMini(remote?.target)
   const remoteParams = remote?.descriptor.params
-  const remoteWorkflow = useRemoteMediaForm((state) => state.videoWorkflow)
   const setRemoteWorkflow = useRemoteMediaForm(
     (state) => state.setVideoWorkflow
   )
@@ -194,8 +197,18 @@ export const VideoPromptForm = memo(function VideoPromptForm({
   const showDistilledGuidance = capabilities?.supportsGuidance ?? false
   const busy = generation.generating
   const remoteWorkflows = remote?.descriptor.workflows
-  // The local engine makes clips from a prompt only, so image to video is a provider's model's.
-  const workflow: VideoWorkflowId = remote ? remoteWorkflow : 'create'
+  // Mini and provider models can accept a first frame when their profile offers it.
+  const workflow = generation.request.workflow ?? 'create'
+  const [dragOver, setDragOver] = useState(false)
+  useTauriDragDrop({
+    enabled: mini && workflow === 'image-to-video' && !busy && !firstFrame,
+    onDragOver: () => setDragOver(true),
+    onDragLeave: () => setDragOver(false),
+    onDrop: (paths) => {
+      const path = paths.find((file) => file.toLowerCase().endsWith('.png'))
+      if (path) setFirstFrame({ path, width: 0, height: 0 })
+    },
+  })
   const modes = useMemo((): MediaMode<VideoWorkflowId>[] => {
     const otherModel = (id: VideoWorkflowId) =>
       remoteWorkflows && !remoteWorkflows.some((w) => w === id)
@@ -214,12 +227,14 @@ export const VideoPromptForm = memo(function VideoPromptForm({
         icon: IconPhotoVideo,
         title: t('videos:workflow.imageToVideo.title'),
         hint: t('videos:workflow.imageToVideo.hint'),
-        ...(remoteWorkflows
-          ? otherModel('image-to-video')
-          : { disabled: true, badge: t('videos:workflow.soon') }),
+        ...(mini && !remoteWorkflows?.includes('image-to-video')
+          ? { disabled: true, badge: t('videos:mini.needsWan') }
+          : remoteWorkflows
+            ? otherModel('image-to-video')
+            : { disabled: true, badge: t('videos:workflow.soon') }),
       },
     ]
-  }, [t, remoteWorkflows])
+  }, [t, remoteWorkflows, mini])
   const idleLabel = (minutes: number) =>
     minutes === 0
       ? t('settings:media.idleNever')
@@ -286,9 +301,6 @@ export const VideoPromptForm = memo(function VideoPromptForm({
             subtitle={t('videos:page.subtitle')}
             testIdPrefix="video"
           />
-          {/* The local engine serves `create` only, so image to video is
-              listed as coming until a provider's model that takes a first
-              frame is picked. */}
           <MediaModeSelect
             modes={modes}
             value={workflow}
@@ -301,9 +313,11 @@ export const VideoPromptForm = memo(function VideoPromptForm({
         </div>
 
         {remote && workflow === 'image-to-video' && (
-          <ImageField label={t('videos:remote.firstFrame')}>
+          <ImageField label={mini ? t('videos:mini.firstFrame') : t('videos:remote.firstFrame')}>
             <ImageSourceDropzone
               path={firstFrame?.path ?? null}
+              pngLimits={mini ? MINI_FRAME_LIMITS : undefined}
+              dragOver={mini && dragOver}
               onPick={setFirstFrame}
               disabled={busy}
               caption={
@@ -403,7 +417,10 @@ export const VideoPromptForm = memo(function VideoPromptForm({
           resetHint={t('videos:form.resetHint')}
           onReset={
             remote
-              ? () => useRemoteMediaForm.setState({ video: {} })
+              ? () => {
+                  useRemoteMediaForm.setState({ video: {} })
+                  if (mini) form.patch({ seedText: '' })
+                }
               : capabilities
                 ? () => form.resetToDefaults(capabilities)
                 : undefined
@@ -412,6 +429,9 @@ export const VideoPromptForm = memo(function VideoPromptForm({
           testIdPrefix="video"
         />
 
+        {mini && (
+          <p className="text-xs text-muted-foreground" data-testid="magi2-profile">{t('videos:mini.profile')}</p>
+        )}
         {remote && remoteOptions && (
           <RemoteVideoOptionsFields
             descriptor={remote.descriptor}

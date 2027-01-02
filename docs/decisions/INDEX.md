@@ -41,8 +41,9 @@ decision is reversed, add a new one that says which record it supersedes.
 
 ---
 
-## Local image & video generation (33)
+## Local image & video generation (34)
 
+- **2027-01-02** — [Offer MAGI-2 Mini in Video when the local worker is configured](2027-01-02-offer-magi2-mini-in-video.md) — local CUDA worker, optional first-frame input, existing job and gallery controls.
 - **2026-11-02** — [Open the Audios studio in releases, on the unified catalog's audio collection](2026-11-02-open-the-audios-studio-in-releases-on-the-unified-catalog.md) — flag on for desktop releases; models from `catalog.json`'s `audio` collection; resume only the same pinned plan. Supersedes the dev-only clauses of 2026-10-27 and 2026-11-01.
 - **2026-11-01** — [Run the Audios studio on the core's audio.cpp and conf's audio catalog](2026-11-01-run-the-audios-studio-on-the-core-and-the-audio-catalog.md) — `services/audio/`, the catalog's `controls` decide the form, a core without audio is a quiet state; still dev-only.
 - **2026-10-30** — [Pin media artifacts and stop on remote size changes](2026-10-30-pin-media-artifacts-and-stop-on-remote-size-changes.md)

@@ -243,6 +243,41 @@ describe('Video studio form geometry', () => {
     }
   )
 
+  it.each([
+    { fontSize: DEFAULT_FONT_SIZE, theme: 'light' as const, width: 1280 },
+    { fontSize: XL_FONT_SIZE, theme: 'dark' as const, width: 1024 },
+  ])('selects the installed Mini worker without a shared engine at $width', async ({fontSize,theme,width}) => {
+    await page.viewport(width, 800)
+    setFontSize(fontSize)
+    setTheme(theme)
+    useVideoSetting.setState({selectedArtifactId:null,selectedRemote:null})
+    useImageGenerationStore.setState({
+      catalog: null,
+      installedArtifacts: [],
+      status: { ...makeVideoLoadedStatus(), install:{state:'not-installed'}, model:{state:'unloaded',loaded:null}, magi2Mini:{imageToVideo:true} },
+      videoCapabilities:null,
+    })
+    const view=render(withTranslations(
+      <div className="flex h-[760px] w-[340px] overflow-hidden" data-testid="mini-frame">
+        <VideoPromptForm />
+      </div>
+    ))
+    fireEvent.click(screen.getByTestId('image-models-toggle'))
+    const model = await screen.findByTestId('remote-model-atomic-magi2-local-magi2-38e-video-8')
+    expect(model).toHaveTextContent('MAGI-2 Mini')
+    expect(model).toHaveTextContent('Local')
+    fireEvent.click(model)
+    await act(async () => {await settle()})
+    const profile=screen.getByTestId('magi2-profile')
+    expect(profile).toHaveTextContent('5.2 s · 12.5 fps · 8 steps · Stereo')
+    expect(screen.getByTestId('image-generate')).toBeEnabled()
+    expect(screen.queryByTestId('video-duration')).toBeNull()
+    expectNoHorizontalOverflow(screen.getByTestId('mini-frame'))
+    expectOneLine(profile)
+    view.unmount()
+    useVideoSetting.setState({selectedRemote:null})
+  })
+
   it('opens Advanced at the card width, with the video API card, without a horizontal jump', async () => {
     render(
       withTranslations(

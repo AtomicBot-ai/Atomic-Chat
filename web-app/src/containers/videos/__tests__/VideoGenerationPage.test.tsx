@@ -126,6 +126,22 @@ describe('VideoGenerationPage', () => {
     expect(screen.queryByText('videos:page.title')).not.toBeInTheDocument()
   })
 
+  it('opens on an installed Mini without a standard engine or catalog', async () => {
+    useVideoSetting.setState({ selectedRemote: null })
+    useImageGenerationStore.setState({
+      status: makeStatus({ install: { state: 'not-installed' }, magi2Mini: { imageToVideo: false } }),
+      catalog: null,
+    })
+    await renderPage()
+    expect(screen.getByTestId('video-prompt-form')).toBeInTheDocument()
+    expect(screen.queryByTestId('image-empty-download')).toBeNull()
+    expect(useVideoSetting.getState().selectedRemote).toEqual({
+      provider: 'atomic-magi2-local',
+      model: 'magi2-38e-video-8',
+    })
+    useVideoSetting.setState({ selectedRemote: null })
+  })
+
   it('keeps the setup card while the engine is missing, beside existing clips', async () => {
     fake.listVideoGallery.mockResolvedValue({
       items: [makeVideoItem()],

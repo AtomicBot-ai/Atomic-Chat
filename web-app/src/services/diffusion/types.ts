@@ -248,6 +248,7 @@ export type DiffusionError = {
 }
 
 export type DiffusionStatus = {
+  magi2Mini?: { imageToVideo: boolean }
   /** False on hosts the plugin refuses outright (e.g. no data folder configured yet). */
   configured: boolean
   install: DiffusionEngineInstall
@@ -654,7 +655,7 @@ export type VideoRecipe = {
   outputFormat: VideoOutputFormat
   model: {
     modelId: string
-    family: DiffusionFamilyId
+    family: DiffusionFamilyId | 'magi2-mini'
     displayName: string
     /** Basename of the transformer file. */
     filename: string

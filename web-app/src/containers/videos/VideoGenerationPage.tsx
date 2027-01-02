@@ -19,6 +19,7 @@ import { useTranslation } from '@/i18n/react-i18next-compat'
 import type { DiffusionErrorAction } from '@/lib/diffusion/errors'
 import { artifactId, type InstalledArtifact } from '@/lib/diffusion/models'
 import { formatSeconds, secondsForFrames } from '@/lib/video/duration'
+import { MINI } from '@/lib/video/magi2'
 import {
   findFamily,
   type DiffusionCatalog,
@@ -181,17 +182,25 @@ export const VideoGenerationPage = memo(function VideoGenerationPage({
   // link is the user's and is never replaced; the store is read here, after
   // the deep link above has written it.
   useEffect(() => {
-    if (!catalog || (search.model && search.quant)) return
+    if (search.model && search.quant) return
     const settings = useVideoSetting.getState()
     if (settings.selectedArtifactId !== null) return
     if (settings.selectedRemote !== null) return
+    if (status?.magi2Mini && !engine.installed) {
+      settings.setSelectedRemote(MINI)
+      return
+    }
+    if (!catalog) return
     const fallback =
       targetArtifactId ??
       firstInstalledVideoArtifactId(catalog, installedArtifacts)
     if (fallback) settings.setSelectedArtifactId(fallback)
+    else if (status?.magi2Mini) settings.setSelectedRemote(MINI)
   }, [
     catalog,
+    engine.installed,
     installedArtifacts,
+    status?.magi2Mini,
     search.model,
     search.quant,
     targetArtifactId,

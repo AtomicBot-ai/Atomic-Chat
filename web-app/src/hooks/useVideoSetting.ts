@@ -3,6 +3,8 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 
 import { localStorageKey } from '@/constants/localStorage'
 import { useImageSetting } from '@/hooks/useImageSetting'
+import { useRemoteMediaForm } from '@/hooks/useRemoteMediaForm'
+import { isMini } from '@/lib/video/magi2'
 import type { DiffusionModality } from '@/services/diffusion/types'
 
 /**
@@ -34,11 +36,19 @@ type VideoSettingState = {
 
 export const useVideoSetting = create<VideoSettingState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       selectedArtifactId: null,
-      setSelectedArtifactId: (value) => set({ selectedArtifactId: value, selectedRemote: null }),
+      setSelectedArtifactId: (value) => {
+        if (isMini(get().selectedRemote)) useRemoteMediaForm.getState().setFirstFrame(null)
+        set({ selectedArtifactId: value, selectedRemote: null })
+      },
       selectedRemote: null,
-      setSelectedRemote: (value) => set({ selectedRemote: value }),
+      setSelectedRemote: (value) => {
+        // A frame chosen for local processing must never follow a switch to a cloud model.
+        if (isMini(get().selectedRemote) !== isMini(value))
+          useRemoteMediaForm.getState().setFirstFrame(null)
+        set({ selectedRemote: value })
+      },
 
       advancedOpen: false,
       setAdvancedOpen: (value) => set({ advancedOpen: value }),

@@ -11,13 +11,15 @@ type SourceImageUrl = {
   error: string | null
 }
 
+export type PngLimits = { maxBytes: number; maxSide: number }
+
 /**
  * Read a picked image into a blob URL. The bytes come through the paged
  * `read_file_chunk` command rather than `convertFileSrc`: the asset protocol
  * is another origin, and the mask and outpaint canvases must draw the
  * picture without being tainted.
  */
-export function useSourceImageUrl(path: string | null): SourceImageUrl {
+export function useSourceImageUrl(path: string | null, png?: PngLimits): SourceImageUrl {
   const [state, setState] = useState<SourceImageUrl>({
     url: null,
     size: null,
@@ -32,9 +34,20 @@ export function useSourceImageUrl(path: string | null): SourceImageUrl {
     let cancelled = false
     let objectUrl: string | null = null
     setState({ url: null, size: null, error: null })
-    readFileBytes(path, { maxBytes: MAX_SOURCE_IMAGE_BYTES })
+    readFileBytes(path, { maxBytes: png?.maxBytes ?? MAX_SOURCE_IMAGE_BYTES })
       .then(({ bytes }) => {
         if (cancelled) return
+        if (png) {
+          const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+          if (
+            bytes.length < 24 ||
+            header.getUint32(0) !== 0x89504e47 ||
+            header.getUint32(4) !== 0x0d0a1a0a ||
+            header.getUint32(12) !== 0x49484452
+          ) throw new Error('Choose a PNG image.')
+          if (header.getUint32(16) > png.maxSide || header.getUint32(20) > png.maxSide)
+            throw new Error(`Choose a PNG up to ${png.maxSide} × ${png.maxSide} pixels.`)
+        }
         objectUrl = URL.createObjectURL(new Blob([bytes]))
         const image = new Image()
         image.onload = () => {
@@ -65,7 +78,7 @@ export function useSourceImageUrl(path: string | null): SourceImageUrl {
       cancelled = true
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [path])
+  }, [path, png])
 
   return state
 }
