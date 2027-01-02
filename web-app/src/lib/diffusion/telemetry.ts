@@ -117,7 +117,7 @@ export function captureImageGalleryAction(action: ImageGalleryAction): void {
 
 export type VideoGenerateProps = MediaTargetProps & {
   generate_status: ImageGenerateStatus
-  model_family: DiffusionFamilyId | null
+  model_family: DiffusionFamilyId | 'magi2-mini' | null
   quant: string | null
   engine: DiffusionEngineId | null
   backend: DiffusionBackend | null

@@ -4,6 +4,33 @@
     "subtitle": "Create video clips from a prompt, locally",
     "loading": "Getting things ready…"
   },
+  "mini": {
+    "runtime": "Local · {{backend}} · 38E",
+    "profile": "5.2 s · 12.5 fps · 8 steps · Stereo",
+    "firstFrame": "First frame (PNG, up to 16 MiB and 4096 × 4096)",
+    "needsWan": "Requires Wan VAE",
+    "unavailable": "MAGI-2 Mini is unavailable on this device.",
+    "otherModels": "Other local video models require the media engine.",
+    "restoreFrame": "Settings restored. Choose the first frame again.",
+    "setup": {
+      "install": "Install Mini",
+      "update": "Update Mini",
+      "resume": "Resume",
+      "pause": "Pause",
+      "retry": "Retry",
+      "checking": "Checking files…",
+      "downloading": "Downloading…",
+      "unpacking": "Preparing Mini…",
+      "info": "Text or image to video with sound · {{backend}}",
+      "storage": "Allow {{gb}} GB of free space for a new installation.",
+      "license": "Model license",
+      "metalRuntime": "Metal could not start. Check for macOS updates and try again.",
+      "space": "Free up disk space and try again. A new install needs about {{gb}} GB.",
+      "ffmpeg": "Mini could not load its video encoder. Retry to check the package.",
+      "runtime": "Mini could not start. Check your NVIDIA driver and try again.",
+      "download": "Download interrupted. Retry to keep the files already downloaded."
+    }
+  },
   "model": {
     "select": "Select video model",
     "startingToast": "Starting video model…",
@@ -60,6 +87,7 @@
     }
   },
   "workflow": {
+    "textToVideo": "Text to video",
     "choose": "Mode",
     "imageToVideo": {
       "title": "Image to video",

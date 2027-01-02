@@ -4,6 +4,33 @@
     "subtitle": "Créez des clips vidéo à partir d'un prompt, en local",
     "loading": "Préparation en cours…"
   },
+  "mini": {
+    "runtime": "En local · {{backend}} · 38E",
+    "profile": "5,2 s · 12,5 i/s · 8 étapes · Stéréo",
+    "firstFrame": "Première image (PNG, 16 Mio et 4096 × 4096 maximum)",
+    "needsWan": "Nécessite le VAE de Wan",
+    "unavailable": "MAGI-2 Mini est indisponible sur cet appareil.",
+    "otherModels": "Les autres modèles vidéo locaux nécessitent le moteur multimédia.",
+    "restoreFrame": "Paramètres restaurés. Sélectionnez à nouveau la première image.",
+    "setup": {
+      "install": "Installer Mini",
+      "update": "Mettre à jour Mini",
+      "resume": "Reprendre",
+      "pause": "Suspendre",
+      "retry": "Réessayer",
+      "checking": "Vérification des fichiers…",
+      "downloading": "Téléchargement…",
+      "unpacking": "Préparation de Mini…",
+      "info": "Du texte ou une image à la vidéo avec son · {{backend}}",
+      "storage": "Prévoyez {{gb}} Go d’espace libre pour la première installation.",
+      "license": "Licence du modèle",
+      "metalRuntime": "Metal ne démarre pas. Vérifiez les mises à jour de macOS et réessayez.",
+      "space": "Libérez de l’espace et réessayez. Prévoyez environ {{gb}} Go pour la première installation.",
+      "ffmpeg": "Mini ne parvient pas à charger son encodeur vidéo. Réessayez pour vérifier le paquet.",
+      "runtime": "Mini ne démarre pas. Vérifiez le pilote NVIDIA et réessayez.",
+      "download": "Téléchargement interrompu. Réessayez pour conserver les fichiers déjà téléchargés."
+    }
+  },
   "model": {
     "select": "Sélectionner un modèle vidéo",
     "startingToast": "Démarrage du modèle vidéo…",
@@ -60,6 +87,7 @@
     }
   },
   "workflow": {
+    "textToVideo": "Texte vers vidéo",
     "choose": "Mode",
     "imageToVideo": {
       "title": "Image vers vidéo",

@@ -358,6 +358,32 @@ describe('useVideoGeneration', () => {
       expect(fake.loadModel).not.toHaveBeenCalled()
     })
 
+    it('omits a hidden seed and negative prompt, but keeps them for models that accept them', async () => {
+      const start = vi.fn(async () => {})
+      useVideoGenerationStore.setState({ startGeneration: start })
+      useVideoForm.setState({ seedText: '42', negativePrompt: 'blurry' })
+      const { result } = renderHook(() => useVideoGeneration())
+      expect(result.current.request).not.toHaveProperty('negativePrompt')
+      expect(result.current.seed).toBeNull()
+      await act(() => result.current.generate())
+      expect(start).toHaveBeenLastCalledWith({ request: result.current.request, seed: null })
+      act(() => useMediaCatalog.setState({
+        listings: {
+          'openrouter:video': {
+            status: 'ready',
+            models: [{ ...veo, params: { seed: true, negative_prompt: true } }],
+            live: true,
+            error: null,
+          },
+        },
+      }))
+      expect(result.current.seed).toBe(42)
+      expect(result.current.request.negativePrompt).toBe('blurry')
+      expect(result.current.request.remote).toEqual({})
+      await act(() => result.current.generate())
+      expect(start).toHaveBeenLastCalledWith({ request: result.current.request, seed: 42 })
+    })
+
     it('needs a first frame for image to video, and sends it', () => {
       act(() => useRemoteMediaForm.setState({ videoWorkflow: 'image-to-video' }))
       const { result } = renderHook(() => useVideoGeneration())
@@ -372,7 +398,7 @@ describe('useVideoGeneration', () => {
       })
     })
 
-    it('refuses a mode the model does not have', () => {
+    it('submits text alone after moving from an image workflow to a text-only model', async () => {
       useMediaCatalog.setState({
         listings: {
           'openrouter:video': {
@@ -383,8 +409,38 @@ describe('useVideoGeneration', () => {
           },
         },
       })
-      act(() => useRemoteMediaForm.setState({ videoWorkflow: 'image-to-video' }))
+      const start = vi.fn(async () => {})
+      useVideoGenerationStore.setState({ startGeneration: start })
+      useRemoteMediaForm.setState({
+        videoWorkflow: 'image-to-video',
+        firstFrame: { path: '/private/frame.png', width: 640, height: 352 },
+      })
       const { result } = renderHook(() => useVideoGeneration())
+      expect(result.current.disabledReason).toBeNull()
+      await act(() => result.current.generate())
+      expect(start).toHaveBeenCalledWith({ request: result.current.request, seed: null })
+      expect(result.current.request.workflow).toBe('create')
+      expect(result.current.request).not.toHaveProperty('initImage')
+    })
+
+    it('requires an image for a frame-only model and blocks an empty capability list', async () => {
+      const setModes = (workflows: VideoModelDescriptor['workflows']) =>
+        useMediaCatalog.setState({
+          listings: {
+            'openrouter:video': {
+              status: 'ready', models: [{ ...veo, workflows }], live: true, error: null,
+            },
+          },
+        })
+      setModes(['image-to-video'])
+      const { result } = renderHook(() => useVideoGeneration())
+      expect(result.current.request.workflow).toBe('image-to-video')
+      expect(result.current.disabledReason).toBe('noSource')
+      act(() => useRemoteMediaForm.getState().setFirstFrame({ path: '/pics/one.png', width: 128, height: 128 }))
+      expect(result.current.request.initImage?.path).toBe('/pics/one.png')
+      expect(result.current.canGenerate).toBe(true)
+      act(() => setModes([]))
+      expect(result.current.request).not.toHaveProperty('initImage')
       expect(result.current.disabledReason).toBe('unsupportedWorkflow')
     })
 

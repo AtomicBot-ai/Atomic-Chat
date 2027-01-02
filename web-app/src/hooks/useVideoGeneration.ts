@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/shallow'
 
+import { isMini } from '@/lib/video/magi2'
 import { parseSeedText } from '@/hooks/useImageForm'
 import { useMediaTarget } from '@/hooks/useMediaTarget'
 import {
@@ -171,7 +172,11 @@ export function useVideoGeneration(): VideoGenerationHandle {
     status?.model.loaded?.modelId === targetArtifactId &&
     residentCapabilities === null
 
-  const seed = parseSeedText(form.seedText)
+  // A fixed seed can remain in the draft when the next model hides that control.
+  const seed =
+    remote && remote.descriptor.params.seed !== true
+      ? null
+      : parseSeedText(form.seedText)
 
   const request = useMemo<VideoGenerateRequest>(() => {
     const trimmedNegative = form.negativePrompt.trim()
@@ -180,7 +185,14 @@ export function useVideoGeneration(): VideoGenerationHandle {
       // for the pending tile — the provider's own file says what it made.
       const { params } = remote.descriptor
       const size = nominalVideoSize(remoteOptions)
-      const workflow = remoteForm.workflow
+      // A saved mode can outlive the model, its provider, or the optional Wan VAE.
+      // Resolve it before constructing the payload, including on the very first render.
+      const { workflows } = remote.descriptor
+      const workflow = workflows.includes(remoteForm.workflow)
+        ? remoteForm.workflow
+        : workflows.includes('image-to-video')
+          ? 'image-to-video'
+          : 'create'
       return {
         prompt: form.prompt.trim(),
         ...(params.negative_prompt && trimmedNegative
@@ -188,14 +200,14 @@ export function useVideoGeneration(): VideoGenerationHandle {
           : {}),
         width: size.width,
         height: size.height,
-        steps: 0,
+        steps: isMini(remote.target) ? 8 : 0,
         cfgScale: 0,
         workflow,
         ...(workflow === 'image-to-video' && remoteForm.firstFrame
           ? { initImage: { path: remoteForm.firstFrame.path } }
           : {}),
         target: remote.target,
-        remote: remoteOptions,
+        ...(isMini(remote.target) ? {} : { remote: remoteOptions }),
       }
     }
     return {
@@ -239,13 +251,15 @@ export function useVideoGeneration(): VideoGenerationHandle {
 
   const remoteDisabled: VideoGenerateDisabledReason | null = !remote
     ? null
-    : generating
+    : generating || (isMini(remote.target) && (imageGenerating || loadingArtifactId))
       ? 'busy'
-      : !remote.descriptor.workflows.some((w) => w === remoteForm.workflow)
+      : !remote.descriptor.workflows.some((w) => w === request.workflow)
         ? 'unsupportedWorkflow'
-        : remoteForm.workflow === 'image-to-video' && !remoteForm.firstFrame
+        : request.workflow === 'image-to-video' &&
+            (!remoteForm.firstFrame ||
+              (isMini(remote.target) && !remoteForm.firstFrame.width))
           ? 'noSource'
-          : request.prompt.length === 0 && !request.initImage
+          : request.prompt.length === 0 && (isMini(remote.target) || !request.initImage)
             ? 'emptyPrompt'
             : null
 

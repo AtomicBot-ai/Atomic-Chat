@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 
 import { localStorageKey } from '@/constants/localStorage'
 import { useImageSetting } from '@/hooks/useImageSetting'
+import { useRemoteMediaForm } from '@/hooks/useRemoteMediaForm'
 import type { DiffusionModality } from '@/services/diffusion/types'
 
 /**
@@ -34,11 +35,20 @@ type VideoSettingState = {
 
 export const useVideoSetting = create<VideoSettingState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       selectedArtifactId: null,
-      setSelectedArtifactId: (value) => set({ selectedArtifactId: value, selectedRemote: null }),
+      setSelectedArtifactId: (value) => {
+        if (get().selectedRemote) useRemoteMediaForm.getState().setFirstFrame(null)
+        set({ selectedArtifactId: value, selectedRemote: null })
+      },
       selectedRemote: null,
-      setSelectedRemote: (value) => set({ selectedRemote: value }),
+      setSelectedRemote: (value) => {
+        // A frame belongs to the exact model for which it was chosen.
+        const current = get().selectedRemote
+        if (current?.provider !== value?.provider || current?.model !== value?.model)
+          useRemoteMediaForm.getState().setFirstFrame(null)
+        set({ selectedRemote: value })
+      },
 
       advancedOpen: false,
       setAdvancedOpen: (value) => set({ advancedOpen: value }),

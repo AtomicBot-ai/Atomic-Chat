@@ -80,6 +80,10 @@ describe('TauriDiffusionService commands', () => {
           return { items: [], hasMore: false, total: 0 }
         case 'GET /diffusion/gallery/job-1-00':
           return { item: { id: 'job-1-00' } }
+        case 'GET /diffusion/magi2':
+        case 'POST /diffusion/magi2/install':
+        case 'POST /diffusion/magi2/cancel':
+          return { state: 'hidden' }
         case 'POST /diffusion/video/jobs':
           return { jobId: 'vjob-1' }
         case 'GET /diffusion/video/jobs/vjob-1':
@@ -144,6 +148,18 @@ describe('TauriDiffusionService commands', () => {
       { method: 'PATCH', path: '/diffusion/gallery/job-1-00/flags', body: { pinned: true } },
       { method: 'POST', path: '/diffusion/gallery/job-1-00/export', body: { targetPath: '/tmp/out.png' } },
       { method: 'PUT', path: '/diffusion/output-dir', body: { path: '/elsewhere' } },
+    ])
+  })
+
+  it('sends only the offered version to the Mini installer over the desktop relay', async () => {
+    const version = 'master-1360-cf692c3'
+    expect(await service.miniSetup('status')).toEqual({ state: 'hidden' })
+    expect(await service.miniSetup('install', version)).toEqual({ state: 'hidden' })
+    expect(await service.miniSetup('cancel', version)).toEqual({ state: 'hidden' })
+    expect(calls).toEqual([
+      { method: 'GET', path: '/diffusion/magi2', body: null },
+      { method: 'POST', path: '/diffusion/magi2/install', body: { version } },
+      { method: 'POST', path: '/diffusion/magi2/cancel', body: null },
     ])
   })
 

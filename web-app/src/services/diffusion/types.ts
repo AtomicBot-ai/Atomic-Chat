@@ -247,7 +247,28 @@ export type DiffusionError = {
   details?: string
 }
 
+export type MiniSetup =
+  | { state: 'hidden' }
+  | { state: 'ready' }
+  | {
+      state:
+        | 'available'
+        | 'checking'
+        | 'downloading'
+        | 'unpacking'
+        | 'paused'
+        | 'failed'
+      version: string
+      totalBytes: number
+      receivedBytes: number
+      update: boolean
+      backend?: 'metal' | 'cuda'
+      issue?: 'space' | 'ffmpeg' | 'download' | 'runtime'
+    }
+
 export type DiffusionStatus = {
+  magi2Setup?: boolean
+  magi2Mini?: { imageToVideo: boolean; backend?: 'metal' | 'cuda' }
   /** False on hosts the plugin refuses outright (e.g. no data folder configured yet). */
   configured: boolean
   install: DiffusionEngineInstall
@@ -517,7 +538,7 @@ export type DiffusionConfig = {
 // `src/contracts/diffusion.ts`, so the image types above keep their shape.
 // ---------------------------------------------------------------------------
 
-/** `image-to-video` is reserved: parsed and recorded by the core, refused until the workflow lands. */
+/** The selected video model advertises which modes it can run. */
 export type VideoWorkflowId = 'create' | 'image-to-video'
 
 export type VideoJobState = ImageJobState
@@ -563,7 +584,7 @@ export type VideoGenerateRequest = {
   samplingMethod?: string
   flowShift?: number
   workflow?: VideoWorkflowId
-  /** Reserved for `image-to-video`: the first frame. */
+  /** The first frame for models supporting image-to-video. */
   initImage?: ImageSource
   /** Reserved for `image-to-video`: the last frame. */
   endImage?: ImageSource
@@ -654,7 +675,7 @@ export type VideoRecipe = {
   outputFormat: VideoOutputFormat
   model: {
     modelId: string
-    family: DiffusionFamilyId
+    family: DiffusionFamilyId | 'magi2-mini'
     displayName: string
     /** Basename of the transformer file. */
     filename: string
@@ -728,6 +749,7 @@ export interface DiffusionService {
   /** Must be called before anything else; idempotent, and replaces the whole config. */
   configure(config: DiffusionConfig): Promise<DiffusionStatus>
   getStatus(): Promise<DiffusionStatus>
+  miniSetup?(action: 'status' | 'install' | 'cancel', version?: string): Promise<MiniSetup>
 
   // --- engine builds (the core's `/engine-builds/sd-cpp/*`) ----------------
   /** The installed builds, the active one, and what this host would install from the manifest. */

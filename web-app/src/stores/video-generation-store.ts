@@ -29,6 +29,7 @@ import type {
   VideoJob,
   VideoJobState,
 } from '@/services/diffusion/types'
+import { isMini } from '@/lib/video/magi2'
 import { useImageGenerationStore } from '@/stores/image-generation-store'
 import { useVideoGalleryStore } from '@/stores/video-gallery-store'
 
@@ -189,15 +190,16 @@ export const useVideoGenerationStore = create<VideoGenerationState>()((
   })
 
   const reportJob = (job: VideoJob) => {
-    // A provider's clip reports neither the resident model nor its engine.
-    const remote = job.request.target !== undefined
-    const loaded = remote
+    // Targeted jobs do not use the resident model. Mini uses the local CUDA worker.
+    const mini = isMini(job.request.target)
+    const hasTarget = job.request.target !== undefined
+    const loaded = hasTarget
       ? undefined
       : useImageGenerationStore.getState().status?.model.loaded
-    const capabilities = remote
+    const capabilities = hasTarget
       ? null
       : useImageGenerationStore.getState().videoCapabilities
-    const parsed = remote
+    const parsed = hasTarget
       ? null
       : parseArtifactId(job.modelId || loaded?.modelId || '')
     const duration =
@@ -211,10 +213,10 @@ export const useVideoGenerationStore = create<VideoGenerationState>()((
           : job.state === 'cancelled'
             ? 'cancelled'
             : 'failed',
-      model_family: parsed?.family ?? null,
-      quant: parsed?.quantId ?? null,
-      engine: loaded?.engine ?? null,
-      backend: loaded?.backend ?? null,
+      model_family: mini ? 'magi2-mini' : parsed?.family ?? null,
+      quant: mini ? 'w3a8-38e' : parsed?.quantId ?? null,
+      engine: mini ? 'sd-cpp' : loaded?.engine ?? null,
+      backend: mini ? 'cuda' : loaded?.backend ?? null,
       width: job.request.width,
       height: job.request.height,
       frames:
@@ -227,7 +229,7 @@ export const useVideoGenerationStore = create<VideoGenerationState>()((
       duration_ms: duration,
       error_code: job.error?.code ?? null,
       ...videoEstimateProps(job),
-      ...mediaTargetProps(job.request.target),
+      ...mediaTargetProps(mini ? undefined : job.request.target),
     })
   }
 
@@ -264,7 +266,7 @@ export const useVideoGenerationStore = create<VideoGenerationState>()((
   /** Take over a job that is already running in the core. */
   const adopt = (active: VideoJob) => {
     if (isTerminal(active) || get().generating) return
-    if (!active.request.target) instances.track(active.id)
+    if (!active.request.target || isMini(active.request.target)) instances.track(active.id)
     useVideoGalleryStore.getState().selectLive()
     set({
       currentJob: active,
@@ -406,7 +408,7 @@ export const useVideoGenerationStore = create<VideoGenerationState>()((
       let jobId: string
       try {
         // A local clip is tied to the core it is submitted to (`lost-job.ts`).
-        if (!request.target && instances.current === null) {
+        if ((!request.target || isMini(request.target)) && instances.current === null) {
           instances.note(await diffusion().coreInstance?.().catch(() => null))
         }
         const submitted = await diffusion().generateVideo({
@@ -422,7 +424,7 @@ export const useVideoGenerationStore = create<VideoGenerationState>()((
         })
         return
       }
-      if (!request.target) instances.track(jobId)
+      if (!request.target || isMini(request.target)) instances.track(jobId)
       set({ currentJob: placeholderJob(jobId) })
       const job = await waitForTerminal(jobId)
       settle(job)

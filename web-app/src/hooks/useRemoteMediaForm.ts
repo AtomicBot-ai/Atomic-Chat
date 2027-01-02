@@ -18,7 +18,7 @@ import type {
 type RemoteMediaFormState = {
   image: RemoteImageOptions
   video: RemoteVideoOptions
-  /** The Video page's mode with a provider's model: only theirs can start from a picture yet. */
+  /** Preferred mode for Mini and provider models. Check it against the current descriptor. */
   videoWorkflow: RemoteVideoWorkflow
   /** Image to video's first frame; this session's only, like the Images page's source. */
   firstFrame: ImageSourceFile | null

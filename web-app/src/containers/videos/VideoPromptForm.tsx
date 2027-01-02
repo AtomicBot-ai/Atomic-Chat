@@ -27,6 +27,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { route } from '@/constants/routes'
+import { useTauriDragDrop } from '@/containers/chatInput/useTauriDragDrop'
 import { ImageApiSettingsCard } from '@/containers/images/ImageApiSettingsCard'
 import { ImageField, ImageFieldHint } from '@/containers/images/ImageField'
 import { ImageGenerateButton } from '@/containers/images/ImageGenerateButton'
@@ -36,13 +37,10 @@ import { AdvancedSelect } from '@/containers/images/AdvancedSelect'
 import { MediaPromptCard } from '@/containers/images/MediaStudio'
 import { ImageSeedField } from '@/containers/images/ImageSeedField'
 import { ImageSourceDropzone } from '@/containers/images/ImageSourceDropzone'
-import {
-  MediaModeSelect,
-  type MediaMode,
-} from '@/containers/images/MediaModeSelect'
 import { MediaSettingsHeading } from '@/containers/images/MediaSettingsHeading'
 import { MediaPageHeading } from '@/containers/images/MediaPageHeading'
 import { useImageEngine } from '@/hooks/useImageEngine'
+import { isMini } from '@/lib/video/magi2'
 import { useRemoteMediaForm } from '@/hooks/useRemoteMediaForm'
 import {
   IMAGE_IDLE_UNLOAD_OPTIONS,
@@ -58,7 +56,6 @@ import { useVideoSetting } from '@/hooks/useVideoSetting'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { cn } from '@/lib/utils'
 import { durationOptions } from '@/lib/video/duration'
-import type { VideoWorkflowId } from '@/services/diffusion/types'
 import { useImageGenerationStore } from '@/stores/image-generation-store'
 import { ConfirmVideoExceedsMemory } from './ConfirmVideoExceedsMemory'
 import { VideoDurationSelect } from './VideoDurationSelect'
@@ -70,6 +67,7 @@ import { VideoResolutionSelect } from './VideoResolutionSelect'
 const FALLBACK_PRESETS: readonly [number, number][] = [[768, 512]]
 const FALLBACK_STEPS: [number, number] = [1, 50]
 const FALLBACK_LATTICE = { fps: 24, min: 9, max: 257, step: 8, offset: 1 }
+const MINI_FRAME_LIMITS = { maxBytes: 16 * 1024 * 1024, maxSide: 4096 }
 
 type VideoPromptFormProps = {
   className?: string
@@ -147,8 +145,8 @@ export const VideoPromptForm = memo(function VideoPromptForm({
   // The picked model's, known from the catalog before it starts: the
   // controls it needs are there at once and do not appear on load.
   const { capabilities, targetFamilyId, remote, remoteOptions } = generation
+  const mini = isMini(remote?.target)
   const remoteParams = remote?.descriptor.params
-  const remoteWorkflow = useRemoteMediaForm((state) => state.videoWorkflow)
   const setRemoteWorkflow = useRemoteMediaForm(
     (state) => state.setVideoWorkflow
   )
@@ -194,32 +192,32 @@ export const VideoPromptForm = memo(function VideoPromptForm({
   const showDistilledGuidance = capabilities?.supportsGuidance ?? false
   const busy = generation.generating
   const remoteWorkflows = remote?.descriptor.workflows
-  // The local engine makes clips from a prompt only, so image to video is a provider's model's.
-  const workflow: VideoWorkflowId = remote ? remoteWorkflow : 'create'
-  const modes = useMemo((): MediaMode<VideoWorkflowId>[] => {
-    const otherModel = (id: VideoWorkflowId) =>
-      remoteWorkflows && !remoteWorkflows.some((w) => w === id)
-        ? { badge: t('images:remote.otherModel') }
-        : {}
-    return [
-      {
-        id: 'create',
-        icon: IconSparkles,
-        title: t('videos:form.title'),
-        hint: t('videos:form.hint'),
-        ...otherModel('create'),
-      },
-      {
-        id: 'image-to-video',
-        icon: IconPhotoVideo,
-        title: t('videos:workflow.imageToVideo.title'),
-        hint: t('videos:workflow.imageToVideo.hint'),
-        ...(remoteWorkflows
-          ? otherModel('image-to-video')
-          : { disabled: true, badge: t('videos:workflow.soon') }),
-      },
-    ]
-  }, [t, remoteWorkflows])
+  // Mini and provider models can accept a first frame when their profile offers it.
+  const workflow = generation.request.workflow ?? 'create'
+  const target = remote?.target
+  const pickFrame = useCallback(
+    (frame: typeof firstFrame) => {
+      // The file dialog may finish after another model was selected.
+      if (target && useVideoSetting.getState().selectedRemote === target) setFirstFrame(frame)
+    },
+    [target, setFirstFrame]
+  )
+  const [dragOver, setDragOver] = useState(false)
+  useTauriDragDrop({
+    enabled: mini && workflow === 'image-to-video' && !busy && !firstFrame,
+    onDragOver: () => setDragOver(true),
+    onDragLeave: () => setDragOver(false),
+    onDrop: (paths) => {
+      const path = paths.find((file) => file.toLowerCase().endsWith('.png'))
+      if (path) pickFrame({ path, width: 0, height: 0 })
+    },
+  })
+  const modes = ([
+    { id: 'create', icon: IconSparkles, title: t('videos:workflow.textToVideo') },
+    { id: 'image-to-video', icon: IconPhotoVideo, title: t('videos:workflow.imageToVideo.title') },
+  ] as const).filter(({ id }) =>
+    remoteWorkflows ? remoteWorkflows.includes(id) : id === 'create'
+  )
   const idleLabel = (minutes: number) =>
     minutes === 0
       ? t('settings:media.idleNever')
@@ -279,32 +277,53 @@ export const VideoPromptForm = memo(function VideoPromptForm({
         data-media-form-scroller
         data-testid="video-form-scroller"
       >
-        {/* The same heading and Mode field as Images. */}
         <div className="flex flex-col gap-4">
           <MediaPageHeading
             title={t('videos:page.title')}
             subtitle={t('videos:page.subtitle')}
             testIdPrefix="video"
           />
-          {/* The local engine serves `create` only, so image to video is
-              listed as coming until a provider's model that takes a first
-              frame is picked. */}
-          <MediaModeSelect
-            modes={modes}
-            value={workflow}
-            onChange={(id) => {
-              if (remote) setRemoteWorkflow(id)
-            }}
-            label={t('videos:workflow.choose')}
-            testIdPrefix="video"
-          />
+          {modes.length === 2 ? (
+            <div
+              role="group"
+              aria-label={t('videos:workflow.choose')}
+              data-testid="video-workflow-select"
+              data-mode={workflow}
+              className="grid min-w-0 grid-cols-2 gap-1 rounded-full bg-(--chat-input-fill) p-1"
+            >
+              {modes.map(({ id, icon: Icon, title }) => (
+                <Button
+                  key={id}
+                  type="button"
+                  size="sm"
+                  variant={workflow === id ? 'default' : 'ghost'}
+                  aria-pressed={workflow === id}
+                  title={title}
+                  disabled={busy}
+                  className="min-w-0 px-2"
+                  data-testid={`video-workflow-option-${id}`}
+                  onClick={() => setRemoteWorkflow(id)}
+                >
+                  <Icon aria-hidden="true" />
+                  <span className="truncate">{title}</span>
+                </Button>
+              ))}
+            </div>
+          ) : modes.length === 1 ? (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="video-workflow-title">
+              {workflow === 'create' ? <IconSparkles size={16} /> : <IconPhotoVideo size={16} />}
+              {modes[0].title}
+            </div>
+          ) : null}
         </div>
 
         {remote && workflow === 'image-to-video' && (
-          <ImageField label={t('videos:remote.firstFrame')}>
+          <ImageField label={mini ? t('videos:mini.firstFrame') : t('videos:remote.firstFrame')}>
             <ImageSourceDropzone
               path={firstFrame?.path ?? null}
-              onPick={setFirstFrame}
+              pngLimits={mini ? MINI_FRAME_LIMITS : undefined}
+              dragOver={mini && dragOver}
+              onPick={pickFrame}
               disabled={busy}
               caption={
                 firstFrame
@@ -403,7 +422,10 @@ export const VideoPromptForm = memo(function VideoPromptForm({
           resetHint={t('videos:form.resetHint')}
           onReset={
             remote
-              ? () => useRemoteMediaForm.setState({ video: {} })
+              ? () => {
+                  useRemoteMediaForm.setState({ video: {} })
+                  if (mini) form.patch({ seedText: '' })
+                }
               : capabilities
                 ? () => form.resetToDefaults(capabilities)
                 : undefined
@@ -412,6 +434,9 @@ export const VideoPromptForm = memo(function VideoPromptForm({
           testIdPrefix="video"
         />
 
+        {mini && (
+          <p className="text-xs text-muted-foreground" data-testid="magi2-profile">{t('videos:mini.profile')}</p>
+        )}
         {remote && remoteOptions && (
           <RemoteVideoOptionsFields
             descriptor={remote.descriptor}

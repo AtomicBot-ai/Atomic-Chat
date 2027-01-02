@@ -402,6 +402,16 @@ Gap:
 
 ### Local video generation — partial, P1
 
+The optional MAGI-2 Mini worker has its own Linux CUDA profile. Core advertises
+setup and generation independently. The Video page can install Mini without
+a shared engine or provider. `MiniSetupCard.test.tsx` covers the download
+offer, user confirmation, pause, reattachment, insufficient space, retry and
+selection after activation. `VideoStudio.layout.test.tsx` checks the setup card
+and Mini form in a narrow column. `services/diffusion/__tests__/tauri.test.ts`
+checks all three installer calls. Chromium playback, cancellation, gallery
+restore and export were exercised against a real Linux owner with a test IPC
+bridge. The packaged Linux WebKit path remains to be verified.
+
 Production entrypoints:
 
 - `atomic-chat-core` `src/diffusion/{video-job,video-gallery,video-recipe}.ts`

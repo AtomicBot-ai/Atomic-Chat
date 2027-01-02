@@ -14,6 +14,7 @@ import {
   makeVideoLoadedStatus,
   makeVideoRequest,
 } from '@/lib/diffusion/__tests__/video-fixtures'
+import { MINI } from '@/lib/video/magi2'
 import { seedServiceHub } from '@/test/service-hub'
 
 const poster = vi.hoisted(() => ({
@@ -179,6 +180,38 @@ describe('video-generation-store', () => {
         'Video ready',
         'Your clip is in the gallery.'
       )
+    })
+
+    it('reports the local Mini worker even with a different resident model', async () => {
+      fake.generateVideo.mockImplementation(async (request) => {
+        emitLater(fake, () => ({
+          type: 'video-job',
+          job: makeVideoJob({
+            id: 'mini-1',
+            state: 'completed',
+            request,
+            modelId: MINI.model,
+            outputs: [makeVideoItem({ id: 'mini-1' })],
+          }),
+        }))
+        return { jobId: 'mini-1' }
+      })
+      await useVideoGenerationStore.getState().startGeneration({
+        request: { ...makeVideoRequest(), target: MINI },
+        seed: 42,
+      })
+      expect(useVideoGalleryStore.getState().selectedId).toBe('mini-1')
+      expect(captured.events[0]).toEqual([
+        'video_generate',
+        expect.objectContaining({
+          media_target: 'local',
+          media_provider: null,
+          model_family: 'magi2-mini',
+          quant: 'w3a8-38e',
+          engine: 'sd-cpp',
+          backend: 'cuda',
+        }),
+      ])
     })
 
     it('counts the clip as watched while the Videos page is on screen', async () => {

@@ -8,11 +8,12 @@ import { useTranslation } from '@/i18n/react-i18next-compat'
 import { SOURCE_IMAGE_EXTENSIONS } from '@/lib/diffusion/workflows'
 import { cn } from '@/lib/utils'
 import { ImageGalleryPickerDialog } from './ImageGalleryPickerDialog'
-import { useSourceImageUrl } from './useSourceImageUrl'
+import { useSourceImageUrl, type PngLimits } from './useSourceImageUrl'
 
 type ImageSourceDropzoneProps = {
   /** Absolute path of the picked image, or none. */
   path: string | null
+  pngLimits?: PngLimits
   /** Called with the chosen path and its pixel size; `null` clears. */
   onPick: (
     picked: { path: string; width: number; height: number } | null
@@ -34,6 +35,7 @@ type ImageSourceDropzoneProps = {
  */
 export const ImageSourceDropzone = memo(function ImageSourceDropzone({
   path,
+  pngLimits,
   onPick,
   dragOver,
   disabled,
@@ -43,7 +45,7 @@ export const ImageSourceDropzone = memo(function ImageSourceDropzone({
 }: ImageSourceDropzoneProps) {
   const { t } = useTranslation()
   const serviceHub = useServiceHub()
-  const { url, size, error } = useSourceImageUrl(path)
+  const { url, size, error } = useSourceImageUrl(path, pngLimits)
   const [picking, setPicking] = useState(false)
   const [galleryOpen, setGalleryOpen] = useState(false)
 
@@ -68,7 +70,10 @@ export const ImageSourceDropzone = memo(function ImageSourceDropzone({
       const selected = await serviceHub.dialog().open({
         multiple: false,
         filters: [
-          { name: t('images:form.imageFiles'), extensions: [...SOURCE_IMAGE_EXTENSIONS] },
+          {
+            name: t('images:form.imageFiles'),
+            extensions: pngLimits ? ['png'] : [...SOURCE_IMAGE_EXTENSIONS],
+          },
         ],
       })
       const chosen = Array.isArray(selected) ? selected[0] : selected
@@ -143,7 +148,11 @@ export const ImageSourceDropzone = memo(function ImageSourceDropzone({
         open={galleryOpen}
         onOpenChange={setGalleryOpen}
         onPick={(item) =>
-          onPick({ path: item.path, width: item.width, height: item.height })
+          onPick({
+            path: item.path,
+            width: pngLimits ? 0 : item.width,
+            height: pngLimits ? 0 : item.height,
+          })
         }
       />
     </div>

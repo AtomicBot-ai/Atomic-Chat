@@ -364,6 +364,9 @@ function SetupFamilyRow({
 function LocalEngineRow({ modality }: { modality: DiffusionModality }) {
   const { t } = useTranslation()
   const engine = useImageEngine()
+  const miniInstalled = useImageGenerationStore(
+    (state) => modality === 'video' && Boolean(state.status?.magi2Mini)
+  )
   const ns = modality === 'video' ? 'videos' : 'images'
   const unsupported =
     engine.hostBackendId === null && !engine.resolvingHostBackend
@@ -390,7 +393,9 @@ function LocalEngineRow({ modality }: { modality: DiffusionModality }) {
       >
         {unsupported
           ? t(hostCheckHeadlineKey(engine.hostBackendCheckFailed))
-          : t('images:remote.localNeedsEngine')}
+          : miniInstalled
+            ? t('videos:mini.otherModels')
+            : t('images:remote.localNeedsEngine')}
       </p>
       {unsupported && engine.hostBackendCheckFailed && (
         <Button

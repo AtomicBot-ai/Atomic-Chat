@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { IconCheck, IconCloud, IconSearch } from '@/components/icons/tabler'
+import { MINI } from '@/lib/video/magi2'
+import {
+  IconCheck,
+  IconCloud,
+  IconMovie,
+  IconSearch,
+} from '@/components/icons/tabler'
 import { Fzf } from 'fzf'
 
 import { route } from '@/constants/routes'
@@ -105,7 +111,7 @@ export function RemoteModelSections({
   }
 
   // A core without remote media has nothing to offer here, not even the way to the Cloud page.
-  if (!available) return null
+  if (!available && !rows.length) return null
 
   return (
     <div className="space-y-2" data-testid={`remote-${kind}-models`}>
@@ -127,17 +133,19 @@ export function RemoteModelSections({
           className="space-y-1 border-t pt-2"
           data-testid={`remote-section-${group.provider.provider}`}
         >
-          <h3 className="flex items-center gap-1.5 px-2 pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            <ProvidersAvatar provider={group.provider} className="size-3.5" />
-            <span className="truncate">
-              {getProviderTitle(group.provider.provider)}
-            </span>
-            <span className="rounded border border-border/60 px-1 py-px text-[9px] font-medium normal-case tracking-normal">
-              {isSelfHostedGroup(group.provider)
-                ? t('images:remote.selfHosted')
-                : t('images:remote.cloud')}
-            </span>
-          </h3>
+          {group.provider.provider !== MINI.provider && (
+            <h3 className="flex items-center gap-1.5 px-2 pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <ProvidersAvatar provider={group.provider} className="size-3.5" />
+              <span className="truncate">
+                {getProviderTitle(group.provider.provider)}
+              </span>
+              <span className="rounded border border-border/60 px-1 py-px text-[9px] font-medium normal-case tracking-normal">
+                {isSelfHostedGroup(group.provider)
+                  ? t('images:remote.selfHosted')
+                  : t('images:remote.cloud')}
+              </span>
+            </h3>
+          )}
           <div className="space-y-1">
             {groupRows.map(({ descriptor }) => {
               const selected =
@@ -172,9 +180,15 @@ export function RemoteModelSections({
                     {descriptor.name !== descriptor.id && (
                       <span
                         className="block truncate text-[11px] leading-3.5 text-muted-foreground"
-                        title={descriptor.id}
+                        title={
+                          group.provider.provider === MINI.provider
+                            ? undefined
+                            : descriptor.id
+                        }
                       >
-                        {descriptor.id}
+                        {group.provider.provider === MINI.provider
+                          ? t('videos:mini.runtime', { backend: group.miniBackend === 'metal' ? 'Metal' : 'CUDA' })
+                          : descriptor.id}
                       </span>
                     )}
                   </span>
@@ -192,15 +206,17 @@ export function RemoteModelSections({
           {t('images:remote.noMatch')}
         </p>
       )}
-      <button
-        type="button"
-        onClick={openCloud}
-        className="flex w-full items-center gap-2 rounded-lg border-t px-2.5 pb-1 pt-2.5 text-left text-xs text-muted-foreground transition-colors hover:text-foreground"
-        data-testid="remote-models-connect"
-      >
-        <IconCloud size={14} className="shrink-0" />
-        {t('images:remote.connect')}
-      </button>
+      {available && (
+        <button
+          type="button"
+          onClick={openCloud}
+          className="flex w-full items-center gap-2 rounded-lg border-t px-2.5 pb-1 pt-2.5 text-left text-xs text-muted-foreground transition-colors hover:text-foreground"
+          data-testid="remote-models-connect"
+        >
+          <IconCloud size={14} className="shrink-0" />
+          {t('images:remote.connect')}
+        </button>
+      )}
     </div>
   )
 }
@@ -215,6 +231,17 @@ export function RemoteModelLogo({
   descriptor: Pick<MediaModelDescriptor, 'id' | 'name'>
   className?: string
 }) {
+  if (provider.provider === MINI.provider)
+    return (
+      <span
+        className={cn(
+          'flex shrink-0 items-center justify-center bg-secondary',
+          className
+        )}
+      >
+        <IconMovie size={16} />
+      </span>
+    )
   const logoName = modelFamilyLogoSrc(descriptor.id)
     ? descriptor.id
     : modelFamilyLogoSrc(descriptor.name)

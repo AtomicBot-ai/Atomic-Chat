@@ -24,6 +24,7 @@ import {
   makeVideoLoadedStatus,
 } from '@/lib/diffusion/__tests__/video-fixtures'
 import { listInstalledArtifacts } from '@/lib/diffusion/models'
+import { MINI } from '@/lib/video/magi2'
 import {
   DEFAULT_FONT_SIZE,
   expectFits,
@@ -94,6 +95,7 @@ async function seed() {
   useVideoForm.setState({ ...DEFAULT_VIDEO_FORM, prompt: 'A lighthouse' })
   useVideoSetting.setState({
     selectedArtifactId: LTX_Q4_ID,
+    selectedRemote: null,
     advancedOpen: false,
   })
   useImageGenerationStore.getState().reset()
@@ -144,7 +146,7 @@ const PAGES = [
   },
 ] as const
 
-describe('media page heading and mode pill geometry', () => {
+describe('media page heading and workflow geometry', () => {
   beforeEach(async () => {
     await seed()
   })
@@ -154,7 +156,7 @@ describe('media page heading and mode pill geometry', () => {
       { fontSize: DEFAULT_FONT_SIZE, theme: 'light' as const, width: 1280 },
       { fontSize: XL_FONT_SIZE, theme: 'dark' as const, width: 1024 },
     ])(
-      `${pageSpec.name}: the heading, the mode pill and its open list fit the 340 px column at $fontSize/$theme`,
+      `${pageSpec.name}: the heading and workflow controls fit the 340 px column at $fontSize/$theme`,
       async ({ fontSize, theme, width }) => {
         await page.viewport(width, 900)
         setFontSize(fontSize)
@@ -186,6 +188,45 @@ describe('media page heading and mode pill geometry', () => {
         expect(subtitle.getBoundingClientRect().top).toBeGreaterThanOrEqual(
           heading.getBoundingClientRect().bottom
         )
+        if (prefix === 'video') {
+          const title = screen.getByTestId('video-workflow-title')
+          expect(title).toHaveTextContent('Text to video')
+          // The icon and the text have different tops in this flex row.
+          expect(title.getBoundingClientRect().height).toBeLessThanOrEqual(
+            Number.parseFloat(getComputedStyle(title).lineHeight) + 1
+          )
+          expectNoHorizontalOverflow(title)
+          expectFits(title, frame)
+          expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+            subtitle.getBoundingClientRect().bottom
+          )
+          expect(screen.queryByTestId('video-workflow-select')).toBeNull()
+
+          // The same column has two direct controls when Mini can encode a frame.
+          await act(async () => {
+            useImageGenerationStore.setState({
+              status: {
+                ...makeVideoLoadedStatus(),
+                magi2Mini: { backend: 'metal', imageToVideo: true },
+              },
+            })
+            useVideoSetting.getState().setSelectedRemote(MINI)
+            await settle()
+          })
+          const group = screen.getByRole('group', { name: 'Mode' })
+          const options = within(group).getAllByRole('button')
+          expect(options).toHaveLength(pageSpec.options)
+          expectFits(group, frame)
+          expectNoHorizontalOverflow(group)
+          for (const button of options) {
+            const label = button.querySelector('span')!
+            expectFits(button, group)
+            expectOneLine(label)
+            expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth)
+          }
+          return
+        }
+
         // The Mode field is its own row under them: a one-line label over a
         // pill as wide as the column's content, whose truncating title is
         // tall enough not to clip a "g".

@@ -1,3 +1,5 @@
+import { MINI, miniGroup } from '@/lib/video/magi2'
+import { useImageGenerationStore } from '@/stores/image-generation-store'
 import { useMemo } from 'react'
 
 import { useImageSetting } from '@/hooks/useImageSetting'
@@ -15,6 +17,7 @@ import { listingKey, useMediaCatalog } from '@/stores/media-catalog-store'
 
 /** One provider's enabled models of a kind, described. */
 export type RemoteMediaGroup = {
+  miniBackend?: 'metal' | 'cuda'
   provider: ProviderObject
   models: Array<{ model: ProviderMediaModel; descriptor: MediaModelDescriptor }>
 }
@@ -24,15 +27,17 @@ export type RemoteMediaGroup = {
  * sections of the Images and Video pickers. Empty while the core has no remote media.
  */
 export function useRemoteMediaGroups(kind: MediaKind): RemoteMediaGroup[] {
+  const mini = useImageGenerationStore((state) => state.status?.magi2Mini)
   const providers = useModelProvider((state) => state.providers)
   const catalog = useMediaCatalog((state) => state.catalog)
   const available = useMediaCatalog((state) => state.available)
   const listings = useMediaCatalog((state) => state.listings)
   return useMemo(() => {
-    if (!available || catalog === null) return []
-    const groups: RemoteMediaGroup[] = []
+    const groups: RemoteMediaGroup[] =
+      kind === 'video' && mini ? [miniGroup(mini.imageToVideo, mini.backend)] : []
+    if (!available || catalog === null) return groups
     for (const provider of providers) {
-      if (!provider.active || !isMediaConnected(provider)) continue
+      if (provider.provider === MINI.provider || !provider.active || !isMediaConnected(provider)) continue
       const listed = listings[listingKey(provider.provider, kind)]?.models ?? []
       const models = mediaModelsOf(provider, kind).flatMap((model) => {
         const descriptor = describeMediaModel(provider, model, catalog, listed)
@@ -41,7 +46,7 @@ export function useRemoteMediaGroups(kind: MediaKind): RemoteMediaGroup[] {
       if (models.length > 0) groups.push({ provider, models })
     }
     return groups
-  }, [providers, catalog, available, listings, kind])
+  }, [providers, catalog, available, listings, kind, mini])
 }
 
 export type ResolvedRemoteTarget<D extends MediaModelDescriptor> = {

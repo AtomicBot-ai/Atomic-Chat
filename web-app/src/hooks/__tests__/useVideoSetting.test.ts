@@ -2,6 +2,7 @@ import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { localStorageKey } from '@/constants/localStorage'
+import { useRemoteMediaForm } from '../useRemoteMediaForm'
 import { useImageSetting } from '../useImageSetting'
 import { useSelectedArtifact, useVideoSetting } from '../useVideoSetting'
 
@@ -43,6 +44,24 @@ describe('useVideoSetting', () => {
     useVideoSetting.getState().setSelectedArtifactId('ltx-2:q4_k_m')
     expect(useVideoSetting.getState().selectedRemote).toBeNull()
     expect(useVideoSetting.getState().selectedArtifactId).toBe('ltx-2:q4_k_m')
+  })
+
+  it('forgets a first frame on a change of video model, provider or local checkpoint', () => {
+    const { setSelectedRemote, setSelectedArtifactId } = useVideoSetting.getState()
+    const frame = { path: '/private/frame.png', width: 640, height: 352 }
+    const pick = { provider: 'one', model: 'a' }
+    setSelectedRemote(pick)
+    useRemoteMediaForm.getState().setFirstFrame(frame)
+    setSelectedRemote({ ...pick })
+    expect(useRemoteMediaForm.getState().firstFrame).toEqual(frame)
+    setSelectedRemote({ ...pick, model: 'b' })
+    expect(useRemoteMediaForm.getState().firstFrame).toBeNull()
+    useRemoteMediaForm.getState().setFirstFrame(frame)
+    setSelectedRemote({ provider: 'two', model: 'b' })
+    expect(useRemoteMediaForm.getState().firstFrame).toBeNull()
+    useRemoteMediaForm.getState().setFirstFrame(frame)
+    setSelectedArtifactId('ltx-2:q4_k_m')
+    expect(useRemoteMediaForm.getState().firstFrame).toBeNull()
   })
 
   it('stores a blank output folder as null and trims the rest', () => {

@@ -83,7 +83,7 @@ type MediaModelCommon = {
   id: string
   name: string
   description?: string
-  api: MediaDialect
+  api: MediaDialect | 'sd-magi2-video'
   default?: boolean
   options?: Record<string, string | number | boolean>
   source: 'catalog' | 'live'
