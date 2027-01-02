@@ -1,0 +1,34 @@
+{
+  "title": "超越文本。",
+  "lead": "添加图片/视频生成功能。这些下载任务会在您的聊天模型加载完成后运行。",
+  "art": {
+    "image": "图片",
+    "video": "视频"
+  },
+  "preview": {
+    "imageAlt": "暗色工作室中，一个有着薄荷绿脸庞的珍珠机器人",
+    "videoAlt": "一个珍珠机器人挥手微笑",
+    "play": "播放视频",
+    "pause": "暂停视频"
+  },
+  "purpose": {
+    "image": "根据提示词生成图片",
+    "video": "生成短视频 · 占用较多内存"
+  },
+  "size": {
+    "download": "{{size}} GB 下载",
+    "onDisk": "磁盘占用 {{size}} GB"
+  },
+  "memory": "约 {{size}} GB 内存",
+  "caution": "占用本机大部分内存。请关闭其他应用。",
+  "queue": {
+    "add": "加入队列",
+    "queued": "已排队 · 点击移除",
+    "downloading": "下载中 · 点击移除",
+    "interrupted": "已中断 · 点击移除",
+    "downloaded": "已下载"
+  },
+  "order": "下载顺序：{{order}}",
+  "skip": "跳过",
+  "engineTitle": "{{name}} 的图片引擎"
+}

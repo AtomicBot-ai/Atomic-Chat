@@ -3,13 +3,16 @@
   "refreshModelsSuccess": "从 {{provider}} 添加了 {{count}} 个新模型。",
   "noNewModels": "未找到新模型。所有可用模型均已添加。",
   "refreshModelsFailed": "从 {{provider}} 获取模型失败。请检查您的 API 密钥和基本 URL。",
+  "refreshModelsLiveFailed": "无法连接到 {{provider}} 的实时模型端点：{{error}}。仅显示注册表中的模型。",
   "models": "模型",
   "refreshing": "刷新中...",
   "refresh": "刷新",
   "import": "导入",
+  "findModel": "查找模型",
   "importModelSuccess": "模型 {{provider}} 已成功导入。",
   "importModelError": "导入模型失败：",
   "stop": "停止",
+  "stopFailed": "无法停止模型",
   "start": "开始",
   "noModelFound": "未找到模型",
   "noModelFoundDesc": "可用模型将在此处列出。如果您还没有任何模型，请访问中心下载。",
@@ -29,7 +32,9 @@
   "deleteModel": {
     "title": "删除模型：{{modelId}}",
     "description": "您确定要删除此模型吗？此操作无法撤销。",
+    "managedShared": "该模型位于 GPU 引擎（{{engines}}）的共享存储中：删除它将同时从所有引擎中移除其引擎缓存。",
     "success": "模型 {{modelId}} 已被永久删除。",
+    "successFreed": "模型 {{modelId}} 已永久删除；已释放 {{size}}。",
     "cancel": "取消",
     "delete": "删除"
   },
@@ -41,6 +46,15 @@
     "confirmDescription": "您确定要删除此提供商吗？此操作无法撤销。",
     "cancel": "取消",
     "delete": "删除"
+  },
+  "engineSettings": "引擎设置",
+  "resetEngineSettings": {
+    "reset": "重置设置",
+    "confirmTitle": "重置引擎设置？",
+    "confirmDescription": "下方所有设置将恢复为默认值，包括环境变量和额外参数。已安装的后端和 GPU 选择保持不变。运行中的模型将重启以应用这些设置。",
+    "cancel": "取消",
+    "confirm": "重置",
+    "success": "引擎设置已重置为默认值"
   },
   "editModel": {
     "title": "编辑模型：{{modelId}}",
@@ -67,25 +81,541 @@
     "successDescription": "提供商目录已更新。",
     "errorDescription": "无法刷新目录。正在使用缓存或内置提供商。"
   },
-  "tensorrt": {
+  "vllm": {
+    "title": "vLLM 引擎",
+    "description": "开源推理引擎，由 Atomic Chat 在您的 NVIDIA GPU 上通过 Docker 容器运行。",
+    "checking": "正在检查本机…",
     "checkAgain": "重新检查",
-    "notInstalledWindows": "尚未安装 TensorRT-LLM。安装时会按需开启 WSL，创建 Atomic Chat 专用的 WSL 发行版（内含 Docker 和 NVIDIA Container Toolkit），并下载引擎镜像。",
+    "blocked": "vLLM 尚无法在本机运行：",
+    "notInstalled": "vLLM 未安装。安装它将下载引擎镜像，并在需要时设置 Docker 和 NVIDIA Container Toolkit。",
+    "install": "安装…",
+    "installed": "vLLM 已安装",
+    "version": "已安装版本：{{version}}",
+    "update": {
+      "available": "有新版本可用：{{version}}",
+      "button": "更新…",
+      "title": "更新 vLLM？",
+      "body": "引擎将从新版本重新安装。已下载的模型保留。新引擎镜像约 {{size}}；配置完成前，vLLM 模型无法加载。",
+      "confirm": "更新"
+    },
+    "failed": "安装已停止：",
+    "retry": "重试",
+    "newerPlan": "引擎现在可用新计划重新配置，例如来自更新的引擎版本。安装将重新开始；重试会重复之前的失败操作。",
+    "cancel": "取消",
+    "progress": "已完成 {{done}} / 共 {{total}}",
+    "blocker": {
+      "ampere": "Atomic Chat 中的 vLLM 需要 Ampere 代（RTX 30xx）或更新的 NVIDIA 显卡：计算能力 {{required}} 或更高。此显卡为 {{actual}}。"
+    },
     "plan": {
+      "title": "安装 vLLM",
+      "intro": "这是本次安装将在本电脑上执行的所有操作。",
+      "noSystemChanges": "Docker 和 NVIDIA 运行时已配置完成；系统无需更改。",
+      "relogin": "系统更改完成后，您需要重新登录；之后安装将自动继续。",
+      "download": "下载：{{size}}。",
+      "disk": "磁盘：{{path}} 中需 {{required}}；剩余 {{free}}。",
+      "diskNoFree": "磁盘：{{path}} 中需 {{required}}。",
+      "diskNoPath": "磁盘：Docker 存储需 {{required}}；剩余 {{free}}。",
+      "diskUnknown": "磁盘：Docker 存储需 {{required}}。位置及剩余空间未获取。",
+      "notices": "许可证与说明",
+      "noticesMissing": "此引擎的许可证与说明未获取。",
+      "warning": {
+        "addressPools": "此电脑上的 VPN 或其他网络（{{routes}}）占用了 Docker 所需的地址，安装后 Docker 可能无法启动。",
+        "addressPoolsNoRoutes": "此电脑上的 VPN 或其他网络占用了 Docker 所需的地址，安装后 Docker 可能无法启动。",
+        "addressPoolsFix": "为避免此问题，请将 Docker 的地址范围从 VPN 中排除，或在 /etc/docker/daemon.json 中为 Docker 指定其他地址范围（使用\"default-address-pools\"）。现在仍可继续安装。"
+      },
+      "cancel": "取消",
+      "agree": "同意并安装",
+      "reboot": "开启 WSL 后 Windows 可能需要重启。重启后打开 Atomic Chat，安装将继续自动进行。",
+      "wslDisk": "磁盘：在 {{path}} 中为 Atomic Chat 的 WSL 发行版预留 {{required}} 空间；当前可用 {{free}}。",
+      "wslDiskNoFree": "磁盘：{{required}}，用于 Atomic Chat 的 WSL 发行版，位于 {{path}}。",
+      "wslDiskNoPath": "磁盘：为 Atomic Chat 的 WSL 发行版需要 {{required}} 空间；当前可用 {{free}}。",
+      "wslDiskUnknown": "磁盘：为 Atomic Chat 的 WSL 发行版需要 {{required}} 空间。位置及可用空间信息未获取。"
+    },
+    "consent": {
+      "review": "查看计划"
+    },
+    "hostStep": {
+      "waiting": "正在等待系统密码以设置 Docker 和 NVIDIA Container Toolkit…",
+      "manual": "此桌面没有 Atomic Chat 可用的密码提示。请在终端运行此命令；命令完成后安装将继续：",
+      "retry": "重新输入密码",
+      "uac": {
+        "waiting": "批准 Windows 管理员提示（UAC）以启用 WSL。批准后，Windows 将下载并安装 WSL，此过程需几分钟，期间不会弹出任何窗口。",
+        "manual": "Windows 无法在此为 Atomic Chat 显示管理员提示。请以管理员身份打开终端，运行此命令，如系统提示则重启电脑，然后再次点击检查：",
+        "retry": "重新请求批准",
+        "running": "Windows 正在安装 WSL，此过程需几分钟，期间不会弹出任何窗口；完成后 Atomic Chat 将自动继续。"
+      },
+      "running": "正在安装 Docker 和 NVIDIA 容器工具包，此过程需几分钟，安装完成后将自动继续。"
+    },
+    "relogin": {
+      "title": "注销并重新登录",
+      "body": "您已被加入 docker 用户组，该设置将在下次登录时生效。重新登录后打开 Atomic Chat，安装将继续自动进行。",
+      "stillWaiting": "已注销并重新登录但仍在此等待？请重启电脑：后台持续运行的会话（远程登录或注销后仍保持运行的服务）可能保留旧的用户组。"
+    },
+    "phase": {
+      "checking": "正在检查本机…",
+      "awaiting-consent": "等待您的确认",
+      "preparing-host": "正在配置 Docker 和 NVIDIA 容器工具包",
+      "relogin-required": "等待您重新登录",
+      "reboot-required": "等待重启",
+      "preparing-environment": "正在检查 Docker 是否能识别您的 GPU",
+      "pulling-image": "正在下载引擎镜像",
+      "verifying": "正在验证引擎镜像",
+      "activating": "正在完成安装",
+      "removing": "正在移除引擎",
+      "cancelling": "取消中",
+      "ready": "已安装",
+      "removed": "已移除",
+      "cancelled": "已取消",
+      "failed": "失败"
+    },
+    "remove": {
+      "space": "引擎镜像在 Docker 存储中占用约 {{size}}。卸载 Atomic Chat 不会释放它；请先在此处移除引擎。",
+      "button": "移除引擎",
+      "title": "移除 vLLM？",
+      "body": "引擎镜像、其缓存和安装将被删除。Docker、NVIDIA Container Toolkit 和 docker 组仍保留在此电脑上。",
+      "keepModels": "保留已下载的模型",
+      "modelsStay": "已下载的模型将保留：{{engines}} 正在使用它们。它们仅在最后一个引擎被移除时才会被删除。",
+      "confirm": "移除",
+      "spaceWindows": "引擎镜像在 Atomic Chat 的 WSL 发行版中占用约 {{size}}。卸载 Atomic Chat 不会删除镜像或发行版；请先在此处移除引擎和该环境。",
+      "bodyWindows": "引擎镜像、其缓存和安装将被删除。Atomic Chat 的 WSL 发行版（内含 Docker 和 NVIDIA Container Toolkit）仍保留；之后可将其作为环境移除。"
+    },
+    "settings": {
+      "title": "vLLM 设置",
+      "gpu": "GPU",
+      "gpuDefault": "加载时内存最充足的显卡",
+      "gpuMissing": "已保存的显卡 {{gpu}} 当前不在本电脑上；下次加载时将自动使用内存最充足的显卡，并在此处显示。",
+      "outputTooLong": "最大输出词元数（{{output}}）必须小于上下文长度（{{context}}）。",
+      "logs": "模型日志",
+      "viewLogs": "查看日志",
+      "noLogs": "暂无日志：该模型尚未加载。",
+      "gpuDescription": "模型加载的显卡。更改将在下次加载时生效。",
+      "logsDescription": "模型运行会话的引擎日志，或其上次加载失败的记录。",
+      "logOf": "{{model}} 的日志"
+    },
+    "notInstalledWindows": "vLLM 未安装。安装它会在需要时启用 WSL，设置包含 Docker 和 NVIDIA Container Toolkit 的 Atomic Chat 专属 WSL 发行版，并下载引擎镜像。",
+    "reboot": {
+      "title": "重启电脑",
+      "body": "WSL 已启用，Windows 需要重启以完成。重启后打开 Atomic Chat，安装将自动继续，不再询问。"
+    },
+    "phaseWindows": {
+      "preparing-host": "正在启用 WSL",
+      "preparing-environment": "正在设置 Atomic Chat 的 WSL 发行版并检查是否检测到 GPU"
+    },
+    "removeEnvironment": {
+      "hint": "Atomic Chat 的 WSL 发行版「{{name}}」占用 {{size}}。卸载 Atomic Chat 不会删除它。",
+      "button": "删除环境",
+      "title": "删除 Atomic Chat 的 WSL 发行版？",
+      "body": "位于 {{path}} 的发行版「{{name}}」已注销，其中所有内容将被删除，释放 {{size}}。您的其他 WSL 发行版不受影响。",
+      "models": "这些模型将随其一起删除：",
+      "noModels": "其中没有模型。",
+      "uninstall": "卸载 Atomic Chat 不会删除它：这是释放空间的方法。",
+      "confirm": "删除环境",
+      "removing": "正在删除 Atomic Chat 的 WSL 发行版"
+    },
+    "bar": {
+      "hostStep": "批准系统密码提示。之后将安装 Docker 和 NVIDIA Container Toolkit，可能需要几分钟，安装将自动继续。",
+      "hostStepWindows": "批准 Windows 管理员提示（UAC）。之后 Windows 将下载并安装 WSL，此过程需要数分钟，期间无窗口显示，安装会自动继续。",
+      "reboot": "WSL 已启用。请重启 Windows 以完成安装；重启后打开 Atomic Chat，安装将继续自动进行。",
+      "relogin": "您已被加入 docker 组。请注销并重新登录以使设置生效，然后打开 Atomic Chat，安装将继续自动进行。",
+      "restartNow": "现在重启",
+      "signOutNow": "现在注销",
+      "later": "稍后",
+      "details": "详情",
+      "actionFailed": "无法在此处完成（{{error}}）。请手动完成；安装随后将继续。"
+    },
+    "hub": {
+      "body": "模型中心将选择并下载 vLLM 模型，并验证每个模型是否可在本机运行。",
+      "action": "在模型中心选择模型"
+    },
+    "troubleshooting": {
+      "title": "故障排除",
+      "description": "如果设置卡住，请复制诊断信息以获取支持，或重置设置状态并重新开始。重置会保留所有已安装的内容。",
+      "overridesTitle": "此计算机从非默认源读取 vLLM 设置：",
+      "overridesHint": "这些环境变量通常是测试遗留的。只要它们被设置，Atomic Chat 就无法看到 vLLM 的更新。请从环境变量中移除它们，注销并重新登录，然后重置设置状态。",
+      "afterFailure": "上次设置失败。请重新开始，使用当前可用的内容重新设置，而不是重试失败的尝试。",
+      "copy": "复制诊断信息",
+      "copied": "诊断信息已复制到剪贴板",
+      "copyFailed": "无法写入剪贴板",
+      "unavailable": "诊断信息不可用：{{reason}}",
+      "reset": "重置设置状态",
+      "startOver": "重新开始",
+      "running": "正在进行设置或移除；请先完成或取消它。",
+      "confirmTitle": "重置 vLLM 设置状态？",
+      "confirmBody": "已完成和失败的设置尝试已归档，下次设置将从重新检查此电脑开始。WSL 发行版、引擎镜像和您的模型将保持不变。",
+      "confirm": "重置",
+      "cancel": "取消",
+      "resetDone": "设置状态已重置（{{count}} 次尝试已归档）",
+      "resetFailed": "无法重置设置状态：{{reason}}"
+    },
+    "otherOperation": "{{engine}} 正在设置或移除中（{{phase}}）。完成后可开始安装 vLLM。"
+  },
+  "sglang": {
+    "title": "SGLang 引擎",
+    "description": "开源推理引擎，由 Atomic Chat 在您的 NVIDIA GPU 上的 Docker 容器中运行。",
+    "checking": "正在检查此电脑…",
+    "checkAgain": "重新检查",
+    "blocked": "SGLang 尚无法在此电脑运行：",
+    "notInstalled": "SGLang 未安装。安装它将下载引擎镜像，并在需要时设置 Docker 和 NVIDIA Container Toolkit。",
+    "install": "安装…",
+    "installed": "SGLang 已安装。",
+    "version": "已安装版本：{{version}}",
+    "update": {
+      "available": "有新版本可用：{{version}}",
+      "button": "更新…",
+      "title": "更新 SGLang？",
+      "body": "引擎将从新版本重新安装，已下载的模型保留。新引擎镜像约 {{size}}，设置完成前 SGLang 模型无法加载。",
+      "confirm": "更新"
+    },
+    "failed": "安装已停止：",
+    "retry": "重试",
+    "newerPlan": "引擎现在可用新计划重新设置，例如来自新版本引擎。安装将从头开始；重试会重复之前的失败尝试。",
+    "cancel": "取消",
+    "progress": "已完成 {{done}}/{{total}} 项",
+    "blocker": {
+      "ampere": "Atomic Chat 中的 SGLang 需要 Ampere 代（RTX 30xx）或更新的 NVIDIA 显卡：计算能力 {{required}} 或更高。此显卡为 {{actual}}。"
+    },
+    "plan": {
+      "title": "安装 SGLang",
+      "intro": "这是安装将在本机上执行的所有操作。",
+      "noSystemChanges": "Docker 和 NVIDIA 运行时已配置完成；系统无需更改。",
+      "relogin": "系统更改完成后，您需要重新登录，安装将自动继续。",
+      "download": "下载：{{size}}。",
+      "disk": "磁盘：{{path}} 中需 {{required}}；剩余 {{free}}。",
+      "diskNoFree": "磁盘：{{path}} 中需 {{required}}。",
+      "diskNoPath": "磁盘：Docker 存储需 {{required}}；剩余 {{free}}。",
+      "diskUnknown": "磁盘：Docker 存储需 {{required}}。位置及剩余空间未报告。",
+      "notices": "许可证与说明",
+      "noticesMissing": "此引擎的许可证与说明未获取。",
+      "warning": {
+        "addressPools": "此电脑上的 VPN 或其他网络（{{routes}}）占用了 Docker 所需的地址，安装后 Docker 可能无法启动。",
+        "addressPoolsNoRoutes": "此电脑上的 VPN 或其他网络占用了 Docker 所需的地址，安装后 Docker 可能无法启动。",
+        "addressPoolsFix": "为避免此问题，请将 Docker 的地址范围从 VPN 中排除，或在 /etc/docker/daemon.json 中为 Docker 分配其他地址范围（使用\"default-address-pools\"）。现在仍可继续安装。"
+      },
+      "cancel": "取消",
+      "agree": "同意并安装",
+      "reboot": "启用 WSL 后 Windows 可能需要重启。重启后打开 Atomic Chat，安装将自动继续。",
+      "wslDisk": "磁盘：在 {{path}} 中为 Atomic Chat 的 WSL 发行版预留 {{required}} 空间；当前可用 {{free}}。",
+      "wslDiskNoFree": "{{path}} 中的 Atomic Chat WSL 发行版需要 {{required}} 磁盘空间。",
+      "wslDiskNoPath": "磁盘：为 Atomic Chat 的 WSL 发行版预留 {{required}} 空间；当前可用 {{free}}。",
+      "wslDiskUnknown": "磁盘：为 Atomic Chat 的 WSL 发行版预留 {{required}} 空间。位置及可用空间未报告。"
+    },
+    "consent": {
+      "review": "查看计划"
+    },
+    "hostStep": {
+      "waiting": "正在等待系统密码以设置 Docker 和 NVIDIA Container Toolkit…",
+      "manual": "此桌面没有 Atomic Chat 可用的密码提示。请在终端运行此命令；完成后安装将继续：",
+      "retry": "重新输入密码",
+      "uac": {
+        "waiting": "批准 Windows 管理员提示（UAC）以启用 WSL。批准后，Windows 将下载并安装 WSL，此过程需要数分钟，且不会弹出任何窗口。",
+        "manual": "Windows 无法在此处显示管理员提示。请以管理员身份打开终端，运行此命令，如被要求则重启计算机，然后再次点击检查：",
+        "retry": "再次请求批准",
+        "running": "Windows 正在安装 WSL。此过程需要数分钟且不会弹出任何窗口；安装完成后，Atomic Chat 将自动继续。"
+      },
+      "running": "正在安装 Docker 和 NVIDIA Container Toolkit；此过程需要几分钟，安装完成后将自动继续。"
+    },
+    "relogin": {
+      "title": "注销并重新登录",
+      "body": "您已被加入 docker 组，该设置将在下次登录时生效。重新登录后打开 Atomic Chat，安装将继续自动进行。",
+      "stillWaiting": "已注销并重新登录但仍在此等待？请重启计算机：保持后台运行的会话（远程登录或注销后仍保持的服务）会保留您旧的组设置。"
+    },
+    "phase": {
+      "checking": "正在检查此计算机…",
+      "awaiting-consent": "等待您的确认",
+      "preparing-host": "正在设置 Docker 和 NVIDIA Container Toolkit",
+      "relogin-required": "等待您重新登录",
+      "reboot-required": "等待重启",
+      "preparing-environment": "正在检查 Docker 是否检测到您的 GPU",
+      "pulling-image": "正在下载引擎镜像",
+      "verifying": "正在验证引擎镜像",
+      "activating": "正在完成安装",
+      "removing": "正在移除引擎",
+      "cancelling": "取消中",
+      "ready": "已安装",
+      "removed": "已移除",
+      "cancelled": "已取消",
+      "failed": "失败"
+    },
+    "remove": {
+      "space": "引擎镜像占用 Docker 存储约 {{size}}。卸载 Atomic Chat 不会释放它，请先在此处移除引擎。",
+      "button": "移除引擎",
+      "title": "移除 SGLang？",
+      "body": "引擎镜像、缓存和安装将被删除。Docker、NVIDIA Container Toolkit 和 docker 组仍保留在电脑上。",
+      "keepModels": "保留已下载的模型",
+      "modelsStay": "已下载的模型将保留：{{engines}} 正在使用它们。仅当最后一个引擎被移除时才会删除。",
+      "confirm": "移除",
+      "spaceWindows": "引擎镜像占用 Atomic Chat 的 WSL 发行版内约 {{size}}。卸载 Atomic Chat 不会删除镜像或发行版；请先在此处移除引擎，然后移除环境。",
+      "bodyWindows": "引擎镜像、缓存和安装将被删除。Atomic Chat 的 WSL 发行版（内含 Docker 和 NVIDIA Container Toolkit）仍保留；之后可将其作为环境移除。"
+    },
+    "settings": {
+      "title": "SGLang 设置",
+      "gpu": "GPU",
+      "gpuDefault": "加载时内存最充足的显卡",
+      "gpuMissing": "已保存的显卡 {{gpu}} 当前不在本机上；下次加载时将自动使用内存最充足的显卡，并在此处提示。",
+      "outputTooLong": "最大输出词元数（{{output}}）必须小于上下文长度（{{context}}）。",
+      "logs": "模型日志",
+      "viewLogs": "查看日志",
+      "noLogs": "暂无日志：该模型尚未加载。",
+      "gpuDescription": "模型加载所在的显卡。更改将在下次加载时生效。",
+      "logsDescription": "模型的运行会话引擎日志，或其上次加载失败的日志。",
+      "logOf": "{{model}}的日志"
+    },
+    "notInstalledWindows": "SGLang 未安装。安装它将在需要时启用 WSL，在 Atomic Chat 自带的 WSL 发行版中设置 Docker 和 NVIDIA 容器工具包，并下载引擎镜像。",
+    "reboot": {
+      "title": "重启电脑",
+      "body": "WSL 已启用，Windows 需要重启以完成。重启后打开 Atomic Chat：安装将继续自动进行，不再询问。"
+    },
+    "phaseWindows": {
+      "preparing-host": "启用 WSL",
+      "preparing-environment": "正在设置 Atomic Chat 的 WSL 发行版并检查是否检测到您的 GPU"
+    },
+    "removeEnvironment": {
+      "hint": "Atomic Chat 的 WSL 发行版\"{{name}}\"占用{{size}}。卸载 Atomic Chat 不会删除它。",
+      "button": "删除环境",
+      "title": "删除 Atomic Chat 的 WSL 发行版？",
+      "body": "{{path}}中的发行版\"{{name}}\"已注销，其中所有内容将被删除，释放{{size}}。您的其他 WSL 发行版不受影响。",
+      "models": "这些模型将随其一起删除：",
+      "noModels": "其中没有模型。",
+      "uninstall": "卸载 Atomic Chat 不会删除它：这是释放空间的方法。",
+      "confirm": "删除环境",
+      "removing": "正在删除 Atomic Chat 的 WSL 发行版"
+    },
+    "bar": {
+      "hostStep": "批准系统密码提示。之后将安装 Docker 和 NVIDIA 容器工具包；这可能需要几分钟，安装将继续自动进行。",
+      "hostStepWindows": "批准 Windows 管理员提示（UAC）。之后 Windows 会下载并安装 WSL，此过程需要几分钟，无需额外窗口，安装会自动继续。",
+      "reboot": "WSL 已启用。请重启 Windows 以完成安装；重启后打开 Atomic Chat，安装将继续。",
+      "relogin": "您已被加入 docker 组。请退出并重新登录以使设置生效，然后打开 Atomic Chat，安装将继续。",
+      "restartNow": "立即重启",
+      "signOutNow": "立即退出",
+      "later": "稍后",
+      "details": "详情",
+      "actionFailed": "此处无法完成（{{error}}）。请手动完成；安装将继续。"
+    },
+    "hub": {
+      "body": "模型中心会下载 SGLang 模型，并检查每个模型是否可在本机运行。",
+      "action": "在模型中心选择模型"
+    },
+    "troubleshooting": {
+      "title": "故障排除",
+      "description": "如果安装卡住，请复制诊断信息以获取支持，或重置安装状态后重新开始。重置会保留已安装的内容。",
+      "overridesTitle": "本机从非默认来源读取 SGLang 设置：",
+      "overridesHint": "这些环境变量通常是测试残留。只要它们被设置，Atomic Chat 就无法看到 SGLang 的更新。请从环境变量中删除它们，退出并重新登录，然后重置安装状态。",
+      "afterFailure": "上一次安装失败。请重新开始，使用当前可用的内容重新安装，而不是重试失败的操作。",
+      "copy": "复制诊断信息",
+      "copied": "诊断信息已复制到剪贴板",
+      "copyFailed": "无法写入剪贴板",
+      "unavailable": "诊断信息不可用：{{reason}}",
+      "reset": "重置设置状态",
+      "startOver": "重新开始",
+      "running": "正在进行设置或移除，请先完成或取消。",
+      "confirmTitle": "重置 SGLang 设置状态？",
+      "confirmBody": "已完成和失败的设置尝试已归档，下次设置将从重新检查本机开始。WSL 发行版、引擎镜像和您的模型将保持不变。",
+      "confirm": "重置",
+      "cancel": "取消",
+      "resetDone": "设置状态已重置（已归档 {{count}} 次尝试）",
+      "resetFailed": "无法重置设置状态：{{reason}}"
+    },
+    "otherOperation": "{{engine}} 正在设置或移除中（{{phase}}）。完成后可开始安装 SGLang。"
+  },
+  "foundryLocal": {
+    "engine": {
+      "title": "Foundry Local 引擎",
+      "notInstalled": "未安装 Foundry Local",
+      "installDescription": "Microsoft 的 Foundry Local 运行时 {{version}}，约 {{size}}。安装它还会从 Microsoft 准备其加速器（CUDA 高达 2 GB；NPU 插件通过 Windows 提供）。Atomic Chat 会检查它并在独立进程中运行每个模型。",
+      "install": "安装 {{version}}",
+      "installing": "正在下载… {{percent}}%",
+      "noBuild": "当前没有适用于此计算机的 Foundry Local 构建版本。",
+      "installed": "Foundry Local {{version}}",
+      "installedDescription": "运行时模型从此开始。加速器已在下文准备。",
+      "update": "更新至 {{version}}",
+      "checking": "正在检查已安装的内容…"
+    },
+    "accelerators": {
+      "title": "加速器",
+      "description": "Foundry Local 可在此运行模型的加速器。加速器仅在您准备时从 Microsoft 下载。",
+      "ready": "就绪",
+      "notPrepared": "未准备",
+      "preparing": "准备中…",
+      "downloading": "下载中… {{percent}}%",
+      "retry": "重试",
+      "prepare": "准备",
+      "sizeWarning": "正在从 Microsoft 下载加速器：CUDA 约 2 GB，WebGPU 约 10 MB；NPU 插件由 Windows 安装，可能需要几分钟。",
+      "busy": "加速器正在准备中，进度显示在上方。",
+      "prepareFailed": "准备加速器失败：{{message}}",
+      "checkAgain": "重新检查",
+      "none": "Foundry Local 在此未找到加速器。CPU 模型仍可运行。",
+      "device": "设备：{{device}}"
+    },
+    "telemetry": "Microsoft 的 Foundry Local 库始终会发送一个 ProcessInfo 事件（应用名称、操作系统和架构、进程名称、是否在虚拟机或容器中运行、CPU 数量和内存大小；不包含设备 ID）。Atomic Chat 已关闭其可选遥测，但无法关闭此事件。"
+  },
+  "liteRtLm": {
+    "engine": {
+      "title": "LiteRT-LM 引擎",
+      "notInstalled": "LiteRT-LM 未安装",
+      "installDescription": "Google 的 LiteRT-LM 库 {{version}}，约 {{size}} 大小。Atomic Chat 会检查它，并在独立进程中运行每个模型。",
+      "install": "安装 {{version}}",
+      "installing": "下载中… {{percent}}%",
+      "noBuild": "当前本机暂无可用的 LiteRT-LM 构建版本。",
+      "installed": "LiteRT-LM 版本 {{version}}",
+      "installedDescription": "库模型支持从 CPU、GPU 或 Intel NPU 开始。",
+      "update": "更新至 {{version}}",
+      "checking": "正在检查已安装的内容…",
+      "checkAgain": "重新检查"
+    },
+    "accelerators": {
+      "title": "英特尔 NPU",
+      "description": "为本机 Intel NPU 构建的模型需要 Intel OpenVINO 库。仅在准备时下载。",
+      "openvino": "Intel OpenVINO 版本 {{version}}",
+      "detail": "{{npu}} NPU 需下载 {{size}}",
+      "ready": "就绪",
+      "notPrepared": "未准备",
+      "preparing": "准备中…",
+      "downloading": "正在下载… {{percent}}%",
+      "retry": "重试",
+      "prepare": "准备 ({{size}})",
+      "busy": "OpenVINO 正在准备中，进度显示在上方。",
+      "prepareFailed": "准备 OpenVINO 失败：{{message}}",
+      "checkAgain": "重新检查"
+    }
+  },
+  "geniex": {
+    "engine": {
+      "title": "GenieX 引擎",
+      "notInstalled": "GenieX 未安装",
+      "installDescription": "Qualcomm GenieX SDK {{version}}，约 {{size}}，将包含 Hexagon NPU 和 Adreno GPU 库。Atomic Chat 会验证并独立运行每个模型，无需管理员权限。",
+      "install": "安装 {{version}}",
+      "installing": "正在下载… {{percent}}%",
+      "noBuild": "当前没有为该电脑提供 GenieX 构建版本。",
+      "installed": "GenieX {{version}}",
+      "installedDescription": "SDK 模型可从 Hexagon NPU、Adreno GPU 或 CPU 开始运行。",
+      "update": "更新至 {{version}}",
+      "checking": "正在检查已安装的内容…",
+      "checkAgain": "重新检查"
+    },
+    "devices": {
+      "title": "设备",
+      "description": "SDK 安装时，GenieX 在此电脑上发现的内容。无需额外准备：每个设备的库都随 SDK 提供。",
+      "npu": "Hexagon NPU",
+      "gpu": "Adreno GPU",
+      "detail": "由 GenieX {{version}} 发现",
+      "ready": "就绪",
+      "none": "GenieX 在此未找到 NPU 或 GPU。模型仍可在 CPU 上运行；如需使用 NPU，请安装或更新 Qualcomm NPU 驱动（通过 Windows Update 或笔记本厂商），然后重新安装 SDK。",
+      "npuDriverHint": "GenieX 未找到 Hexagon NPU。模型仍可在 GPU 和 CPU 上运行；如需使用 NPU，请安装或更新 Qualcomm NPU 驱动（通过 Windows Update 或笔记本厂商），然后重新安装 SDK。",
+      "checkAgain": "重新检查"
+    }
+  },
+  "tensorrt": {
+    "title": "TensorRT-LLM 引擎",
+    "description": "NVIDIA 的推理引擎，由 Atomic Chat 在您的 NVIDIA GPU 上的 Docker 容器中运行。",
+    "checking": "正在检查此电脑…",
+    "checkAgain": "重新检查",
+    "blocked": "TensorRT-LLM 尚无法在此电脑运行：",
+    "notInstalled": "TensorRT-LLM 未安装。安装它将下载引擎镜像，并在需要时设置 Docker 和 NVIDIA Container Toolkit。",
+    "install": "安装…",
+    "installed": "TensorRT-LLM 已安装。",
+    "version": "已安装版本：{{version}}",
+    "update": {
+      "available": "有新版本可用：{{version}}",
+      "button": "更新…",
+      "title": "更新 TensorRT-LLM？",
+      "body": "引擎将从新版本重新安装。您已下载的模型将保留。新引擎镜像约 {{size}}，设置完成前无法加载 TensorRT-LLM 模型。",
+      "confirm": "更新"
+    },
+    "failed": "安装已停止：",
+    "retry": "重试",
+    "newerPlan": "引擎现在可用新计划重新设置，例如来自更新的引擎版本。安装将从头开始；重试将重复之前的失败操作。",
+    "cancel": "取消",
+    "progress": "已完成 {{done}} 项，共 {{total}} 项",
+    "blocker": {
+      "ampere": "TensorRT-LLM 需要 Ampere 代（RTX 30xx）或更新的 NVIDIA 显卡：计算能力 {{required}} 或更高。此显卡为 {{actual}}。"
+    },
+    "plan": {
+      "title": "安装 TensorRT-LLM",
+      "intro": "这是安装将在本计算机上执行的所有操作。",
+      "noSystemChanges": "Docker 和 NVIDIA 运行时已配置完成；系统无需更改。",
+      "relogin": "系统更改完成后，您需要重新登录；之后安装将自动继续。",
+      "download": "下载：{{size}}。",
+      "disk": "磁盘：{{path}} 需 {{required}}，剩余 {{free}}。",
+      "diskNoFree": "磁盘：{{path}} 需 {{required}}。",
+      "diskNoPath": "磁盘：Docker 存储需 {{required}}，剩余 {{free}}。",
+      "diskUnknown": "磁盘：{{required}} 在 Docker 存储中。位置与可用空间未报告。",
+      "notices": "NVIDIA 条款与通知",
+      "noticesMissing": "此引擎的 NVIDIA 条款与通知未报告。",
+      "warning": {
+        "addressPools": "此电脑上的 VPN 或另一个网络（{{routes}}）使用了 Docker 需要的地址，因此安装后 Docker 可能无法启动。",
+        "addressPoolsNoRoutes": "此电脑上的 VPN 或另一个网络使用了 Docker 需要的地址，因此安装后 Docker 可能无法启动。",
+        "addressPoolsFix": "为避免此问题，请从 VPN 中排除 Docker 的地址范围，或在 /etc/docker/daemon.json 中为 Docker 指定其他范围（使用\"default-address-pools\"）。现在仍可安装。"
+      },
+      "cancel": "取消",
+      "agree": "同意并安装",
       "reboot": "开启 WSL 后，Windows 可能需要重启。重启后打开 Atomic Chat，安装会自动继续。",
       "wslDisk": "磁盘：Atomic Chat 的 WSL 发行版在 {{path}} 需要 {{required}}；可用 {{free}}。",
       "wslDiskNoFree": "磁盘：Atomic Chat 的 WSL 发行版在 {{path}} 需要 {{required}}。",
       "wslDiskNoPath": "磁盘：Atomic Chat 的 WSL 发行版需要 {{required}}；可用 {{free}}。",
       "wslDiskUnknown": "磁盘：Atomic Chat 的 WSL 发行版需要 {{required}}。未报告位置和可用空间。"
     },
+    "consent": {
+      "review": "查看计划"
+    },
     "hostStep": {
+      "waiting": "正在等待系统密码以设置 Docker 和 NVIDIA Container Toolkit…",
+      "manual": "此桌面没有 Atomic Chat 可用的密码提示。请在终端中运行此命令；安装将在完成后自动继续：",
+      "retry": "重新输入密码",
       "uac": {
         "waiting": "正在等待你批准开启 WSL 的 Windows 管理员提示（UAC）…",
         "manual": "Windows 无法在此为 Atomic Chat 显示管理员提示。请以管理员身份打开终端，运行此命令，如有提示请重启电脑，然后点击“重新检查”：",
         "retry": "再次请求批准",
-        "running": "Windows is installing WSL. This takes several minutes and shows no window of its own; Atomic Chat continues by itself when it finishes."
+        "running": "Windows 正在安装 WSL。这需要几分钟，且不会显示自己的窗口；Atomic Chat 将在完成后自动继续。"
       },
-      "running": "Installing Docker and the NVIDIA Container Toolkit; this takes a few minutes, and the installation continues by itself."
+      "running": "正在安装 Docker 和 NVIDIA Container Toolkit；这需要几分钟，安装将自动继续。"
     },
+    "relogin": {
+      "title": "注销并重新登录",
+      "body": "您已被加入 docker 组，将在下次登录时生效。重新登录后打开 Atomic Chat，安装将自动继续。",
+      "stillWaiting": "已重新登录但仍在此等待？请重启电脑：后台运行的会话（远程登录或注销后仍保持的服务）可能保留您旧的组。"
+    },
+    "phase": {
+      "checking": "正在检查这台电脑…",
+      "awaiting-consent": "等待您的同意",
+      "preparing-host": "正在设置 Docker 和 NVIDIA Container Toolkit",
+      "relogin-required": "等待您重新登录",
+      "reboot-required": "等待重启",
+      "preparing-environment": "正在检查 Docker 是否识别到您的 GPU",
+      "pulling-image": "正在下载引擎镜像",
+      "verifying": "正在验证引擎镜像",
+      "activating": "正在完成安装",
+      "removing": "正在移除引擎",
+      "cancelling": "取消",
+      "ready": "已安装",
+      "removed": "已移除",
+      "cancelled": "已取消",
+      "failed": "失败"
+    },
+    "remove": {
+      "space": "引擎镜像在 Docker 存储中占用约 {{size}}。卸载 Atomic Chat 不会释放它；请先在此移除引擎。",
+      "button": "移除引擎",
+      "title": "是否同时移除 TensorRT-LLM？",
+      "body": "引擎镜像、其缓存和安装文件将被删除。Docker、NVIDIA Container Toolkit 和 docker 组仍保留在这台电脑上。",
+      "keepModels": "保留已下载的 TensorRT-LLM 模型",
+      "modelsStay": "已下载的模型保留：{{engines}} 正在使用它们。仅当删除最后一个引擎时才会删除这些模型。",
+      "confirm": "删除",
+      "spaceWindows": "引擎镜像在 Atomic Chat 的 WSL 发行版中占用约 {{size}}。卸载 Atomic Chat 不会删除该镜像或发行版；请先在此处删除引擎，再删除环境。",
+      "bodyWindows": "引擎镜像、其缓存和安装将被删除。Atomic Chat 的 WSL 发行版（内含 Docker 和 NVIDIA 容器工具包）将保留；之后可将其作为环境删除。"
+    },
+    "settings": {
+      "title": "TensorRT-LLM 设置",
+      "gpu": "GPU",
+      "gpuDefault": "加载时内存最充足的显卡",
+      "gpuMissing": "已保存的显卡 {{gpu}} 当前不在本机；下次加载时将使用内存最充足的显卡，并在此提示。",
+      "outputTooLong": "最大输出词元数（{{output}}）必须小于上下文长度（{{context}}）。",
+      "logs": "模型日志",
+      "viewLogs": "查看日志",
+      "noLogs": "暂无日志：该模型尚未加载。",
+      "gpuDescription": "模型加载所在的显卡。更改将从下次加载时生效。",
+      "logsDescription": "模型运行会话的引擎日志，或上次加载失败的日志。",
+      "logOf": "{{model}} 的日志"
+    },
+    "notInstalledWindows": "尚未安装 TensorRT-LLM。安装时会按需开启 WSL，创建 Atomic Chat 专用的 WSL 发行版（内含 Docker 和 NVIDIA Container Toolkit），并下载引擎镜像。",
     "reboot": {
       "title": "请重启电脑",
       "body": "WSL 已开启，Windows 需要重启才能完成。重启后打开 Atomic Chat，安装会自动继续，无需再次同意。"
@@ -94,81 +624,157 @@
       "preparing-host": "正在开启 WSL",
       "preparing-environment": "正在设置 Atomic Chat 的 WSL 发行版并检查它能否识别你的 GPU"
     },
+    "removeEnvironment": {
+      "hint": "Atomic Chat 的 WSL 发行版 \"{{name}}\" 占用 {{size}}。卸载 Atomic Chat 不会删除它。",
+      "button": "删除环境",
+      "title": "删除 Atomic Chat 的 WSL 发行版？",
+      "body": "\"{{name}}\" 发行版（位于 {{path}}）已注销，其中所有内容将被删除，释放 {{size}}。您的其他 WSL 发行版不受影响。",
+      "models": "这些 TensorRT-LLM 模型将随其一同被删除：",
+      "noModels": "其中没有 TensorRT-LLM 模型。",
+      "uninstall": "卸载 Atomic Chat 不会删除它：这是释放空间的方法。",
+      "confirm": "移除环境",
+      "removing": "正在移除 Atomic Chat 的 WSL 发行版"
+    },
     "bar": {
-      "hostStep": "Approve the system password prompt. After that, Docker and the NVIDIA Container Toolkit are installed; this can take a few minutes, and the installation continues by itself.",
-      "hostStepWindows": "Approve the Windows administrator prompt (UAC). After that, Windows downloads and installs WSL; this takes several minutes with no window of its own, and the installation continues by itself.",
-      "reboot": "WSL is turned on. Restart Windows to finish; after the restart, open Atomic Chat and the installation continues by itself.",
-      "relogin": "You were added to the docker group. Sign out and sign back in for it to take effect; then open Atomic Chat and the installation continues by itself.",
-      "restartNow": "Restart now",
-      "signOutNow": "Sign out now",
-      "later": "Later",
-      "details": "Details",
-      "actionFailed": "Could not do it from here ({{error}}). Do it yourself; the installation continues afterwards."
-    }
+      "hostStep": "批准系统密码提示。之后将安装 Docker 和 NVIDIA Container Toolkit；可能需要几分钟，安装将自动继续。",
+      "hostStepWindows": "批准 Windows 管理员提示（UAC）。之后 Windows 将下载并安装 WSL；需要几分钟，无独立窗口，安装将自动继续。",
+      "reboot": "WSL 已启用。重启 Windows 以完成；重启后打开 Atomic Chat，安装将自动继续。",
+      "relogin": "您已被加入 docker 组。注销并重新登录以生效；然后打开 Atomic Chat，安装将自动继续。",
+      "restartNow": "立即重启",
+      "signOutNow": "立即注销",
+      "later": "稍后",
+      "details": "详情",
+      "actionFailed": "无法在此完成（{{error}}）。请手动完成；之后安装将继续。"
+    },
+    "hub": {
+      "body": "TensorRT-LLM 模型将在模型中心中选择和下载，并检查每个模型是否可在本机运行。",
+      "action": "在模型中心中选择模型"
+    },
+    "troubleshooting": {
+      "title": "故障排除",
+      "description": "如果安装卡住，可复制诊断信息以获取支持，或重置安装状态并重新开始。重置会保留所有已安装的内容。",
+      "overridesTitle": "此电脑从非默认来源读取 TensorRT-LLM 设置：",
+      "overridesHint": "这些环境变量通常是测试遗留的。只要它们被设置，Atomic Chat 就无法看到 TensorRT-LLM 发布的更新。请从 Windows 环境变量中删除它们，注销并重新登录，然后重置设置状态。",
+      "afterFailure": "上一次设置失败。请重新开始，使用当前可用的内容重新设置，而不是重试失败的尝试。",
+      "copy": "复制诊断信息",
+      "copied": "诊断信息已复制到剪贴板",
+      "copyFailed": "无法写入剪贴板",
+      "unavailable": "诊断信息不可用：{{reason}}",
+      "reset": "重置设置状态",
+      "startOver": "重新开始",
+      "running": "正在执行设置或移除操作；请先完成或取消它。",
+      "confirmTitle": "是否重置 TensorRT-LLM 设置状态？",
+      "confirmBody": "已完成和失败的设置尝试已归档，下次设置将从重新检查此电脑开始。WSL 发行版、引擎镜像和您的模型将保持不变。",
+      "confirm": "重置",
+      "cancel": "取消",
+      "resetDone": "设置状态已重置（已归档{{count}}次尝试）",
+      "resetFailed": "无法重置设置状态：{{reason}}"
+    },
+    "otherOperation": "{{engine}} 正在设置或移除中（{{phase}}）。完成该操作后，TensorRT-LLM 的安装即可开始。"
+  },
+  "prismEngine": {
+    "description": "需要运行 Bonsai 模型。",
+    "noBuild": "此电脑尚无已验证的构建版本：请下方开启“允许未验证的 PrismML 构建”。",
+    "checkFailed": "无法检查 PrismML 构建版本：{{error}}",
+    "checkAgain": "重新检查",
+    "install": "安装引擎",
+    "installing": "安装中…",
+    "installFailed": "无法安装引擎：{{error}}",
+    "findModels": "Bonsai 模型"
   },
   "overview": {
     "unavailable": "此设备上不可用",
+    "language": "语言模型",
+    "media": "媒体模型",
+    "voice": "语音模型",
+    "modelCountOne": "1 个模型",
+    "modelCountOther": "{{count}} 个模型",
+    "build": "构建 {{version}}",
+    "mediaDescription": "图片和视频",
+    "voiceDescription": "{{model}} · 语音识别",
+    "enable": "开启或关闭 {{name}}",
+    "status": {
+      "disabled": "已禁用"
+    },
     "updateStatus": {
       "unavailable": "不可用",
+      "updating": "更新中…",
+      "available": "有可用更新",
+      "upToDate": "已是最新",
+      "notInstalled": "未安装",
       "noActiveBuild": "无活动构建"
-    }
+    },
+    "update": "更新",
+    "updateEngine": "更新 {{name}}",
+    "updateFailed": "无法更新引擎",
+    "checkForUpdates": "检查更新",
+    "checkFailed": "无法检查引擎更新",
+    "allUpToDate": "所有引擎均为最新版本",
+    "updatesFound": "有 {{count}} 个引擎可更新",
+    "expandSettings": "显示 {{name}} 设置",
+    "collapseSettings": "隐藏 {{name}} 设置",
+    "settingsOf": "{{name}} 设置",
+    "engineEnabled": "引擎已启用",
+    "installedModels": "已安装模型：{{models}}",
+    "noModels": "无",
+    "openEnginePage": "模型与所有设置"
   },
   "fastflowlm": {
     "engine": {
-      "title": "FastFlowLM engine",
-      "notInstalled": "FastFlowLM is not installed",
-      "installDescription": "Verified FastFlowLM {{version}}, about {{size}} to download. NPU readiness is checked separately.",
-      "install": "Install {{version}}",
-      "installing": "Downloading… {{percent}}%",
-      "noBuild": "No verified FastFlowLM build is available for this computer.",
+      "title": "FastFlowLM 引擎",
+      "notInstalled": "未安装 FastFlowLM",
+      "installDescription": "已验证 FastFlowLM {{version}}，约 {{size}} 大小，需下载。NPU 就绪状态将单独检查。",
+      "install": "安装 {{version}}",
+      "installing": "正在下载… {{percent}}%",
+      "noBuild": "此电脑暂无可用的已验证 FastFlowLM 版本。",
       "installed": "FastFlowLM {{version}}",
-      "installedDescription": "Local-only engine build for AMD XDNA2. Models are installed separately by Atomic Chat.",
-      "update": "Update to {{version}}",
-      "checking": "Checking what is installed…",
-      "checkAgain": "Check again"
+      "installedDescription": "仅适用于 AMD XDNA2 的本地引擎版本。模型由 Atomic Chat 单独安装。",
+      "update": "更新至 {{version}}",
+      "checking": "正在检查已安装内容…",
+      "checkAgain": "重新检查"
     },
-    "preparation": "AMD NPU preparation",
-    "checking": "Checking the NPU…",
-    "ready": "NPU ready",
-    "blocked": "NPU preparation required",
-    "action-required": "Memory limit preparation available",
-    "checkAgain": "Check again",
-    "prepare": "Review memory limit changes",
-    "approve": "Approve and request system permission",
-    "continue": "Continue preparation",
-    "nextLoad": "Launch settings apply when the model is loaded again.",
+    "preparation": "AMD NPU 准备",
+    "checking": "正在检查 NPU…",
+    "ready": "NPU 已就绪",
+    "blocked": "需要准备 NPU",
+    "action-required": "可用内存限制设置",
+    "checkAgain": "重新检查",
+    "prepare": "查看内存限制变更",
+    "approve": "批准并请求系统权限",
+    "continue": "继续准备",
+    "nextLoad": "设置将在模型重新加载时生效。",
     "operation": {
-      "checking": "Checking the runtime account…",
-      "awaiting-consent": "Review the system changes",
-      "preparing-host": "Waiting for system authorization or the helper result",
-      "reboot-required": "Restart the computer, then continue",
-      "relogin-required": "Sign out and back in, then continue",
-      "verifying": "Verifying the runtime account…",
-      "ready": "Preparation complete",
-      "failed": "Preparation failed",
-      "cancelled": "Preparation cancelled"
+      "checking": "正在检查运行时账户…",
+      "awaiting-consent": "查看系统变更",
+      "preparing-host": "等待系统授权或辅助程序结果",
+      "reboot-required": "重启计算机后继续",
+      "relogin-required": "退出并重新登录后继续",
+      "verifying": "正在验证运行时账户…",
+      "ready": "准备完成",
+      "failed": "准备失败",
+      "cancelled": "准备已取消"
     },
-    "cancel": "Cancel preparation",
-    "account": "Runtime account: {{account}} · {{service}}",
+    "cancel": "取消准备",
+    "account": "运行时账户：{{account}} · {{service}}",
     "blockers": {
-      "driver-missing": "Install the AMD NPU driver, then check again.",
-      "driver-problem": "The NPU driver reports a problem. Reinstall or repair it, then restart.",
-      "driver-unknown": "The NPU driver status could not be confirmed.",
-      "xdna2-not-found": "No supported AMD XDNA2 NPU was found.",
-      "platform-unsupported": "FastFlowLM requires Windows 11 or Linux x64 with AMD XDNA2.",
-      "engine-not-installed": "Install the FastFlowLM engine first.",
-      "memlock-too-low": "The runtime memory lock limit is too low. Review the proposed change.",
-      "device-access-denied": "The runtime account cannot access the NPU device.",
-      "xrt-device-unavailable": "XRT cannot see the NPU. Follow the driver setup instructions.",
-      "probe-inconclusive": "The NPU check did not finish. Check again.",
-      "privileged-account": "Run Atomic Chat under a regular user account.",
-      "account-unknown": "The runtime account could not be confirmed.",
-      "driver-version-unconfirmed": "The installed driver version could not be confirmed.",
-      "device-busy": "The NPU is busy. Close the other NPU application, then check again."
+      "driver-missing": "请安装 AMD NPU 驱动，然后重新检查。",
+      "driver-problem": "NPU 驱动报告存在问题。请重新安装或修复，然后重启。",
+      "driver-unknown": "无法确认 NPU 驱动状态。",
+      "xdna2-not-found": "未找到支持的 AMD XDNA2 NPU。",
+      "platform-unsupported": "FastFlowLM 需要 Windows 11 或带有 AMD XDNA2 的 Linux x64。",
+      "engine-not-installed": "请先安装 FastFlowLM 引擎。",
+      "memlock-too-low": "运行时内存锁定限制过低。请查看建议的修改。",
+      "device-access-denied": "运行时账户无法访问 NPU 设备。",
+      "xrt-device-unavailable": "XRT 无法检测到 NPU。请按照驱动安装说明操作。",
+      "probe-inconclusive": "NPU 检测未完成。请再次检查。",
+      "privileged-account": "请在普通用户账户下运行 Atomic Chat。",
+      "account-unknown": "无法确认运行时账户。",
+      "driver-version-unconfirmed": "无法确认已安装的驱动版本。",
+      "device-busy": "NPU 正在使用中。请关闭其他 NPU 应用后再次检查。"
     },
     "authorization": {
-      "terminal": "Complete authorization in the system terminal, then choose Continue preparation.",
-      "manual": "No automatic password prompt is available. Run this command in a terminal, then choose Continue preparation. Enter your password only in the terminal."
+      "terminal": "请在系统终端完成授权，然后选择继续准备。",
+      "manual": "无自动密码提示。请在终端运行此命令，然后选择继续准备。仅在终端中输入密码。"
     }
   }
 }

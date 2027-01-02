@@ -1,12 +1,24 @@
 {
   "toolApproval": {
     "title": "需要工具批准",
+    "description": "助手想要使用",
     "securityNotice": "此工具想要执行一个操作。请审查并批准。",
     "deny": "拒绝",
     "allowOnce": "允许一次",
     "alwaysAllow": "在线程中允许",
-    "description": "助手想要使用 <strong>{{toolName}}</strong>",
     "parameters": "工具参数",
-    "permissionScope": "授予的权限仅适用于此对话。"
+    "permissionScope": "授予的权限仅适用于此对话。",
+    "exec": {
+      "commandTitle": "运行此命令？",
+      "scriptTitle": "运行此 {{language}} 脚本？",
+      "description": "助手要在您的电脑上运行它。授予的权限仅适用于本次对话。",
+      "unsandboxed": "将在您的电脑上运行（使用您的权限），位于此聊天文件夹中。允许前请审阅。",
+      "timeout": "{{seconds}} 秒后停止。",
+      "secure": "运行于本安全项目的 Windows 沙箱中：仅能访问此聊天文件夹和项目文件夹（{{folders}}）；电脑上的其他内容均被阻止。",
+      "secureNoFolders": "运行于本安全项目的 Windows 沙箱中：仅能访问此聊天文件夹；电脑上的其他内容均被阻止。",
+      "secureFolderEditable": "{{path}} — 可修改",
+      "secureFolderReadOnly": "{{path}} — 只读",
+      "secureOffline": "无互联网访问。"
+    }
   }
 }

@@ -1,0 +1,21 @@
+{
+  "retry": "重试",
+  "retryLabel": "重试下载",
+  "panel": {
+    "label": "下载设置",
+    "backToSetup": "返回设置",
+    "dismiss": "关闭"
+  },
+  "picker": {
+    "downloading": "正在下载 {{percent}}%",
+    "paused": "已暂停 {{percent}}%",
+    "interrupted": "下载中断",
+    "queued": "已排队",
+    "trigger": "{{name}} · {{status}}",
+    "section": "模型下载",
+    "progress": "{{name}} 下载",
+    "pause": "暂停",
+    "resume": "继续",
+    "retry": "重试"
+  }
+}
