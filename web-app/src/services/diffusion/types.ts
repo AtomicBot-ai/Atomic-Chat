@@ -262,12 +262,13 @@ export type MiniSetup =
       totalBytes: number
       receivedBytes: number
       update: boolean
+      backend?: 'metal' | 'cuda'
       issue?: 'space' | 'ffmpeg' | 'download' | 'runtime'
     }
 
 export type DiffusionStatus = {
   magi2Setup?: boolean
-  magi2Mini?: { imageToVideo: boolean }
+  magi2Mini?: { imageToVideo: boolean; backend?: 'metal' | 'cuda' }
   /** False on hosts the plugin refuses outright (e.g. no data folder configured yet). */
   configured: boolean
   install: DiffusionEngineInstall

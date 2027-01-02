@@ -5,7 +5,7 @@
     "loading": "Getting things ready…"
   },
   "mini": {
-    "runtime": "Local · CUDA · 38E",
+    "runtime": "Local · {{backend}} · 38E",
     "profile": "5.2 s · 12.5 fps · 8 steps · Stereo",
     "firstFrame": "First frame (PNG, up to 16 MiB and 4096 × 4096)",
     "needsWan": "Requires Wan VAE",
@@ -21,10 +21,11 @@
       "checking": "Checking files…",
       "downloading": "Downloading…",
       "unpacking": "Preparing Mini…",
-      "info": "Text or image to video with sound · NVIDIA CUDA",
-      "storage": "Allow 80 GB of free space for a new installation.",
+      "info": "Text or image to video with sound · {{backend}}",
+      "storage": "Allow {{gb}} GB of free space for a new installation.",
       "license": "Model license",
-      "space": "Free up disk space and try again. A new install needs about 80 GB.",
+      "metalRuntime": "Metal could not start. Check for macOS updates and try again.",
+      "space": "Free up disk space and try again. A new install needs about {{gb}} GB.",
       "ffmpeg": "Mini could not load its video encoder. Retry to check the package.",
       "runtime": "Mini could not start. Check your NVIDIA driver and try again.",
       "download": "Download interrupted. Retry to keep the files already downloaded."

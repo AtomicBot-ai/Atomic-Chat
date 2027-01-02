@@ -5,7 +5,7 @@
     "loading": "Préparation en cours…"
   },
   "mini": {
-    "runtime": "En local · CUDA · 38E",
+    "runtime": "En local · {{backend}} · 38E",
     "profile": "5,2 s · 12,5 i/s · 8 étapes · Stéréo",
     "firstFrame": "Première image (PNG, 16 Mio et 4096 × 4096 maximum)",
     "needsWan": "Nécessite le VAE de Wan",
@@ -21,10 +21,11 @@
       "checking": "Vérification des fichiers…",
       "downloading": "Téléchargement…",
       "unpacking": "Préparation de Mini…",
-      "info": "Du texte ou une image à la vidéo avec son · NVIDIA CUDA",
-      "storage": "Prévoyez 80 Go d’espace libre pour la première installation.",
+      "info": "Du texte ou une image à la vidéo avec son · {{backend}}",
+      "storage": "Prévoyez {{gb}} Go d’espace libre pour la première installation.",
       "license": "Licence du modèle",
-      "space": "Libérez de l’espace et réessayez. Prévoyez environ 80 Go pour la première installation.",
+      "metalRuntime": "Metal ne démarre pas. Vérifiez les mises à jour de macOS et réessayez.",
+      "space": "Libérez de l’espace et réessayez. Prévoyez environ {{gb}} Go pour la première installation.",
       "ffmpeg": "Mini ne parvient pas à charger son encodeur vidéo. Réessayez pour vérifier le paquet.",
       "runtime": "Mini ne démarre pas. Vérifiez le pilote NVIDIA et réessayez.",
       "download": "Téléchargement interrompu. Réessayez pour conserver les fichiers déjà téléchargés."

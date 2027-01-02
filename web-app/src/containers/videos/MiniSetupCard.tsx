@@ -74,6 +74,9 @@ export function MiniSetupCard() {
 
   if (!('version' in offer)) return null
   const { state, totalBytes, receivedBytes } = offer
+  const metal = offer.backend === 'metal'
+  const gb = metal ? 65 : 80
+  const issue = metal && offer.issue === 'runtime' ? 'metalRuntime' : offer.issue ?? 'download'
   const busy = active(state)
   const action = busy
     ? 'pause'
@@ -93,7 +96,7 @@ export function MiniSetupCard() {
         <div>
           <div className="font-medium">MAGI-2 Mini</div>
           <div className="text-xs text-muted-foreground">
-            {t('videos:mini.setup.info')}
+            {t('videos:mini.setup.info', { backend: metal ? 'Apple Metal' : 'NVIDIA CUDA' })}
           </div>
         </div>
         <Button
@@ -111,7 +114,7 @@ export function MiniSetupCard() {
       </div>
       {state === 'available' && (
         <p className="text-xs text-muted-foreground">
-          {t('videos:mini.setup.storage')}{' '}
+          {t('videos:mini.setup.storage', { gb })}{' '}
           <button
             type="button"
             className="underline underline-offset-2"
@@ -142,7 +145,7 @@ export function MiniSetupCard() {
       )}
       {(error || state === 'failed') && (
         <p className="text-xs text-destructive" role="alert">
-          {t(`videos:mini.setup.${offer.issue ?? 'download'}`)}
+          {t(`videos:mini.setup.${issue}`, { gb })}
         </p>
       )}
     </section>

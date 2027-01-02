@@ -17,6 +17,7 @@ import { listingKey, useMediaCatalog } from '@/stores/media-catalog-store'
 
 /** One provider's enabled models of a kind, described. */
 export type RemoteMediaGroup = {
+  miniBackend?: 'metal' | 'cuda'
   provider: ProviderObject
   models: Array<{ model: ProviderMediaModel; descriptor: MediaModelDescriptor }>
 }
@@ -33,7 +34,7 @@ export function useRemoteMediaGroups(kind: MediaKind): RemoteMediaGroup[] {
   const listings = useMediaCatalog((state) => state.listings)
   return useMemo(() => {
     const groups: RemoteMediaGroup[] =
-      kind === 'video' && mini ? [miniGroup(mini.imageToVideo)] : []
+      kind === 'video' && mini ? [miniGroup(mini.imageToVideo, mini.backend)] : []
     if (!available || catalog === null) return groups
     for (const provider of providers) {
       if (provider.provider === MINI.provider || !provider.active || !isMediaConnected(provider)) continue

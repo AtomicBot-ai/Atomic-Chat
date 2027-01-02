@@ -244,6 +244,35 @@ describe('Video studio form geometry', () => {
     }
   )
 
+  it('keeps the Metal install and retry controls in the narrow Video column', async () => {
+    const offer = {
+      backend: 'metal' as const,
+      version: 'master-1360-cf692c3-a1234567',
+      totalBytes: 60_409_054_946,
+      receivedBytes: 0,
+      update: false,
+    }
+    const miniSetup = vi.fn()
+      .mockResolvedValueOnce({ ...offer, state: 'available' })
+      .mockResolvedValueOnce({ ...offer, state: 'failed', issue: 'runtime' })
+    seedServiceHub({ diffusion: { ...makeFakeDiffusion(), miniSetup } })
+    const view = render(withTranslations(
+      <div className="w-[340px]" data-testid="mini-setup-frame">
+        <MiniSetupCard />
+      </div>
+    ))
+    const card = await screen.findByTestId('mini-setup')
+    expect(card).toHaveTextContent('Apple Metal')
+    expect(card).toHaveTextContent('65 GB')
+    expect(card).not.toHaveTextContent('CUDA')
+    expectNoHorizontalOverflow(screen.getByTestId('mini-setup-frame'))
+    fireEvent.click(screen.getByTestId('mini-install'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Metal')
+    expect(miniSetup).toHaveBeenLastCalledWith('install', offer.version)
+    expectNoHorizontalOverflow(card)
+    view.unmount()
+  })
+
   it('keeps the Mini download size, disk requirement and license visible in the narrow column', async () => {
     setFontSize(XL_FONT_SIZE)
     const fake = makeFakeDiffusion()
@@ -283,7 +312,7 @@ describe('Video studio form geometry', () => {
     useImageGenerationStore.setState({
       catalog: null,
       installedArtifacts: [],
-      status: { ...makeVideoLoadedStatus(), install:{state:'not-installed'}, model:{state:'unloaded',loaded:null}, magi2Mini:{imageToVideo:true} },
+      status: { ...makeVideoLoadedStatus(), install:{state:'not-installed'}, model:{state:'unloaded',loaded:null}, magi2Mini:{imageToVideo:true,backend:'metal'} },
       videoCapabilities:null,
     })
     const view=render(withTranslations(
@@ -294,7 +323,7 @@ describe('Video studio form geometry', () => {
     fireEvent.click(screen.getByTestId('image-models-toggle'))
     const model = await screen.findByTestId('remote-model-atomic-magi2-local-magi2-38e-video-8')
     expect(model).toHaveTextContent('MAGI-2 Mini')
-    expect(model).toHaveTextContent('Local')
+    expect(model).toHaveTextContent('Local · Metal · 38E')
     fireEvent.click(model)
     await act(async () => {await settle()})
     const profile=screen.getByTestId('magi2-profile')

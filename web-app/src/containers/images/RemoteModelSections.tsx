@@ -187,7 +187,7 @@ export function RemoteModelSections({
                         }
                       >
                         {group.provider.provider === MINI.provider
-                          ? t('videos:mini.runtime')
+                          ? t('videos:mini.runtime', { backend: group.miniBackend === 'metal' ? 'Metal' : 'CUDA' })
                           : descriptor.id}
                       </span>
                     )}

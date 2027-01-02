@@ -11,7 +11,7 @@ export const isMini = (target?: MediaTarget | null) =>
   target?.provider === MINI.provider && target.model === MINI.model
 
 /** Reuse the studio's two-workflow form. The core owns the fixed sampling and sound profile. */
-export function miniGroup(imageToVideo: boolean): RemoteMediaGroup {
+export function miniGroup(imageToVideo: boolean, backend: 'metal' | 'cuda' = 'cuda'): RemoteMediaGroup {
   const descriptor: VideoModelDescriptor = {
     id: MINI.model,
     name: 'MAGI-2 Mini',
@@ -25,6 +25,7 @@ export function miniGroup(imageToVideo: boolean): RemoteMediaGroup {
     },
   }
   return {
+    miniBackend: backend,
     provider: {
       provider: MINI.provider,
       active: true,
