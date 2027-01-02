@@ -83,6 +83,8 @@ type Assistant = {
    * must stay outside `parameters` — that bag reaches the request body as is.
    */
   sampling_overridden?: boolean
+  /** Per-reply ceiling for atomic-engine, kept out of the shared sampling bag. */
+  atomic_engine_max_output_tokens?: number
   // tool_steps?: number
 }
 

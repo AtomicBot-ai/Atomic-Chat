@@ -117,6 +117,35 @@ describe('RunSettingsPanel', () => {
     })
   })
 
+  it('saves the atomic-engine output limit per assistant without changing sampling', async () => {
+    const save = vi.fn().mockResolvedValue(undefined)
+    seedServiceHub({
+      assistants: { createAssistant: save } as unknown as ReturnType<ServiceHub['assistants']>,
+      models: { getActiveModels: vi.fn().mockResolvedValue([]) } as unknown as ModelsService,
+    })
+    seedModel('atomic-engine')
+    render(<RunSettingsPanel onClose={onClose} />)
+    const field = screen.getByLabelText('assistants:maxOutputTokens')
+    expect(field).toHaveValue('')
+    const [writer] = useAssistant.getState().assistants
+    for (const value of ['0', '-1', '2.5', '1e4', '99999999999999999999']) {
+      fireEvent.change(field, { target: { value } })
+      expect(field).toHaveValue('')
+    }
+    fireEvent.change(field, { target: { value: '8192' } })
+    const capped = { ...writer, atomic_engine_max_output_tokens: 8192 }
+    expect(useAssistant.getState().assistants[0]).toEqual(capped)
+    await waitFor(() => expect(save).toHaveBeenCalledWith(capped))
+    act(() => seedModel('llamacpp-upstream'))
+    expect(screen.queryByLabelText('assistants:maxOutputTokens')).toBeNull()
+    act(() => seedModel('atomic-engine'))
+    const restored = screen.getByLabelText('assistants:maxOutputTokens')
+    expect(restored).toHaveValue('8192')
+    fireEvent.change(restored, { target: { value: '' } })
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith(writer))
+    expect(updateAssistantParam).not.toHaveBeenCalled()
+  })
+
   it('follows the checked DeepSeek quant when switching between Maya, R2 and another provider', async () => {
     const maya = 'AtomicChat/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_M'
     const r2 = maya.replace('1214-', '1214-Uncensored-')

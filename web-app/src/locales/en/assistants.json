@@ -49,6 +49,8 @@
   "contextRestarted": "Model restarted with context length {{limit}}",
   "contextModelUnavailable": "The model is unavailable after the restart.",
   "contextApplyFailed": "Could not apply context length",
+  "maxOutputTokens": "Max output tokens",
+  "atomicOutputHint": "Includes reasoning and the answer, up to the remaining context. Clear the field to use the atomic-engine default.",
   "contextSize": "Context Size",
   "contextSizeHint": "Size of the prompt context. Changing it restarts a running model.",
   "contextSizeFit": "Fit to device memory",

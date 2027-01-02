@@ -14,6 +14,7 @@ export interface ResolvedSamplingParams {
   params: Record<string, unknown>
   /** Whether the user tuned this assistant's sampling (see `withRecommendedSampling`). */
   overridden: boolean
+  atomicEngineMaxOutputTokens?: number
   /** undefined when no assistant is bound — the built-in defaults are used. */
   assistantId?: string
 }
@@ -96,7 +97,11 @@ export function getSamplingParamsForThread(
     }
   }
 
+  const limit = assistant.atomic_engine_max_output_tokens
   return {
+    ...(typeof limit === 'number' && Number.isSafeInteger(limit) && limit > 0
+      ? { atomicEngineMaxOutputTokens: limit }
+      : {}),
     params: assistant.parameters ?? {},
     overridden: assistant.sampling_overridden === true,
     assistantId: assistant.id,

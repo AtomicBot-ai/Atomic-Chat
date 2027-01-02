@@ -1432,7 +1432,10 @@ export async function sendAgent(
       id,
       project?.assistantId
     )
-    const requestedOutput = assistantSampling.params?.max_output_tokens
+    const requestedOutput =
+      (target.provider === 'atomic-engine'
+        ? assistantSampling.atomicEngineMaxOutputTokens
+        : undefined) ?? assistantSampling.params?.max_output_tokens
     const engineOutput =
       model.settings?.max_output_tokens?.controller_props.value ??
       provider?.settings?.find((setting) => setting.key === 'max_output_tokens')

@@ -178,6 +178,27 @@ describe('Run settings panel header (Chromium)', () => {
   )
 })
 
+it.each([
+  [1024, XL_FONT_SIZE, 'dark'],
+  [1280, DEFAULT_FONT_SIZE, 'light'],
+] as const)('fits the atomic-engine output limit at %i px', async (width, font, theme) => {
+  await page.viewport(width, 720)
+  setTheme(theme)
+  setFontSize(font)
+  seedLocalModel('atomic-engine')
+  render(
+    withTranslations(
+      <div style={{ width: 280, height: 540 }}>
+        <RunSettingsPanel onClose={vi.fn()} />
+      </div>
+    )
+  )
+  const input = screen.getByLabelText('Max output tokens')
+  await settle()
+  expect(input).toHaveAttribute('placeholder', 'Auto')
+  expectNoHorizontalOverflow(document.querySelector('aside')!)
+})
+
 it('shows drafter discovery between context and advanced settings before any download', async () => {
   seedLocalModel('llamacpp-upstream')
   vi.spyOn(drafters, 'choices').mockResolvedValue({

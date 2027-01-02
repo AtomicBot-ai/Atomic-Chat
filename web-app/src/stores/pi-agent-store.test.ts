@@ -850,6 +850,20 @@ it('counts only acknowledged submissions and classifies a rejected prompt withou
   )
 })
 
+it.each([
+  ['atomic-engine', 8192],
+  ['llamacpp-upstream', 512],
+] as const)('scopes the atomic-engine output limit in Pi with %s', async (provider, expected) => {
+  served.mockReturnValue({ provider, model: 'test' })
+  vi.mocked(getSamplingParamsForThread).mockReturnValue({
+    params: { max_output_tokens: 512 },
+    atomicEngineMaxOutputTokens: 8192,
+    overridden: false,
+  })
+  await sendAgent('task', 'start', undefined, (key) => key)
+  expect(vi.mocked(startPi).mock.calls[0][0].maxOutputTokens).toBe(expected)
+})
+
 it('passes an explicitly larger assistant output limit to Pi', async () => {
   vi.mocked(getSamplingParamsForThread).mockReturnValue({
     params: { max_output_tokens: 28000 },

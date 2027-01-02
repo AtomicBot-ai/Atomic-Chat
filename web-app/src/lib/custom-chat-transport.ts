@@ -2068,8 +2068,13 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     // displayed tokens/sec.
     let streamStartTime: number | undefined
 
-    const maxOutputTokens = getSamplingParamsForThread(this.threadId).params
-      ?.max_output_tokens as number | undefined
+    const assistant = getSamplingParamsForThread(this.threadId)
+    const maxOutputTokens = assistant.params?.max_output_tokens as number | undefined
+    // A ceiling shared across models must not force history compaction or
+    // reject a short prompt on a smaller window. Core caps it to free space.
+    const atomicLimit = effectiveProviderName === 'atomic-engine'
+      ? assistant.atomicEngineMaxOutputTokens
+      : undefined
 
     // Pre-flight (every local engine): measure the rendered prompt — tool
     // schemas included — against the window its session serves, BEFORE the
@@ -2105,6 +2110,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     // when it sets none, because mlx-server's own default stops every answer
     // at 2048 tokens.
     const requestMaxOutputTokens =
+      atomicLimit ??
       maxOutputTokens ??
       (effectiveProviderName === 'mlx' && modelId
         ? await this.mlxAnswerCap({

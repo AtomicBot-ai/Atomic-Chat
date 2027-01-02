@@ -116,6 +116,7 @@ export default function AddEditAssistant({
       // built-in defaults so the popover opens on sane values.
       parameters: initialData?.parameters ?? { ...defaultAssistant.parameters },
       sampling_overridden: initialData?.sampling_overridden,
+      atomic_engine_max_output_tokens: initialData?.atomic_engine_max_output_tokens,
       // tool_steps: isNaN(parsedToolSteps) ? 20 : parsedToolSteps,
     }
     onSave(assistant)

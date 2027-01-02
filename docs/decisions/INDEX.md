@@ -497,8 +497,9 @@ decision is reversed, add a new one that says which record it supersedes.
 ## UI / UX (2)
 - **2026-10-20** — [Show hosted providers on Cloud and the user's own servers on Custom Endpoint](2026-10-20-show-hosted-providers-on-cloud-and-own-servers-on-custom-endpoint.md)
 - **2026-10-20** — [List everything downloaded on a Downloads page](2026-10-20-list-everything-downloaded-on-a-downloads-page.md)
-## UI / UX (146)
+## UI / UX (147)
 
+- **2027-01-02** — [Set an assistant's output limit for atomic-engine](2027-01-02-atomic-engine-assistant-output.md)
 - **2026-12-24** — [Preserve motion across the Chat and Agent start routes](2026-12-24-start-composer-motion.md)
 - **2026-12-24** — [Keep desktop window preferences in the main session](2026-12-24-desktop-window-preferences.md)
 - **2026-12-24** — [Share a draft between Chat and Agent before the first send](2026-12-24-share-start-draft.md)

@@ -15,7 +15,7 @@ interface AssistantState {
   pendingAssistant: Assistant | null | undefined
   setPendingAssistant: (assistant: Assistant | null | undefined) => void
   addAssistant: (assistant: Assistant) => void
-  updateAssistant: (assistant: Assistant) => void
+  updateAssistant: (assistant: Assistant, options?: { debounce?: boolean }) => void
   /**
    * Set a single sampling parameter on one assistant. Applied to the store
    * immediately (sliders stay responsive) and written to disk on a debounce,
@@ -142,7 +142,7 @@ export const useAssistant = create<AssistantState>((set, get) => ({
         console.error('Failed to create assistant:', error)
       })
   },
-  updateAssistant: (assistant) => {
+  updateAssistant: (assistant, options) => {
     const state = get()
     set({
       assistants: state.assistants.map((a) =>
@@ -158,6 +158,12 @@ export const useAssistant = create<AssistantState>((set, get) => ({
           ? assistant
           : state.pendingAssistant,
     })
+    if (options?.debounce) {
+      schedulePersistParams(assistant.id, () =>
+        get().assistants.find((a) => a.id === assistant.id)
+      )
+      return
+    }
     // Create assistant already cover update logic
     getServiceHub()
       .assistants()

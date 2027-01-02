@@ -1680,6 +1680,25 @@ describe('CustomChatTransport answer length for MLX', () => {
     expect(cap).toBeGreaterThan(7300)
   })
 
+  it('sends the atomic-engine output limit only to the selected engine', async () => {
+    select('atomic-engine', 16384)
+    const assistant = { ...assistantsBefore.assistants[0], parameters: {} }
+    const setLimit = (limit?: number) => useAssistant.setState({
+      assistants: [{ ...assistant, atomic_engine_max_output_tokens: limit }],
+      defaultAssistantId: assistant.id,
+      pendingAssistant: undefined,
+    })
+    setLimit(8192)
+    expect(await sentMaxOutputTokens()).toBe(8192)
+    select('llamacpp-upstream', 16384)
+    expect(await sentMaxOutputTokens()).toBeUndefined()
+    select('atomic-engine', 16384)
+    setLimit(-1)
+    expect(await sentMaxOutputTokens()).toBeUndefined()
+    setLimit()
+    expect(await sentMaxOutputTokens()).toBeUndefined()
+  })
+
   it('keeps the answer length the assistant sets', async () => {
     select('mlx', 16384)
     useAssistant.setState({

@@ -23,6 +23,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
@@ -133,6 +134,7 @@ export function RunSettingsPanel({
   )
   const showDrafter =
     !IS_IOS && !IS_ANDROID && context.provider?.provider === 'llamacpp-upstream'
+  const outputLimitId = useId()
   const advancedId = useId()
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const hasAdvancedSettings =
@@ -412,6 +414,37 @@ export function RunSettingsPanel({
                 onSave={handleCreateAssistant}
               />
             </div>
+
+            {context.provider?.provider === 'atomic-engine' && activeAssistant && (
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor={outputLimitId} className="min-w-0 text-sm font-medium">
+                    {t('assistants:maxOutputTokens')}
+                  </label>
+                  <Input
+                    id={outputLimitId}
+                    aria-describedby={outputLimitId + '-hint'}
+                    inputMode="numeric"
+                    placeholder={t('common:auto')}
+                    value={activeAssistant.atomic_engine_max_output_tokens ?? ''}
+                    onChange={({ currentTarget: { value } }) => {
+                      if (value && (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value)))) return
+                      updateAssistant(
+                        {
+                          ...activeAssistant,
+                          atomic_engine_max_output_tokens: value ? Number(value) : undefined,
+                        },
+                        { debounce: true }
+                      )
+                    }}
+                    className="assistant-settings-field h-8 w-28 text-right tabular-nums"
+                  />
+                </div>
+                <p id={outputLimitId + '-hint'} className="text-xs leading-normal text-muted-foreground">
+                  {t('assistants:atomicOutputHint')}
+                </p>
+              </div>
+            )}
 
             {/* System prompt of the active assistant; the next message sends it. */}
             <Section title={t('assistants:instructions')} defaultOpen={false}>
