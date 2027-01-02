@@ -13,10 +13,12 @@ import './index.css'
 import { setupMobileViewport } from './lib/mobile-viewport'
 import './i18n'
 import { installCodeBlockDownloadHandler } from './lib/codeBlockDownload'
+import { installExternalLinkHandler } from './lib/external-links'
 import { installInternalNavigationHandler } from './lib/internal-navigation'
 import { runWindowsLlamacppProviderMigration } from './lib/windowsProviderMigration'
 import { runMacosLlamacppDefaultMigration } from './lib/macosLlamacppDefaultMigration'
 import { runTurboquantDefaultMigration } from './lib/turboquantDefaultMigration'
+import { TauriOpenerService } from './services/opener/tauri'
 import { initSentryFrontend } from './lib/sentry'
 import {
   beginFirstLaunchOnboarding,
@@ -184,6 +186,16 @@ const router = createRouter({ routeTree })
 if (IS_TAURI && !IS_IOS && !IS_ANDROID) {
   installInternalNavigationHandler((href) => {
     void router.navigate({ href })
+  })
+}
+
+// Elsewhere the opener plugin's own link listener works; in the Linux AppImage
+// it starts the browser with the bundle's libraries and nothing opens (#488).
+if (IS_TAURI && IS_LINUX) {
+  const opener = new TauriOpenerService()
+  installExternalLinkHandler((url) => {
+    // `open` has already logged the failure.
+    opener.open(url).catch(() => {})
   })
 }
 

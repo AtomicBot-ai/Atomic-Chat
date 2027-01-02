@@ -130,7 +130,7 @@ pub async fn account_google_login<R: Runtime>(
             GOOGLE,
             &app_version(&app),
             CALLBACK_TIMEOUT,
-            |url| tauri_plugin_opener::open_url(url, None::<&str>).map_err(|e| e.to_string()),
+            crate::core::host_opener::open_url,
         )
         .await;
     match &result {

@@ -15,6 +15,7 @@ pub mod e2e;
 pub mod extensions;
 pub mod foundry_template;
 pub mod filesystem;
+pub mod host_opener;
 pub mod http;
 pub mod logs;
 pub mod mcp;

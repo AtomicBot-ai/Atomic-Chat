@@ -32,10 +32,7 @@ pub async fn chatgpt_status<R: Runtime>(app: AppHandle<R>) -> Result<ChatGptStat
 #[tauri::command]
 pub async fn chatgpt_login<R: Runtime>(app: AppHandle<R>) -> Result<ChatGptStatus, String> {
     let _gate = gate(&app).await;
-    cloud::chatgpt_login(&app, |url| {
-        tauri_plugin_opener::open_url(url, None::<&str>).map_err(|e| e.to_string())
-    })
-    .await
+    cloud::chatgpt_login(&app, crate::core::host_opener::open_url).await
 }
 
 /// Abandon a sign-in that is still waiting on the browser. Not gated: the login holding the gate is
