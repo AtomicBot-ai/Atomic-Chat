@@ -62,14 +62,40 @@ function classifyLocalFetchError(
   return `Cannot fetch models from ${label} at ${baseUrl}: ${rawMsg}`
 }
 
+// Unbound lists media and chat together. A discovered OpenAI-compatible
+// model gets completion and tools by default, so require both plus streaming.
+function isUnboundChatModel(entry: unknown): boolean {
+  if (!entry || typeof entry !== 'object') return false
+  const row = entry as Record<string, unknown>
+  const capabilities = row.capabilities as Record<string, unknown> | undefined
+  return (
+    row.type === 'text' &&
+    typeof row.id === 'string' &&
+    row.id.trim().length > 0 &&
+    typeof row.name === 'string' &&
+    !/spicy|studio/i.test(row.id + ' ' + row.name) &&
+    !row.simulated &&
+    !row.adult &&
+    Array.isArray(row.operations) &&
+    row.operations.includes('chat') &&
+    Array.isArray(row.input_modalities) &&
+    row.input_modalities.includes('text') &&
+    Array.isArray(row.output_modalities) &&
+    row.output_modalities.includes('text') &&
+    capabilities?.streaming === true &&
+    capabilities.tools === true
+  )
+}
+
 /**
  * Extract model ids and context windows from the parsed body of a `/models` endpoint. Handles the
  * OpenAI shape (`{ data: [{ id }] }`), a bare array, and `{ models: [...] }`.
  */
 function extractModels(
   rawText: string,
-  providerLabel: string
+  provider: string
 ): DiscoveredModel[] {
+  const providerLabel = getProviderTitle(provider)
   let data: unknown
   try {
     data = JSON.parse(rawText) as unknown
@@ -111,6 +137,7 @@ function extractModels(
   // dedupe so the UI doesn't show identical rows. Preserve first-seen order.
   const models = new Map<string, DiscoveredModel>()
   for (const entry of entries) {
+    if (provider === 'unbound' && !isUnboundChatModel(entry)) continue
     const row = entry as {
       id?: unknown
       context_length?: unknown
@@ -267,7 +294,7 @@ export async function checkProviderEndpoint(
     }
     const latencyMs = Math.round(performance.now() - attemptStarted)
     try {
-      const modelCount = extractModels(rawText, label).length
+      const modelCount = extractModels(rawText, provider.provider).length
       return { ok: true, latencyMs, modelCount }
     } catch (err) {
       // It answered, but not with a model list (an HTML page, an error
@@ -654,7 +681,7 @@ export class TauriProvidersService extends DefaultProvidersService {
             headers,
             timeoutSecs: 30,
           })
-          const models = extractModels(rawText, label)
+          const models = extractModels(rawText, provider.provider)
           console.info(
             `[providers:${provider.provider}] parsed ${models.length} models (url=${url}, attempt=${attempt})`
           )

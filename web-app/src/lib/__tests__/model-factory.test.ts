@@ -162,6 +162,7 @@ describe('ModelFactory', () => {
       ['aimlapi', false],
       ['openrouter', false],
       ['orcarouter', false],
+      ['unbound', false],
       ['edenai', false],
       ['custom', true],
     ])(

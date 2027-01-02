@@ -1581,6 +1581,7 @@ export class ModelFactory {
       case 'meta':
       case 'openrouter':
       case 'orcarouter':
+      case 'unbound':
       case 'aimlapi':
       case 'edenai':
       case 'huggingface':
