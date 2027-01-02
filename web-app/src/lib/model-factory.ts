@@ -1579,6 +1579,7 @@ export class ModelFactory {
       case 'moonshot':
       case 'minimax':
       case 'meta':
+      case 'martllm':
       case 'openrouter':
       case 'orcarouter':
       case 'aimlapi':

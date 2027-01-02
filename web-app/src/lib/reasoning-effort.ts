@@ -92,6 +92,7 @@ const CLOUD_REASONING_PROVIDERS = new Set<string>([
   'google',
   'groq',
   'huggingface',
+  'martllm',
   'meta',
   'minimax',
   'mistral',

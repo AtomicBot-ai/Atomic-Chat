@@ -83,6 +83,7 @@ describe('getProviderTitle', () => {
   it('returns formatted titles for special providers', () => {
     expect(getProviderTitle('llamacpp')).toBe('llama.cpp turboquant')
     expect(getProviderTitle('openai')).toBe('OpenAI')
+    expect(getProviderTitle('martllm')).toBe('MartLLM')
     expect(getProviderTitle('openrouter')).toBe('OpenRouter')
     expect(getProviderTitle('orcarouter')).toBe('OrcaRouter')
     expect(getProviderTitle('gemini')).toBe('Gemini')
