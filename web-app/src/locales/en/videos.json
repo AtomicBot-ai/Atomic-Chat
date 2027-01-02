@@ -11,7 +11,24 @@
     "needsWan": "Requires Wan VAE",
     "unavailable": "MAGI-2 Mini is unavailable on this device.",
     "otherModels": "Other local video models require the media engine.",
-    "restoreFrame": "Settings restored. Choose the first frame again."
+    "restoreFrame": "Settings restored. Choose the first frame again.",
+    "setup": {
+      "install": "Install Mini",
+      "update": "Update Mini",
+      "resume": "Resume",
+      "pause": "Pause",
+      "retry": "Retry",
+      "checking": "Checking files…",
+      "downloading": "Downloading…",
+      "unpacking": "Preparing Mini…",
+      "info": "Text or image to video with sound · NVIDIA CUDA",
+      "storage": "Allow 80 GB of free space for a new installation.",
+      "license": "Model license",
+      "space": "Free up disk space and try again. A new install needs about 80 GB.",
+      "ffmpeg": "Mini could not load its video encoder. Retry to check the package.",
+      "runtime": "Mini could not start. Check your NVIDIA driver and try again.",
+      "download": "Download interrupted. Retry to keep the files already downloaded."
+    }
   },
   "model": {
     "select": "Select video model",
@@ -69,6 +86,7 @@
     }
   },
   "workflow": {
+    "textToVideo": "Text to video",
     "choose": "Mode",
     "imageToVideo": {
       "title": "Image to video",

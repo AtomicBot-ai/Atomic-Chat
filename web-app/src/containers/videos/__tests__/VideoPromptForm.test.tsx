@@ -84,7 +84,8 @@ describe('VideoPromptForm', () => {
     await useVideoSetting.persist.rehydrate()
     useVideoForm.setState({ ...DEFAULT_VIDEO_FORM })
     useImageSetting.setState({ advancedOpen: false, offloadOverride: 'auto' })
-    useVideoSetting.setState({ selectedArtifactId: LTX_Q4_ID, advancedOpen: false })
+    useVideoSetting.setState({ selectedArtifactId: LTX_Q4_ID, selectedRemote: null, advancedOpen: false })
+    useRemoteMediaForm.setState({ videoWorkflow: 'create', firstFrame: null })
     useImageGenerationStore.getState().reset()
     useVideoGenerationStore.getState().reset()
     useImageGenerationStore.setState({
@@ -113,7 +114,7 @@ describe('VideoPromptForm', () => {
 
   it('keeps Generate disabled until there is a prompt, then submits the video request', async () => {
     render(<VideoPromptForm />)
-    expect(screen.getByTestId('video-workflow-title')).toHaveTextContent('videos:form.title')
+    expect(screen.getByTestId('video-workflow-title')).toHaveTextContent('videos:workflow.textToVideo')
     expect(screen.getByTestId('image-generate')).toBeDisabled()
 
     await act(async () => {
@@ -141,7 +142,7 @@ describe('VideoPromptForm', () => {
     expect(screen.getByTestId('image-stop')).toBeInTheDocument()
   })
 
-  it('heads the column like Images, with the same mode pill; image-to-video is listed as coming', async () => {
+  it('shows only text input on the local text-only engine', () => {
     render(<VideoPromptForm />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('videos:page.title')
     // The heading and the sidebar row say the same plural word, like Images.
@@ -150,21 +151,35 @@ describe('VideoPromptForm', () => {
       expect(common.video).toBe('Videos')
     }
     expect(screen.getByTestId('video-page-subtitle')).toHaveTextContent('videos:page.subtitle')
-    expect(screen.getByTestId('video-workflow-select')).toHaveAttribute('data-mode', 'create')
+    expect(screen.queryByTestId('video-workflow-select')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('video-first-frame')).not.toBeInTheDocument()
+    expect(screen.getByTestId('video-workflow-title')).toHaveTextContent('videos:workflow.textToVideo')
+  })
 
-    await act(async () => {
-      await userEvent.click(screen.getByTestId('video-workflow-select'))
+  it('switches Mini inputs directly and loses image mode when the VAE goes away', async () => {
+    useVideoSetting.setState({ selectedRemote: MINI })
+    useImageGenerationStore.setState({
+      status: makeStatus({ magi2Mini: { imageToVideo: true } }),
     })
-    expect(screen.getByTestId('video-workflow-option-create')).toHaveAttribute('data-selected', 'true')
-    const imageToVideo = screen.getByTestId('video-workflow-option-image-to-video')
-    expect(imageToVideo).toHaveAttribute('data-disabled')
-    expect(imageToVideo).toHaveTextContent('videos:workflow.imageToVideo.title')
-    expect(imageToVideo).toHaveTextContent('videos:workflow.soon')
-
-    await act(async () => {
-      await userEvent.click(imageToVideo)
-    })
-    expect(screen.getByTestId('video-workflow-select')).toHaveAttribute('data-mode', 'create')
+    useVideoForm.setState({ prompt: 'A cat' })
+    render(<VideoPromptForm />)
+    const text = screen.getByTestId('video-workflow-option-create')
+    const image = screen.getByTestId('video-workflow-option-image-to-video')
+    expect(text).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(image)
+    expect(image).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('video-first-frame')).toBeInTheDocument()
+    expect(screen.getByTestId('image-generate')).toBeDisabled()
+    await userEvent.click(text)
+    expect(screen.queryByTestId('video-first-frame')).not.toBeInTheDocument()
+    expect(screen.getByTestId('image-generate')).toBeEnabled()
+    await userEvent.click(image)
+    act(() => useImageGenerationStore.setState({
+      status: makeStatus({ magi2Mini: { imageToVideo: false } }),
+    }))
+    expect(screen.queryByTestId('video-first-frame')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('video-workflow-option-image-to-video')).not.toBeInTheDocument()
+    expect(screen.getByTestId('image-generate')).toBeEnabled()
   })
 
   it('submits on Ctrl+Enter', async () => {

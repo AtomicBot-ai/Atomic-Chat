@@ -37,6 +37,7 @@ import type {
   DiffusionEvent,
   DiffusionModelFile,
   DiffusionStatus,
+  MiniSetup,
   GalleryFlags,
   GalleryImageItem,
   GalleryListOptions,
@@ -107,6 +108,15 @@ export class TauriDiffusionService extends DefaultDiffusionService {
 
   override async configure(config: DiffusionConfig): Promise<DiffusionStatus> {
     return coreCall<DiffusionStatus>('PUT', '/config', config)
+  }
+
+  override async miniSetup(
+    action: 'status' | 'install' | 'cancel',
+    version?: string
+  ): Promise<MiniSetup> {
+    if (action === 'status') return coreCall<MiniSetup>('GET', '/magi2')
+    if (action === 'cancel') return coreCall<MiniSetup>('POST', '/magi2/cancel')
+    return coreCall<MiniSetup>('POST', '/magi2/install', { version })
   }
 
   override async getStatus(): Promise<DiffusionStatus> {

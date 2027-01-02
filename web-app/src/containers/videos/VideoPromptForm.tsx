@@ -37,10 +37,6 @@ import { AdvancedSelect } from '@/containers/images/AdvancedSelect'
 import { MediaPromptCard } from '@/containers/images/MediaStudio'
 import { ImageSeedField } from '@/containers/images/ImageSeedField'
 import { ImageSourceDropzone } from '@/containers/images/ImageSourceDropzone'
-import {
-  MediaModeSelect,
-  type MediaMode,
-} from '@/containers/images/MediaModeSelect'
 import { MediaSettingsHeading } from '@/containers/images/MediaSettingsHeading'
 import { MediaPageHeading } from '@/containers/images/MediaPageHeading'
 import { useImageEngine } from '@/hooks/useImageEngine'
@@ -60,7 +56,6 @@ import { useVideoSetting } from '@/hooks/useVideoSetting'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { cn } from '@/lib/utils'
 import { durationOptions } from '@/lib/video/duration'
-import type { VideoWorkflowId } from '@/services/diffusion/types'
 import { useImageGenerationStore } from '@/stores/image-generation-store'
 import { ConfirmVideoExceedsMemory } from './ConfirmVideoExceedsMemory'
 import { VideoDurationSelect } from './VideoDurationSelect'
@@ -199,6 +194,14 @@ export const VideoPromptForm = memo(function VideoPromptForm({
   const remoteWorkflows = remote?.descriptor.workflows
   // Mini and provider models can accept a first frame when their profile offers it.
   const workflow = generation.request.workflow ?? 'create'
+  const target = remote?.target
+  const pickFrame = useCallback(
+    (frame: typeof firstFrame) => {
+      // The file dialog may finish after another model was selected.
+      if (target && useVideoSetting.getState().selectedRemote === target) setFirstFrame(frame)
+    },
+    [target, setFirstFrame]
+  )
   const [dragOver, setDragOver] = useState(false)
   useTauriDragDrop({
     enabled: mini && workflow === 'image-to-video' && !busy && !firstFrame,
@@ -206,35 +209,15 @@ export const VideoPromptForm = memo(function VideoPromptForm({
     onDragLeave: () => setDragOver(false),
     onDrop: (paths) => {
       const path = paths.find((file) => file.toLowerCase().endsWith('.png'))
-      if (path) setFirstFrame({ path, width: 0, height: 0 })
+      if (path) pickFrame({ path, width: 0, height: 0 })
     },
   })
-  const modes = useMemo((): MediaMode<VideoWorkflowId>[] => {
-    const otherModel = (id: VideoWorkflowId) =>
-      remoteWorkflows && !remoteWorkflows.some((w) => w === id)
-        ? { badge: t('images:remote.otherModel') }
-        : {}
-    return [
-      {
-        id: 'create',
-        icon: IconSparkles,
-        title: t('videos:form.title'),
-        hint: t('videos:form.hint'),
-        ...otherModel('create'),
-      },
-      {
-        id: 'image-to-video',
-        icon: IconPhotoVideo,
-        title: t('videos:workflow.imageToVideo.title'),
-        hint: t('videos:workflow.imageToVideo.hint'),
-        ...(mini && !remoteWorkflows?.includes('image-to-video')
-          ? { disabled: true, badge: t('videos:mini.needsWan') }
-          : remoteWorkflows
-            ? otherModel('image-to-video')
-            : { disabled: true, badge: t('videos:workflow.soon') }),
-      },
-    ]
-  }, [t, remoteWorkflows, mini])
+  const modes = ([
+    { id: 'create', icon: IconSparkles, title: t('videos:workflow.textToVideo') },
+    { id: 'image-to-video', icon: IconPhotoVideo, title: t('videos:workflow.imageToVideo.title') },
+  ] as const).filter(({ id }) =>
+    remoteWorkflows ? remoteWorkflows.includes(id) : id === 'create'
+  )
   const idleLabel = (minutes: number) =>
     minutes === 0
       ? t('settings:media.idleNever')
@@ -294,22 +277,44 @@ export const VideoPromptForm = memo(function VideoPromptForm({
         data-media-form-scroller
         data-testid="video-form-scroller"
       >
-        {/* The same heading and Mode field as Images. */}
         <div className="flex flex-col gap-4">
           <MediaPageHeading
             title={t('videos:page.title')}
             subtitle={t('videos:page.subtitle')}
             testIdPrefix="video"
           />
-          <MediaModeSelect
-            modes={modes}
-            value={workflow}
-            onChange={(id) => {
-              if (remote) setRemoteWorkflow(id)
-            }}
-            label={t('videos:workflow.choose')}
-            testIdPrefix="video"
-          />
+          {modes.length === 2 ? (
+            <div
+              role="group"
+              aria-label={t('videos:workflow.choose')}
+              data-testid="video-workflow-select"
+              data-mode={workflow}
+              className="grid min-w-0 grid-cols-2 gap-1 rounded-full bg-(--chat-input-fill) p-1"
+            >
+              {modes.map(({ id, icon: Icon, title }) => (
+                <Button
+                  key={id}
+                  type="button"
+                  size="sm"
+                  variant={workflow === id ? 'default' : 'ghost'}
+                  aria-pressed={workflow === id}
+                  title={title}
+                  disabled={busy}
+                  className="min-w-0 px-2"
+                  data-testid={`video-workflow-option-${id}`}
+                  onClick={() => setRemoteWorkflow(id)}
+                >
+                  <Icon aria-hidden="true" />
+                  <span className="truncate">{title}</span>
+                </Button>
+              ))}
+            </div>
+          ) : modes.length === 1 ? (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="video-workflow-title">
+              {workflow === 'create' ? <IconSparkles size={16} /> : <IconPhotoVideo size={16} />}
+              {modes[0].title}
+            </div>
+          ) : null}
         </div>
 
         {remote && workflow === 'image-to-video' && (
@@ -318,7 +323,7 @@ export const VideoPromptForm = memo(function VideoPromptForm({
               path={firstFrame?.path ?? null}
               pngLimits={mini ? MINI_FRAME_LIMITS : undefined}
               dragOver={mini && dragOver}
-              onPick={setFirstFrame}
+              onPick={pickFrame}
               disabled={busy}
               caption={
                 firstFrame

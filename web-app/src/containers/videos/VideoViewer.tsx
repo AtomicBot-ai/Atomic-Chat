@@ -227,7 +227,7 @@ export const VideoViewer = memo(function VideoViewer({
             ? { durationSecs: recipe.durationSecs }
             : {}),
         },
-        ...(mini ? { firstFrame: null } : {}),
+        firstFrame: null,
         videoWorkflow:
           recipe.workflow === 'image-to-video' ? 'image-to-video' : 'create',
       })

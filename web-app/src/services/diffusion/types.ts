@@ -247,7 +247,26 @@ export type DiffusionError = {
   details?: string
 }
 
+export type MiniSetup =
+  | { state: 'hidden' }
+  | { state: 'ready' }
+  | {
+      state:
+        | 'available'
+        | 'checking'
+        | 'downloading'
+        | 'unpacking'
+        | 'paused'
+        | 'failed'
+      version: string
+      totalBytes: number
+      receivedBytes: number
+      update: boolean
+      issue?: 'space' | 'ffmpeg' | 'download' | 'runtime'
+    }
+
 export type DiffusionStatus = {
+  magi2Setup?: boolean
   magi2Mini?: { imageToVideo: boolean }
   /** False on hosts the plugin refuses outright (e.g. no data folder configured yet). */
   configured: boolean
@@ -729,6 +748,7 @@ export interface DiffusionService {
   /** Must be called before anything else; idempotent, and replaces the whole config. */
   configure(config: DiffusionConfig): Promise<DiffusionStatus>
   getStatus(): Promise<DiffusionStatus>
+  miniSetup?(action: 'status' | 'install' | 'cancel', version?: string): Promise<MiniSetup>
 
   // --- engine builds (the core's `/engine-builds/sd-cpp/*`) ----------------
   /** The installed builds, the active one, and what this host would install from the manifest. */

@@ -25,6 +25,7 @@ import type {
   DiffusionEvent,
   DiffusionModelFile,
   DiffusionService,
+  MiniSetup,
   DiffusionStatus,
   GalleryFlags,
   GalleryImageItem,
@@ -97,6 +98,13 @@ export class DefaultDiffusionService implements DiffusionService {
 
   async configure(_config: DiffusionConfig): Promise<DiffusionStatus> {
     return unsupported()
+  }
+
+  async miniSetup(
+    _action: 'status' | 'install' | 'cancel',
+    _version?: string
+  ): Promise<MiniSetup> {
+    return { state: 'hidden' }
   }
 
   async getStatus(): Promise<DiffusionStatus> {

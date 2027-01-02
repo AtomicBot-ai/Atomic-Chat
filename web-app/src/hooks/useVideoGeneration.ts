@@ -181,11 +181,14 @@ export function useVideoGeneration(): VideoGenerationHandle {
       // for the pending tile — the provider's own file says what it made.
       const { params } = remote.descriptor
       const size = nominalVideoSize(remoteOptions)
-      // The persisted mode can outlive an optional Wan VAE installation.
-      const workflow =
-        isMini(remote.target) && !remote.descriptor.workflows.includes('image-to-video')
-          ? 'create'
-          : remoteForm.workflow
+      // A saved mode can outlive the model, its provider, or the optional Wan VAE.
+      // Resolve it before constructing the payload, including on the very first render.
+      const { workflows } = remote.descriptor
+      const workflow = workflows.includes(remoteForm.workflow)
+        ? remoteForm.workflow
+        : workflows.includes('image-to-video')
+          ? 'image-to-video'
+          : 'create'
       return {
         prompt: form.prompt.trim(),
         ...(params.negative_prompt && trimmedNegative

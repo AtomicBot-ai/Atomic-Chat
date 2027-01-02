@@ -35,6 +35,7 @@ import { useImageGenerationStore } from '@/stores/image-generation-store'
 import { useVideoGenerationStore } from '@/stores/video-generation-store'
 import { ImageSizeControl } from '@/containers/images/ImageSizeControl'
 import { VideoPromptForm } from './VideoPromptForm'
+import { MiniSetupCard } from './MiniSetupCard'
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
@@ -242,6 +243,34 @@ describe('Video studio form geometry', () => {
       }
     }
   )
+
+  it('keeps the Mini download size, disk requirement and license visible in the narrow column', async () => {
+    setFontSize(XL_FONT_SIZE)
+    const fake = makeFakeDiffusion()
+    fake.miniSetup = vi.fn(async () => ({
+      state: 'available' as const,
+      version: 'master-1360-cf692c3',
+      totalBytes: 64099269312,
+      receivedBytes: 0,
+      update: false,
+    }))
+    seedServiceHub({ diffusion: fake })
+    const view = render(
+      withTranslations(
+        <div className="flex w-[340px] flex-col overflow-hidden" data-testid="mini-setup-frame">
+          <MiniSetupCard />
+        </div>
+      )
+    )
+    const action = await screen.findByTestId('mini-install')
+    await act(async () => { await settle() })
+    expect(action).toHaveTextContent('Install Mini')
+    expect(action).toHaveTextContent('59.70 GiB')
+    expect(screen.getByTestId('mini-setup')).toHaveTextContent('80 GB')
+    expect(screen.getByText('Model license')).toBeVisible()
+    expectNoHorizontalOverflow(screen.getByTestId('mini-setup-frame'))
+    view.unmount()
+  })
 
   it.each([
     { fontSize: DEFAULT_FONT_SIZE, theme: 'light' as const, width: 1280 },
