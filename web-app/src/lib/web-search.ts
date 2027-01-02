@@ -11,6 +11,8 @@ export type WebSearchServer = {
 // here is the preference order when several of them are configured.
 const KNOWN_WEB_SEARCH_KEYS = [
   'exa',
+  'you',
+  'you-free',
   'serper',
   'tavily',
   'brave-search',
@@ -28,7 +30,9 @@ const knownKeyRank = (key: string) => {
 
 export const isWebSearchServer = (key: string, config: MCPServerConfig) =>
   KNOWN_WEB_SEARCH_KEYS.includes(normalizeKey(key)) ||
-  (config.url ?? '').includes('exa.ai')
+  (config.url ?? '').includes('exa.ai') ||
+  (config.url ?? '').includes('api.you.com/mcp') ||
+  (config.url ?? '').includes('api.ydc-infra.ai/mcp')
 
 /**
  * Pick the server the globe button in the composer drives. An already active

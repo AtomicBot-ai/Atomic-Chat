@@ -45,7 +45,8 @@
     "firecrawlApiKey": "Clé API Firecrawl",
     "perplexityApiKey": "Clé API Perplexity",
     "zapierToken": "Jeton MCP Zapier",
-    "resendApiKey": "Clé API Resend"
+    "resendApiKey": "Clé API Resend",
+    "youApiKey": "Clé API You.com"
   },
   "toast": {
     "connected": "{{name}} connecté"
@@ -72,7 +73,9 @@
     "perplexity": "Recherche web en temps réel avec des réponses sourcées par Perplexity.",
     "zapier": "Exécutez des actions dans des milliers d'applications via votre serveur MCP Zapier.",
     "resend": "Envoyez des e-mails transactionnels via l'API Resend.",
-    "shopify-dev": "Documentation développeur et schémas GraphQL de Shopify pour créer des applications."
+    "shopify-dev": "Documentation développeur et schémas GraphQL de Shopify pour créer des applications.",
+    "you": "Recherche web, extraction de pages et recherche citée fournies par You.com.",
+    "you-free": "Recherche web gratuite et sans clé fournie par You.com, environ 100 requêtes par jour."
   },
   "taglines": {
     "exa": "Recherche web",
@@ -96,6 +99,8 @@
     "zapier": "Automatisations d'applications",
     "resend": "E-mail transactionnel",
     "shopify-dev": "Documentation dev Shopify",
-    "github": "Dépôts et pull requests"
+    "github": "Dépôts et pull requests",
+    "you": "Recherche web",
+    "you-free": "Recherche gratuite"
   }
 }
