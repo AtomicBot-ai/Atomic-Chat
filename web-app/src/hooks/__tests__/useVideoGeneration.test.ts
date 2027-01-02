@@ -358,6 +358,32 @@ describe('useVideoGeneration', () => {
       expect(fake.loadModel).not.toHaveBeenCalled()
     })
 
+    it('omits a hidden seed and negative prompt, but keeps them for models that accept them', async () => {
+      const start = vi.fn(async () => {})
+      useVideoGenerationStore.setState({ startGeneration: start })
+      useVideoForm.setState({ seedText: '42', negativePrompt: 'blurry' })
+      const { result } = renderHook(() => useVideoGeneration())
+      expect(result.current.request).not.toHaveProperty('negativePrompt')
+      expect(result.current.seed).toBeNull()
+      await act(() => result.current.generate())
+      expect(start).toHaveBeenLastCalledWith({ request: result.current.request, seed: null })
+      act(() => useMediaCatalog.setState({
+        listings: {
+          'openrouter:video': {
+            status: 'ready',
+            models: [{ ...veo, params: { seed: true, negative_prompt: true } }],
+            live: true,
+            error: null,
+          },
+        },
+      }))
+      expect(result.current.seed).toBe(42)
+      expect(result.current.request.negativePrompt).toBe('blurry')
+      expect(result.current.request.remote).toEqual({})
+      await act(() => result.current.generate())
+      expect(start).toHaveBeenLastCalledWith({ request: result.current.request, seed: 42 })
+    })
+
     it('needs a first frame for image to video, and sends it', () => {
       act(() => useRemoteMediaForm.setState({ videoWorkflow: 'image-to-video' }))
       const { result } = renderHook(() => useVideoGeneration())

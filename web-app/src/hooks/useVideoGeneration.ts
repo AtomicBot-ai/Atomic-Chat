@@ -172,7 +172,11 @@ export function useVideoGeneration(): VideoGenerationHandle {
     status?.model.loaded?.modelId === targetArtifactId &&
     residentCapabilities === null
 
-  const seed = parseSeedText(form.seedText)
+  // A fixed seed can remain in the draft when the next model hides that control.
+  const seed =
+    remote && remote.descriptor.params.seed !== true
+      ? null
+      : parseSeedText(form.seedText)
 
   const request = useMemo<VideoGenerateRequest>(() => {
     const trimmedNegative = form.negativePrompt.trim()

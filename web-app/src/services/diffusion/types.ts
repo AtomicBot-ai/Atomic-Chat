@@ -538,7 +538,7 @@ export type DiffusionConfig = {
 // `src/contracts/diffusion.ts`, so the image types above keep their shape.
 // ---------------------------------------------------------------------------
 
-/** `image-to-video` is reserved: parsed and recorded by the core, refused until the workflow lands. */
+/** The selected video model advertises which modes it can run. */
 export type VideoWorkflowId = 'create' | 'image-to-video'
 
 export type VideoJobState = ImageJobState
@@ -584,7 +584,7 @@ export type VideoGenerateRequest = {
   samplingMethod?: string
   flowShift?: number
   workflow?: VideoWorkflowId
-  /** Reserved for `image-to-video`: the first frame. */
+  /** The first frame for models supporting image-to-video. */
   initImage?: ImageSource
   /** Reserved for `image-to-video`: the last frame. */
   endImage?: ImageSource
